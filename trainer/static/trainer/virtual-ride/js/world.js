@@ -716,11 +716,12 @@ function buildWorld(route, seed) {
   // no tree under a road's bridge over the route: its crown came out of the deck (review, 2026-12-26)
   const underDeck = roadsNear(T, decks.filter(({ b }) => !b.foot && !b.kind).map(({ b, q }) => ({ w: b.w, q })));
   const platforms = lms.flatMap(l => l.stops ? busstopPlaces(T, l) : []);
-  const wet = wetAt(T), taken = (x, z, rad, house) => routeGap(T, x, z) < rad || onSquare(T, x, z, 0, true) || underDeck(x, z, 3) || lms.some(l => Math.hypot(l.x - x, l.z - z) < l.r + rad * .5) || platforms.some(p => Math.hypot(p[0] - x, p[1] - z) < BUSSTOP_W) || house(x, z) || onRoad(x, z, 1.5) || onOther(T, x, z, 1, true) || wet(x, z) || inCutting(T, x, z, 1);
+  const wet = wetAt(T), taken = (x, z, rad, house, told) => routeGap(T, x, z) < rad || (!told && (onSquare(T, x, z, 0, true) || lms.some(l => Math.hypot(l.x - x, l.z - z) < l.r + rad * .5))) || underDeck(x, z, 3) || platforms.some(p => Math.hypot(p[0] - x, p[1] - z) < BUSSTOP_W) || house(x, z) || onRoad(x, z, 1.5) || onOther(T, x, z, 1, true) || wet(x, z) || inCutting(T, x, z, 1);
   const tooClose = (x, z, rad) => taken(x, z, rad, osmB ? osmB.hit : () => false);
   // where a route's data plants along its road ("plants"): off the houses themselves, not off the circle round each -- a
-  // block 100 m long left its whole street without a tree
-  const noTree = (x, z, rad) => taken(x, z, rad, (a, b) => !!osmB && osmB.hit(a, b) && osmB.near(a, b, 1.5));
+  // block 100 m long left its whole street without a tree. told: one the data sets down alone stands in a sight's room
+  // too, and on its paving
+  const noTree = (x, z, rad, told) => taken(x, z, rad, (a, b) => !!osmB && osmB.hit(a, b) && osmB.near(a, b, 1.5), told);
   // «окна» в застройке, чтобы достопримечательности было видно с дороги
   const inView = (s, side) => lms.some(l => { if (l.dist > 700 || (l.side === 'right' ? 1 : -1) !== side) return false; const a = Math.abs(s - l.s), d = Math.min(a, T.L - a); return d < l.r + 60 + l.dist * .25; });
   if (osmB) { world_osmKept = addOSMBuildings(grp, T, lms, osmB, ground); }
@@ -801,7 +802,7 @@ function buildWorld(route, seed) {
   // buried in it, up to 26 m deep on the Cosmostation's serpentines (the maintainer, 2026-12-03). So does one on the top of a
   // cutting's face of rock and on its ledges; on the steep of the face none grows: crowns came out of the stone (review, 2026-12-27)
   roadPlants(T, route, noTree, ground, trees, room);
-  if (route.groves || route.lone) plantGroves(T, route, tooClose, ground, trees);
+  if (route.groves || route.lone) plantGroves(T, route, tooClose, (x, z) => noTree(x, z, 0, true), ground, trees);
   if (route.sides) offShoulders(T, trees, ground, noTree);
   const [rock, lawn] = ['cut', 'lawn'].map(name => { const m = grp.children.find(m => m.name === name); return m ? surfaceOf(m.geometry.attributes.position.array, m.geometry.index.array) : () => null; }), bare = new Set();
   const rise = (x, z, y, i, j) => Math.max(...[-1, 1].map(k => Math.abs(y - (rock(x + k * i, z + k * j) ?? y))));
