@@ -2598,15 +2598,18 @@ def test_a_city_s_button_lists_its_routes_and_picks_the_first_of_them(page: Page
     almaty = cities.get_by_role("button", name="Almaty", exact=True)  # not Almaty Region
     steppe = cities.get_by_role("button", name="Steppe")
     expect(almaty).to_have_attribute("aria-pressed", "true")
+    assert page.evaluate("routeSel") == "center"  # a first visit's, wherever its tab has it
     steppe.click()
     expect(steppe).to_have_attribute("aria-pressed", "true")
     expect(almaty).to_have_attribute("aria-pressed", "false")
     expect(routes).to_have_text(["east", "west"])
     assert page.evaluate("routeSel") == "east"
     almaty.click()
-    names = ["Central loop", "Climb to Medeu", "Old centre", "Granfondo 2026", "Granfondo 2026, the big lap"]
-    expect(routes).to_have_text([*names, "Cosmostation", "Shirokaya Shchel", "Almaty Small Ring", "Industrial Zone"])
-    assert page.evaluate("routeSel") == "center"
+    names = ["Climb to Medeu", "Cosmostation", "Granfondo 2026", "Granfondo 2026, the big lap", "Industrial Zone"]
+    expect(routes).to_have_text([*names, "Central loop", "Old centre", "Shirokaya Shchel", "Almaty Small Ring"])
+    assert page.evaluate("routeSel") == "medeu"  # in the order the maintainer gave, 2026-12-28
+    cities.get_by_role("button", name="Almaty Region").click()
+    expect(routes).to_have_text(["Sokol Racetrack", re.compile("Institute"), re.compile("Ushkonyr"), re.compile("Kyr")])
 
 
 @pytest.mark.django_db(transaction=True)

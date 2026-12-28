@@ -144,9 +144,11 @@
 // of it open both ways and every crossing passed the same going back -- no interchange, no one-way road, no roundabout
 // ridden there by another arc. The page then has it the other way round too, worked out of this data (js/reverse.js), and
 // the rider chooses the way beside the start; "other_way": { desc, event }, its words where the route's own tell an order.
+// A tab lists its map's routes as the map does. A first visit opens on the route marked "first": true, wherever its tab has it.
 // A new map: a folder like maps/almaty/ and its line in virtual-ride.html; a new kind of sight: its object's file in
 // objects/ and its line (js/landmarks.js).
 const CITIES = [], ROUTES = [], LANDMARKS = [];
+const firstRoute = () => (ROUTES.find(r => r.first) || ROUTES[0]).id; // a first visit's
 function addMap(map) {
   // lamps: the street lamps the desktop app lights at night (scripts/virtual_ride/lamps.py); the web draws none
   CITIES.push({ id: map.id, name: L(map.name), origin: map.origin, mountains: map.mountains || null, relief: map.relief || null, sky: map.sky || null, lamps: map.lamps || null, left: map.drive === 'left' });
