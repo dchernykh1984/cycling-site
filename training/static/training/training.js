@@ -320,6 +320,7 @@
     var fresh = false; // the first press takes the whole time: typed over, not into
     function digitsOf(text) { return text.replace(/\D/g, ''); }
     function typed() {
+      fresh = false;
       var digits = digitsOf(box.value), after = digitsOf(box.value.slice(box.selectionStart)).length, wrong = '';
       if (digits) {
         box.value = digits.slice(-6).replace(/^0+/, '').padStart(5, '0').replace(/(\d\d)(\d\d)$/, ':$1:$2');
@@ -336,6 +337,10 @@
     var box = el('input', { type: 'text', inputmode: 'numeric', autocomplete: 'off', class: 'form-control form-control-sm', required: true,
       placeholder: hms(0), value: key in holder ? hms(holder[key] * unit) : '', on: { input: typed,
         focus: function () { fresh = true; }, click: function () { if (fresh) box.select(); fresh = false; },
+        keydown: function (event) { // Delete before a colon takes the digit after it: the colon would stand there again
+          var at = box.selectionStart;
+          if (event.key === 'Delete' && at === box.selectionEnd && box.value[at] === ':') box.setSelectionRange(at + 1, at + 1);
+        },
         blur: function () { if (key in holder) box.value = hms(holder[key] * unit); } } }); // Safari sends no change: the script wrote the value
     return box;
   }

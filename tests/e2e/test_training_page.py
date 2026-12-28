@@ -84,6 +84,16 @@ def test_a_step_lasts_a_time_typed_as_hours_minutes_and_seconds_or_a_distance(pa
     expect(lasts).to_have_value("0:13:00")
     page.keyboard.press("5")
     expect(lasts).to_have_value("1:35:00")
+    lasts.evaluate("field => field.setSelectionRange(1, 1)")  # before a colon, 1|:35:00
+    page.keyboard.press("Delete")  # the digit after it: the colon alone would stand there again
+    expect(lasts).to_have_value("0:15:00")
+    length.focus()
+    page.keyboard.press("Tab")  # come to by the keyboard and typed, a click into it no longer takes the whole time
+    page.keyboard.type("450")
+    expect(lasts).to_have_value("0:04:50")
+    lasts.click()
+    page.keyboard.press("7")
+    expect(lasts).to_have_value("0:45:07")
     for typed, left, why in (
         ("0:00:00", "0:00:00", "A time from 0:00:01 to 6:00:00"),
         ("6:00:01", "6:00:01", "A time from 0:00:01 to 6:00:00"),
