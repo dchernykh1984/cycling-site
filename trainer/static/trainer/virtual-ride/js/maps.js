@@ -9,8 +9,9 @@
 // among its own points, and its own mountains: the map's are then for its other routes. Every route is a loop,
 // "loop": true -- ridden round, or out and back along its road, turned round at both ends: no route from one place to
 // another (the maintainer, 2026-12-05).
-// A route's point may carry a fourth value, every point or none: the rider's line, metres right of the road's middle
-// -- the source track's way through a corner it took by the apex, the right lane elsewhere. A one-way carriageway is
+// A rider keeps along the edge of the carriageway (js/track.js keptLine). A route's point where they do not carries a fourth
+// value, how much of that way out from the road's middle they ride there: 1 as anywhere, 0 the middle, -1 as far out on the
+// other half -- a corner the source track took by its apex, a turn on the road. A one-way carriageway is
 // "oneway": true, its lanes parted by dashes alone.
 // A route may also carry its own buildings ({ h: metres, pts: [[latitude, longitude], ...], c: "#rrggbb" where the
 // colour is known, kind: "hall" a
@@ -134,7 +135,7 @@
 // shoulder, js/fairy.js fairyLand). What grows where, and which animals are there, is drawn anew every day; a
 // route without biomes is built as it always was.
 // Where traffic keeps left, the map says "drive": "left" (Cyprus; the maintainer, 2026-12-26): on every route of it riders ride
-// on the left half of the road and pass on the right -- a point's fourth value is then metres left of the middle.
+// on the left half of the road, by its left edge, and pass on the right.
 // A map's sky ("sky": { cumulus: { n, base: [lowest, highest metres over the sea], towers, byRoad }, altocumulus: { n,
 // h: [metres] }, cirrus: { n, h } }): its clouds as real ones are, at their levels, the same on every ride (js/clouds.js).
 // A loop that may be ridden either way by the rules of the road says "both_ways": true (the maintainer, 2026-12-27): every road

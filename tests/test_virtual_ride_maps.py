@@ -152,15 +152,16 @@ class MapsTests(SimpleTestCase):
         self.assertTrue(routes)
         for route in routes:
             self.assertGreaterEqual(len(route["pts"]), 2, route["id"])
-            # a fourth value is the rider's line, metres right of the road's middle: on the road, every point or none
-            lined = {len(point) for point in route["pts"]}
-            self.assertIn(lined, ({3}, {4}), route["id"])
+            # a fourth value only where the rider leaves the lane they keep, round a turn on the road or by a corner's
+            # apex: how much of the way out to it they ride there
+            own = [point[3] for point in route["pts"] if len(point) > 3]
+            self.assertTrue(all(-1 <= share < 1 for share in own), route["id"])
+            self.assertLess(len(own), len(route["pts"]) / 4, route["id"])
             for point in route["pts"] + route.get("extend", []):
                 lat, lon = point[:2]
                 self.assertTrue(all(isinstance(n, Real) for n in point), route["id"])
                 self.assertTrue(-90 <= lat <= 90 and -180 <= lon <= 180, route["id"])
-                if len(point) == 4:
-                    self.assertLessEqual(abs(point[3]), route["width"] / 2, route["id"])
+                self.assertIn(len(point), (3, 4), route["id"])
             self.assertIsInstance(route.get("oneway", False), bool)
             self.assertIsInstance(route["loop"], bool)
             self.assertIn(route["scenery"], SCENERIES)
@@ -600,13 +601,10 @@ class MapsTests(SimpleTestCase):
     def test_kyrbaltabay_turns_round_on_its_road_and_the_road_goes_on_past_each_turn(self):
         # it turned round a loop twice the road's width, drawn as a ring where the road goes straight on
         route = next(r for r in _routes() if r["id"] == "kyrbaltabay-tuganbay")
-        lane = min(3.2, route["width"] / 2 - 1.5)
-        lines = [p[3] for p in route["pts"]]
-        self.assertEqual(len(lines), len(route["pts"]))
-        # the rider's line is their lane but round its two turns, where it comes to the route's own line and back
-        turning = [i for i, v in enumerate(lines) if v < lane]
+        # the rider keeps their lane but round its two turns, where they come to the route's own line and back
+        turning = [i for i, p in enumerate(route["pts"]) if len(p) > 3]
         runs = sum(1 for i in turning if i - 1 not in turning)
-        self.assertEqual((min(lines), max(lines), runs), (0, lane, 2))
+        self.assertEqual((min(route["pts"][i][3] for i in turning), runs), (0, 2))
         onward = [r for r in route["roads"] if r.get("onward")]
         self.assertEqual([(r["w"], r["lanes"]) for r in onward], [(route["width"], route["lanes"])] * 2)
         kx = 111320 * math.cos(math.radians(route["pts"][0][0]))
@@ -626,7 +624,7 @@ class MapsTests(SimpleTestCase):
         inside = [i for i, d in enumerate(off) if d < radius - route["width"] / 2]
         # one run of points round it, the rider on the right lane all the way, the asphalt beyond the road's edge
         self.assertEqual(sum(1 for i in inside if i - 1 not in inside), 1)
-        self.assertEqual({route["pts"][i][3] for i in inside}, {min(3.2, route["width"] / 2 - 1.5)})
+        self.assertEqual({len(route["pts"][i]) for i in inside}, {3})
         self.assertGreater(len(inside), 50)
         onward = [r for r in route["roads"] if r.get("onward")]
         self.assertEqual(len(onward), 1)  # past its start only
@@ -838,9 +836,7 @@ class MapsTests(SimpleTestCase):
         # its frontage roads and their crossing over Al-Farabi were drawn as wide as the avenue, three lanes a way: the
         # turn read as the avenue's own; the avenue goes on ahead into its tunnel
         route = next(r for r in _routes() if r["id"] == "granfondo")
-        ((i0, i1),) = [(i0, i1) for i0, i1, width, lanes in route["narrow"] if (width, lanes) == (7.5, 2)]
-        width = 7.5
-        self.assertTrue(all(p[3] <= width / 2 - 1.5 for p in route["pts"][i0 : i1 + 1]))
+        self.assertEqual(sum((width, lanes) == (7.5, 2) for *_, width, lanes in route["narrow"]), 1)
         self.assertEqual(len([r for r in route["roads"] if r.get("ahead")]), 4)
 
     def test_granfondo_s_big_lap_rides_the_ring_road_down_and_back_and_turns_under_its_flyover(self):
@@ -925,7 +921,7 @@ class MapsTests(SimpleTestCase):
             and not any(a <= i <= b for a, b, _, _ in route["narrow"])
         ]
         self.assertTrue(back)
-        self.assertEqual({route["pts"][i][3] for i in back}, {min(3.2, route["width"] / 2 - 1.5)})
+        self.assertEqual({len(route["pts"][i]) for i in back}, {3})
         length = sum(top["apart"](a, b) for a, b in itertools.pairwise(top["serpentine"]["pts"]))
         serpentine = top["serpentine"]
         self.assertEqual((serpentine["lanes"], serpentine["w"], length > 1000), (route["lanes"], route["width"], True))

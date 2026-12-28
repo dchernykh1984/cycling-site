@@ -16,7 +16,9 @@ _PACKED = """([width, oneway, n]) => {
     let clash = 0;
     const near = (p, q) => Math.abs(p.s - q.s) < PACK.row - 1e-6 && Math.abs(p.lane - q.lane) < PACK.lat - 1e-6;
     for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (near(at[i], at[j])) clash++;
-    const lane = at.map(p => p.lane), rows = at.map(p => Math.round((500 - p.s) / PACK.row));
+    // told from the lane they keep, 1.5 m in from the road's edge: metres right of its middle
+    const lane = at.map(p => p.lane - keepLane(width) + width / 2 - KEEP_EDGE_M);
+    const rows = at.map(p => Math.round((500 - p.s) / PACK.row));
     return { lanes: lanes.length, clash, lo: Math.min(...lane), hi: Math.max(...lane), first: rows[0],
         last: rows[n - 1], inOrder: rows.every((r, i) => i === 0 || r >= rows[i - 1]),
         back: 500 - Math.min(...at.map(p => p.s)) };
@@ -192,13 +194,14 @@ def test_riders_abreast_fall_in_behind_where_the_road_is_too_narrow_for_them(pag
                 me = four[0]; bots = four.slice(1); drawRidersApart(0, true);
                 const gaps = four.flatMap((a, i) => four.slice(i + 1).filter(b => Math.abs(a.vis.s - b.vis.s) < 1.8)
                     .map(b => Math.abs(a.vis.lane - b.vis.lane)));
-                return [gaps.length, Math.min(...gaps)];
+                const o = sampleAt(T, s, {});
+                return [gaps.length, Math.min(...gaps), Math.min(...four.map(r => laneOf(r.vis, o, s)))];
             });
         }"""
     )
-    # all four abreast on the city's 7 m, fewer where it is narrower or the wall stands; none in another
-    assert apart[0][0] == 6 and all(0 < pairs < 6 for pairs, _ in apart[1:]), apart
-    assert all(gap > 0.6 for _, gap in apart), apart
+    # all four abreast on the city's 7 m and beside the dam's wall, fewer on 5.5 m; none in another, none in the wall
+    assert [pairs for pairs, *_ in apart[:2]] == [6, 6] and all(0 < pairs < 6 for pairs, *_ in apart[2:]), apart
+    assert all(gap > 0.6 for _, gap, _ in apart) and apart[1][2] >= 0.7 + 0.59, apart
 
 
 @pytest.mark.django_db(transaction=True)

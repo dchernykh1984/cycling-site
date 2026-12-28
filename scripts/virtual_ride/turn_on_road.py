@@ -7,10 +7,10 @@ python -I turn_on_road.py map.js osm.json route_id [circle]
   a route out to a point and straight back the same road, that point (a way out alone, build_route.py's out_and_back:
   its last point), its way back then the way there reversed -- and
   the one turn_at_start.py put after its last point, or none there, become turns on the road where each reached: the
-  way there keeps the road's middle to SHIFT_M before the turn, then moves to where its rider rides as the rider's
-  line (each point's fourth value) comes to the middle -- the rider drifting from their lane to the road's edge --;
-  round the turn from edge to edge, its curvature easing in and out over RAMP_M; and back the same way on the other
-  side -- the rider's line is the lane everywhere else
+  way there keeps the road's middle to SHIFT_M before the turn, then moves to where its rider rides as their share of
+  the way out to their lane (each such point's fourth value) comes to nought -- the rider drifting to the road's
+  edge --; round the turn from edge to edge, its curvature easing in and out over RAMP_M; and back the same way on the
+  other side -- the rider keeps their lane everywhere else, its points without that value
 - the road on past each turn: the OpenStreetMap way the route rides there, ONWARD_M from ONWARD_LEAD_M before where
   the turn begins, as a road of the route's width and lanes marked "onward": drawn as the route's own road is, which
   gives way to it ONWARD_LEAD_M on (js/surroundings.js)
@@ -60,7 +60,6 @@ if entry is None:
 pts = [p[:3] for p in entry["pts"]]
 origin = pts[0]
 KX, KY = 111320 * math.cos(math.radians(origin[0])), 111195
-LANE = min(3.2, entry["width"] / 2 - 1.5)  # js/track.js keepLane: the right lane, 1.5 m in from the edge
 EDGE = entry["width"] / 2 - 0.6  # js/track.js laneOf: as near the edge as a rider rides
 HAND = -1 if data.get("drive") == "left" else 1  # what is aside to the right in a turn lies to the left there
 
@@ -224,41 +223,41 @@ else:  # out to its farthest point and back -- a way out alone to its end --: th
 
 def turn(at, ux, uy, far):
     """The points of a turn on the road from ``at``, on the road's middle and running (ux, uy), to its far point
-    ``far`` metres on and back to ``at``: [lat, lon, height, the rider's line]."""
+    ``far`` metres on and back to ``at``: [lat, lon, height, the rider's share of their lane where short of 1]."""
     ax, ay = xy(at)
     rx, ry = uy * HAND, -ux * HAND  # the right of the way there, the left where traffic keeps left
     begin = far - TURN_M  # where the way there leaves the middle
     into = begin + SHIFT_M  # where the turn itself begins, at the road's edge
     out = []
 
-    def put(along, aside, line):
+    def put(along, aside, share):
         lat, lon = ll(ax + ux * along + rx * aside, ay + uy * along + ry * aside)
-        out.append([lat, lon, at[2], round(line, 2)])
+        out.append([lat, lon, at[2], *([round(share, 2)] if share < 1 else [])])
 
     if begin > SAME_POINT_M:
-        put(begin, 0, LANE)
+        put(begin, 0, 1)
     shift = round(SHIFT_M / STEP_M)
-    for k in range(1, shift):  # to the edge, the rider's line coming to the middle: the rider drifts out of their lane
+    for k in range(1, shift):  # to the edge, the rider's share of their lane coming to nought: they drift out of it
         f = k / shift
-        put(begin + SHIFT_M * f, EDGE * f, LANE * (1 - f))
+        put(begin + SHIFT_M * f, EDGE * f, 1 - f)
     for along, aside in ROUND:  # round the turn, across the road
         put(into + along, aside, 0)
     for k in range(1, shift + 1):  # and back from the other edge to the middle, where the turn began
         f = k / shift
-        put(into - SHIFT_M * f, -EDGE * (1 - f), LANE * f)
+        put(into - SHIFT_M * f, -EDGE * (1 - f), f)
     return out
 
 
 def round_circle(at, ux, uy):
     """The points round a turning circle from ``at``, the end of the way there, running (ux, uy), each at its height,
-    the rider on the right lane; and the circle's asphalt, [lat, lon, radius]."""
+    the rider keeping their lane; and the circle's asphalt, [lat, lon, radius]."""
     ax, ay = xy(at)
     rx, ry = uy * HAND, -ux * HAND
 
     def put(along, aside):
         return ll(ax + ux * along + rx * aside, ay + uy * along + ry * aside)
 
-    return [[*put(a, b), at[2], LANE] for a, b in CIRCLE], [*put(*CIRCLE_AT), round(CIRCLE_ASPHALT_M, 1)]
+    return [[*put(a, b), at[2]] for a, b in CIRCLE], [*put(*CIRCLE_AT), round(CIRCLE_ASPHALT_M, 1)]
 
 
 def onward(at, ux, uy, far):
@@ -310,7 +309,6 @@ back_home = len(pts) - 1
 sux, suy = way_to(pts[back_home - 1], pts[back_home])
 start_loop = [p[:3] for p in entry["pts"][back_home:]] if loops else []
 start_at = reach(pts[back_home], sux, suy, start_loop) if len(start_loop) > 2 else TURN_M + REACH_M
-with_line = [[*p, LANE] for p in pts]
 if circle:
     far_turn, asphalt = round_circle(pts[k1], fux, fuy)
     entry["circles"] = [asphalt]
@@ -318,7 +316,7 @@ if circle:
 else:  # a circle an earlier run laid is gone with its turn
     entry.pop("circles", None)
     far_turn, far_said = turn(pts[k1], fux, fuy, far_at), f"{far_at:.1f} m past point {k1}"
-entry["pts"] = with_line[: k1 + 1] + far_turn + with_line[k2 : back_home + 1] + turn(pts[back_home], sux, suy, start_at)
+entry["pts"] = pts[: k1 + 1] + far_turn + pts[k2 : back_home + 1] + turn(pts[back_home], sux, suy, start_at)
 entry["loop"] = True
 roads = [r for r in entry.get("roads", []) if not r.get("onward")]
 ends = ([] if circle else [onward(pts[k1], fux, fuy, far_at)]) + [onward(pts[back_home], sux, suy, start_at)]

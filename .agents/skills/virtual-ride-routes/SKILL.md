@@ -57,8 +57,15 @@ way only is seen from behind there.
      the left on a map that says `"drive": "left"` (Cyprus; the maintainer, 2026-12-26), where every turn
      on the road goes the other way round too -- but where the source track takes a corner by its apex
      while the road runs otherwise, the road is laid as it really runs and the rider follows the track's
-     line through the apex. The points' own line and the lanes are metres into the rider's half either
-     way; `laneOf` (`js/track.js`) alone lays them on the left.
+     line through the apex. The rider's line and the lanes are metres into their half either way; `laneOf`
+     (`js/track.js`) alone lays them on the left.
+   - Alone, the rider rides along the edge of the carriageway on that side, on every route (the maintainer,
+     2026-12-28: on Medeu they rode by the edge of the second lane): 1.5 m in from the asphalt's edge, half a
+     metre from the edge line where a paved strip goes on past it. The page works that line out from the road
+     as wide as it is there (`js/track.js` `keptLine`), so a route gives none: a point carries a fourth value
+     only where the rider leaves it, a share of the way out to it from the road's middle -- by a corner's apex
+     the laps took, 0 in the middle of a turn on the road.
+     `test_a_rider_alone_keeps_along_the_edge_of_the_carriageway` goes over every route.
 
 ## Proposed on top -- keep these too
 
@@ -151,7 +158,8 @@ give the same data byte for byte.
    mean taken off, averaged over the laps by place and set on SRTM's mean; one road ridden twice -- a dual
    carriageway's halves, a crossing passed on each loop -- gets one height, since the barometer reads late, by its
    lag times the slope, high one way and low the other. The rider's line: the laps' mean offset from the road's
-   middle, used only where the road turns and only toward the turn's inside -- one outside is GPS and the map apart.
+   middle, used only where the road turns and only toward the turn's inside -- one outside is GPS and the map apart --,
+   written into the points there as a share of the way out to the line a rider keeps by the road's edge.
    The start line is given with its bearing: beside a dual carriageway its nearest road may run the other way.
    A ride that kept to one carriageway of a dual one both ways, against its one-way tag (the Institute of Nuclear
    Physics' Alatau road, ridden on the left), takes `"against_oneway": true` in the config: matched by traffic's way,

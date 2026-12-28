@@ -1129,7 +1129,7 @@ maintainer, 2026-12-26). A street two routes of a map ride is one street, its ro
 same on both (the maintainer, 2026-12-26; `scripts/virtual_ride/same_places.py`, `tests/test_virtual_ride_same_places.py`,
 `tests/e2e/test_virtual_ride_same_places.py`). A house right by the road is drawn unless it stands on the road or well
 onto its shoulder, as wide as they are there (`tests/e2e/test_virtual_ride_roadside.py`); a stretch of the route on a narrower road
-is drawn as wide as that road, marked for its lanes, its riders in its right lane (Granfondo's frontage roads at its
+is drawn as wide as that road, marked for its lanes, its riders by its edge (Granfondo's frontage roads at its
 near turn; `scripts/virtual_ride/narrow.py`), its edges easing from one width to the next, its lines without a kink there, and is
 as wide when it is ridden again: a group keeps to its asphalt both ways (`tests/e2e/test_virtual_ride_surroundings.py`). The
 road a route turns back on at its top goes on past the turn as the
@@ -1256,9 +1256,13 @@ parks and alone.
 Every route carries them, the
 ones made before the tools too (`scripts/virtual_ride/`, the `virtual-ride-routes` skill). Between a dual
 carriageway's two halves lies their median, measured from each half's own edges -- a pavement each way where it is
-wide, a concrete barrier down one under 4 m -- and one road ridden twice has one height, the barometer's lag up and down a slope evened out. Where
-a route's points carry the rider's line, the rider rides it -- the source track's way through a corner it took by
-the apex, the right lane elsewhere -- with the bunch round it and the camera on it, always on the road. On a map whose
+wide, a concrete barrier down one under 4 m -- and one road ridden twice has one height, the barometer's lag up and down a slope evened out. A rider
+with nobody by keeps along the edge of the carriageway on their own side, on every route (the maintainer, 2026-12-28:
+they rode by the edge of Medeu's second lane): 1.5 m in from its asphalt's edge, or half a metre from the edge line of a
+paved strip, straight on past a bus bay or a crossing's mouth, farther in where the road narrows and round a tight bend
+to that side. Only where a route's points say so do they leave it -- a corner the source track took by its apex, a turn
+on the road --, and a bunch spreads from it towards the road's middle, the camera on it, always on the road
+(`tests/e2e/test_virtual_ride_surroundings.py`). On a map whose
 traffic keeps left (its `"drive": "left"`: Cyprus; the maintainer, 2026-12-26) all of it is the other way round: the
 riders on the left half, out and back alike, a turn on the road bearing left into its circle and round it to the right. A sight
 shows on a route within its own reach, else 14 km for one seen from afar, else 1.3 km, and a rider is told of it

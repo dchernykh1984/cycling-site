@@ -29,7 +29,7 @@ spec.json: {"turn": {"up": [way ids], "from": [lat, lon], "down": [way ids], "to
   the difference runs straight along the way, and past the last one it goes over EASE_M
 - each carriageway one lane of the road -- the route's width over its lanes, whatever OpenStreetMap counts there: one
   lane each way, parting where the road does (the maintainer, 2026-12-04) --, written as the route's "narrow" of one
-  lane over the way there's and the way back's alike, its riders' line its right lane (js/track.js keepLane); the
+  lane over the way there's and the way back's alike, its rider by its edge (js/track.js laneLines); the
   page lays each such lane beside the other way's where the two run close (js/track.js narrowHalves)
 - the side roads the way back now rides are the route's own and no longer drawn apart -- a slip road or a bay
   alongside it too, its edge on the route's road --
@@ -101,10 +101,6 @@ def width_of(_way_id):
 
 def lanes_of(_way_id):
     return 1
-
-
-def lane_of(width):
-    return round(min(3.2, width / 2 - 1.5), 2)  # js/track.js keepLane
 
 
 def node_at(way_id, p):
@@ -226,29 +222,27 @@ def along_line(line, metres):
 
 def turn_past(line):
     """The turn round on the road going on past the island's tip along ``line`` (from the tip): on along its middle
-    TURN_BEGIN_M, over TURN_SHIFT_M to its right edge, the rider's line coming to the middle, round from edge to edge,
-    and back the same way to the tip, laid along the road's way as it bends -- [(x, y, the rider's line)]: the two ways
-    meet there, each lane its half of the road, as they part at a split's lower end."""
-    edge, lane, shape = entry["width"] / 2 - 0.6, lane_of(entry["width"]), round_turn(entry["width"] / 2 - 0.6)
+    TURN_BEGIN_M, over TURN_SHIFT_M to its right edge, the rider's share of their lane coming to nought, round from edge
+    to edge, and back the same way to the tip, laid along the road's way as it bends -- [(x, y, that share)]: the two
+    ways meet there, each lane its half of the road, as they part at a split's lower end."""
+    edge = entry["width"] / 2 - 0.6
 
     # ``along`` metres along the way, ``aside`` to the right of it, as the way runs a metre either side: the serpentine
     # bends 50 degrees in its first 40 m, and laid straight along its first metres, the turn's round lay up to 11 m
     # off the road's middle (review, 2026-12-04)
-    def at(along, aside, line_):
+    def at(along, aside, share):
         (px, py), _ = along_line(line, along)
         (ax, ay), _ = along_line(line, max(0.0, along - 1))
         (bx, by), _ = along_line(line, along + 1)
         n = math.hypot(bx - ax, by - ay) or 1
-        return (px + (by - ay) / n * aside, py - (bx - ax) / n * aside, line_)
+        return (px + (by - ay) / n * aside, py - (bx - ax) / n * aside, share)
 
     n, shift, into = round(TURN_BEGIN_M / TURN_STEP_M), round(TURN_SHIFT_M / TURN_STEP_M), TURN_BEGIN_M + TURN_SHIFT_M
-    out = [at(TURN_BEGIN_M * k / n, 0, lane) for k in range(1, n + 1)]
-    out += [
-        at(TURN_BEGIN_M + TURN_SHIFT_M * k / shift, edge * k / shift, lane * (1 - k / shift)) for k in range(1, shift)
-    ]
-    out += [at(into + a, aside, 0) for a, aside in shape]
-    out += [at(into - TURN_SHIFT_M * k / shift, -edge * (1 - k / shift), lane * k / shift) for k in range(1, shift + 1)]
-    out += [at(TURN_BEGIN_M * (1 - k / n), 0, lane) for k in range(1, n)]
+    out = [at(TURN_BEGIN_M * k / n, 0, 1) for k in range(1, n + 1)]
+    out += [at(TURN_BEGIN_M + TURN_SHIFT_M * k / shift, edge * k / shift, 1 - k / shift) for k in range(1, shift)]
+    out += [at(into + a, aside, 0) for a, aside in round_turn(edge)]
+    out += [at(into - TURN_SHIFT_M * k / shift, -edge * (1 - k / shift), k / shift) for k in range(1, shift + 1)]
+    out += [at(TURN_BEGIN_M * (1 - k / n), 0, 1) for k in range(1, n)]
     return out
 
 
@@ -293,13 +287,10 @@ def heights(line, ys, along=None):
     return out
 
 
-def lane_at(p):
-    """The riders' line at a new point: its carriageway's right lane, or the old route's at a corner rounded where
-    the new stretch leaves or rejoins it."""
-    if p[2] is not None:
-        return lane_of(width_of(p[2]))
-    k = min(range(len(pts)), key=lambda i: dist(xy(pts[i]), p[:2]))
-    return pts[k][3] if len(pts[k]) > 3 else lane_of(entry["width"])
+def share_at(p):
+    """A new point's fourth value, the rider's share of their lane: none on a carriageway, the old route's at a corner
+    rounded where the new stretch leaves or rejoins it."""
+    return [] if p[2] is not None else min(pts, key=lambda q: dist(xy(q), p[:2]))[3:]
 
 
 def nearest(p, lo, hi):
@@ -352,19 +343,19 @@ lead_out = rounded(
 new_pts, tags = [], []  # each new point's way: its width
 fresh = []  # the way back's new points: the side roads under them are the route's own now
 for p in lead_in:
-    new_pts.append([*ll(p[0], p[1]), height_at(p), lane_at(p)])
+    new_pts.append([*ll(p[0], p[1]), height_at(p), *share_at(p)])
     tags.append(p[2])
-for x, y, line in turn_pts:
-    new_pts.append([*ll(x, y), turn_y, round(line, 2)])
+for x, y, share in turn_pts:
+    new_pts.append([*ll(x, y), turn_y, *([round(share, 2)] if share < 1 else [])])
     tags.append(None)  # the road going on past the tip: two lanes, the route's own width
     fresh.append((x, y))
 for p, y in zip(
     lead_out, heights([turn_pts[-1][:2], *lead_out, xy(pts[k_out + 1])], [turn_y, pts[k_out + 1][2]]), strict=True
 ):
-    # on the road at the tip, before its carriageway parts: its right lane, as the turn's last points ride -- the old
-    # route's nearest point there was its circle's, its line 0 (review, 2026-12-04)
+    # on the road at the tip, before its carriageway parts: in their lane, as the turn's last points ride -- the old
+    # route's nearest point there was its circle's, by the road's middle (review, 2026-12-04)
     at_tip = p[2] is None and dist(p[:2], (jx, jy)) < JOIN_M
-    new_pts.append([*ll(p[0], p[1]), y, lane_of(entry["width"]) if at_tip else lane_at(p)])
+    new_pts.append([*ll(p[0], p[1]), y, *([] if at_tip else share_at(p))])
     tags.append(p[2])
     fresh.append(p[:2])
 
@@ -399,7 +390,7 @@ for a, b, line, _s in cuts:
     old = [pts[k][2] for k in range(a - 1, b + 2)], [xy(pts[k]) for k in range(a - 1, b + 2)]
     back_new.append((len(out), len(out) + len(line)))
     for p, y in zip(line, heights([xy(pts[a - 1]), *line, xy(pts[b + 1])], *old), strict=True):
-        out.append([*ll(p[0], p[1]), y, lane_at(p)])
+        out.append([*ll(p[0], p[1]), y, *share_at(p)])
         out_tags.append(p[2])
         fresh.append(p[:2])
     i = b + 1
@@ -420,7 +411,7 @@ for s in spec.get("splits", []):
         p = xy(pts[k])
         wid = min(upline, key=lambda q: dist(q[:2], p))[2]
         n = old_to_new[k]
-        out[n] = [*out[n][:3], min(out[n][3] if len(out[n]) > 3 else 9, lane_of(width_of(wid)))]
+        out[n] = out[n][:3]
         out_tags[n] = wid
 
 
