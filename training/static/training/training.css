@@ -25,5 +25,5 @@
    whatever the route and the language (review) */
 @media (max-width: 575.98px) {
   #training-main .table > :not(caption) > * > * { padding-inline: .25rem; letter-spacing: 0; }
-  #training-main .table th { font-size: .75rem; }
+  #training-main .table th { font-size: .75rem; text-transform: none; } /* a skin's capitals took 40 px more */
 }
