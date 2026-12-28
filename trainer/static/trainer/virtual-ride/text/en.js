@@ -392,7 +392,7 @@ const TEXT_EN = {
     "pause.nothing": "You can save after the start: nothing has been ridden yet.",
     "pause.guest": "You are not signed in: the ride is kept only while this page is open.",
     "pause.unconfirmed": "Your email address is not confirmed: the ride is kept only while this page is open.",
-    "pause.signedIn": "You are signed in: the ride will be saved to your profile.",
+    "pause.signedIn": "You are signed in: finish and save the ride, and it goes to your profile.",
     "pause.leaveRace": "This leaves the race: its protocol will show you as DNF, and you cannot come back into it. To leave, press “{button}” again.",
     "mp.left": "You left this race",
     "mp.leaveRace": "Leave the race? Its protocol will show you as DNF, and you cannot come back into it.",

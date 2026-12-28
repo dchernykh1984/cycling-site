@@ -20,21 +20,20 @@ const Guest = {
   notIn() { return Site.unconfirmed() ? '' : t('guest.notIn') + ' '; },
   // whether leaving the page loses a ride, one under way too: "Sign in" opens on a tab of its own then (Site.guestLink)
   staying() { return !window.desktop && (this.rides.length > 0 || (phase !== 'menu' && phase !== 'loading')); },
-  // closing the page asks first, a ride under way too; not for a demo ride, which nobody rode
+  // closing the page asks first, a ride under way too, one of a guest signed in since as well, whom the pause tells to
+  // save it; not for a demo ride, which nobody rode
   atRisk() {
-    if (this.here() && phase === 'race' && me.stats.dist > 0 && me.stats.demoT <= me.stats.t * .5) return true;
+    if ((this.here() || me.rideId) && phase === 'race' && me.stats.dist > 0 && me.stats.demoT <= me.stats.t * .5) return true;
     return this.rides.some(b => b.power_source !== 'demo' && !this.filed.has(b.client_id));
   },
   hold(body) { this.rides.push(body); this.changed(); },
   // the rides held are others now: the tab's copy of them, if there is one, and what the page says
   changed() { if (this.copied) this.copy(); this.draw(); },
+  // the ride under way, its id its own from here on: its copy and what it ends as are one ride
+  underWay() { if (phase !== 'race') return []; me.rideId = me.rideId || crypto.randomUUID(); return [me.rideId]; },
   // "Sign in" pressed under the words on these rides: they go by themselves after it, one under way too, whether taken
-  // from its copy or ended meanwhile (its id its own from here on)
-  pressed(ids) {
-    if (phase === 'race') me.rideId = me.rideId || crypto.randomUUID();
-    this.goes = { ids: phase === 'race' ? [...ids, me.rideId] : ids, at: Date.now() };
-    this.copy();
-  },
+  // from its copy or ended meanwhile
+  pressed(ids) { this.goes = { ids: [...ids, ...this.underWay()], at: Date.now() }; this.copy(); },
   asItStands() {
     const log = me.powerLog || [];
     if (me.cooling) return Records.bodyOf(world.result.ride, bestPeaks(log.slice(0, world.result.logAtLine)));
@@ -63,8 +62,8 @@ const Guest = {
     if (this.copied) this.copy(); // a ride ridden on since, as it stands now
     this.looking = true;
     try {
-      const me = await Site.get('/me');
-      if (me.authenticated || !!me.unconfirmed !== Site.unconfirmed()) { dropSignIns(); await Records.connect(me); mpInit(); }
+      const who = await Site.get('/me');
+      if (who.authenticated || !!who.unconfirmed !== Site.unconfirmed()) { this.underWay(); dropSignIns(); await Records.connect(who); mpInit(); }
     // the site away for a moment: asked again in a while, as when the page opens (Records.connect)
     } catch (e) { clearTimeout(this.again); this.again = setTimeout(() => this.look(), RECONNECT_MS); } finally { this.looking = false; }
   },
