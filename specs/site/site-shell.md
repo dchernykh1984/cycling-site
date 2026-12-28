@@ -128,8 +128,8 @@ lacks is the default, never what another member left -- a member who has never r
 nothing until they change something, and a guest after a member signed out starts from the defaults too. A change not
 sent yet goes to the account as the page closes, a member signing out or going elsewhere. Bluetooth devices and the
 auto-connect box stay with the browser, each rider's apart -- a member's under their id, a guest's under none -- and
-come once the site says who rides; those kept before they were each rider's go with the member whose settings the
-browser kept. A member's devices also go with their account, among its settings (`settings.devices`; the maintainer,
+come once the site says who rides, for one who signed in over an open page at its menu, with the devices connected there;
+those kept before they were each rider's go with the member whose settings the browser kept. A member's devices also go with their account, among its settings (`settings.devices`; the maintainer,
 2026-12-13): a Bluetooth device by its name -- a browser's id for it is that browser's own --, an ANT+ sensor whole. One
 the account names and a browser does not know is listed there as remembered, and Connect asks the browser's chooser for
 it by its name (the desktop app's own chooser takes it at once); connected or forgotten in one browser, the account's

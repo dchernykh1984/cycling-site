@@ -498,6 +498,7 @@ const Sensors = {
     this.known = true;
     early.slice().reverse().forEach(entry => this.keep(entry));
     if (this.autoEarly !== undefined) store.set(this.key('btAuto'), this.autoEarly);
+    this.autoEarly = undefined;
     this.auto = store.get(this.key('btAuto'), false) === true;
     this.since = performance.now(); this.left.clear(); Ant.start();
     this.fromAccount(); // the account's, as this browser's copy of its settings has them: the site's copy comes later
@@ -506,6 +507,12 @@ const Sensors = {
     renderDevs(); this.autoConnect().then(() => renderFind());
     // the search is offered FIND_AFTER_MS after a device went: checked each second, not only when a device changes
     if (!this.ticker) this.ticker = setInterval(() => { renderFind(); if (window.desktop && performance.now() - (this.searchedAt ?? -Infinity) >= SEARCH_EVERY_MS) this.appSearch(); }, 1000);
+  },
+  // another rider on a page already open (Records.known): their own devices, and of those here the ones the page holds,
+  // connected or being reached -- the others it remembers may be anyone's
+  change(rider) {
+    const here = s => this.devs.some(d => d.dev.id === s.id);
+    this.saved = this.saved.filter(here); Ant.saved = Ant.saved.filter(here); this.start(rider);
   },
   // The member's devices go with their account (the maintainer, 2026-12-13: signed in to the desktop app, the settings
   // came from the account and the devices did not), kept with its settings (settings.devices): a Bluetooth device by

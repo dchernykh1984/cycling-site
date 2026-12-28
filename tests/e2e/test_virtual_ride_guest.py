@@ -3,13 +3,15 @@ signed in): the page says so in the pause and in the results, beside the ride's 
 The ride goes to the cabinet of whoever signed in from there by itself; anyone else is asked whether it is theirs first,
 and nothing of a guest's stays on a computer that may be anyone's."""
 
+import json
+
 import pytest
 from allauth.account.models import EmailAddress
 from playwright.sync_api import Page, Route, expect
 
 from accounts.models import User
 from tests.e2e.conftest import inject_session, open_navbar_if_collapsed
-from tests.e2e.test_virtual_ride import _trainer_in_its_menu
+from tests.e2e.test_virtual_ride import _bluetooth, _devices_of, _trainer_in_its_menu
 from tests.e2e.test_virtual_ride_connect_hint import _ridden
 from tests.e2e.test_virtual_ride_hidden import _riding
 from trainer.models import TrainerSettings, VirtualRide
@@ -137,6 +139,28 @@ def test_one_signed_in_over_the_results_rides_next_with_their_own_settings_from_
     expect(page.locator("#mass")).to_have_value("62")
     _ridden(page)
     expect(page.locator("#btnAgain")).to_be_visible()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_one_who_signed_in_over_an_open_page_has_their_own_devices_and_those_connected(page: Page, live_server):
+    member = _member()
+    mine = [{"id": "m", "name": "My trainer"}]
+    _devices_of(page, {"devices": [{"id": "g", "name": "Guest strap"}], f"devices:{member.pk}": mine})
+    page.add_init_script(_bluetooth(reopens=False))
+    _trainer_in_its_menu(page, live_server)
+    page.wait_for_function("Sensors.known", polling=100)
+    page.click("#btnConnect")
+    expect(page.locator("#devList li", has_text="HRM Pro").locator("small")).to_have_text("connected")
+    _riding(page)
+    inject_session(page, live_server, member)
+    page.evaluate(_LOOK)
+    page.wait_for_function("Records.synced", polling=100)
+    page.evaluate("startMenu()")
+    expect(page.locator("#devList li", has_text="My trainer")).to_have_count(1)
+    expect(page.locator("#devList li", has_text="HRM Pro").locator("small")).to_have_text("connected")
+    expect(page.locator("#devList li", has_text="Guest strap")).to_have_count(0)
+    kept = json.loads(page.evaluate("localStorage.getItem('virtual-ride:devices:' + Records.rider)"))
+    assert kept == [{"id": "hr-1", "name": "HRM Pro"}, *mine], kept
 
 
 @pytest.mark.django_db(transaction=True)
