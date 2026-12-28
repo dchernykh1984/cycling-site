@@ -131,7 +131,7 @@ const Guest = {
     if (!on) { if (was && this.from && this.from.isConnected) this.from.focus(); return; }
     $('#keepSaid').textContent = told ? told.words
       : back ? this.notIn() + (many ? t('guest.heldMany') : t('guest.held')) + ' ' + Site.guestWords(many ? t('guest.goesMany') : t('guest.goes'))
-      : many ? t('guest.askMany', { name: Records.me.name }) : t('guest.ask', { name: Records.me.name });
+      : many ? t('guest.askMany', { name: Records.me.signed_in_as }) : t('guest.ask', { name: Records.me.signed_in_as });
     $('#keepList').innerHTML = rides.map(b => rideLine(historyEntry(b))).join('');
     $('#btnKeepNot').textContent = many ? t('guest.noMany') : t('guest.no');
     for (const id of ['#btnKeep', '#btnKeepNot']) $(id).classList.toggle('hidden', !asked.length);

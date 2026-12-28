@@ -562,7 +562,7 @@ way, "Sign in" opens on a tab of its own, which ends on a page of the site sayin
 (`/virtual-ride/signed-in/`), and so do the site's own "Log in" and "Create account" over the ride, in its menu and its
 hint, and the hint's "Confirm" to one whose address is not confirmed; looked at again, the ride's page finds out who signed in, and those links, drawn for a guest, are gone. The ride whose results or pause
 "Sign in" was pressed in goes to their account by itself, if that was within half an hour; anyone who signed in otherwise
-is first asked, by the name they signed in under, whether the rides held are theirs -- "This is not my ride" lets them
+is first asked, by their name, or their address where they gave none, whether the rides held are theirs -- "This is not my ride" lets them
 go --, off a ride alone; a ride under way is the member's from then on, and closing the page asks about it still, till it
 is saved. The account's settings come at the menu, so till
 then the results offer the menu alone and no "Once more", which would ride with a guest's, nor the services, whose "Do
