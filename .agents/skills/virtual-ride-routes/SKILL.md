@@ -693,13 +693,22 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
     `tests/test_virtual_ride_maps.py` after the first build, before looking.
   - *Leave the race out.* Its fences, banners, marshals and parked cars are the day's, not the place's.
 
-- **A circuit** (Sokol, 2026-12-27) is a place of its own, not a road with a fence on either side: `"scenery": "racetrack"`
+- **A circuit** (Sokol, 2026-12-27, 2026-12-28) is a place of its own, not a road with a fence on either side: `"scenery": "racetrack"`
   levels the land round its road, `grounds` is what is laid on it and `track` what stands by it (`js/racetrack.js`).
   - *Each barrier where it stands.* Rails and fences drawn a set distance off the asphalt's edge ran across the links and
     stood in the pit lane. Trace each on the satellite, lay the drawn data over the satellite's picture and look, corner by
     corner; then `tests/e2e/test_virtual_ride_racetrack.py`: it found three the eye had passed.
-  - *Three sources, each for its own thing*: the satellite for where, photos for the colours and heights, a film or a game's
-    render for what a rider sees from the saddle. Read a colour off several photos: one taken against the sun is no colour.
+  - *Three sources, each for its own thing*: the satellite for where, photos for the colours and heights, a film of a race
+    there, the newest first, for what a rider sees from the saddle. Read a colour off several photos: one taken against the
+    sun is no colour. A game's render shows what its maker drew: two gantries over Sokol's back straight came off one, and
+    the place has none (the maintainer saw one of them on a single leg, 2026-12-28).
+  - *An arch has both its supports*, each past the road's edge, its beam closed square on them: look at it from both ways.
+  - *A film's own map lags*: Sokol's by some 50 m. Find by how much at a thing seen in the frame and on the satellite, a
+    bridge or the arch, before reading any place off it.
+  - *A painted band is measured, not guessed*: read off the satellite how green or blue each metre past the road's edge is,
+    every 5 m along; two bands put down by eye lay 2-3 m too near, one of them on the road.
+  - *Tyre marks* lie over the asphalt at both edges of their band, for the road falls along its way; and what is drawn over
+    things and seen through casts no shadow in the app (`casts`, `desktop/page/shadows.js`): theirs striped the road.
   - *Asphalt is seldom grey*: Sokol's is a warm brown, its paddock paler, its run-offs green and blue, its kerbs red and white.
   - *Flat things flicker far off*: what lies on the land a few centimetres up takes `laidOver` with its layer.
   - *A race is not the circuit*: no banners, sponsors' names, tents, cars or people off its photos.

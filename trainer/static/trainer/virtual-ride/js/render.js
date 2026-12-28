@@ -72,10 +72,20 @@ function asphalt(g, w, h, road) {
   const pale = road ? new THREE.Color(road).g * 255 - 60 : 0, r = rng(7);
   for (let i = 0; i < 2600; i++) { const c = pale + 40 + r() * 40 | 0; g.fillStyle = 'rgba(' + c + ',' + c + ',' + (c + 3) + ',.55)'; g.fillRect(r() * w, r() * h, 1 + r() * 2, 1 + r() * 2); }
 }
+// a racetrack's asphalt ("smooth" in its marks, js/roadside.js): even, its grain faint and of its own hue, long faint streaks along
+// it, no wheel tracks, and a thin line at its very edges
+function smoothAsphalt(g, w, h, road) {
+  const c = new THREE.Color(road), r = rng(7), own = (k, a) => `rgba(${[c.r, c.g, c.b].map(v => Math.min(255, 255 * v * k) | 0)},${a})`;
+  g.fillStyle = road; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 2600; i++) { g.fillStyle = own(.86 + .28 * r(), .4); g.fillRect(r() * w, r() * h, 1 + r() * 2, 1 + r() * 2); }
+  for (let i = 0; i < 9; i++) { g.fillStyle = own(r() < .5 ? .94 : 1.05, .35); g.fillRect(r() * w, 0, 2 + r() * 12, h); }
+  g.fillStyle = '#dcd8cf'; g.fillRect(0, 0, 3, h); g.fillRect(w - 3, 0, 3, h);
+}
 // a road's surface and markings across its width: edge lines, and between its lanes a two-way road's centre line and
 // dashes; a one-way carriageway's lanes parted by dashes alone. A kids' map's route may have a path of its own look
 // ({ road: colour, lines: false }, js/maps.js): its colour, grained, and no lines where it says so
 function roadTexture(lanes, oneway, look, marks = {}) {
+  if (marks.smooth) return canvasTex(256, 256, (g, w, h) => smoothAsphalt(g, w, h, marks.road));
   if (look && look.road) return canvasTex(256, 256, (g, w, h) => {
     g.fillStyle = look.road; g.fillRect(0, 0, w, h);
     const r = rng(7); for (let i = 0; i < 2600; i++) { g.fillStyle = r() < .5 ? 'rgba(255,255,255,.12)' : 'rgba(0,0,0,.12)'; g.fillRect(r() * w, r() * h, 1 + r() * 3, 1 + r() * 3); }

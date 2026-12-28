@@ -954,20 +954,21 @@ function addOverpasses(G, T, W, decks, ground, onRoad) {
   const RP = [], RI = [], light = { P: [], I: [], piers: [], mat: new THREE.MeshLambertMaterial({ color: 0xb9b6ae, side: THREE.DoubleSide }) };
   const own = T.route.concrete ? { P: [], I: [], piers: [], mat: concreteOf(T) } : light; // a road's bridges; footbridges stay light
   const rails = { P: [], I: [], piers: [], mat: new THREE.MeshLambertMaterial({ color: FLY_RAIL.color }) }; // a flyover's, over its low kerb
+  const coloured = new Map(), ofIts = c => coloured.get(c) || coloured.set(c, { P: [], I: [], piers: [], mat: new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide }) }).get(c); // a bridge's of a colour of its own
   decks.forEach(({ b, q }) => {
-    const h = b.w / 2, th = b.foot ? .6 : 1.2, { P, I, piers } = b.foot ? light : own, rises = b.pts[0].length > 2;
+    const h = b.w / 2, th = b.foot ? .6 : 1.2, { P, I, piers } = b.c ? ofIts(b.c) : b.foot ? light : own, rises = b.pts[0].length > 2, railed = rises || b.rail;
     // a flyover coming up from the land: a bank between its sides till it is FLY_BANK_M over that, a wall across where its deck begins
     const bank = q.map(p => rises && p.y - ground(p.x, p.z) < FLY_BANK_M), foot = p => Math.min(ground(p.x, p.z), p.y) - .3;
     const side = k => q.map((p, i) => {
       const a = q[Math.max(0, i - 1)], c = q[Math.min(q.length - 1, i + 1)], L = Math.hypot(c.x - a.x, c.z - a.z) || 1, e = { x: p.x - (c.z - a.z) / L * h * k, z: p.z + (c.x - a.x) / L * h * k };
-      return { ...e, y0: bank[i] ? foot({ ...e, y: p.y }) : p.y - th, y1: p.y + (rises ? FLY_RAIL.kerb : 1.1) };
+      return { ...e, y0: bank[i] ? foot({ ...e, y: p.y }) : p.y - th, y1: p.y + (railed ? FLY_RAIL.kerb : 1.1) };
     });
     // the deck -- a road's in the asphalt of the roads that climb onto it -- its underside and its two parapets
     if (b.foot) band(P, I, q, h, (p, i) => q[i].y); else band(RP, RI, q, h, (p, i) => q[i].y);
     band(P, I, q, h, (p, i) => q[i].y - th);
     const sides = [-1, 1].map(side);
     sides.forEach(rail => wallOf(P, I, rail, .2));
-    if (rises) sides.forEach(rail => {
+    if (railed) sides.forEach(rail => {
       FLY_RAIL.bars.forEach(up => wallOf(rails.P, rails.I, rail.map((e, i) => ({ x: e.x, z: e.z, y0: q[i].y + up - .04, y1: q[i].y + up + .04 })), .06));
       rail.forEach((e, i) => rails.piers.push({ x: e.x, z: e.z, y: q[i].y + FLY_RAIL.kerb, h: Math.max(...FLY_RAIL.bars) - FLY_RAIL.kerb, w: .09 }));
     });
@@ -982,13 +983,13 @@ function addOverpasses(G, T, W, decks, ground, onRoad) {
       if ((end && !onOther(T, p.x, p.z)) || (past > 1.2 && past < 3.2 && i % 2 === 0) || (mid && !was) || (i % PIER_EVERY === 7 && past > 8 && !onRoad(p.x, p.z, 1))) piers.push({ x: p.x, z: p.z, y: ground(p.x, p.z) - ROOT_M, h: p.y - th - ground(p.x, p.z) + ROOT_M, w: end && b.foot ? 3 : 1 });
     });
   });
-  const kinds = [...new Set([light, own, rails])], bg = new THREE.BoxGeometry(1, 1, 1), M = new THREE.Matrix4(); bg.translate(0, .5, 0);
+  const kinds = [...new Set([light, own, rails, ...coloured.values()])], bg = new THREE.BoxGeometry(1, 1, 1), M = new THREE.Matrix4(); bg.translate(0, .5, 0);
   kinds.forEach(({ P, I, mat }) => meshOf(G, P, I, mat, 'overpasses'));
   meshOf(G, RP, RI, new THREE.MeshLambertMaterial({ color: 0x55575b, side: THREE.DoubleSide }), 'overpass-roads');
-  kinds.filter(b => b.piers.length).forEach(({ piers, mat }) => {
-    const im = new THREE.InstancedMesh(bg, mat, piers.length);
+  kinds.filter(b => b.piers.length).forEach(b => {
+    const { piers, mat } = b, im = new THREE.InstancedMesh(bg, mat, piers.length);
     piers.forEach((p, i) => im.setMatrixAt(i, M.makeScale(p.w, p.h, p.w).setPosition(p.x, p.y, p.z)));
-    im.name = 'piers'; G.add(im);
+    im.name = b === rails ? 'rail posts' : 'piers'; G.add(im);
   });
 }
 

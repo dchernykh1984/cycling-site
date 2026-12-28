@@ -30,9 +30,11 @@
 //                                         of it, edges, plants and "lit": [{ every, side, off, from, to, post, twin }], and between
 //                                         a dual road's halves both going on "median", its colour; a point's third number
 //                                         is the road's height above the sea there, up to the foot of a flyover
-//   over    [{ w, pts, foot, kind, span }] bridges over it, a footbridge's (foot) or a road's: the deck's line; a
+//   over    [{ w, pts, foot, kind, span, rail, c }] bridges over it, a footbridge's (foot) or a road's: the deck's line; a
 //                                         footbridge of a kind of the city's as objects/footbridge.js draws them, plain
-//                                         without one; "span": true, no pier beside the road, from bank to bank; a
+//                                         without one; "span": true, no pier beside the road, from bank to bank;
+//                                         "rail": true, bars over a low kerb in place of a parapet;
+//                                         c: its deck's colour where not its route's; a
 //                                         point's third number is the deck's height above the sea there: a flyover the
 //                                         route turns under, up off its bank, over it on columns and down
 //   under   [{ w, pts }]                  roads that go under it, down a cutting; a point's third number says how many
@@ -97,7 +99,8 @@
 //   plants  [{ from, to, side, grow: [[kind, how many to 100 m, nearest and farthest metres, size, in a row, colour], ...] }];
 //           "median": true: on a dual road's median, metres off its middle
 //   leaves  { a tree's kind: [colours], ... }   the colours of its trees that carry none of their own: an autumn's
-//   broad   the kind its mapped broadleaved trees are in place of "d": a city's old streets and parks are tall dark elms
+//   broad   the kind its mapped broadleaved trees are in place of "d": a city's old streets and parks are tall dark elms;
+//           a quarter of them are poplars, none with "poplars": false
 //   groves  [{ k, pts, rows, each, way }]  an orchard or a vineyard in rows; lone [[lat, lon, kind, size, colour], ...] trees
 //           each in its own place. Kinds: "p" a poplar, "d" a broadleaf, "s" a spruce and roadside.js's GROWS; its woods'
 //           rings (trees) go by GROWS's names too

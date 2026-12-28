@@ -1008,13 +1008,15 @@ the list, as the way last chosen on that ring, kept with the settings, or, after
 records name the way back once it is ridden. In a ride together the direction is its host's, as its start and finish are,
 said beside them and not to be changed there.
 The site names its rides by the page's own words, and an event made from it has the ring's venue and picture.
-A racetrack is drawn as the circuit is (the maintainer, 2026-12-27, of Sokol, by its photos, a film and the satellite;
-`js/racetrack.js`, `tests/e2e/test_virtual_ride_racetrack.py`): its land levelled round the road, the run-off flush with
-it; on the land its `grounds` -- the links' asphalt, the paddock's paving, gravel beds, beaten ground, run-offs painted
-green and blue --; kerbs at its corners and painted bands on its shoulders; rails of three beams, tyres piled before
-them, a catch fence leaning in, each where it stands and none across a link; and its `track`: a covered stand and an open
-one, their rows of seats in sections of two colours, the pit building's blocks, gantries, marshals' posts, braking boards
-read by who comes to the corner, floodlight masts. No race's banners and no sponsor's name are drawn.
+A racetrack is drawn as the circuit is (the maintainer, 2026-12-27 and 2026-12-28, of Sokol, by a film of a race there, its
+photos and the satellite; `js/racetrack.js`, `tests/e2e/test_virtual_ride_racetrack.py`): its land levelled round the
+road, the run-off flush with it; its asphalt even, with the marks of tyres where cars take its corners; on the land its
+`grounds` -- the links' asphalt, the paddock's paving, the smooth run-offs past its kerbs, the pebbles inside its barriers,
+asphalt painted green and blue --; kerbs in slabs of two colours at its corners and painted bands on its shoulders; rails
+of three beams, tyres piled before them, a catch fence of wires leaning in, each where it stands and none across a link;
+and its `track`: a covered stand and an open one, their rows of seats in sections of two colours, the pit building's
+blocks, the arch over the start on a tower at either side of the road, marshals' posts, braking boards read by who comes to
+the corner, floodlight masts, a long heap of earth. No race's banners and no sponsor's name are drawn.
 The route block chooses where a ride starts along the route (`js/start-at.js`, `tests/e2e/test_virtual_ride_start_at.py`;
 the maintainer, 2026-11-29): from its start, from a kilometre the member types, or where they finished last time on
 that route, each route's end kept with the settings (and so with the account) as the ride finishes, goes back to the

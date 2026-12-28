@@ -12,10 +12,11 @@ function trackLevel(T, x, z, n) {
 }
 
 /* "grounds": [{ of, pts }, ...]: what is laid on the land, each a ring of [latitude, longitude] with no hole in it: "asphalt" a
-   lane's, "paving" a paddock's or a car park's, "gravel" a bed's or a beaten track's, "concrete" an apron's, "green" and
-   "blue" painted asphalt. Asphalt and paving lie under the others. Each ring is cut along the land's own cells and laid GROUND_UP_M over it, so that no
+   lane's, "paving" a paddock's or a car park's, "gravel" the pebbles inside a racetrack's barriers, "runoff" the smooth
+   asphalt past its kerbs, on the pebbles, "concrete" an apron's, "green" and "blue" painted asphalt; the kinds lie one on
+   another by the number they have here. Each ring is cut along the land's own cells and laid GROUND_UP_M over it, so that no
    corner of the land comes through; on a land with no fine cells (js/land.js) it is cut along its wide ones */
-const GROUND_LOOKS = { asphalt: ['#80756b', 0], paving: ['#a69686', 0], concrete: ['#c2b8a4', 1], gravel: ['#988c7a', 1], green: ['#2c8f72', 2], blue: ['#6497b2', 2] };
+const GROUND_LOOKS = { asphalt: ['#807870', 0], paving: ['#a69686', 0], concrete: ['#c2b8a4', 1], gravel: ['#8c8279', 1], runoff: ['#968a7e', 2], green: ['#389a78', 3], blue: ['#66a2c2', 3] };
 const GROUND_UP_M = .03, GROUND_LAYER_M = .02;
 // the part of a ring on one side of a line: keep(p) how far a point is past it, on the kept side above nought
 function cutRing(ring, keep) {
@@ -66,39 +67,81 @@ function layGrounds(grp, T, grounds, ground, cells) {
 // and they flickered; drawn so much nearer the eye by their layer, they keep their order
 const laidOver = (mat, layer) => Object.assign(mat, { polygonOffset: true, polygonOffsetFactor: -layer, polygonOffsetUnits: -4 * layer });
 
-// Kinds of edges a racetrack has (js/roadside.js "edges"): paint and kerbs, flat on its shoulder or, along a line of their
-// own, on its grounds
-Object.assign(EDGES, { paint: edgePaint, kerb: edgeKerb });
-const PAINT_ON_ROAD_M = .045, PAINT_ON_GROUND_M = .09, KERB_UP_M = .05, KERB_BLOCK_M = 2.2;
-const paintUp = p => (p.level ? PAINT_ON_ROAD_M : PAINT_ON_GROUND_M);
+// Kinds of edges a racetrack has (js/roadside.js "edges"): paint, kerbs and tyre marks, flat on its shoulder or along a line of
+// their own, as high there as by the road: the land by it is LEVEL_UNDER_M under it
+Object.assign(EDGES, { paint: edgePaint, kerb: edgeKerb, rubber: edgeRubber });
+const PAINT_UP_M = .045, KERB_UP_M = .05, KERB_END_M = 6, RUBBER_UP_M = .08;
+const paintUp = p => PAINT_UP_M + (p.level ? 0 : LEVEL_UNDER_M);
+// a line of its own crossing the road lies on that, not on the land let down under it
+const overRoad = (T, e, runs) => (e.pts ? runs.map(run => run.map(p => { const n = routeNearest(T, p.x, p.z); return n.d < LEVEL_FROM_M ? { ...p, y: Math.max(p.y, n.y - LEVEL_UNDER_M) } : p; })) : runs);
 function edgePaint(bins, T, e, runs) {
-  const bin = edgeBin(bins, 'paint', () => laidOver(edgeMat(), 3)), c = new THREE.Color(e.c);
-  runs.forEach(run => edgeBand(bin, run, p => [[0, paintUp(p)], [e.w, paintUp(p)]], c));
+  const bin = edgeBin(bins, 'paint', () => laidOver(edgeMat(), 4)), c = new THREE.Color(e.c);
+  const [a, b] = [].concat(e.w, e.w), s0 = e.pts ? 0 : routeAt(T, e.from), L = e.pts ? 1 : routeAt(T, e.to) - s0; // one that widens or narrows along the road
+  overRoad(T, e, runs).forEach(run => edgeBand(bin, run, p => [[0, paintUp(p)], [lerp(a, b, (p.s - s0) / L), paintUp(p)]], c));
 }
+// a kerb comes out of nothing over its first metres and goes back into it over its last: its picture is cut there, the line at the asphalt's edge left
 function edgeKerb(bins, T, e, runs) {
-  const bin = edgeBin(bins, 'kerb ' + e.c.join(), () => laidOver(edgeMat(greys(256, 32, (g, w, h) => {
-    e.c.forEach((c, k) => { g.fillStyle = c; g.fillRect(k * w / 2, 0, w / 2, h); });
-    const r = rng(23); // worn by the tyres, and a joint between two blocks
-    for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(90,84,78,${.08 + .22 * r()})`; g.fillRect(r() * w, r() * h, 6 + r() * 40, 1 + r() * 2); }
-    g.fillStyle = 'rgba(60,56,52,.5)'; g.fillRect(0, 0, 2, h); g.fillRect(w / 2, 0, 2, h);
-  })), 4)), white = new THREE.Color(1, 1, 1), w = e.w;
-  runs.forEach(run => edgeBand(bin, run, p => { const y = paintUp(p); return [[0, y], [w * .25, y + KERB_UP_M], [w * .85, y + KERB_UP_M], [w, y]]; }, white, 2 * KERB_BLOCK_M, w * 1.05));
+  const bin = edgeBin(bins, `kerb ${e.c}${e.teeth ? ' teeth' : ''}`, () => laidOver(edgeMat(kerbPicture(e)), 5)), white = new THREE.Color(1, 1, 1);
+  overRoad(T, e, runs).forEach(run => {
+    const a = run[0].s, b = run[run.length - 1].s;
+    edgeBand(bin, run, p => { const k = Math.min(1, (Math.min(p.s - a, b - p.s) + .5) / KERB_END_M), w = e.w * k, y = paintUp(p); return [[0, y], [w * .15, y + KERB_UP_M * k], [w * .85, y + KERB_UP_M * k], [w, y - .06]]; }, white, KERB_LONG_M, e.w);
+  });
+}
+// KERB_LONG_M of a kerb, the road at the picture's bottom: a pale line at the asphalt's edge, slabs of concrete two of a colour
+// by turns, the paint worn off them by the tyres, and past them a ribbed strip of the paint behind -- or, "teeth", a row of
+// triangles with their tips to the road, two of the second colour, then three of that paint worn
+const KERB_LONG_M = 4.4, KERB_SLAB_M = .55, KERB_LINE_M = .13, TOOTH_M = .44;
+function kerbPicture({ c: [one, two, back], w: wide, teeth }) {
+  const px = 1024 / KERB_LONG_M, deep = teeth ? .95 : .82, past = KERB_LINE_M + deep;
+  return greys(1024, Math.round(wide * px), (g, w, h) => {
+    const r = rng(23), box = (c, x, y, a, b) => { g.fillStyle = c; g.fillRect(x, y, a, b); }, tip = (c, ...p) => { g.fillStyle = c; g.beginPath(); p.forEach(q => g.lineTo(...q)); g.fill(); };
+    g.setTransform(px, 0, 0, -px, 0, h); // in metres
+    box(back, 0, 0, KERB_LONG_M, wide); box('#c9c4bb', 0, 0, KERB_LONG_M, KERB_LINE_M);
+    for (let i = 0; i < 8; i++) {
+      const x = i * KERB_SLAB_M; box(i % 4 < 2 ? one : two, x, KERB_LINE_M, KERB_SLAB_M, deep);
+      for (let k = 0; k < 60; k++) box(`rgba(152,141,129,${.2 + .5 * r()})`, x + r() * .5, KERB_LINE_M + r() * (deep - .06), .01 + .1 * r() * r(), .01 + .05 * r());
+      box('rgba(52,46,44,.6)', x, KERB_LINE_M, .015, deep);
+    }
+    if (!teeth) { for (let x = 0; x < KERB_LONG_M; x += .08) box('rgba(16,34,52,.3)', x, past, .03, wide - past); return; }
+    for (let i = 0; i < 10; i++) {
+      const x = i * TOOTH_M, up = past + .85; tip(i % 5 < 2 ? two : '#8ba794', [x + .03, up], [x + .41, up], [x + .22, past + .02]); tip('rgba(20,40,34,.22)', [x + .32, up], [x + .41, up], [x + .22, past + .02]);
+    }
+  });
+}
+// tyre marks, a bundle of them w metres wide along its line: a dozen thin dark lines, each with a beginning, an end and a way of its own; "dark": how dark they are
+function edgeRubber(bins, T, e, runs) {
+  const opacity = e.dark || 1, bin = edgeBin(bins, 'rubber ' + opacity, () => laidOver(new THREE.MeshLambertMaterial({ map: rubberPicture(), transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide }), 6));
+  // each of its edges over the road there: the road falls along its way, and a wide band lies askew on it
+  const up = (p, a) => { const n = routeNearest(T, p.x + p.rx * a, p.z + p.rz * a); return RUBBER_UP_M + (n.d < LEVEL_FROM_M ? n.y - p.y : LEVEL_UNDER_M); };
+  runs.forEach(run => edgeBand(bin, run, p => [-e.w / 2, e.w / 2].map(a => [a, up(p, a)]), new THREE.Color(1, 1, 1), run[run.length - 1].s, e.w));
+}
+function rubberPicture() {
+  return canvasTex(1024, 256, (g, w, h) => {
+    const r = rng(31);
+    for (let i = 0; i < 12; i++) {
+      const x0 = w * .35 * r(), x1 = w * (.65 + .35 * r()), y0 = h * (.08 + .84 * r()), y1 = h * (.08 + .84 * r()), bow = h * (.3 * r() - .15), wide = 3 + 3 * r(), dark = .1 + .15 * r();
+      for (let x = x0; x < x1; x += 4) { const t = (x - x0) / (x1 - x0); g.fillStyle = `rgba(24,22,22,${dark * Math.min(1, 6 * t, 6 * (1 - t))})`; g.fillRect(x, lerp(y0, y1, t) + bow * Math.sin(Math.PI * t), 4, wide); }
+    }
+  });
 }
 
 /* "track": what a racetrack has beside its road, each thing on a spot of its own:
      stands   [{ line, base, rows, step, seats, section, stair, roof, bank }]   a grandstand along its line -- the foot of its
               front, [[lat, lon], [lat, lon]], the seats rising to the right of it --: a wall `base` metres high, then so many
               rows, each step[0] metres deep and step[1] higher; its sections, `section` metres long, in the colours of
-              `seats` by turns, a stair `stair` metres wide between them; roof: a covered one's, the colour of its front;
-              bank: an open one stands before an earth bank of that colour, as high
+              `seats` by turns, a stair `stair` metres wide between them; roof: a covered one's, its colour; rooms: so many
+              metres of its back at the line's either end with a floor of rooms; bank: an open one stands before an earth bank of that colour, as high
      pits     { line, blocks: [{ from, to, deep, h, look }] }   the pit building along its line, its front to the left of it:
               blocks from and to so many metres along it, their looks pitsFigure's
-     gantries [{ line, h }]    a truss over the road or half way over it, on a tower at its line's start and, "both", at its end
+     gantries [{ line, h, board, lights }]    a truss arch over the road, a tower at either end of its line, its beam h metres
+              over the road; board: a board under it from so many metres along the line to so many; lights: the start's lamps so
+              many metres along it, their front to the right of the line
      posts    [[lat, lon], ...]             marshals' posts: a roofed platform, its front to the road
      boards   [[lat, lon, text, bearing], ...] braking boards, read by who rides on that bearing
      masts    [[lat, lon], ...]             floodlight masts (they give no light)
-     slopes   [[[lat, lon, up], ...], ...]  a bridge's paved banks: a fan of its corners, so many metres over the ground */
-const TRACK = { concrete: 0xbfb8aa, step: 0xa3a4a2, dark: 0x3b414c, door: 0x33363a, glass: 0x3c4a57, steel: 0xaab0b4, panel: 0x26335a };
+     slopes   [[[lat, lon, up], ...], ...]  a bridge's paved banks: a fan of its corners, so many metres over the ground
+     mounds   [{ line, h, w, c }]           a long heap of earth along its ridge, h metres high, each slope w metres wide */
+const TRACK = { concrete: 0xbfb8aa, step: 0xa3a4a2, dark: 0x3b414c, door: 0x33363a, glass: 0x3c4a57, steel: 0xaab0b4, back: 0xa3a29e, shade: 0x5f6469, pale: 0xb9b5ae, panel: 0x6a6763, cream: 0xae9f8f };
 function addTrackside(grp, T, track, ground) {
   const G = new THREE.Group(), { at, part } = sightParts(G, { x: 0, z: 0 }, T, ground); grp.add(G);
   // a line's middle, its length and the turn that lays x along it, z to its right
@@ -109,26 +152,55 @@ function addTrackside(grp, T, track, ground) {
   (track.posts || []).forEach(q => { const p = at(q), n = routeNearest(T, p.x, p.z), o = sampleAt(T, n.s, {}); part('post', p, Math.atan2(o.x - p.x, o.z - p.z), marshalFigure); });
   (track.boards || []).forEach(([lat, lon, text, bearing]) => boardFigure(part, at([lat, lon]), text, -bearing * Math.PI / 180));
   (track.masts || []).forEach(q => part('mast', at(q), 0, (k, root) => { k.cyl(.22, .12, MAST_M + root, TRACK.steel, 0, -root, 0, 6); k.box(1.6, .35, .3, TRACK.dark, 0, MAST_M - .2, 0); }));
+  (track.mounds || []).forEach(m => moundOf(G, m, at, ground));
   if (track.slopes) {
     const P = [], I = []; track.slopes.forEach(s => { const from = P.length / 3; s.forEach(q => { const p = at(q); P.push(p.x, p.y + q[2], p.z); }); for (let i = 1; i + 1 < s.length; i++) I.push(from, from + i, from + i + 1); });
     faceUp(P, I); meshOf(G, P, I, litFromAbove(new THREE.MeshLambertMaterial({ color: 0xb9b09c, side: THREE.DoubleSide })), 'slopes');
   }
 }
 const MAST_M = 20;
-// a stand's concrete: its front wall, its ends and back, its stairs, its roof on columns over the upper rows
-const standTop = s => s.base + s.rows * s.step[1], standDeep = s => s.rows * s.step[0], ROOFED_M = 14; // a roof's depth past the rows' end
+// a heap of earth under dry grass, its section a bell's, uneven, running out over its last metres at either end
+const MOUND_STEP_M = 5, MOUND_END_M = 60, MOUND_ROWS = [-1, -.8, -.6, -.4, -.2, 0, .2, .4, .6, .8, 1];
+function moundOf(G, m, at, ground) {
+  const P = [], C = [], I = [], c = new THREE.Color(m.c), [a, b] = m.line.map(at), L = Math.hypot(b.x - a.x, b.z - a.z), n = Math.round(L / MOUND_STEP_M), dx = (b.x - a.x) / L, dz = (b.z - a.z) / L, wide = MOUND_ROWS.length;
+  for (let i = 0; i <= n; i++) MOUND_ROWS.forEach((v, j) => {
+    const s = L * i / n, x = a.x + dx * s - dz * v * m.w, z = a.z + dz * s + dx * v * m.w, bell = .5 + .5 * Math.cos(Math.PI * v), k = .8 + .2 * vnoise(x * .06, z * .06) + .2 * vnoise(x * .7, z * .7), q = P.length / 3;
+    P.push(x, ground(x, z) - .1 + m.h * smooth(Math.min(s, L - s) / MOUND_END_M) * bell * (.8 + .4 * vnoise(x * .04, z * .04)), z); C.push(c.r * k, c.g * k, c.b * k);
+    if (i && j) I.push(q, q - 1, q - wide, q - 1, q - wide - 1, q - wide);
+  });
+  faceUp(P, I); meshOf(G, P, I, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'mound').geometry.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+}
+// a stand's concrete: its front wall and its ends, and behind its rows an earth bank or, under a wedge of a roof, a hall
+const standTop = s => s.base + s.rows * s.step[1], standDeep = s => s.rows * s.step[0];
 function standFigure(s, L) {
   return (k, root) => {
+    if (s.roof) return roofedStand(k, root, s, L);
     const top = standTop(s), deep = standDeep(s), C = TRACK; k.box(L, s.base + root, .3, C.concrete, 0, -root, .15);
     [-1, 1].forEach(e => { for (let i = 0; i < s.rows; i += 3) { const d = Math.min(3, s.rows - i) * s.step[0]; k.box(.3, s.base + i * s.step[1] + root, d, C.concrete, e * (L / 2 - .15), -root, i * s.step[0] + d / 2); } });
-    if (s.bank) { k.slab([[0, -1], [0, top], [5, top + .4], [8, top - .2], [8 + top * 1.7, -1]], L + 6, s.bank, 0, 0, deep, -Math.PI / 2); return; }
-    if (!s.roof) return;
-    const back = deep + ROOFED_M, over = top + 4.6, from = deep * .62; // the roof begins over the rows' upper third
-    k.box(L, 2.3, .5, s.roof, 0, over - .6, from); k.box(L, .3, back - from, s.roof, 0, over + .5, (from + back) / 2); k.box(L, .5, back - from - .6, C.dark, 0, over - .1, (from + back) / 2);
-    k.box(L, over + root, .3, 0xddd7ca, 0, -root, back - .3); k.box(L, 1.1, .2, C.concrete, 0, top, deep + .2);
-    for (let x = -L / 2 + 3; x < L / 2; x += 12.5) { k.box(.8, over - top, .8, 0xe3ddd0, x, top, deep + 1.6); k.box(.7, over + root, .7, C.dark, x, -root, back); k.box(9, 2.6, .1, C.dark, x + 6.2, 1.4, back - .1); k.box(9, 2.6, .1, C.dark, x + 6.2, 6.4, back - .1); }
-    [-1, 1].forEach(e => k.box(.3, over + root, ROOFED_M, C.concrete, e * (L / 2 - .15), -root, back - ROOFED_M / 2));
+    k.slab([[0, -1], [0, top], [5, top + .4], [8, top - .2], [8 + top * 1.7, -1]], L + 6, s.bank, 0, 0, deep, -Math.PI / 2);
   };
+}
+// The main stand of the Sokol racetrack, as the film of a race there shows it (2025), in metres past its last row and over it:
+// a hall behind the rows, a floor of rooms hung out of it at either end, columns under the roof's back edge and the sky
+// seen between them over the hall's wall
+const ROOF_M = { from: -2.8, to: 16.2, up: 2.9, face: 2.9 }, HALL_M = 8, HANG_M = 11.6, COLUMN_EVERY_M = 6.25;
+function roofedStand(k, root, s, L) {
+  const C = TRACK, top = standTop(s), deep = standDeep(s), under = top + ROOF_M.up, hall = deep + HALL_M, hang = deep + HANG_M, from = deep + ROOF_M.from, back = deep + ROOF_M.to, rooms = top - 2.3, end = 3.9;
+  const across = (outline, d, c, x, y = 0, z = 0) => k.slab(outline, d, c, x, y, z, -Math.PI / 2), wedge = [[0, 0], [0, ROOF_M.face], [back - from, .3], [back - from, 0]];
+  k.box(L, s.base - 1.2 + root, .3, 0x4a4b4d, 0, -root, .15); k.box(L, 1.2, .5, 0x9b958e, 0, s.base - 1.2, 0); // dark doors under a parapet
+  k.box(L, .3, HALL_M, C.concrete, 0, top - .3, deep + HALL_M / 2); k.box(L, top + .9 + root, .3, C.shade, 0, -root, hall);
+  across(wedge, L, s.roof, 0, under, from); k.box(L - .2, .1, back - from - .2, 0x24272b, 0, under - .1, (from + back) / 2);
+  k.box(L - 2 * COLUMN_EVERY_M, 1, .5, C.back, 0, under - 3, hang - .4);
+  for (let i = 0, n = Math.floor(L / COLUMN_EVERY_M); i < n; i++) { // none behind at either end
+    const x = (i + .5 - n / 2) * COLUMN_EVERY_M; k.box(.7, under - top, .7, C.concrete, x, top, deep + .6); if (i && i < n - 1) k.box(.7, under + root, .7, C.back, x, -root, hang - .4);
+  }
+  [-1, 1].forEach((e, i) => {
+    const x = e * (L / 2 - .15), out = e * (L / 2 + .02), w = s.rooms[i], mid = e * (L - w) / 2;
+    across([[0, -root], [0, end], [hall, end], [hall, -root]], .3, C.cream, x);
+    across([[0, end], [0, s.base], [deep, top], [deep, under], [hang, under], [hang, rooms], [hall, rooms], [hall, end]], .3, C.panel, x); across(wedge, .1, 0xa5a8a1, e * (L / 2 + .06), under, from);
+    k.box(.1, 2.3, .9, C.glass, out, top - 1.2, deep + 1.6); [4.4, 6.4].forEach(z => k.box(.1, 1.3, 1, C.glass, out, top - .5, deep + z)); k.box(.1, rooms - end - .1, 4.4, 0x5a5555, out, end + .05, hall - 2.4); // its windows
+    k.box(w, under - rooms, HANG_M - HALL_M, 0xbdbcb8, mid, rooms, (hall + hang) / 2); k.box(w * .6, 1, .1, C.glass, mid, under - 2.2, hang + .03);
+  });
 }
 // its rows: each section's seats, a step's face and top in one, a picture of a seat every SEAT_M along them
 const SEAT_M = .5;
@@ -150,40 +222,59 @@ function standSeats(s, L) {
   const map = greys(256, 8, (q, w, h) => { q.fillStyle = '#fff'; q.fillRect(0, 0, w, h); q.fillStyle = '#8f8f8f'; for (let i = 0; i < 8; i++) q.fillRect((i + 1) * w / 8 - 5, 0, 5, h); });
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map, vertexColors: true, side: THREE.DoubleSide })); m.name = 'seats'; return m;
 }
-// The pit building's blocks, as it stands by the Sokol racetrack: `doors`, garages under a pale deck; over them `wing` a floor of
-// windows in pale concrete, `tall` one of windows two floors high, `decks` dark ribbed metal with a deck to every floor,
-// or `tower` dark metal without a window
-const PIT_BAY_M = 6.2, PIT_DECK_M = 4.4;
+// The pit building's blocks, as the film of a race at the Sokol racetrack shows them (2025): garages all along the ground floor, a
+// small pale door outlined in each, and over them `wing` a floor of windows in pairs, `tall` one of windows two floors high under a
+// glazed terrace, `tower` dark ribbed metal without a window, `decks` a dark deck to every floor; or `corner`, the building's
+// last: two floors of windows at its end, to who rides up to it, and a glazed room hung out over its front
+const PIT_BAY_M = 6.2, PIT_DECK_M = 4.4, PIT_ROOF = 0x55585b;
 function pitsFigure(pits, L) {
   return (k, root) => pits.blocks.forEach(b => {
-    const C = TRACK, w = b.to - b.from, x = (b.from + b.to) / 2 - L / 2, back = b.back || 0, dark = b.look === 'decks' || b.look === 'tower', wall = dark ? C.dark : 0xcfc9bc, mid = back + b.deep / 2; // z grows to the right of its line, away from the road
-    k.box(w, b.h + root, b.deep, wall, x, -root, mid); k.box(w + .3, .5, b.deep + .3, dark ? 0x7c7d74 : 0x8b8e88, x, b.h - .2, mid);
-    if (b.look === 'tower') return;
-    k.box(w, PIT_DECK_M + root, .1, 0xb9b2a4, x, -root, back - .06); // the ground floor: concrete between the garages' dark doors, a small white door in each
+    const C = TRACK, w = b.to - b.from, x = (b.from + b.to) / 2 - L / 2, back = b.back || 0, mid = back + b.deep / 2, corner = b.look === 'corner', tall = b.look === 'tall'; // z grows to the right of its line, away from the road
+    k.box(w, PIT_DECK_M + root, b.deep, corner ? C.cream : C.pale, x, -root, mid); k.box(w, b.h - PIT_DECK_M, b.deep, { tower: C.panel, corner: C.panel, decks: C.dark }[b.look] || C.pale, x, PIT_DECK_M, mid); k.box(w + .3, .4, b.deep + .3, PIT_ROOF, x, b.h - .3, mid);
+    if (corner) {
+      const room = w - 9, rx = x - 4.5, end = x + w / 2; [[1.1, 4.6], [6, 3.4]].forEach(([y, wide]) => { for (let z = back + 3.6; z < back + b.deep - 2; z += 6.4) k.box(.1, 2.5, wide, C.glass, end, y, z); k.box(3, 2.5, .1, C.glass, end - 4.5, y, back); });
+      k.box(room, 4.8, 3.5, 0x4c4e52, rx, PIT_DECK_M + .2, back - 1.75); k.box(room + .1, 2.6, 3.3, C.glass, rx, PIT_DECK_M + 1.2, back - 1.9); return;
+    }
+    if (b.look === 'tower') { k.box(w, b.h - PIT_DECK_M, .1, 0x3a3c40, x, PIT_DECK_M, back - .06); k.box(1.2, 2.2, .1, C.door, x + 2, 0, back - .06); return; }
     const n = Math.max(1, Math.floor(w / PIT_BAY_M)), bay = w / n, X = i => x - w / 2 + (i + .5) * bay;
-    for (let i = 0; i < n; i++) { k.box(bay * .74, 3.4, .1, C.door, X(i), 0, back - .14); k.box(.1, 2, .06, 0xdfe2e4, X(i) - .3, .1, back - .2); k.box(.1, 2, .06, 0xdfe2e4, X(i) - 1.2, .1, back - .2); k.box(1, .1, .06, 0xdfe2e4, X(i) - .75, 2.1, back - .2); }
-    if (b.look !== 'decks') { // a wing's ledge over the doors, then its windows
-      const y = PIT_DECK_M + 1.2, tall = b.h - y - 1; k.box(w, .9, 1.4, 0xe4dfd3, x, PIT_DECK_M - .3, back - .7);
-      for (let i = 0; i < n; i++) (b.look === 'tall' ? [0] : [-.25, .25]).forEach(f => k.box(bay * (b.look === 'tall' ? .7 : .32), tall, .1, C.glass, X(i) + f * bay, y, back - .08));
+    for (let i = 0; i < n; i++) { k.box(bay * .74, 3.4, .1, C.door, X(i), 0, back - .04); [-.3, -1.2].forEach(d => k.box(.06, 2, .06, 0xdfe2e4, X(i) + d, .1, back - .1)); k.box(.96, .06, .06, 0xdfe2e4, X(i) - .75, 2.1, back - .1); }
+    if (b.look !== 'decks') {
+      const y = PIT_DECK_M + 1, up = tall ? 4 : 2.2, sash = tall ? .66 : .32; for (let i = 0; i < n; i++) (tall ? [0] : [-.22, .22]).forEach(f => k.box(bay * sash, up, .1, C.glass, X(i) + f * bay, y, back - .04));
+      if (tall) { k.box(w, b.h - y - up - .5, .4, 0x3a3c40, x, y + up + .5, back - .1); k.box(w - 1, 1.1, .1, 0x8197a3, x, b.h - 1.5, back - .34); }
       return;
     }
-    k.box(w + .4, 1.5, 3.6, 0xe4dfd3, x, PIT_DECK_M - .2, back - 1.8); // the pale deck, then a dark one to a floor, each on brackets, with its rail
+    k.box(w + .4, 1.5, 3.6, 0xcfc9bc, x, PIT_DECK_M - .2, back - 1.8); // the pale deck, then a dark one to a floor, each on brackets, with its rail
     for (let y = PIT_DECK_M + 1.3 + 3.2; y < b.h - 1; y += 4.2) {
       k.box(w + .4, 1.3, 3.2, C.dark, x, y, back - 1.6); [.45, .9].forEach(r => k.box(w, .05, .05, C.steel, x, y + 1.3 + r, back - 3.1));
-      for (let i = 0; i <= n; i++) k.box(.3, .5, 2.6, 0xb9b2a4, x - w / 2 + i * bay, y - .5, back - 1.4);
+      for (let i = 0; i <= n; i++) k.box(.3, .5, 2.6, 0x2f343c, x - w / 2 + i * bay, y - .5, back - 1.4);
     }
     for (let y = PIT_DECK_M + 1.5; y < b.h - 2; y += 4.2) for (let i = 0; i < n; i++) k.box(bay * .8, 2.2, .1, C.glass, X(i), y, back - .08);
   });
 }
-// a truss gantry: a lattice tower at its line's start, one at its end where it has "both", a beam between with dark boards on it
+// a truss arch over the road: a square lattice beam from one lattice tower to the other, as thick as they are and closed square on
+// them, the first on a concrete block; a pipe on hangers under it, a dark board from board[0] to board[1] metres along it, and
+// `lights` metres along it a start's five columns of round lamps, dark: four to who rides through as the race goes, two back
+const GANTRY_HALF_M = .5, GANTRY_ROD_M = .05, GANTRY_POST_M = .11, START_LAMPS = [.3, .7, 1.1, 1.5];
 function gantryFigure(g, L) {
   return (k, root) => {
-    const c = TRACK.steel, h = g.h || 7.2, S = .55, rod = (a, b, t = .07) => k.bar(a, b, t, t, c);
-    const tower = x => { [-S, S].forEach(u => [-S, S].forEach(v => k.box(.12, h + 1.2 + root, .12, c, x + u, -root, v))); for (let y = 0; y < h; y += 1.1) [-S, S].forEach(v => { rod([x - S, y, v], [x + S, y + 1.1, v]); rod([x + v, y + 1.1, -S], [x + v, y, S]); }); };
-    tower(0); if (g.both) tower(L);
-    [[h, -S], [h, S], [h + 1.2, -S], [h + 1.2, S]].forEach(([y, z]) => k.bar([0, y, z], [L, y, z], .12, .12, c));
-    for (let x = 0, up = 0; x + 1.2 <= L; x += 1.2, up ^= 1) [-S, S].forEach(z => rod([x, h + (up ? 1.2 : 0), z], [x + 1.2, h + (up ? 0 : 1.2), z]));
-    [.28, .72].forEach(f => k.box(L * .26, 1.5, 1.4, TRACK.panel, L * f, h - .1, 0));
+    const S = GANTRY_HALF_M, c = 0xc3c8ca, h = g.h, top = h + 2 * S, both = f => [-S, S].forEach(f), rod = (a, b) => k.bar(a, b, GANTRY_ROD_M, GANTRY_ROD_M, c);
+    [0, L].forEach(x => {
+      both(u => both(v => k.box(GANTRY_POST_M, top + root, GANTRY_POST_M, c, x + u, -root, v)));
+      for (let y = 0, f = S; y < h; y += 1, f = -f) both(v => { rod([x - f, y, v], [x + f, y + 1, v]); rod([x + v, y, -f], [x + v, y + 1, f]); rod([x - S, y + 1, v], [x + S, y + 1, v]); rod([x + v, y + 1, -S], [x + v, y + 1, S]); });
+    });
+    k.box(1.7, 1.1 + root, 1.7, TRACK.concrete, 0, -root, 0);
+    [h, top].forEach(y => both(z => k.bar([-S, y, z], [L + S, y, z], GANTRY_POST_M, GANTRY_POST_M, c)));
+    const n = Math.round(L - 2 * S), step = (L - 2 * S) / n;
+    for (let i = 0; i < n; i++) {
+      const x = S + i * step, q = x + step, [a, b] = i % 2 ? [h, top] : [top, h];
+      both(z => { rod([x, a, z], [q, b, z]); rod([q, h, z], [q, top, z]); }); [h, top].forEach(y => { rod([x, y, i % 2 ? S : -S], [q, y, i % 2 ? -S : S]); rod([q, y, -S], [q, y, S]); });
+    }
+    k.bar([S, h - .35, 0], [L - S, h - .35, 0], .09, .09, TRACK.dark); for (let x = 2; x < L; x += 3) rod([x, h - .35, 0], [x, h, 0]);
+    if (g.board) k.box(g.board[1] - g.board[0], .8, .12, 0x6b6257, (g.board[0] + g.board[1]) / 2, h - .95, .3);
+    if (g.lights) for (let i = -2; i <= 2; i++) {
+      const x = g.lights + i * .44; k.box(.36, 1.9, .24, 0x17181a, x, h - 2.1, .3);
+      START_LAMPS.forEach((y, j) => { k.box(.22, .22, .03, 0xd3d6d2, x, h - 2.1 + y, .43); if (j < 2) k.box(.22, .22, .03, 0xd3d6d2, x, h - 2.1 + y, .17); });
+    }
   };
 }
 function marshalFigure(k, root) {

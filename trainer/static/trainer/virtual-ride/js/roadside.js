@@ -7,7 +7,7 @@ const routeAt = (T, i) => { const k = Math.min(Math.floor(i), T.ptS.length - 1),
 /* "marks": [[from, { lanes, oneway, edge, strip, centre }], ...]: how the road is marked from each place on. lanes and oneway
    are the route's own where it says neither; edge: its edge lines' colour, null for none, or [the left one's, the right one's]; strip: the share of a one-way road's
    width that goes on past its right edge line, its lanes left of it; centre: "dash", "line", "double", null for none; road: its
-   asphalt's colour, an old road's paler than a new one's */
+   asphalt's colour, an old road's paler than a new one's; smooth: true: a racetrack's, of that colour, with its edge lines alone */
 const MARK_WHITE = '#e9e9e2';
 // each kind of marking on the route once: its texture and which samples it is on
 function markedRoad(T, route) {
@@ -51,8 +51,11 @@ function markedRoad(T, route) {
      path    a path w metres wide behind a kerb: c its asphalt's colour, bank its bank's where the ground beside it is not
              bare -- a narrow one of a lawn's colours both is a kerb with the lawn right behind it. "lawn": true: the ground's
              own grass there in place of asphalt, level so far out or to the first road
-     paint   a band w metres wide painted on its shoulder, or on a racetrack's grounds along a line of its own: c (js/racetrack.js)
-     kerb    a racetrack's kerb w metres wide in blocks, a few centimetres high: c, their two colours */
+     paint   a band w metres wide painted on its shoulder, or on a racetrack's grounds along a line of its own: c (js/racetrack.js);
+             beside the road w may be two widths, at its start and at its end
+     kerb    a racetrack's kerb w metres wide in slabs, a few centimetres high: c, their two colours and that of the ribs past them;
+             "teeth": true: a row of triangles in place of the ribs
+     rubber  tyre marks, a bundle w metres wide along a line of its own; dark: how dark, from 0 to 1 */
 const EDGE_STEP_M = 2, BLOCK_M = 3;
 const PASSES_UNDER_M = 3; // the land so far under the road: a street there goes under it
 const EDGES = { rail: edgeRail, cut: edgeCut, blocks: edgeBlocks, wall: edgeWall, fence: edgeFence, hedge: edgeWall, pipe: edgePipe, screen: edgeScreen, vault: edgeVault, hatch: edgeHatch, posts: edgePosts, chevrons: edgeChevrons, path: edgePath };
@@ -123,11 +126,13 @@ const greys = (w, h, draw) => { const t = canvasTex(w, h, draw); t.wrapS = t.wra
 const FENCES = {
   sheet: () => edgeMat(greys(64, 8, (g, w, h) => { for (let x = 0; x < w; x++) { const v = 205 + 45 * Math.sin(x / w * 2 * Math.PI) | 0; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x, 0, 1, h); } })),
   mesh: () => edgeMat(greys(64, 64, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#fff'; for (let x = 0; x < w; x += 16) g.fillRect(x, 0, 2, h); g.fillRect(0, 0, w, 3); g.fillRect(0, h / 2, w, 2); }), { alphaTest: .3 }),
+  // wires one over another and thin rods across them, seen through: a racetrack's
+  wires: () => edgeMat(greys(64, 256, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,.45)'; for (let x = 0; x < w; x += 16) g.fillRect(x, 0, 1, h); g.fillStyle = 'rgba(255,255,255,.75)'; for (let y = 1; y < h; y += 28) g.fillRect(0, y, w, 2); }), { transparent: true, depthWrite: false }),
   bars: () => edgeMat(greys(64, 64, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#fff'; for (let x = 0; x < w; x += 16) g.fillRect(x, 0, 4, h); g.fillRect(0, 4, w, 4); g.fillRect(0, h - 10, w, 4); }), { alphaTest: .3 }),
   boards: () => edgeMat(greys(8, 64, (g, w, h) => { for (let k = 0; k < 8; k++) { const v = 215 + (k * 53 % 5) * 9; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(0, k * h / 8, w, h / 8 - 1); g.fillStyle = '#777'; g.fillRect(0, (k + 1) * h / 8 - 1, w, 1); } })),
 };
 // how wide a picture of each lies along the fence, and up it
-const FENCE_TILE = { sheet: [.24, 1], mesh: [.8, 1], bars: [.5, 1], boards: [2, 1] };
+const FENCE_TILE = { sheet: [.24, 1], mesh: [.8, 1], wires: [.8, 1], bars: [.5, 1], boards: [2, 1] };
 function edgeFence(bins, T, e, runs) {
   const of = e.of || 'sheet', bin = edgeBin(bins, 'fence ' + of, FENCES[of]), h = e.h || 2, colours = [].concat(e.c).map(c => new THREE.Color(c));
   // each owner's piece of it, 14 to 34 m long, in one of its colours
@@ -138,7 +143,7 @@ function edgeFence(bins, T, e, runs) {
     // bend: its top half metre leaning so far in over the road
     edgeBand(bin, run, e.bend ? [[0, -.3], [0, h - .5], [-e.bend, h]] : [[0, -.3], [0, h]], c, tile[0], h + .3);
     const posts = run.filter((_, i) => i % 2 === 0);
-    if (of === 'mesh' || of === 'bars') bin.posts = (bin.posts || []).concat(posts.map(p => ({ ...p, h: h + (e.bend ? -.5 : .05), w: .07, c: colours[0] })));
+    if (of === 'mesh' || of === 'wires' || of === 'bars') bin.posts = (bin.posts || []).concat(posts.map(p => ({ ...p, h: h + (e.bend ? -.5 : .05), w: of === 'wires' ? .1 : .07, c: colours[0] })));
     if (e.bend) posts.forEach(p => edgeBand(edgeBin(bins, 'posts', () => edgeMat()), [p, { ...p, y: p.y - .07 }], [[0, h - .5], [-e.bend, h]], colours[0]));
   });
 }

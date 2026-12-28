@@ -3253,6 +3253,7 @@ def test_a_rock_face_grows_out_of_the_slope_behind_it_and_no_river_or_road_runs_
             ring: [at(a), foot, back, before].map(p => [p.x, p.z]),
             turned: [up(at(a + ROWS - 2), crest, before), up(before, crest, back)] });
           const top = b + ROWS - 2, slope = steep(crest.x, crest.z);
+          green.set('#7c8a58'); // the grass under a land coloured by its road alone (js/roadside.js edgeCut)
           own.at(crest.x, crest.z, crest.y, routeNearest(T, crest.x, crest.z), slope, green);
           const off = Math.abs(green.r - paint.getX(top)) + Math.abs(green.g - paint.getY(top));
           if (off > .02 && slope < 5) dyed.push(near(foot.x, foot.z)); // 5: over a hole in the land
