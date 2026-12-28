@@ -114,8 +114,10 @@ way only is seen from behind there.
   `aeroway=windsock`, `natural=spring` -- a tall thing kilometres away, not by the road alone: Olympus rode past 41 turbines
   nobody had drawn, seen for 17 km. The object sets `G.userData.tick`, a function of the site's time in seconds
   (`js/loop.js`), so that every rider sees the same; `sightFlag` and `sightJets` (`js/landmarks.js`) wave a flag and
-  run water; look the speed and the number up (`cabins`, `speed`, `rpm`). One that stands out of its season stands, and
-  a chimney nobody has seen smoke does not. Checked by `tests/e2e/test_virtual_ride_moving.py`: a new kind gets a check there.
+  run water; look the speed and the number up (`cabins`, `speed`, `rpm`). A great flag flies in folds
+  (`objects/flagpole.js`), a plain rectangle on low and on the web (the maintainer, 2026-12-28). One that stands out of its
+  season stands, and a chimney nobody has seen smoke does not. Checked by `tests/e2e/test_virtual_ride_moving.py`: a new kind
+  gets a check there.
 - **Footbridges as the city builds them.** One in a route's `over` is a plain deck; with a `kind` it is the city's
   own by its picture -- truss, arch, bow, cable or hanging (`objects/footbridge.js`).
 - **The real start and finish.** Where the event starts (a race's own track, its regulations), not the
