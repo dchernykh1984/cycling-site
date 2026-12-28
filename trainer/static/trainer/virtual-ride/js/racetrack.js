@@ -95,11 +95,12 @@ function edgePaint(bins, T, e, runs) {
   const up = p => e.up || paintUp(p); // "up": so high over the land there, a crossing's stripes on a road's own asphalt
   overRoad(T, e, runs).forEach(run => edgeBand(bin, run, p => [[0, up(p)], [lerp(a, b, (p.s - s0) / L), up(p)]], c));
 }
-// a kerb comes out of nothing over its first metres and goes back into it over its last: its picture is cut there, the line at the asphalt's edge left
+// a kerb comes out of nothing over its first metres and goes back into it over its last: its picture is cut there, the line at the asphalt's edge left.
+// Not at a ring's join, where the same kerb goes on (js/reverse.js cuts it in two there)
 function edgeKerb(bins, T, e, runs) {
   const bin = edgeBin(bins, `kerb ${e.c}${e.teeth ? ' teeth' : ''}`, () => laidOver(edgeMat(kerbPicture(e)), 5)), white = new THREE.Color(1, 1, 1);
   overRoad(T, e, runs).forEach(run => {
-    const a = run[0].s, b = run[run.length - 1].s;
+    const s0 = run[0].s, s1 = run[run.length - 1].s, a = !e.pts && s0 < 1 ? -KERB_END_M : s0, b = !e.pts && s1 > T.L - 1 ? T.L + KERB_END_M : s1;
     edgeBand(bin, run, p => { const k = Math.min(1, (Math.min(p.s - a, b - p.s) + .5) / KERB_END_M), w = e.w * k, y = paintUp(p); return [[0, y], [w * .15, y + KERB_UP_M * k], [w * .85, y + KERB_UP_M * k], [w, y - .06]]; }, white, KERB_LONG_M, e.w);
   });
 }
