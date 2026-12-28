@@ -271,7 +271,7 @@ def test_a_square_lies_level_with_the_road_over_it_and_nothing_grows_on_its_asph
     _surroundings(page)
     seen = page.evaluate(
         f"""() => {{ {_CIRCUIT}
-        const {{ T, named, gap }} = circuit('medeu'), hard = (x, z, m = 0) => onSquare(T, x, z, m, true);
+        const {{ T, named, corners, gap }} = circuit('medeu'), hard = (x, z, m = 0) => onSquare(T, x, z, m, true);
         const tops = named('grounds').map(o => o.geometry.attributes.position.array)
             .map(P => surfaceOf(P, Array.from({{ length: P.length / 3 }}, (_, i) => i)));
         const top = (x, z) => Math.max(...tops.map(t => t(x, z) ?? -Infinity)), beside = [], over = {{}}, trees = [];
@@ -292,12 +292,20 @@ def test_a_square_lies_level_with_the_road_over_it_and_nothing_grows_on_its_asph
             o.getMatrixAt(k, m); v.setFromMatrixPosition(m);
             if (hard(v.x, v.z)) trees.push(o.name + ' ' + Math.round(routeNearest(T, v.x, v.z).s));
         }}
+        // what is painted across the road lies on its asphalt, on a climb too
+        const laid = named('paint').flatMap(corners);
+        const across = laid.map(p => [p.y, routeAcross(T, p.x, p.z)])
+            .filter(([, n]) => n.d < halfAt(T, n.s)).map(([y, n]) => y - n.y);
+        const painted = {{ corners: across.length, high: Math.max(...across) }};
         beside.sort((a, b) => a[0] - b[0]);
         const low = beside[0], most = beside[Math.round(beside.length / 20)]; // lower than all, and than all but a 20th
-        return {{ beside: beside.length, low, most, high: beside[beside.length - 1], over, trees }};
+        const high = beside[beside.length - 1];
+        return {{ beside: beside.length, low, most, high, over, trees, painted }};
         }}"""
     )
     # against the middle of the road, whose own asphalt lies 6 cm over it
     assert seen["beside"] > 300 and seen["most"][0] > -0.12 and seen["high"][0] < 0.12, seen
     assert seen["low"][0] > -0.35, seen  # where the other way runs close by, a metre lower
     assert seen["over"]["fills"] < 0.12 and seen["over"]["roads"] < 0.25 and not seen["trees"], seen
+    painted = seen["painted"]
+    assert painted["corners"] > 20 and painted["high"] < 0.1, seen

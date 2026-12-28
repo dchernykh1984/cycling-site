@@ -86,8 +86,9 @@ const laidOver = (mat, layer) => Object.assign(mat, { polygonOffset: true, polyg
 Object.assign(EDGES, { paint: edgePaint, kerb: edgeKerb, rubber: edgeRubber });
 const PAINT_UP_M = .045, KERB_UP_M = .05, KERB_END_M = 6, RUBBER_UP_M = .08;
 const paintUp = p => PAINT_UP_M + (p.level ? 0 : LEVEL_UNDER_M);
-// a line of its own crossing the road lies on that, not on the land let down under it
-const overRoad = (T, e, runs) => (e.pts ? runs.map(run => run.map(p => { const n = routeNearest(T, p.x, p.z); return n.d < LEVEL_FROM_M ? { ...p, y: Math.max(p.y, n.y - LEVEL_UNDER_M) } : p; })) : runs);
+// a line of its own crossing the road lies on that, as high as it is right there -- by its nearest sample a crossing's stripes
+// stood 9 cm over it on a climb (2026-12-28) --, not on the land let down under it
+const overRoad = (T, e, runs) => (e.pts ? runs.map(run => run.map(p => { const n = routeAcross(T, p.x, p.z); return n.d < LEVEL_FROM_M ? { ...p, y: Math.max(p.y, n.y - LEVEL_UNDER_M) } : p; })) : runs);
 function edgePaint(bins, T, e, runs) {
   const bin = edgeBin(bins, 'paint', () => laidOver(edgeMat(), 4)), c = new THREE.Color(e.c);
   const [a, b] = [].concat(e.w, e.w), s0 = e.pts ? 0 : routeAt(T, e.from), L = e.pts ? 1 : routeAt(T, e.to) - s0; // one that widens or narrows along the road
