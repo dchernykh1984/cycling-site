@@ -73,7 +73,7 @@ function saveSettings() {
 function replaceSettings(kept, marks) {
   Object.keys(settings).forEach(k => { delete settings[k]; });
   Object.assign(settings, settingsDefaults(), kept, marks); fitSettings(); store.set('settings', settings);
-  routeSel = ROUTES.some(r => r.id === settings.route) ? settings.route : ROUTES[0].id; store.set('route', routeSel);
+  routeSel = ROUTES.some(r => r.id === settings.route) ? settings.route : firstRoute(); store.set('route', routeSel);
   // the rider on the road as well as in the preview: at the height, and on the bike, the copy brings
   // block 2's list drawn again too: the copy's pick, and its rows a workout for all may pick (review, cycle 4)
   fillSettings(); renderMenu(); renderPlanEditor(); renderIcu(); setPreview(settings.char); setPlayerChar(settings.char); renderStartSum();

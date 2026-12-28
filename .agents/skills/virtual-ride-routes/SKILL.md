@@ -178,6 +178,8 @@ give the same data byte for byte.
 5. **Into the map** (`finish.py route.json around.json meta.json map.js`, meta the names, description and event in
    three languages): a tunnel gets its real profile, 6.5 m under the ground line between ramps of 100 m -- the
    barometer smooths the dip away -- and the route goes into the map's routes, the other entries' text untouched.
+   A tab lists the routes as the map's `routes` does, the maintainer's own order (2026-12-28): a new one goes last there
+   unless they say where.
 6. **Look at it.** The route on satellite imagery (zoom 17 to 19, coloured from start to end, arrows every 150 m),
    then in a browser: its start, every turn, the tunnel, under each footbridge, sideways at each sight, and from above
    round the sights.

@@ -908,8 +908,9 @@ sights along them, each the object it is built from, a name, a place and the roo
 passes its own map's sights only. Every name is in ru, kk and en. The page lists each map's file, a
 line each, in the order the menu shows the cities, so a new map is its folder and that line; every
 map has routes -- a city with none is not in the menu (the maintainer, 2026-12-14: Astana and Shymkent stood there as
-"coming soon" with nothing to ride, and left it until they have routes). A map's button lists its routes and picks the first of them;
-a first visit, or a remembered route no map has any more, starts on the first map's first route. A
+"coming soon" with nothing to ride, and left it until they have routes). A map's button lists its routes, in the order the map has them -- in Almaty the climbs, the Granfondo's laps and the
+Industrial Zone before the rest, in its region Sokol first (the maintainer, 2026-12-28) -- and picks the first of them;
+a first visit, or a remembered route no map has any more, starts on the route its map marks `first`, the Central loop. A
 route's key is its own across every map and stays as it is: the members' saved rides and group races
 keep it. The objects the sights are built from are shared by every map, a file each in `objects/`,
 named after the object it adds (`addObject('<type>', build)`, `js/landmarks.js`), and listed by the
