@@ -768,11 +768,12 @@ function offShoulders(T, trees, ground, noTree) {
   for (let j = trees.length; j--;) if (gone.has(trees[j])) trees.splice(j, 1);
 }
 /* "groves": [{ k, pts, rows, each, way, c, s }, ...]: an orchard or a vineyard planted in rows: its ring, metres between its rows and
-   between two trees of one, its rows' bearing; "lone": [[lat, lon, kind, size, colour], ...]: trees standing alone where they do */
+   between two trees of one, its rows' bearing; "lone": [[lat, lon, kind, size, colour], ...]: trees standing alone where they do, by a
+   sight and on its paving too: a sight's own room kept 22 of Medeu's by the rink undrawn (2026-12-28) */
 const GROVE_REACH_M = 700, GROVE_MOST = 900;
 function plantGroves(T, route, tooClose, ground, trees) {
   (route.lone || []).forEach(([lat, lon, k, s = 1, c]) => {
-    const q = proj(lat, lon, T.origin); if (!tooClose(q.x, q.z, T.route.width / 2 + .5)) trees.push({ x: q.x, z: q.z, y: ground(q.x, q.z) - ROOT_M, k, s, c });
+    const q = proj(lat, lon, T.origin); if (inRoad(T, q.x, q.z) < -.5) trees.push({ x: q.x, z: q.z, y: ground(q.x, q.z) - ROOT_M, k, s, c });
   });
   (route.groves || []).forEach(v => {
     const ring = v.pts.map(p => { const q = proj(p[0], p[1], T.origin); return [q.x, q.z]; }), a = (v.way || 0) * Math.PI / 180, ux = Math.sin(a), uz = -Math.cos(a);
