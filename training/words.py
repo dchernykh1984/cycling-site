@@ -14,6 +14,7 @@ def words() -> dict[str, str]:
         "no_site": _("no connection with the site, try again in a minute"),
         "signed_out": _("you are signed out: sign in again in another tab, then press once more"),
         "gone": _("it is no longer here: open the page again"),
+        "unsaved": _("The changes on this page are not saved and will be lost. Go on all the same?"),
         "save": _("Save"),
         "cancel": _("Cancel"),
         "delete": _("Delete"),

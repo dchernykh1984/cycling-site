@@ -172,7 +172,10 @@ gone from the ride; the bike's gears stay in its settings.
   changes its workouts and accepts a proposed FTP; nobody else sees it, whatever their role -- admins and owners
   included --, and a member's training the reader may not see answers as missing (constitution X).
   A mentor chooses whose training the page shows in one list, "Whose training": choosing brings the same part -- Plan,
-  Progress or Records -- of that person at once, with no button to press (the maintainer, 2026-12-28).
+  Progress or Records -- of that person at once, with no button to press (the maintainer, 2026-12-28). With something
+  filled in on the page and not saved -- a workout in the editor, a day, a weight -- the page asks first, and so it does
+  when another part of Training is to open in its place: refused, all of it stays as it was, and the list names the one
+  shown (the maintainer, 2026-12-28).
 - **FR-712-003**: The site owner adds, edits and removes ready workouts on Training itself -- the workout editor with
   the group, the test rule and the name, the description and every cue's text in ru, kk and en -- and through the API;
   nobody else changes them. A removed one is hidden, not erased (constitution IX), and the owner, who still sees it

@@ -81,6 +81,15 @@
       box.firstElementChild.scrollIntoView({ block: 'nearest' });  // under the window's edge the press seemed to do nothing
     } else main.insertBefore(box, main.firstChild);
   }
+  // a view or a box with fields keeps how they stood when it was drawn: other than that, something is filled in there
+  // and not saved
+  function fieldsOf(box) { return JSON.stringify([].map.call(box.querySelectorAll('input, select, textarea'), function (f) { return f.value; })); }
+  function keep(box) { box.dataset.drawn = fieldsOf(box); return box; }
+  // another person or another part takes the page away with what is filled in on it: asked first (the maintainer, 2026-12-28)
+  function mayGo() {
+    var filled = [].some.call(main.querySelectorAll('[data-drawn]'), function (box) { return fieldsOf(box) !== box.dataset.drawn; });
+    return !filled || window.confirm(say('unsaved'));
+  }
   // all at once: one by one, Chromium moved the page by the height of those already out as the pressed button went
   function clear(node) { node.textContent = ''; return node; }
   function button(text, onClick, look) {
@@ -97,12 +106,21 @@
   // the list keeps the focus a keyboard or a screen reader had on it
   var whose = document.getElementById('training-member');
   if (whose) {
-    whose.addEventListener('change', function () { sessionStorage.setItem('training-whose', '1'); whose.form.submit(); });
+    whose.addEventListener('change', function () {
+      if (!mayGo()) { whose.form.reset(); return; } // the list names the one whose training stays under it
+      sessionStorage.setItem('training-whose', '1');
+      whose.form.submit();
+    });
     if (sessionStorage.getItem('training-whose')) { sessionStorage.removeItem('training-whose'); whose.focus({ preventScroll: true }); }
     // brought back by Back, the list names whose training is under it, not who was chosen on leaving: chosen again, they
     // would be no change
     window.addEventListener('pageshow', function () { whose.form.reset(); });
   }
+
+  document.querySelector('.training-parts').addEventListener('click', function (event) {
+    var apart = event.ctrlKey || event.metaKey || event.shiftKey; // in a tab or a window of its own: nothing goes from here
+    if (event.target.closest('a') && !apart && !mayGo()) event.preventDefault();
+  });
 
   // the one-time line about the mentor (FR-712-004)
   var notice = document.querySelector('.training-notice-close');
@@ -171,7 +189,7 @@
         button(say('cancel'), function () { box.remove(); })
       ])
     ]);
-    openBox(box, under);
+    openBox(keep(box), under);
   }
   function plan() {
     return api('/workouts?today=' + today()).then(function (workouts) {
@@ -271,7 +289,7 @@
         if (readyShown) readyShown.remove();
         openBox(box, under);
       }
-      readyShown = box;
+      readyShown = keep(box);
     }).catch(failed);
   }
 
@@ -616,7 +634,7 @@
       api(path, { method: workout ? 'PUT' : 'POST', body: body, own: !!ready }).then(plan).catch(failed);
     } } }, [ask && ask.box].concat(head, [el('h2', { class: 'h6 mt-2', text: say('steps') }), stepsBox,
       el('div', { class: 'd-flex gap-2 mt-2' }, [save, button(say('cancel'), plan)])]));
-    clear(main).appendChild(form);
+    clear(main).appendChild(keep(form));
     form.scrollIntoView({ block: 'start' });
   }
 
@@ -716,7 +734,7 @@
           return [inFigures(w.week), String(w.rides), String(w.hours), String(w.km), String(w.climb_m), w.kcal + (w.estimate ? ' (' + say('estimate') + ')' : '')];
         })));
         if (C.intervals) main.appendChild(historyButton());
-        clear(shown).appendChild(main);
+        clear(shown).appendChild(keep(main));
       });
     });
   }

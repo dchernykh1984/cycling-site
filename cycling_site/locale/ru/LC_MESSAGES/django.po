@@ -9232,6 +9232,12 @@ msgid "The words over the steps are not filled in yet. Save without them?"
 msgstr "Слова над шагами ещё не превращены в шаги. Сохранить без них?"
 
 #: training/words.py
+msgid ""
+"The changes on this page are not saved and will be lost. Go on all the same?"
+msgstr ""
+"Изменения на этой странице не сохранены и пропадут. Всё равно продолжить?"
+
+#: training/words.py
 msgid "The steps have changed since. Put the former ones back all the same?"
 msgstr "С тех пор шаги менялись. Всё равно вернуть прежние?"
 

@@ -575,6 +575,93 @@ def test_choosing_whose_training_brings_the_same_part_of_theirs_at_once(page: Pa
     assert page.url.split("?")[0] == own
 
 
+_LOST = "The changes on this page are not saved and will be lost. Go on all the same?"
+
+
+def _asked(page: Page, answer: str, press) -> list[str]:
+    """What the page asked at ``press``, each question answered with ``answer``: accept or dismiss."""
+    asked: list[str] = []
+
+    def told(dialog) -> None:
+        asked.append(dialog.message)
+        getattr(dialog, answer)()
+
+    page.on("dialog", told)
+    press()
+    page.remove_listener("dialog", told)
+    return asked
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize(
+    ("part", "opened", "field", "value"),
+    [
+        ("", "New workout", ".training-editor textarea", "Easy"),
+        ("", "Edit", ".training-editor textarea", "Easy"),
+        ("", "Ready workouts", ".card input[type=date]", "2030-05-06"),
+        ("", "Copy to a member", ".card input[type=date]", "2030-05-06"),
+        ("progress/", "", "#training-main input[type=number]", "68.5"),
+    ],
+)
+def test_another_person_chosen_asks_before_what_is_filled_in_is_lost(
+    page: Page, live_server, member, part, opened, field, value
+):
+    """A workout half made went with the page as soon as another person was chosen (the maintainer, 2026-12-28)."""
+    mentor, steps = _mentor_of(member), [{"kind": "power", "min": 9, "w": 90}]
+    ReadyWorkout.objects.all().delete()  # a new database still holds the site's own
+    ReadyWorkout.objects.create(group="base", name="R", name_en="Ready 0", steps=steps)
+    Workout.objects.create(owner=mentor, author=mentor, name="Mine", steps=steps)
+    _open(page, live_server, mentor, part)
+    own, whose = page.url, page.get_by_label("Whose training")
+    if opened:
+        page.get_by_role("button", name=opened).click()
+    page.locator(field).fill(value)
+    assert _asked(page, "dismiss", lambda: whose.select_option(str(member.pk))) == [_LOST]
+    expect(whose).to_have_value("")  # the one whose training stays under it
+    expect(page.locator(field)).to_have_value(value)
+    assert page.url == own
+    assert _asked(page, "accept", lambda: whose.select_option(str(member.pk))) == [_LOST]
+    page.wait_for_url(f"**/en/training/{part}?member={member.pk}")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_with_nothing_to_lose_another_person_comes_unasked(page: Page, live_server, member):
+    mentor, steps = _mentor_of(member), [{"kind": "power", "min": 9, "w": 90}]
+    ReadyWorkout.objects.create(group="base", name="R", name_en="Ready 0", steps=steps)
+    Workout.objects.create(owner=mentor, author=mentor, name="Mine", steps=steps)
+    _open(page, live_server, mentor)
+    whose = page.get_by_label("Whose training")
+    for opened, box in {"Ready workouts": "Ready 0", "Copy to a member": "Copy to a member: Mine"}.items():
+        page.get_by_role("button", name=opened).click()
+        expect(page.locator(".card", has_text=box)).to_be_visible()  # opened and left as it was
+    assert _asked(page, "dismiss", lambda: whose.select_option(str(member.pk))) == []
+    page.wait_for_url(f"**/en/training/?member={member.pk}")
+    page.get_by_role("button", name="New workout").click()
+    page.get_by_label("Description").fill("Easy")
+    page.get_by_role("button", name="Cancel").click()  # given up already
+    page.get_by_role("button", name="New workout").click()
+    page.get_by_label("Description").fill("Easy")
+    page.get_by_label("Description").fill("")
+    page.get_by_role("button", name="Add a step").click()
+    page.get_by_role("button", name="Remove").last.click()  # as it was opened again
+    assert _asked(page, "dismiss", lambda: whose.select_option(label="My own")) == []
+    page.wait_for_url("**/en/training/?member=")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_another_part_of_training_asks_the_same_unless_it_opens_in_a_tab_of_its_own(page: Page, live_server, member):
+    _open(page, live_server, member)
+    page.get_by_role("button", name="New workout").click()
+    page.get_by_role("button", name="Add a step").click()  # nothing typed: the button's change counts too
+    progress = page.locator(".training-parts").get_by_role("link", name="Progress")
+    with page.context.expect_page():
+        assert _asked(page, "dismiss", lambda: progress.click(modifiers=["ControlOrMeta"])) == []
+    assert _asked(page, "dismiss", progress.click) == [_LOST]
+    expect(page.locator(".training-editor fieldset")).to_have_count(2)
+    assert _asked(page, "accept", progress.click) == [_LOST]
+    page.wait_for_url("**/en/training/progress/")
+
+
 @pytest.mark.django_db(transaction=True)
 def test_a_mentor_types_their_member_s_weight_on_progress(page: Page, live_server, member):
     from training.models import WeightEntry
