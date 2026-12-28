@@ -95,6 +95,28 @@ FLAGS = """
   });
 """
 
+GREAT_FLAG = """
+  const [cloth] = all('flag'), p = cloth.geometry.attributes.position, [w, h] = lm.cloth;
+  const at = t => { tick(t); return Array.from({ length: p.count }, (_, i) => V().fromBufferAttribute(p, i)); };
+  const still = at(5000), across = k => { const q = still.map(c => c[k]); return Math.max(...q) - Math.min(...q); };
+  if (Math.max(...apart(still, at(5003))) > 0 || across('z') > 0) out.push('no plain rectangle on low');
+  if (Math.abs(across('x') - w) > 1e-3 || Math.abs(across('y') - h) > 1e-3) out.push('its cloth not ' + lm.cloth);
+  window.desktop = { quality: 'high' };
+  const a = at(5000), went = apart(a, at(5000.5)), again = Math.max(...apart(a, at(5000)));
+  if (Math.max(...went.filter((_, i) => still[i].x === 0)) > 0) out.push('off its mast');
+  if (Math.max(...went) < .3) out.push('hangs still: ' + Math.max(...went));
+  if (again > 1e-4) out.push('not the same at the same moment');
+  if (Array.from({ length: 60 }, (_, t) => at(5000 + t)).flat().some(q => q.x > w || q.y > .01)) out.push('stretched');
+  delete window.desktop;
+  tick(5000);
+  const top = new THREE.Box3().setFromObject(G).max.y - terrainH(T, lm.x, lm.z);
+  if (Math.abs(top - lm.tall) > 2) out.push('its mast ' + top.toFixed(1) + ' m high');
+  // between the way up and the way down, seen from both
+  const past = [0, 1].map(k => Math.min(...Array.from(T.X, (x, i) => [Math.hypot(x - lm.x, T.Z[i] - lm.z), T.D[i]])
+    .filter(q => (q[1] > turnPoints(T)[0]) === !!k).map(q => q[0])));
+  if (past.some(d => d > 60)) out.push('off the ways: ' + past.map(Math.round));
+"""
+
 SPRINGS = """
   const [jets] = all('jets'), ys = flows(jets).map(p => p.y), low = Math.min(...ys), top = Math.max(...ys);
   if (top > .75 || top < .65 || low < .1 || low > .3) out.push('from ' + top + ' to ' + low);
@@ -122,6 +144,12 @@ def test_the_wings_over_a_landing_field_circle_and_its_windsock_swings(page: Pag
 @pytest.mark.parametrize("type_", ["colonnade", "memorial"])
 def test_a_flag_waves_on_its_pole(page: Page, live_server, type_):
     _check(page, live_server, type_, PARTS + FLAGS)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_great_flag_flies_where_the_app_draws_more_and_is_a_plain_rectangle_on_low(page: Page, live_server):
+    """Kazakhstan's flag on Medeu, seven metres by fourteen, its mast forty (the maintainer, 2026-12-28)."""
+    _check(page, live_server, "flagpole", PARTS + GREAT_FLAG)
 
 
 @pytest.mark.django_db(transaction=True)
