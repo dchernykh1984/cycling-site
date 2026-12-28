@@ -558,7 +558,7 @@ in red, in the pause with "Sign in" beside it and in the results over "Save to a
 first, but for a ride in a file or in demo mode. While the page holds a ride, or one is under
 way, "Sign in" opens on a tab of its own, which ends on a page of the site saying to go back to the ride's tab
 (`/virtual-ride/signed-in/`), and so do the site's own "Log in" and "Create account" over the ride, in its menu and its
-hint; looked at again, the ride's page finds out who signed in. The ride whose results or pause
+hint; looked at again, the ride's page finds out who signed in, and those links, drawn for a guest, are gone. The ride whose results or pause
 "Sign in" was pressed in goes to their account by itself, if that was within half an hour; anyone who signed in otherwise
 is first asked, by the name they signed in under, whether the rides held are theirs -- "This is not my ride" lets them
 go --, off a ride alone; a ride under way is the member's from then on. The account's settings come at the menu, so till

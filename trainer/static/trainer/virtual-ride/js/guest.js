@@ -64,7 +64,7 @@ const Guest = {
     this.looking = true;
     try {
       const me = await Site.get('/me');
-      if (me.authenticated || !!me.unconfirmed !== Site.unconfirmed()) { await Records.connect(me); mpInit(); }
+      if (me.authenticated || !!me.unconfirmed !== Site.unconfirmed()) { dropSignIns(); await Records.connect(me); mpInit(); }
     // the site away for a moment: asked again in a while, as when the page opens (Records.connect)
     } catch (e) { clearTimeout(this.again); this.again = setTimeout(() => this.look(), RECONNECT_MS); } finally { this.looking = false; }
   },
@@ -141,6 +141,12 @@ const Guest = {
     const at = document.activeElement; if (!box.contains(at) || !at.offsetParent) $('#keepM .card').focus();
   }
 };
+// The site's page round the ride was drawn for a guest: once they have signed in, it asks them to no more
+function dropSignIns() {
+  try {
+    window.top.document.querySelectorAll('#setup-hint, nav a[href*="/accounts/login/"], nav a[href*="/accounts/signup/"]').forEach(e => e.remove());
+  } catch (e) { /* framed by another site */ }
+}
 // The site's own "Log in" and "Create account" over the ride, in its menu and its hint, do as the page's "Sign in" does:
 // on a tab of their own while the page holds a ride, which goes after them as after it
 try {
