@@ -325,7 +325,7 @@
     var box = el('input', { type: 'text', inputmode: 'numeric', autocomplete: 'off', class: 'form-control form-control-sm', required: true,
       placeholder: hms(0), value: key in holder ? hms(holder[key] * unit) : '', on: { input: typed,
         focus: function () { fresh = true; }, click: function () { if (fresh) box.select(); fresh = false; },
-        change: function () { if (key in holder) box.value = hms(holder[key] * unit); } } });
+        blur: function () { if (key in holder) box.value = hms(holder[key] * unit); } } }); // Safari sends no change: the script wrote the value
     return box;
   }
   function lengthOf(step, redraw) {
