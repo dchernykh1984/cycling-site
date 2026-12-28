@@ -1,14 +1,17 @@
 """A ride's own finish and a ride or race together's checkpoints (the maintainer, 2026-11-30), as the site keeps them:
 the page finds the route's points (its sights) and sends metres past the route's start line."""
 
+import importlib
 from datetime import timedelta
 
+from django.apps import apps
 from django.test import TestCase
 from django.utils import timezone
 
 from api.endpoints.virtual_ride import MAX_CONTROLS
 from tests.test_virtual_ride_api import API, MemberClientMixin, _ride, _user
-from trainer.models import GroupRide, GroupRideMember
+from trainer.models import GroupRide, GroupRideMember, VirtualRide
+from trainer.records import route_names_by_language
 
 
 class OwnFinishTests(MemberClientMixin, TestCase):
@@ -55,3 +58,21 @@ class OwnFinishTests(MemberClientMixin, TestCase):
         too_many = self.create(start_in_s=60, controls=list(range(100, 100 * (MAX_CONTROLS + 2), 100)))
         self.assertEqual(too_many.status_code, 422)
         self.assertEqual(self.post(self.client_h, "/rides", _ride(finish_m=-1)).status_code, 422)
+
+
+class RenamedRouteTests(TestCase):
+    def test_rides_kept_under_the_small_ring_s_old_names_bear_its_new_ones(self):
+        # what a ride's pages show is the name it was saved with (the maintainer, 2026-12-28)
+        renamed = importlib.import_module("trainer.migrations.0051_small_ring_renamed")
+        self.assertEqual(set(renamed.RENAMED.values()), set(route_names_by_language()[renamed.ROUTE].values()))
+        rider = _user("anna")
+        for old in renamed.RENAMED:
+            GroupRide.objects.create(route=renamed.ROUTE, route_name=old, host=rider, start_at=timezone.now())
+            for route in (renamed.ROUTE, "center"):
+                VirtualRide.objects.create(user=rider, route=route, route_name=old, duration_s=60, distance_m=500)
+        renamed.rides_bear_the_new_name(apps, None)
+        named = VirtualRide.objects.order_by("pk").values_list("route", "route_name")
+        self.assertEqual([name for route, name in named if route != "center"], [*renamed.RENAMED.values()])
+        self.assertEqual([name for route, name in named if route == "center"], [*renamed.RENAMED])
+        together = GroupRide.objects.order_by("pk").values_list("route_name", flat=True)
+        self.assertEqual([*together], [*renamed.RENAMED.values()])
