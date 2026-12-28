@@ -372,6 +372,22 @@ def test_a_page_the_browser_put_away_during_the_sign_in_has_its_ride_back(page: 
 
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.site_pages
+def test_a_ride_begun_after_sign_in_was_pressed_is_copied_too(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate("() => { pickRoute('center'); settings.mode = 'free'; startRace(); }")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    page.click("#btnPause")
+    with page.context.expect_page():
+        page.click("#pauseGuest a")  # nothing ridden yet
+    page.click("#btnResume")
+    page.evaluate("() => { phase = 'race'; cdT = -1; }")
+    page.evaluate(_MEASURED)
+    page.evaluate(_SHOWN, True)
+    assert page.evaluate("(JSON.parse(sessionStorage.getItem(GUEST_KEY)) || { rides: [] }).rides.length") == 1
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.site_pages
 def test_a_browser_with_no_tabs_comes_back_from_the_sign_in_to_the_ride(page: Page, live_server):
     member = _member()
     _trainer_in_its_menu(page, live_server)
