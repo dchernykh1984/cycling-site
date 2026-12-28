@@ -105,7 +105,7 @@ export function litAlong(route, length) {
 // (how far past the road's edge it had to stand, where not at it), tall (its head over the road, where higher than a
 // street lamp's: on a cutting's wall) } -- a kids' route's lanterns; a lit route's lamps (its "lit") at its road's
 // edge; else the map's own lamps beside the ridden route (the page's sampleAt, sampleOf, edgeOn, nearest, onRoadOf,
-// roadsNear, cutGround, terrainH, mapOf, proj; of a dual road's onOther, of a flyover's flyGround, of a cutting's walls
+// roadsNear, inRoad, cutGround, terrainH, mapOf, proj; of a dual road's onOther, of a flyover's flyGround, of a cutting's walls
 // tunnelZones and wallAt; of a road going on past a turn alongRoadOn; of a square's asphalt onSquare)
 export function lampPlaces(w) {
   const T = w.T, o = {}, out = [];
@@ -138,13 +138,14 @@ export function lampPlaces(w) {
       const deck = spans.some(([a, b]) => s >= a && s <= b) || (T.route.flyovers && flyGround(T, s) != null), i = sampleOf(T, s);
       // on a bridge the post stands on its parapet, from the deck; elsewhere just past the road's edge, from the land:
       // this side, else across the road where a road meets it here, else -- roads lying against both its edges, the
-      // Central loop's for hundreds of metres (review, 2026-12-13) -- past them, the nearest free place first
+      // Central loop's for hundreds of metres (review, 2026-12-13) -- past them, the nearest free place first, no nearer
+      // to the route's other way than a lamp stands to its own: one of Medeu's way up stood in the way down's shoulder
       const top = cut ? wallAt(T, 1, s) + LAMP.rim : 0;
       let at = cut ? { x: o.x + o.rx * top, z: o.z + o.rz * top, k: 1, past: 0 } : null;
       for (let past = 0; !at && past <= LAMP.past; past += LAMP.pastStep) for (const k of [side, -side]) {
         const off = edgeOn(T, k > 0 ? 1 : 0, i) + (deck ? LAMP.parapet : past0 + past), x = o.x + o.rx * off * k, z = o.z + o.rz * off * k;
         // -- nor on a road coming in at the deck's level, where its parapet ends before it (the small ring's km 18.2)
-        if (deck ? !(beside(x, z, .2) && terrainH(T, x, z) > o.y - 1) : free(x, z)) { at = { x, z, k, past }; break; }
+        if (deck ? !(beside(x, z, .2) && terrainH(T, x, z) > o.y - 1) : free(x, z) && !(past && inRoad(T, x, z) > .1 - past0)) { at = { x, z, k, past }; break; }
       }
       if (!at) continue; // a crossroads: roads either side as far as a lamp would reach
       // lit already, a road ridden again: a lamp stands near, and much nearer than the road runs between the two -- of

@@ -5,6 +5,7 @@ import * as THREE from '../../trainer/static/trainer/vendor/three/0.187.0/three.
 import { LANTERNS, LANTERN_LOOKS, facing, lampGlow, lampPlaces, lanternOf, lanternsAlong, litAlong, startLamps } from '../page/lamps.js';
 
 globalThis.onSquare = () => false; // the page's: no square by these tests' roads but where one says so
+globalThis.inRoad = () => -Infinity; // nor the route's other way by them
 
 test('a kids\' route\'s lanterns stand every 45 m, side to side, none past its end', () => {
   const lanterns = lanternsAlong(200);
@@ -25,6 +26,21 @@ test('no lamp stands on a square\'s asphalt, but across the road from it: a post
   const lamps = lampPlaces({ T: { L: 75, ptS: [0, 75], route: { lit: [{ every: 25, side: 1 }] } } });
   globalThis.onSquare = none;
   assert.deepEqual(lamps.map(l => [l.x, Math.sign(l.z)]), [[12.5, 1], [37.5, -1], [62.5, 1]]);
+});
+
+test('a lamp pushed out past the road\'s edge stands as far off the route\'s other way as off its own: one of Medeu\'s way up stood in the way down\'s shoulder (#778 review)', () => {
+  globalThis.sampleAt = (T, s, o) => Object.assign(o, { x: s, y: 2, z: 0, rx: 0, rz: 1 });
+  globalThis.sampleOf = (T, s) => Math.round(s);
+  globalThis.edgeOn = () => 4;
+  globalThis.terrainH = () => 2;
+  globalThis.roadsNear = () => () => false;
+  const none = [globalThis.onSquare, globalThis.inRoad];
+  globalThis.onSquare = (T, x, z) => z > 0; // a square all along its right, the way back 0.5 m off its left edge
+  globalThis.inRoad = (T, x, z) => Math.max(4 - Math.abs(z), 2.25 - Math.abs(z + 6.75));
+  globalThis.onRoadOf = (T, x, z) => inRoad(T, x, z) > 0;
+  const lamps = lampPlaces({ T: { L: 25, ptS: [0, 25], route: { lit: [{ every: 25, side: 1 }] } } });
+  [globalThis.onSquare, globalThis.inRoad] = none;
+  assert.deepEqual(lamps.map(l => [l.z, l.past]), [[-11.5, 6]]); // at -9.5, 4 m further out, it was half a metre off the way back
 });
 
 test('a map\'s lamps stand where it has them beside the ridden route, facing the road; none on a road, one 70 m off is another route\'s', () => {
