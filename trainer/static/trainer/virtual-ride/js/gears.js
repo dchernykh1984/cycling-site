@@ -61,7 +61,9 @@ function defaultPlan() {
 // what every copy of the settings is made to hold: as the page opens, and when another copy takes this browser's place
 function fitSettings() {
   if (!settings.plan || !Array.isArray(settings.plan.steps)) settings.plan = defaultPlan();
-  if (!settings.mode) settings.mode = 'race';
+  // a free ride by default (the maintainer, 2026-12-28), once for everyone: the race was the default and is kept by
+  // whoever picks it again
+  if (!settings.freeFirst) { if (settings.mode !== 'plan') settings.mode = 'free'; settings.freeFirst = true; }
   if (!CASSETTES[settings.plan.cass] && settings.plan.cass !== 'custom') settings.plan.cass = '10:11-28';
   if (!settings.plan.updated && settings.plan.cass === '11-32') settings.plan.cass = '10:11-28';
   if (!settings.viewDefault3) { settings.view = 'chase'; settings.viewDefault3 = true; } // стандартный вид — от третьего лица

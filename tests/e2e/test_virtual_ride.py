@@ -2250,6 +2250,29 @@ def test_the_physics_becomes_the_cadence_default_once_and_a_choice_after_it_is_k
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize(
+    ("stored", "mode"),
+    [
+        ({}, "free"),
+        ({"mode": "race"}, "free"),
+        ({"mode": "plan"}, "plan"),
+        ({"mode": "race", "freeFirst": True}, "race"),
+    ],
+)
+def test_the_free_ride_is_the_first_mode_and_the_default_and_a_race_picked_after_it_is_kept(
+    page: Page, live_server, stored, mode
+):
+    # the race was the default, so a rider's stored settings carry it whether they chose it or not
+    page.add_init_script(f"localStorage.setItem('virtual-ride:settings', {json.dumps(json.dumps(stored))})")
+    _trainer_in_its_menu(page, live_server)
+    modes = page.locator("#modeSeg button")
+    assert modes.evaluate_all("all => all.map(b => b.dataset.mode)") == ["free", "plan", "race"]
+    assert page.locator("#modeSeg [aria-pressed='true']").evaluate_all("all => all.map(b => b.dataset.mode)") == [mode]
+    page.click("#modeSeg [data-mode='race']")
+    assert page.evaluate("[store.get('settings').mode, store.get('settings').freeFirst]") == ["race", True]
+
+
+@pytest.mark.django_db(transaction=True)
 def test_only_a_map_with_mountains_raises_a_range_beyond_its_routes(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
     ranges = page.evaluate(
