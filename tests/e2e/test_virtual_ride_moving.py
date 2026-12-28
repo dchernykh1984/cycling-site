@@ -100,6 +100,8 @@ GREAT_FLAG = """
   const at = t => { tick(t); return Array.from({ length: p.count }, (_, i) => V().fromBufferAttribute(p, i)); };
   const still = at(5000), across = k => { const q = still.map(c => c[k]); return Math.max(...q) - Math.min(...q); };
   if (Math.max(...apart(still, at(5003))) > 0 || across('z') > 0) out.push('no plain rectangle on low');
+  const laid = p.version; tick(5004); if (p.version > laid) out.push('laid anew on low, where it never changes');
+  if (!(G.userData.tick.near < 5000)) out.push('flies wherever the rider is');
   if (Math.abs(across('x') - w) > 1e-3 || Math.abs(across('y') - h) > 1e-3) out.push('its cloth not ' + lm.cloth);
   window.desktop = { quality: 'high' };
   const a = at(5000), went = apart(a, at(5000.5)), again = Math.max(...apart(a, at(5000)));
