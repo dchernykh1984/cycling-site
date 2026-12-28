@@ -1146,7 +1146,7 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
     // nor on another road going on that it crosses: a centimetre or two higher there, the one's bank showed as a line
     // of grass across the other's asphalt (Industrial Zone, the 8th Line)
     const others = roadsNear(T, (T.onwardLines || []).filter(m => m.r !== r).map(m => ({ w: m.r.w, q: m.q })));
-    const onRoad = (x, z) => overRoute(x, z) || others(x, z, 0);
+    const onRoad = (x, z) => overRoute(x, z) || others(x, z, 0) || onSquare(T, x, z); // and none on a square: a patch of grass lay on the asphalt of Medeu's turn
     for (const [k, side] of [[0, -1], [1, 1]]) {
       // by the points its shoulder is laid by (addOnwardShoulders): by its own alone, 4 m apart, a hole lay between the two
       // at a side street's mouth (review, 2026-12-26). None down its own cutting, between its walls, or on a deck
