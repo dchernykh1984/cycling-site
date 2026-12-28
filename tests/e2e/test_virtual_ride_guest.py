@@ -13,7 +13,7 @@ from accounts.models import User
 from tests.e2e.conftest import inject_session, open_navbar_if_collapsed
 from tests.e2e.test_virtual_ride import _bluetooth, _devices_of, _trainer_in_its_menu
 from tests.e2e.test_virtual_ride_connect_hint import _ridden
-from tests.e2e.test_virtual_ride_hidden import _riding
+from tests.e2e.test_virtual_ride_hidden import _SHOWN, _riding
 from trainer.models import TrainerSettings, VirtualRide
 
 _PASSWORD = "testpass123!"
@@ -343,12 +343,20 @@ def test_a_page_the_browser_put_away_during_the_sign_in_has_its_ride_back(page: 
         page.click("#pauseGuest a")
     with page.expect_response("**/virtual-ride/me"):
         page.evaluate(_LOOK)  # a glance back at the ride with nobody signed in yet: its copy stays
+    at_press = page.evaluate("me.stats.dist")
+    page.click("#btnResume")
+    page.evaluate(_MEASURED)  # ridden on, then out of sight
+    ridden = page.evaluate("me.stats.dist")
+    page.evaluate(_SHOWN, True)
     tab = _filled_in(opened.value, member)
     expect(tab).to_have_url(f"{live_server.url}/en/virtual-ride/signed-in/")
     page.reload()  # a phone's browser, short of memory
     said = page.locator("#keepSaid")
     expect(said).to_have_text(_words(page, "guest.saved"))
-    assert list(VirtualRide.objects.values_list("user_id", flat=True)) == [member.pk]
+    ride = VirtualRide.objects.get()
+    assert ride.user_id == member.pk
+    # all of it, not as it was when the link was pressed
+    assert ridden > at_press + 30 and abs(ride.distance_m - ridden) < 15, (at_press, ridden, ride.distance_m)
     page.click("#btnKeepClose")
     page.reload()
     page.wait_for_function("Records.synced", polling=100)

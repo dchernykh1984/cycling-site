@@ -64,7 +64,6 @@ const Guest = {
   // the page looked at again: its rider may have signed in meanwhile, or confirmed the address they had
   async look() {
     if (!this.here() || this.looking) return;
-    if (this.copied) this.copy(); // a ride ridden on since, as it stands now
     this.looking = true;
     try {
       const who = await Site.get('/me');
