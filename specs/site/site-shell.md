@@ -565,7 +565,8 @@ hint, and the hint's "Confirm" to one whose address is not confirmed; looked at 
 is first asked, by the name they signed in under, whether the rides held are theirs -- "This is not my ride" lets them
 go --, off a ride alone; a ride under way is the member's from then on, and closing the page asks about it still, till it
 is saved. The account's settings come at the menu, so till
-then the results offer the menu alone and no "Once more", which would ride with a guest's. From the press of "Sign in" the tab's own memory
+then the results offer the menu alone and no "Once more", which would ride with a guest's, nor the services, whose "Do
+not show again" would go with a guest's. From the press of "Sign in" the tab's own memory
 (`sessionStorage`, gone with the tab) keeps a copy, a paused ride as it stands too: a phone may put away a page out of
 sight, and an app's own browser with no tabs opens the sign-in over it (`js/guest.js`,
 `tests/e2e/test_virtual_ride_guest.py`). The desktop app keeps its Guest's rides as files instead
