@@ -25,6 +25,10 @@ _RED = "e => { const s = getComputedStyle(e), of = document.createElement('i'); 
     " e.append(of); const red = getComputedStyle(of).color; of.remove(); return s.color === red; }"
 )
 
+# ten seconds more of a ride under way, its power measured
+_MEASURED = """() => { for (let i = 0; i < 600; i++)
+    stepRide(1 / 60, { P: 200, cad: 90, mode: 'power', hr: 0, direct: true, wheelKmh: 36 }, raceT); }"""
+
 # what sticks out of a window's card or is cut off in it, and which of its controls are too low for a finger
 _FITS = """box => { const card = $(box + ' .card'), edge = card.getBoundingClientRect();
     const all = [...card.querySelectorAll('.btn, .hint, .hist li, #keepSaid')].filter(e => e.offsetParent);
@@ -157,6 +161,11 @@ def test_closing_the_page_asks_first_unless_the_ride_is_in_a_file_or_was_a_demo(
     with page.expect_download():
         page.click("#btnRideFile")
     assert page.evaluate(_CLOSING_ASKS) is False
+    page.click("#btnMenu")
+    _riding(page)
+    page.evaluate(_MEASURED)
+    page.click("#btnPause")  # where the page says that the ride is its alone
+    assert page.evaluate(_CLOSING_ASKS) is True
 
 
 @pytest.mark.django_db(transaction=True)

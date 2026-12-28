@@ -20,8 +20,11 @@ const Guest = {
   notIn() { return Site.unconfirmed() ? '' : t('guest.notIn') + ' '; },
   // whether leaving the page loses a ride, one under way too: "Sign in" opens on a tab of its own then (Site.guestLink)
   staying() { return !window.desktop && (this.rides.length > 0 || (phase !== 'menu' && phase !== 'loading')); },
-  // closing the page asks first; not for a demo ride, which nobody rode
-  atRisk() { return this.rides.some(b => b.power_source !== 'demo' && !this.filed.has(b.client_id)); },
+  // closing the page asks first, a ride under way too; not for a demo ride, which nobody rode
+  atRisk() {
+    if (this.here() && phase === 'race' && me.stats.dist > 0 && me.stats.demoT <= me.stats.t * .5) return true;
+    return this.rides.some(b => b.power_source !== 'demo' && !this.filed.has(b.client_id));
+  },
   hold(body) { this.rides.push(body); this.changed(); },
   // the rides held are others now: the tab's copy of them, if there is one, and what the page says
   changed() { if (this.copied) this.copy(); this.draw(); },
