@@ -32,8 +32,8 @@ const Guest = {
     return this.rides.some(b => b.power_source !== 'demo' && !this.filed.has(b.client_id));
   },
   hold(body) { this.rides.push(body); this.changed(); },
-  // the rides held are others now: the tab's copy of them, if there is one, and what the page says
-  changed() { if (this.copied) this.copy(); this.draw(); },
+  // the rides held are others now: the tab's copy of them, kept from "Sign in" pressed on, and what the page says
+  changed() { if (this.copied || this.goes) this.copy(); this.draw(); },
   // the ride under way, its id its own from here on: its copy and what it ends as are one ride
   underWay() { if (phase !== 'race') return []; me.rideId = me.rideId || crypto.randomUUID(); return [me.rideId]; },
   // "Sign in" pressed under the words on these rides: they go by themselves after it, one under way too, whether taken
