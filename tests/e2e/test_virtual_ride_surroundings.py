@@ -3356,6 +3356,10 @@ def test_a_rock_face_grows_out_of_the_slope_behind_it_and_no_river_or_road_runs_
         };
         (r.water || []).filter(w => w.pts).forEach(w => under('river', w.pts, -1e9));
         (r.roads || []).filter(w => w.pts).forEach(w => under('road', w.pts, 1)); // a face's top may end by one
+        // nor does an end hang over a river's channel: one did by Medeu's bridge at 10.895 km (review, 2026-12-28)
+        const channels = holesOf(T, W).filter(h => h[2] === 'channel');
+        const hung = tops.filter(t => t.ring.some(([x, z]) => inBox(channels, x, z)));
+        if (hung.length) out.push(`${r.id}: a rock face over a river's channel at ${hung[0].s} m`);
         const rock = surfaceOf(position.array, index.array), o = {}, over = [];
         for (let s = 0; s < T.L; s += 2) {
           const { lo, hi } = roadSpan(T, s); sampleAt(T, s, o);

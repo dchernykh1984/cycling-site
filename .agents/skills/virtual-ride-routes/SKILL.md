@@ -373,6 +373,10 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   kerbs low walls along their own `pts`; no ribbon of a side road over it, each cut where it runs onto it, and no bus
   stop on the asphalt (the page keeps trees, lamps and banks off it).
   `test_a_square_lies_level_with_the_road_over_it_and_nothing_grows_on_its_asphalt` measures one from the road.
+- **A lap changed at one end moves all along it.** Its samples stand 4 m apart by its whole length, and a place told by a
+  point is the nearest of them: with the points by Medeu's rink moved, a rock face and a pavement's corner 2 km before
+  began 2 m sooner, over the river by a bridge (2026-12-28). After a change of points run the checks of the whole route
+  and look at its bridges again, not at the changed place alone.
 - **A road ending in a block past a turn.** Medeu turned round at its start on Dostyk Avenue, and the road on past the
   turn was 31 m of it: `turn_on_road.py` follows the one OpenStreetMap way the route rides there, and the city splits
   an avenue into a way between each two crossings. The road stood on its shelf over the land, ending square, the side
