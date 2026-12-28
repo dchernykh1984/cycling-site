@@ -11,7 +11,7 @@ from playwright.sync_api import Frame, Page, Route, expect
 
 from accounts.models import User
 from tests.e2e.conftest import inject_session, open_navbar_if_collapsed
-from tests.e2e.test_virtual_ride import _bluetooth, _devices_of, _trainer_in_its_menu, came_to_its_menu
+from tests.e2e.test_virtual_ride import _FRAMES, _bluetooth, _devices_of, _trainer_in_its_menu, came_to_its_menu
 from tests.e2e.test_virtual_ride_connect_hint import _ridden
 from tests.e2e.test_virtual_ride_hidden import _SHOWN, _riding
 from trainer.models import TrainerSettings, VirtualRide
@@ -63,10 +63,13 @@ def _filled_in(tab: Page, user: User) -> Page:
 
 
 def _ridden_in_the_site_s_page(page: Page, live_server) -> Frame:
-    """A guest's ride over, in the trainer's frame in the site's own page: that frame."""
+    """A guest's ride over, in the trainer's frame in the site's own page: that frame. The page draws as the test says:
+    drawing on behind the results on CI's processor, it took over 5 s to say that the ride was saved (2026-12-29)."""
+    page.add_init_script(_FRAMES)
     page.goto(f"{live_server.url}/en/virtual-ride/")
     ride = page.frame(url="**/trainer/virtual-ride.html*")
     assert ride
+    ride.evaluate("() => { asleepS = Infinity; drawFrame(16); }")
     came_to_its_menu(ride)
     ride.wait_for_function("Guest.here()", polling=100)
     _ridden(ride)
