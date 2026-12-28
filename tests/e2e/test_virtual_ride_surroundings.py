@@ -518,7 +518,8 @@ def test_a_road_between_two_bridges_meets_each_at_its_deck(page: Page, live_serv
 def test_the_ground_keeps_under_the_road_and_its_sides(page: Page, live_server):
     # between the ground's vertices, tens of metres apart, the drawn ground is a plane: one leaning on Medeu's gorge
     # wall rose over its road by up to 4 m. Outside a tunnel's cutting, it lies 10 cm under the road and a gorge's
-    # gravel beside it, every 2 m along the route and every metre across
+    # gravel beside it, every 2 m along the route and every metre across; half as deep under a square's asphalt, which
+    # covers it by the road too
     faults = _faults(
         page,
         live_server,
@@ -529,8 +530,8 @@ def test_the_ground_keeps_under_the_road_and_its_sides(page: Page, live_server):
           if (r.tunnels && cutGround(T, s) != null) continue;
           sampleAt(T, s, o);
           for (let off = -wide / 2; off <= wide / 2; off += 1) {
-            const over = drawn(o.x + o.rx * off, o.z + o.rz * off) - o.y;
-            if (over > -.09) {
+            const x = o.x + o.rx * off, z = o.z + o.rz * off, over = drawn(x, z) - o.y;
+            if (over > (onSquare(T, x, z, 2.5 * (r.fine || 0)) ? -.05 : -.09)) { // two cells and a half of it
               const cm = Math.round(Math.abs(over) * 100), where = over > 0 ? ' cm over' : ' cm under';
               out.push(r.id + ': the ground ' + cm + where + ' the road at ' + Math.round(s) + ' m');
               return;
@@ -894,7 +895,8 @@ def test_a_route_s_own_land_knows_all_of_its_road_through_its_bends(page: Page, 
         for (let s = 0; s < T.L; s += 4) for (const side of [-1, 1]) for (const [by, most] of [[-.3, .25], [.7, .8]]) {
           if (by > shoulderAt(T, s, side)) continue;
           const mid = T.mid ? T.mid[sampleOf(T, s)] : 0, a = mid + (halfAt(T, s) + by) * side; sampleAt(T, s, o);
-          const past = land.past(o.x + o.rx * a, o.z + o.rz * a);
+          const x = o.x + o.rx * a, z = o.z + o.rz * a, past = land.past(x, z);
+          if (onSquare(T, x, z, 0, true)) continue; // a square's asphalt keeps the grass off itself (page/grass.js)
           if (past > Math.max(worst, most)) { worst = past; at = s; }
         }
         if (worst) out.push(r.id + ' km ' + (at / 1000).toFixed(2) + ': its road ' + worst.toFixed(1) + ' m off');
