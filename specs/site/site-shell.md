@@ -555,20 +555,20 @@ language of the page they rode on -- the club named by
 `ORGANIZATION_SHORT_NAME`, else `ORGANIZATION_NAME`, else the site's name (`trainer/invitation.py`,
 `tests/test_ride_invitation.py`).
 On the web a guest's rides, records and history are the open page's alone, and nothing of them stays in the browser (the
-maintainer, 2026-12-28: a rider's race was gone once they had signed in, and a computer may be anyone's). The page says so
-in red, in the pause with "Sign in" beside it and in the results over "Save to a file" and "Sign in", and closing it asks
-first, but for a ride in a file or in demo mode. While the page holds a ride, or one is under
-way, "Sign in" opens on a tab of its own, which ends on a page of the site saying to go back to the ride's tab
-(`/virtual-ride/signed-in/`), and so do the site's own "Log in" and "Create account" over the ride, in its menu and its
-hint, and the hint's "Confirm" to one whose address is not confirmed; looked at again, the ride's page finds out who signed in, and those links, drawn for a guest, are gone. The ride whose results or pause
-"Sign in" was pressed in goes to their account by itself, if that was within half an hour; anyone who signed in otherwise
-is first asked, by their name, or their address where they gave none, whether the rides held are theirs -- "This is not my ride" lets them
-go --, off a ride alone; a ride under way is the member's from then on, and closing the page asks about it still, till it
-is saved. The account's settings come at the menu, so till
-then the results offer the menu alone and no "Once more", which would ride with a guest's, nor the services, whose "Do
-not show again" would go with a guest's. From the press of "Sign in" the tab's own memory
-(`sessionStorage`, gone with the tab) keeps a copy, a paused ride as it stands too: a phone may put away a page out of
-sight, and an app's own browser with no tabs opens the sign-in over it (`js/guest.js`,
+maintainer, 2026-12-28: a rider's race was gone once they had signed in, and a computer may be anyone's). The page says
+so in red, in the pause with "Sign in" beside it and in the results over "Save to a file" and "Sign in", and closing it
+asks first, but for a ride in a file or in demo mode. While the page holds a ride, or one is under way, "Sign in" opens
+on a tab of its own, which ends on a page of the site saying to go back to the ride's tab (`/virtual-ride/signed-in/`),
+and so do the site's own "Log in" and "Create account" over the ride, in its menu and its hint, and the hint's "Confirm"
+to one whose address is not confirmed; looked at again, the ride's page finds out who signed in, and those links, drawn
+for a guest, are gone. The ride whose results or pause "Sign in" was pressed in goes to their account by itself, if that
+was within half an hour; anyone who signed in otherwise is first asked, by their name, or their address where they gave
+none, whether the rides held are theirs -- "This is not my ride" lets them go --, off a ride alone; a ride under way is
+the member's from then on, asked about still as the page closes, and copied as below, till it is saved. The account's
+settings come at the menu, so till then the results offer the menu alone and no "Once more", which would ride with a
+guest's, nor the services, whose "Do not show again" would go with a guest's. From the press of "Sign in" the tab's own
+memory (`sessionStorage`, gone with the tab) keeps a copy, a paused ride as it stands too: a phone may put away a page
+out of sight, and an app's own browser with no tabs opens the sign-in over it (`js/guest.js`,
 `tests/e2e/test_virtual_ride_guest.py`). The desktop app keeps its Guest's rides as files instead
 ([the desktop client](../618-desktop-client/spec.md)). An account whose address is not confirmed is a guest too: wherever
 the ride asks a guest to sign in, one signed in already is told to confirm the address instead, with a link to the

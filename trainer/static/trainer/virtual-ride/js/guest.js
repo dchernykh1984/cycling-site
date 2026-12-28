@@ -24,10 +24,11 @@ const Guest = {
   notIn() { return Site.unconfirmed() ? '' : t('guest.notIn') + ' '; },
   // whether leaving the page loses a ride, one under way too: "Sign in" opens on a tab of its own then (Site.guestLink)
   staying() { return !window.desktop && (this.rides.length > 0 || (phase !== 'menu' && phase !== 'loading')); },
-  // closing the page asks first, a ride under way too, one of a guest signed in since as well, whom the pause tells to
-  // save it; not for a demo ride, which nobody rode
+  // a ride under way that a guest began, signed in since or not: the page alone has it till it is saved
+  begun() { return phase === 'race' && (this.here() || !!me.rideId); },
+  // closing the page asks first, a ride under way too; not for a demo ride, which nobody rode
   atRisk() {
-    if ((this.here() || me.rideId) && phase === 'race' && me.stats.dist > 0 && me.stats.demoT <= me.stats.t * .5) return true;
+    if (this.begun() && me.stats.dist > 0 && me.stats.demoT <= me.stats.t * .5) return true;
     return this.rides.some(b => b.power_source !== 'demo' && !this.filed.has(b.client_id));
   },
   hold(body) { this.rides.push(body); this.changed(); },
@@ -46,7 +47,7 @@ const Guest = {
   // The tab's own memory, gone with the tab, takes a copy of what the page holds, a ride under way as it stands too: a
   // phone may put away a page out of sight, and a browser with no tabs opens the sign-in over it
   copy() {
-    const all = phase === 'race' && this.here() ? [...this.rides, this.asItStands()] : this.rides, last = all.slice(-1);
+    const all = this.begun() ? [...this.rides, this.asItStands()] : this.rides, last = all.slice(-1);
     // all of them; no room, the last alone, then without the heart's RR intervals (as Unsent.keep)
     for (const rides of all.length ? [all, last, last.map(b => ({ ...b, rr: null }))] : []) {
       try { sessionStorage.setItem(GUEST_KEY, JSON.stringify({ rides, goes: this.goes, back: topPath() })); this.copied = true; return; } catch (e) {}
