@@ -104,6 +104,7 @@ def test_the_pause_says_a_guest_s_ride_is_the_page_s_alone_and_one_signed_in_the
     member = _member()
     _trainer_in_its_menu(page, live_server)
     _riding(page)
+    page.evaluate(_MEASURED)
     page.click("#btnPause")
     said = page.locator("#pauseGuest span")
     expect(said).to_have_text(_words(page, "pause.guest"))
@@ -114,12 +115,14 @@ def test_the_pause_says_a_guest_s_ride_is_the_page_s_alone_and_one_signed_in_the
     expect(said).to_have_text(_words(page, "pause.signedIn"))
     assert not said.evaluate(_RED)
     expect(page.locator("#pauseGuest a")).to_be_hidden()
+    assert page.evaluate(_CLOSING_ASKS) is True  # it is to be saved yet
     page.click("#btnFinish")
     expect(page.locator("#resM")).to_be_visible()
     page.wait_for_function("!Records.sending && Records.synced", polling=100)
     expect(page.locator("#resGuest")).to_be_hidden()
     expect(page.locator("#keepM")).to_be_hidden()
     page.wait_for_function("Unsent.all(Records.me.user_id).length === 0", polling=100)
+    assert page.evaluate(_CLOSING_ASKS) is False
     assert list(VirtualRide.objects.values_list("user_id", flat=True)) == [member.pk]
 
 
