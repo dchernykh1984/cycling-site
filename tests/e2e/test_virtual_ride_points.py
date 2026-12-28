@@ -128,6 +128,7 @@ def test_a_route_without_points_offers_no_sight_to_start_or_finish_at(page: Page
 @pytest.mark.django_db(transaction=True)
 def test_a_race_finishes_at_the_sight_chosen_under_its_own_arch(page: Page, live_server):
     _trainer_in_its_menu(page, live_server, lang="ru")
+    page.click("#modeSeg [data-mode='race']")
     lift = _point(page, "medeu", "medeu-shymbulak-cable-car@there")
     _choose(page, "medeu", at="point", point="medeu-shymbulak-cable-car@there")
     expect(page.locator("#finishHint")).to_have_text(
@@ -187,6 +188,7 @@ _GATHERED = """([kind, route, finishM, controls]) => {
 @pytest.mark.django_db(transaction=True)
 def test_the_checkpoints_ticked_in_the_route_block_go_with_the_ride_a_host_gathers(page: Page, live_server):
     _trainer_in_its_menu(page, live_server, lang="ru")
+    page.click("#modeSeg [data-mode='race']")
     _choose(page, "center", at="point", point="almaty-museum-of-arts")
     expect(page.locator("#routeControls")).to_be_visible()
     boxes = page.locator("#routeControlList input")
@@ -199,7 +201,6 @@ def test_the_checkpoints_ticked_in_the_route_block_go_with_the_ride_a_host_gathe
     expect(page.locator("#startSum")).to_contain_text(page.evaluate("t('sum.controls', { n: 2 })"))
     # the box just ticked keeps the keyboard's focus, the list not built again under it
     assert page.evaluate("document.activeElement === document.querySelectorAll('#routeControlList input')[0]")
-    page.evaluate("() => { settings.mode = 'race'; renderRaceOpts(); }")
     sent = page.evaluate("mpRace({ start_in_s: 60 })")
     museum = _point(page, "center", "almaty-museum-of-arts")
     assert (sent["finish_m"], sent["controls"]) == (museum, [hotel, lift]), sent
@@ -208,10 +209,11 @@ def test_the_checkpoints_ticked_in_the_route_block_go_with_the_ride_a_host_gathe
 @pytest.mark.django_db(transaction=True)
 def test_a_race_with_bots_is_timed_at_its_checkpoints_and_placed_among_them(page: Page, live_server):
     _trainer_in_its_menu(page, live_server, lang="ru")
+    page.click("#modeSeg [data-mode='race']")
     hotel = _point(page, "center", "hotel-kazakhstan")
     _choose(page, "center")
     page.locator("#routeControlList input").first.check()
-    page.evaluate("() => { settings.mode = 'race'; settings.bots = 2; startRace(); }")
+    page.evaluate("() => { settings.bots = 2; startRace(); }")
     page.wait_for_function("phase === 'countdown'", polling=100)
     assert page.evaluate("[world.controls, world.arches.controls.length]") == [[hotel], 1]
     told = page.evaluate(
@@ -315,6 +317,7 @@ def test_a_checkpoint_ticked_at_the_start_s_place_is_kept_ticked_but_neither_dra
     """(the maintainer, 2026-11-30) The tick stays for the start moved away again; the ride from its place has no arch
     there and times nobody at it."""
     _trainer_in_its_menu(page, live_server, lang="ru")
+    page.click("#modeSeg [data-mode='race']")
     hotel = _point(page, "center", "hotel-kazakhstan")
     _choose(page, "center", at="point", point="almaty-museum-of-arts")
     page.locator(f"#routeControlList input[value='{hotel}']").check()

@@ -380,6 +380,7 @@ def test_the_checkpoints_boxes_are_the_setup_s_own_as_on_every_other_plate(page:
     from tests.e2e.test_virtual_ride_points import _choose
 
     _trainer_in_its_menu(page, live_server, lang="en")
+    page.click("#modeSeg [data-mode='race']")
     _choose(page, "center", at="point", point="almaty-museum-of-arts")
     expect(page.locator("#routeControls")).to_be_visible()
     box = """e => { const c = getComputedStyle(e), l = getComputedStyle(e.closest('label'));
