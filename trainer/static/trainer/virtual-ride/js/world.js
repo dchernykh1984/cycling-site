@@ -663,7 +663,7 @@ function buildWorld(route, seed) {
     if (!holesOf(T, W).length || i + 1 >= T.N || overStreets(T, T.D[i]) || cutGround(T, T.D[i], 2) != null) return false;
     const four = [i, i + 1].flatMap(j => { sampleAt(T, T.D[j], o2); return [0, 1].map(t => { const d = (k ? 1 : -1) * (edge(k, j) + sideOf(k, sideWide)(j) * t); return [o2.x + o2.rx * d, o2.z + o2.rz * d]; }); });
     const [x, z] = [0, 1].map(n => four.reduce((sum, q) => sum + q[n], 0));
-    return four.some(q => overHole(T, (x - q[0]) / 3, (z - q[1]) / 3));
+    return (k ? [0, 3] : [1, 2]).some(n => overHole(T, (x - four[n][0]) / 3, (z - four[n][1]) / 3)); // each of the two without one corner, as ribbon cuts them
   };
   const shoulder = k => { const m = mouth(k, sideWide); return i => (T.lane && (T.lane[i] || T.lane[i + 1]) || !(T.again[i] && T.again[i + 1])) && !m(i) && !m(i + 1) && !holed(k, i); };
   const median = verge && medianOf(T); // a dual road's, between its two halves both ridden (js/roadside.js "sides")

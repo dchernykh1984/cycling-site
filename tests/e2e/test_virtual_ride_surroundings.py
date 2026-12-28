@@ -744,6 +744,14 @@ def test_the_route_s_road_lies_over_land_left_out_only_on_a_bridge_or_in_a_tunne
             }
           }
         }
+        // nor one left out where the land is whole: a patch of grass before a cutting's parapet (review, 2026-12-28)
+        if (r.id === 'granfondo-big') {
+          const laid = kids.filter(m => m.name === 'shoulders').map(m => m.geometry)
+            .map(g => surfaceOf(g.attributes.position.array, g.index.array));
+          sampleAt(T, 15258, o); const off = halfAt(T, 15258) + 1;
+          const bare = laid.every(at => at(o.x + o.rx * off, o.z + o.rz * off) == null);
+          if (bare) out.push(r.id + ': no pavement at 15.258 km');
+        }
         """,
     )
     assert not faults, faults
