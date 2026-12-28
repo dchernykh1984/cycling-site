@@ -93,6 +93,17 @@
     ]));
   }
 
+  // whose training: chosen, the same part of theirs comes at once, no button to press (the maintainer, 2026-12-28), and
+  // the list keeps the focus a keyboard or a screen reader had on it
+  var whose = document.getElementById('training-member');
+  if (whose) {
+    whose.addEventListener('change', function () { sessionStorage.setItem('training-whose', '1'); whose.form.submit(); });
+    if (sessionStorage.getItem('training-whose')) { sessionStorage.removeItem('training-whose'); whose.focus({ preventScroll: true }); }
+    // brought back by Back, the list names whose training is under it, not who was chosen on leaving: chosen again, they
+    // would be no change
+    window.addEventListener('pageshow', function () { whose.form.reset(); });
+  }
+
   // the one-time line about the mentor (FR-712-004)
   var notice = document.querySelector('.training-notice-close');
   if (notice) notice.addEventListener('click', function () {

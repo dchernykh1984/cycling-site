@@ -532,6 +532,30 @@ def test_a_weight_added_or_deleted_leaves_progress_where_it_stood(page: Page, li
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("part", ["", "progress/", "records/"])
+def test_choosing_whose_training_brings_the_same_part_of_theirs_at_once(page: Page, live_server, member, part):
+    """A button had to be pressed after the choice (the maintainer, 2026-12-28)."""
+    _open(page, live_server, _mentor_of(member), part)
+    own, theirs = f"{live_server.url}/en/training/{part}", f"{live_server.url}/en/training/{part}?member={member.pk}"
+    whose, title = page.get_by_label("Whose training"), page.locator(".training h1")
+    expect(page.locator(".training-member button")).to_have_count(0)
+    for _ in range(2):  # and again after Back, whose list says its own page's name once more
+        expect(whose).to_have_value("")
+        whose.select_option(str(member.pk))
+        page.wait_for_url(lambda url: url == theirs)
+        expect(title).to_contain_text(member.public_display_name)
+        expect(whose).to_have_value(str(member.pk))
+        expect(whose).to_be_focused()
+        page.go_back()
+        page.wait_for_url(lambda url: url == own)
+    whose.select_option(str(member.pk))
+    page.wait_for_url(lambda url: url == theirs)
+    whose.select_option(label="My own")
+    expect(title).to_have_text("Training")
+    assert page.url.split("?")[0] == own
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_mentor_types_their_member_s_weight_on_progress(page: Page, live_server, member):
     from training.models import WeightEntry
 
