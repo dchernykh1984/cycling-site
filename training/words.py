@@ -180,6 +180,7 @@ def words() -> dict[str, str]:
         "route_records": _("Route records"),
         "route": _("Route"),
         "time": _("Time"),
+        "set_at": _("When"),
         "attempts": _("Attempts"),
         "best_power": _("Best average power, W"),
         "peaks": _("Peak powers"),

@@ -621,6 +621,10 @@ class PeakOut(Schema):
     watts: int
 
 
+class PeakRecordOut(PeakOut):
+    finished_at: datetime.datetime  # the end of the ride it was set on
+
+
 class CurveOut(Schema):
     year: int
     peaks: list[PeakOut]
@@ -637,7 +641,7 @@ class RouteRecordOut(Schema):
 
 class TrainingRecordsOut(Schema):
     routes: list[RouteRecordOut]
-    peaks: list[PeakOut]
+    peaks: list[PeakRecordOut]
     years: list[CurveOut]
 
 
@@ -666,7 +670,7 @@ def get_records(request, member: int | None = None):
     found = progress.records(owner)
     return TrainingRecordsOut(
         routes=[RouteRecordOut(**route) for route in found["routes"]],
-        peaks=_peaks(found["peaks"]),
+        peaks=[PeakRecordOut(seconds=s, watts=w, finished_at=at) for s, (w, at) in found["peaks"].items()],
         years=[CurveOut(year=year, peaks=_peaks(curve)) for year, curve in found["years"].items()],
     )
 

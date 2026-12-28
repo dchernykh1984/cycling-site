@@ -24,7 +24,7 @@ def _member(**fields):
 def _ride(member, day, power_source=VirtualRide.PowerSource.MEASURED, **fields):
     return VirtualRide.objects.create(
         user=member, route="center", duration_s=3600, distance_m=30000, elevation_gain_m=200,
-        finished_at=timezone.now(), ridden_on=day, power_source=power_source, **fields,
+        ridden_on=day, power_source=power_source, **{"finished_at": timezone.now(), **fields},
     )  # fmt: skip
 
 
@@ -88,26 +88,32 @@ def test_ftp_comes_per_kilogram_by_the_weight_logged_by_its_day():
 
 
 @pytest.mark.django_db
-def test_each_year_has_its_own_curve_and_the_records_their_best():
+def test_each_year_has_its_own_curve_and_the_records_their_best_and_when_it_was_set():
     member = _member()
-    _ride(member, datetime.date(2025, 6, 1), peak_5s_w=900, peak_20m_w=240)
-    _ride(member, datetime.date(2026, 6, 1), peak_5s_w=850, peak_20m_w=260)
-    _outdoor(member, datetime.date(2026, 7, 1), peak_20m_w=270)
+    first = datetime.datetime(2025, 6, 1, 9, tzinfo=datetime.UTC)
+    _ride(member, datetime.date(2025, 6, 1), finished_at=first, peak_5s_w=900, peak_20m_w=240)
+    _ride(member, datetime.date(2026, 6, 1), finished_at=first.replace(year=2026), peak_5s_w=850, peak_20m_w=260)
+    outdoor = _outdoor(member, datetime.date(2026, 7, 1), peak_20m_w=270)
+    # as strong a year later: no new record
+    _ride(member, datetime.date(2026, 8, 1), finished_at=first.replace(year=2026, month=8), peak_5s_w=900)
     found = progress.records(member)
-    assert found["years"] == {2025: {5: 900, 1200: 240}, 2026: {5: 850, 1200: 270}}
-    assert found["peaks"] == {5: 900, 1200: 270}
+    assert found["years"] == {2025: {5: 900, 1200: 240}, 2026: {5: 900, 1200: 270}}
+    ended = outdoor.started_at + datetime.timedelta(seconds=outdoor.elapsed_s)
+    assert found["peaks"] == {5: (900, first), 1200: (270, ended)}
 
 
 @pytest.mark.django_db
 def test_progress_and_records_are_read_through_the_api(client):
     member = _member()
     WeightEntry.objects.create(user=member, day=MONDAY, kg="70.0", where="training")
-    _ride(member, MONDAY, work_kj=700, peak_5s_w=800)
+    ended = datetime.datetime(2026, 12, 21, 13, 32, tzinfo=datetime.UTC)
+    _ride(member, MONDAY, finished_at=ended, work_kj=700, peak_5s_w=800)
     headers = {"HTTP_AUTHORIZATION": f"Bearer {member.api_token}"}
     read = client.get("/api/v1/training/progress", **headers).json()
     assert read["weeks"][0]["kcal"] == 700 and read["weight"] == [{"day": "2026-12-21", "value": 70.0}]
     records = client.get("/api/v1/training/records", **headers).json()
-    assert records["peaks"] == [{"seconds": 5, "watts": 800}] and records["years"][0]["year"] == 2026
+    assert records["peaks"] == [{"seconds": 5, "watts": 800, "finished_at": "2026-12-21T13:32:00Z"}]
+    assert records["years"] == [{"year": 2026, "peaks": [{"seconds": 5, "watts": 800}]}]
 
 
 @pytest.mark.django_db
