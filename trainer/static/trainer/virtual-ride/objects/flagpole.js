@@ -25,9 +25,11 @@ addObject('flagpole', (G, lm, T, { figure, sink }) => {
   const m = new THREE.Mesh(cloth, new THREE.MeshLambertMaterial({ map: canvasTex(C.px * w / h, C.px, flagpoleCloth), side: THREE.DoubleSide }));
   m.name = 'flag'; m.position.set(r + .15, lm.tall - .5, 0); G.add(m);
   cloth.boundingSphere = new THREE.Sphere(new THREE.Vector3(w / 2, -h / 2, 0), w); // wherever the wind has it
-  G.userData.near = C.near;
+  let flying = true;
   G.userData.tick = t => {
-    if (quality() === 'low') { p.array.set(flat); } else {
+    const flies = quality() !== 'low'; if (!flies && !flying) return; // plain already
+    flying = flies;
+    if (!flies) { p.array.set(flat); } else {
       const gust = .5 + .32 * Math.sin(.43 * t) + .18 * Math.sin(1.07 * t + 2); // nought to one
       for (let i = 0, x = 0, y = 0; i <= n; i++) {
         const u = i / n, fall = lerp(.7, .22, gust) * (.3 + .7 * u), deep = w * .058 * Math.pow(u, .8) * (.75 + .45 * gust);
@@ -40,5 +42,5 @@ addObject('flagpole', (G, lm, T, { figure, sink }) => {
     }
     p.needsUpdate = true; cloth.computeVertexNormals();
   };
-  G.userData.tick(0);
+  G.userData.tick.near = C.near; G.userData.tick(0);
 });
