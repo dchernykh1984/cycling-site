@@ -9211,6 +9211,13 @@ msgstr ""
 "пе?"
 
 #: training/words.py
+msgid ""
+"The changes on this page are not saved and will be lost. Go on all the same?"
+msgstr ""
+"Осы беттегі өзгерістер сақталмаған, олар жоғалады. Сонда да жалғастыру керек "
+"пе?"
+
+#: training/words.py
 msgid "The steps have changed since. Put the former ones back all the same?"
 msgstr "Содан бері қадамдар өзгерді. Сонда да бұрынғысын қайтару керек пе?"
 
