@@ -163,7 +163,8 @@ and protocols with the event's upload token. The API has no language prefix.
    when they had passed it (the `finished_s` their page sent, kept for the cool-down before they save), and `/presence`
    lists its members whose page went off on its road (`away`: stood at their last `distance_m`, speed and power 0,
    `finished_s` their time at the line). A ride or race an event's page opens stays its
-   host's when they leave it. `/me` names the event form's draft address (`event_draft_url`), where the page's
+   host's when they leave it. `/me` names to a guest the page their signing in ends on where it opens on a tab of its own,
+   beside their ride (`signed_in_url`), and to a member the event form's draft address (`event_draft_url`), where the page's
    calendar box sends a ride's or race's event, and whether the member may tie a race to an event (`organizes`)
    and gather one with a Discord room (`discord_rooms`: the site has a bot and the member is an organizer or up), and
    whether the profile says a woman (`female`) or a man (`male`; neither, the page offers both figures), as the riders

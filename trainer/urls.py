@@ -4,6 +4,7 @@ from . import app_views, views
 
 urlpatterns = [
     path("", views.virtual_ride, name="virtual_ride"),
+    path("signed-in/", views.signed_in, name="virtual_ride_signed_in"),
     path("strava/connect/", views.strava_connect, name="virtual_ride_strava_connect"),
     path("intervals/connect/", views.intervals_connect, name="virtual_ride_intervals_connect"),
     path("intervals/disconnect/", views.intervals_disconnect, name="virtual_ride_intervals_disconnect"),

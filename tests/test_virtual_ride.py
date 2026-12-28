@@ -16,6 +16,7 @@ from django.utils.translation import override as translation_override
 
 from accounts.models import User
 from cycling_site import skins
+from registrations.tests import make_user
 from tests import trainer_page
 from trainer.views import GATHER_MAX_LENGTH
 
@@ -160,6 +161,31 @@ class VirtualRideTests(TestCase):
 
     def test_the_page_is_in_the_sections_sitemap(self):
         self.assertIn(reverse("virtual_ride"), self.client.get("/sitemap-sections.xml").content.decode())
+
+
+class SignedInBesideTheRideTests(TestCase):
+    """Where a guest's signing in ends on a tab of its own, beside the page that holds their ride (js/guest.js)."""
+
+    def test_it_sends_them_back_to_the_tab_with_their_ride_in_their_language(self):
+        self.client.force_login(make_user("beside"))
+        said = "Go back to the tab with your ride."
+        for lang in ("ru", "kk", "en"):
+            with translation_override(lang):
+                url, words = reverse("virtual_ride_signed_in"), gettext(said)
+            self.assertContains(self.client.get(url), words)
+            self.assertEqual(words == said, lang == "en", words)  # translated
+
+    def test_one_whose_address_is_not_confirmed_goes_on_to_confirm_it(self):
+        self.client.force_login(make_user("beside", role=User.Role.GUEST))
+        self.assertRedirects(self.client.get(reverse("virtual_ride_signed_in")), reverse("account_profile"))
+
+    def test_the_trainer_page_is_told_of_it_while_its_rider_is_a_guest(self):
+        url = reverse("virtual_ride_signed_in")
+        self.assertIn(reverse("account_login"), self.client.get(url)["Location"])
+        for user, told in ((None, url), (make_user("waits", role=User.Role.GUEST), url), (make_user("member"), "")):
+            if user:
+                self.client.force_login(user)
+            self.assertEqual(self.client.get("/api/v1/virtual-ride/me").json()["signed_in_url"], told, user)
 
 
 class VirtualRideNavigationTests(TestCase):

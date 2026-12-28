@@ -18,7 +18,7 @@ from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.debug import sensitive_post_parameters, sensitive_variables
 from django.views.decorators.http import require_POST
 
-from accounts.access import needs_email_confirmation
+from accounts.access import needs_email_confirmation, redirect_to_profile_for_email_confirmation
 
 from . import intervals, services, strava
 from .models import IntervalsConnection
@@ -55,6 +55,15 @@ def virtual_ride(request):
             "releases_url": settings.DESKTOP_RELEASES_URL,
         },
     )
+
+
+@login_required
+def signed_in(request):
+    """Where a guest's signing in ends, opened on a tab of its own by the trainer page that holds their ride
+    (js/guest.js): the ride is on that page, which takes it from there once it is looked at again."""
+    if needs_email_confirmation(request.user):
+        return redirect_to_profile_for_email_confirmation(request)
+    return render(request, "trainer/signed_in.html", {"meta_title": _("Virtual ride")})
 
 
 def _repeat_query(request) -> dict[str, str]:
