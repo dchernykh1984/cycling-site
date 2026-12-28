@@ -202,7 +202,7 @@ const Records = {
     if (body.group_id != null) mpForgetRide(); // saved: nothing of it to come back to
     this.onScreen = { id: body.client_id, ride, peaks }; // the ride the results show, sent later perhaps
     // the desktop app keeps a guest's ride too, as a file, for the member who may send it later (FR-DSK-021)
-    if (!this.synced && !window.desktop) { Guest.hold(body); return; }
+    if (Guest.holds()) { Guest.hold(body); return; }
     const sent = !window.desktop ? this.keepAndSend(body, ride) : window.desktop.keepRide(body).then(answer => {
       // the history says so: kept on this computer, or refused with the site's reason (the same ride, added above)
       if (answer.kept) { ride.waiting = true; this.save(); const e = new Error(answer.kept === 'guest' ? t('rec.keptGuest') : t('rec.kept')); e.kept = true; throw e; }
