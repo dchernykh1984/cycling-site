@@ -5,7 +5,7 @@ and nothing of a guest's stays on a computer that may be anyone's."""
 
 import pytest
 from allauth.account.models import EmailAddress
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Page, Route, expect
 
 from accounts.models import User
 from tests.e2e.conftest import inject_session, open_navbar_if_collapsed
@@ -119,6 +119,25 @@ def test_the_pause_says_a_guest_s_ride_is_the_page_s_alone_and_one_signed_in_the
     expect(page.locator("#keepM")).to_be_hidden()
     page.wait_for_function("Unsent.all(Records.me.user_id).length === 0", polling=100)
     assert list(VirtualRide.objects.values_list("user_id", flat=True)) == [member.pk]
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.site_pages
+def test_what_came_of_a_ride_is_not_said_of_the_next_one(page: Page, live_server):
+    member = _member()
+    _trainer_in_its_menu(page, live_server)
+    _ridden(page)
+    held: list[Route] = []
+    page.route("**/virtual-ride/rides", lambda r: held.append(r) if r.request.method == "POST" else r.continue_())
+    _signs_in(page, "#resSignIn", member)
+    page.evaluate(_LOOK)
+    expect(page.locator("#resGuest")).to_have_text(_words(page, "rec.sending"))
+    _ridden(page)  # the site slow to answer, the next ride is over by then
+    page.unroute("**/virtual-ride/rides")
+    for route in held:
+        route.continue_()
+    page.wait_for_function("Guest.told.results && Guest.told.results.words === t('guest.saved')", polling=100)
+    expect(page.locator("#resGuest")).to_be_hidden()
 
 
 @pytest.mark.django_db(transaction=True)
