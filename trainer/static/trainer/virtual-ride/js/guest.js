@@ -14,7 +14,7 @@ const Guest = {
   filed: new Set(), // the rides saved to a file: closing the page does not lose them
   told: {}, // what came of the rides sent: `results`, said in the results of the ride named, and `window`, in the window
   back: false, // the rides are of this tab's page before this one, which the browser put away: said as it opens
-  copied: false, looking: false, again: 0,
+  copied: false, looking: false, again: 0, from: null,
   // a guest's page on the web, the site having said so; one signed in with an address not confirmed is a guest too
   here() { return !window.desktop && !!Records.me && !Records.me.authenticated; },
   notIn() { return Site.unconfirmed() ? '' : t('guest.notIn') + ' '; },
@@ -123,7 +123,10 @@ const Guest = {
   drawWindow() {
     const box = $('#keepM'), free = phase === 'menu' || phase === 'done', told = this.told.window;
     const asked = told ? [] : this.asked(), back = !told && this.back && this.here(), rides = back ? this.rides : asked, many = rides.length > 1;
-    box.classList.toggle('hidden', !free || !(told || rides.length)); if (box.classList.contains('hidden')) return;
+    const was = !box.classList.contains('hidden'), on = free && !!(told || rides.length);
+    box.classList.toggle('hidden', !on);
+    if (on && !was) this.from = document.activeElement; // where the focus goes back as it closes
+    if (!on) { if (was && this.from && this.from.isConnected) this.from.focus(); return; }
     $('#keepSaid').textContent = told ? told.words
       : back ? this.notIn() + (many ? t('guest.heldMany') : t('guest.held')) + ' ' + Site.guestWords(many ? t('guest.goesMany') : t('guest.goes'))
       : many ? t('guest.askMany', { name: Records.me.name }) : t('guest.ask', { name: Records.me.name });
