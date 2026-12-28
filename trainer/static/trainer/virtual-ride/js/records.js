@@ -189,7 +189,7 @@ const Records = {
       ridden_on: localDay(new Date((window.desktop ? fairySiteNow() : Date.now()) - ride.time * 1000)),
       // its own id and the moment it finished: the desktop app keeps the ride as a file first, the web page in the
       // browser (Unsent), and either sends it when it can, never twice (issue #730)
-      client_id: crypto.randomUUID(), finished_at: new Date(fairySiteNow()).toISOString()
+      client_id: me.rideId || crypto.randomUUID(), finished_at: new Date(fairySiteNow()).toISOString()
     };
   },
   // завершённый заезд уходит в личный кабинет; рекорды считает сервер по всем заездам участника
