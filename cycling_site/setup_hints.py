@@ -47,8 +47,15 @@ DISMISSIBLE = (PREFERENCES, INTERVALS, REGISTRATION_DATA, SIGNIN_METHODS, STRAVA
 _CALENDAR_PAGES = {"calendar", "calendar_list", "calendar_map"}
 # Where the workouts and the rides intervals.icu gives are used.
 _INTERVALS_PAGES = {"training_plan", "training_progress"}
-# Where the site hands the reader over to one of its apps.
-_APP_PAGES = {"tracking_ride", "tracker_sign_in", "tracker_open", "virtual_ride_app_allow", "virtual_ride_app_open"}
+# Where the site hands the reader over to one of its apps, or back to the trainer's page on another tab.
+_APP_PAGES = {
+    "tracking_ride",
+    "tracker_sign_in",
+    "tracker_open",
+    "virtual_ride_app_allow",
+    "virtual_ride_app_open",
+    "virtual_ride_signed_in",
+}
 
 
 def _url_name(request) -> str:

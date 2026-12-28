@@ -6834,6 +6834,14 @@ msgstr "Серіктеске кемінде бір тілде атау кере�
 msgid "The logo's file is too large: %(size)d MB at most."
 msgstr "Логотип файлы тым үлкен: ең көбі %(size)d МБ."
 
+#: trainer/templates/trainer/signed_in.html
+msgid "You are signed in"
+msgstr "Сіз кірдіңіз"
+
+#: trainer/templates/trainer/signed_in.html
+msgid "Go back to the tab with your ride."
+msgstr "Заезд ашық тұрған қойындыға оралыңыз."
+
 #: trainer/templates/trainer/app_allow.html trainer/app_views.py api/endpoints/virtual_ride.py
 msgid "Desktop app"
 msgstr "Компьютерге арналған қосымша"

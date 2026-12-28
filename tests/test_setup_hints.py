@@ -214,6 +214,7 @@ class AppPagesTests(TestCase):
             ("tracker_sign_in", tracker),
             ("tracker_open", {"code": "x" * 43}),
             ("virtual_ride_app_allow", desktop),
+            ("virtual_ride_signed_in", {}),
         ):
             with self.subTest(page):
                 response = self.client.get(reverse(page), query)

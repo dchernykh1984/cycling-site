@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{{ meta_title }}{% endblock %}
+
+{% block content %}
+<section class="container" style="max-width: 40rem">
+  <h1 class="h4 mb-3">{% trans "You are signed in" %}</h1>
+  <p>{% trans "Go back to the tab with your ride." %}</p>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // A browser with no tabs opened the sign-in over the ride itself: this very tab then holds the ride's copy and the
+  // page it was on (js/guest.js copy), and goes back to it
+  try {
+    const kept = JSON.parse(sessionStorage.getItem("virtual-ride:guest-rides"));
+    if (kept) location.replace(kept.back);
+  } catch (e) { /* storage blocked */ }
+</script>
+{% endblock %}

@@ -154,6 +154,8 @@ class MeOut(Schema):
     profile_edit_url: str = ""
     team: str = ""
     login_url: str = ""
+    # where a guest's signing in ends when it is opened on a tab of its own, beside the page that holds their ride
+    signed_in_url: str = ""
     # the site's page that frames the trainer: where a shared link to a group race should lead
     page_url: str = ""
     # where the page sends a group race's event to fill the event form with (calendar's draft)
@@ -1187,6 +1189,7 @@ def me(request):
             unconfirmed=user.is_authenticated,
             profile_url=reverse("account_profile") if user.is_authenticated else "",
             login_url=reverse("account_login"),
+            signed_in_url=reverse("virtual_ride_signed_in"),
             page_url=reverse("virtual_ride"),
             features=list(protocol.APP_FEATURES),
             protocol={"oldest": protocol.OLDEST, "current": protocol.CURRENT},
