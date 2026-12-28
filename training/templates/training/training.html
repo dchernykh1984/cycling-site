@@ -16,15 +16,12 @@ training/training.js from /api/v1/training/; the words it shows come translated 
   {% endif %}
 
   {% if mentees %}
-  <form method="get" class="training-member mb-3 d-flex gap-2 align-items-end">
-    <div class="flex-grow-1">
-      <label for="training-member" class="form-label small mb-1">{% trans "Whose training" %}</label>
-      <select id="training-member" name="member" class="form-select">
-        <option value="">{% trans "My own" %}</option>
-        {% for person in mentees %}<option value="{{ person.pk }}"{% if person.pk == member.pk %} selected{% endif %}>{{ person.public_display_name }}</option>{% endfor %}
-      </select>
-    </div>
-    <button type="submit" class="btn btn-outline-secondary">{% trans "Show" %}</button>
+  <form method="get" class="training-member mb-3">
+    <label for="training-member" class="form-label small mb-1">{% trans "Whose training" %}</label>
+    <select id="training-member" name="member" class="form-select" autocomplete="off">
+      <option value="">{% trans "My own" %}</option>
+      {% for person in mentees %}<option value="{{ person.pk }}"{% if person.pk == member.pk %} selected{% endif %}>{{ person.public_display_name }}</option>{% endfor %}
+    </select>
   </form>
   {% elif offer_people %}
   <p class="small text-body-secondary" id="training-offer-people">{% trans "The plans of those you coach can be here too: a person with an account on the site opens your link and allows it, and you accept them." %} <a href="{% url 'account_profile' %}#managing-link">{% trans "Your link" %}</a></p>
