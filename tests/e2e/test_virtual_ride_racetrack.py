@@ -111,7 +111,8 @@ def test_nothing_stands_on_a_racetrack_s_road_or_on_its_links(page: Page, live_s
 @pytest.mark.django_db(transaction=True)
 def test_a_racetrack_is_straights_and_even_bends(page: Page, live_server):
     """A circuit runs straight or turns, all of it evenly (the maintainer, 2026-12-28): its straights waved by up to
-    three and a half metres, and the road's borders, the pits' wall and the rails along them waved with the road."""
+    three and a half metres, and the road's borders, the pits' wall and the rails along them waved with the road. The
+    rail along one of them has no hole."""
     _trainer_in_its_menu(page, live_server)
     seen = page.evaluate(
         f"""() => {{ {_CIRCUIT}
@@ -124,25 +125,30 @@ def test_a_racetrack_is_straights_and_even_bends(page: Page, live_server):
         const bow = list => {{ // how far they stray from the straight line between the first and the last
             const a = list[0], b = list.at(-1), n = Math.hypot(b.x - a.x, b.z - a.z);
             return Math.max(...list.map(p => Math.abs((p.x - a.x) * (b.z - a.z) - (p.z - a.z) * (b.x - a.x)) / n)); }};
-        const spans = [[T.L - 400, T.L + 215], [1010, 1215], [1310, 1830], [2125, 3080], [3290, 3575]];
+        const spans = [[T.L - 400, T.L + 215], [1010, 1215], [1310, 1830], [2125, 3080], [3290, 3575], [3655, 3710]];
         const straights = spans.map(([a, b]) => [at, edge(-1), edge(1)].map(line =>
             bow(Array.from({{ length: Math.floor((b - a) / 5) + 1 }}, (_, i) => line(a + i * 5)))));
         // the pits' wall on the left and the stand's rail on the right of the straight by them, from end to end
-        const beside = (name, side, a, b, most) => {{
-            const far = named(name).flatMap(corners).map(p => [p, routeNearest(T, p.x, p.z)])
-                .filter(([p, n]) => n.d < most && (n.s > a || n.s < b)
-                    && Math.sign((p.x - at(n.s).x) * across(n.s)[0] + (p.z - at(n.s).z) * across(n.s)[1]) === side)
-                .map(([, n]) => n.d);
+        const by = (name, side, a, b, most) => named(name).flatMap(corners).map(p => [p, routeNearest(T, p.x, p.z)])
+            .filter(([p, n]) => n.d < most && (a < b ? n.s > a && n.s < b : n.s > a || n.s < b)
+                && Math.sign((p.x - at(n.s).x) * across(n.s)[0] + (p.z - at(n.s).z) * across(n.s)[1]) === side)
+            .map(([, n]) => n);
+        const beside = (...where) => {{
+            const far = by(...where).map(n => n.d);
             return {{ corners: far.length, stray: Math.max(...far) - Math.min(...far) }}; }};
+        const hole = (a, b) => {{ // the longest way between one post and the next of the rail on the right
+            const s = [a, ...by('railPosts', 1, a, b, 16).map(n => n.s).sort((u, w) => u - w), b];
+            return Math.max(...s.slice(1).map((v, i) => v - s[i])); }};
         const sides = []; // the sides it turns to, one after another
         for (let s = 0; s < T.L; s += 3) {{
             const [a, b] = [s - 6, s + 6].map(across), turn = Math.asin(a[0] * b[1] - a[1] * b[0]) / 12;
             if (Math.abs(turn) > 1 / 250 && sides.at(-1) !== Math.sign(turn)) sides.push(Math.sign(turn));
         }}
         return {{ straights, sides, wall: beside('wall', -1, T.L - 280, 85, 12),
-                 rail: beside('rails', 1, T.L - 250, 210, 22) }}; }}"""
+                 rail: beside('rails', 1, T.L - 250, 210, 22), holes: [hole(1310, 1565), hole(3290, 3555)] }}; }}"""
     )
     assert max(max(lines) for lines in seen["straights"]) < 0.15, seen
+    assert max(seen["holes"]) < 6, seen
     assert seen["sides"] == [-1, 1, -1, 1, -1, 1, -1], seen  # left first; none on a straight, none within a bend
     for line in (seen["wall"], seen["rail"]):
         assert line["corners"] > 20 and line["stray"] < 0.6, seen
