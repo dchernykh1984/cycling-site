@@ -80,6 +80,7 @@ def test_the_ride_whose_results_led_to_signing_in_is_saved_by_itself_and_once(pa
     expect(page.locator("#resConnect")).to_be_hidden()
     expect(page.locator("#resSub")).to_have_text(page.evaluate("t('res.freeGuest', { route: world.route.name, n: 1 })"))
     tab = _signs_in(page, "#resSignIn", member)
+    page.focus("#resSignIn")
     expect(tab).to_have_url(f"{live_server.url}/en/virtual-ride/signed-in/")
     expect(tab.locator("main, body").first).to_contain_text("Go back to the tab with your ride.")
     assert VirtualRide.objects.count() == 0
@@ -87,6 +88,7 @@ def test_the_ride_whose_results_led_to_signing_in_is_saved_by_itself_and_once(pa
     expect(said).to_have_text(_words(page, "guest.saved"))
     assert not said.evaluate(_RED)
     expect(page.locator("#resSignIn")).to_be_hidden()
+    assert page.evaluate("document.activeElement.id") == "btnMenu"
     expect(page.locator("#keepM")).to_be_hidden()
     assert list(VirtualRide.objects.values_list("user_id", "kind")) == [(member.pk, "free")]
     assert page.evaluate(_CLOSING_ASKS) is False
@@ -111,8 +113,10 @@ def test_the_pause_says_a_guest_s_ride_is_the_page_s_alone_and_one_signed_in_the
     assert said.evaluate(_RED)
     assert page.get_attribute("#btnFinish", "aria-describedby") == "pauseGuest"
     _signs_in(page, "#pauseGuest a", member)
+    page.focus("#pauseGuest a")
     page.evaluate(_LOOK)
     expect(said).to_have_text(_words(page, "pause.signedIn"))
+    assert (page.evaluate("document.activeElement.id"), said.get_attribute("role")) == ("btnResume", "status")
     assert not said.evaluate(_RED)
     expect(page.locator("#pauseGuest a")).to_be_hidden()
     assert page.evaluate(_CLOSING_ASKS) is True  # it is to be saved yet

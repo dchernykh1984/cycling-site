@@ -8,6 +8,8 @@
 const GUEST_KEY = STORE_PREFIX + 'guest-rides';
 // "Sign in" pressed longer ago than this, whoever has signed in since is asked all the same
 const GUEST_GOES_MS = 30 * 60e3;
+// a control going out of sight with the focus on it hands it on: it fell to the page's body, under the open window
+const passFocus = (from, to) => { if (document.activeElement === from) to.focus(); };
 const Guest = {
   rides: [], // the finished rides the page holds, as the site takes them (Records.bodyOf)
   goes: null, // the rides "Sign in" was pressed for, by their ids, and when
@@ -105,6 +107,7 @@ const Guest = {
   drawPause() {
     const guest = this.here(), said = $('#pauseGuest span'), link = $('#pauseGuest a');
     said.textContent = !guest ? t('pause.signedIn') : Site.unconfirmed() ? t('pause.unconfirmed') : t('pause.guest');
+    if (!guest) passFocus(link, $('#btnResume'));
     said.classList.toggle('warn', guest); link.classList.toggle('hidden', !guest); if (guest) Site.guestLink(link);
   },
   // signed in since the page opened: the account's settings come at the menu (whenMenu), those here are a guest's yet
@@ -117,6 +120,7 @@ const Guest = {
     said.textContent = alone ? this.notIn() + t('guest.held') + ' ' + Site.guestWords(rideFile ? t('guest.goesOrFile') : t('guest.goes'))
       : told && told.ride === id ? told.words : held && this.due().length ? t('rec.sending') : '';
     said.classList.toggle('hidden', !said.textContent); said.classList.toggle('warn', alone);
+    if (!alone) passFocus(link, $('#btnMenu'));
     link.classList.toggle('hidden', !alone); if (alone) Site.guestLink(link, [id]);
     $('#resFile').classList.toggle('hidden', !rideFile && !alone);
   },
