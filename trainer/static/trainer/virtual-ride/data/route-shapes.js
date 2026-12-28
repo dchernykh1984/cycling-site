@@ -17,7 +17,7 @@ const ROUTE_SHAPES = {
   "institute": {"v":1,"fp":"4483eea69e225205f58bb18ce46d54366ced35e97e417aaf57985bcd302873d7"},
   "kosmostantsiya": {"v":1,"fp":"6342a7200a9f5d9e696357c56dced5bad0f471666796c523b9276fa114c655e7"},
   "kyrbaltabay-tuganbay": {"v":1,"fp":"a6b14cee51a5efb694c3849b69d53ecfc52409d9bbf9d2daf5a44b2008f5bd3d"},
-  "medeu": {"v":1,"fp":"4f3ea079e91c8c06d3760590c2a9787945013edf38411fc9b6ca0a69e3a096f2"},
+  "medeu": {"v":2,"fp":"32807dc44a3b21fd79f755b6c4e7f546ae6ef86d9f0c844e073f058e6a8f7c46"},
   "oldtown": {"v":1,"fp":"9fb3616f8eec8e867cbc7a952d79aa14a0a00319628c60b73996cafd3996f428"},
   "olympus": {"v":7,"fp":"cdfbb931cde5406fb58882870ffb85462a3b377df2441459953ce4230acdf5bf"},
   "polis": {"v":4,"fp":"cb795f1e55f5fc1e958d3c925b46c7e17d45512c5d464ef1f618351ad059cf03"},

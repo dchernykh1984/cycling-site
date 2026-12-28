@@ -104,7 +104,7 @@ export function startSoil() {
     built = world; on = false;
     if (!world || !world.T || !world.T.route.land || !scenery) return;
     const land = world.T.route.land;
-    scenery.traverse(o => { if (o.isMesh && (GROUNDS.has(o.name) || (land.snow && o.name === 'relief')) && o.material.isMeshLambertMaterial) { dress(o.material, o.name === 'cut', land); on = true; } });
+    scenery.traverse(o => { if (o.isMesh && (GROUNDS.has(o.name) || o.userData?.of === 'lawn' || (land.snow && o.name === 'relief')) && o.material.isMeshLambertMaterial) { dress(o.material, o.name === 'cut', land); on = true; } });
   });
   return { on: () => on, rock: material => { given.push([material, true]); }, ground: material => { given.push([material, false]); } };
 }

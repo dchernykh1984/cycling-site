@@ -18,7 +18,7 @@ const HEAD_DAY = 0x8a8f94, HEAD_NIGHT = 0xffe0a8;
 // what a pool of light lies on besides the land: by the meshes' names (lamplight.js lights them where it falls) -- looked
 // for anew each second, as the nearest pools are: the shoulders' and the side roads' materials are put in later, in
 // their own hooks (surfaces.js, sideroads.js), and a pool once missed them along the pavement (review, 2026-12-19)
-const LIT_GROUND = new Set(['land', 'road', 'shoulders', 'fills', 'onward', 'onward shoulders', 'median', 'roads', 'roadBanks', 'turning circle', 'path', 'lawn']);
+const LIT_GROUND = new Set(['land', 'road', 'shoulders', 'fills', 'onward', 'onward shoulders', 'median', 'roads', 'roadBanks', 'turning circle', 'path', 'lawn', 'grounds']);
 // the pools lit: the nearest a point this far ahead of the camera, so that they lie where it looks, not half behind it
 const POOLS_AHEAD_M = 300;
 // A kids' route's lanterns, each route its own (the maintainer, 2026-12-13: beautiful ones, in the route's style): a
@@ -106,7 +106,7 @@ export function litAlong(route, length) {
 // street lamp's: on a cutting's wall) } -- a kids' route's lanterns; a lit route's lamps (its "lit") at its road's
 // edge; else the map's own lamps beside the ridden route (the page's sampleAt, sampleOf, edgeOn, nearest, onRoadOf,
 // roadsNear, cutGround, terrainH, mapOf, proj; of a dual road's onOther, of a flyover's flyGround, of a cutting's walls
-// tunnelZones and wallAt; of a road going on past a turn alongRoadOn)
+// tunnelZones and wallAt; of a road going on past a turn alongRoadOn; of a square's asphalt onSquare)
 export function lampPlaces(w) {
   const T = w.T, o = {}, out = [];
   if (w.fair) {
@@ -124,7 +124,7 @@ export function lampPlaces(w) {
   // a slip road as it is drawn, led on to the route, on the routes whose land came with its roads' widths and shoulders:
   // 24 posts of the small ring stood in slip roads. The older routes' lamps stand where they did
   const drawn = (T.route.sides && T.roadsDrawn) || [];
-  const beside = roadsNear(T, [...(T.route.roads || []), ...drawn, ...(T.route.under || [])]), free = (x, z) => !onRoadOf(T, x, z) && !beside(x, z, 0.5) && !(T.route.other && onOther(T, x, z, 0.3));
+  const beside = roadsNear(T, [...(T.route.roads || []), ...drawn, ...(T.route.under || [])]), free = (x, z) => !onRoadOf(T, x, z) && !beside(x, z, 0.5) && !onSquare(T, x, z, 0.5, true) && !(T.route.other && onOther(T, x, z, 0.3));
   if (T.route.lit) {
     const spans = (T.route.bridges || []).map(([a, b]) => [T.ptS[a] - 6, T.ptS[b] + 6]), along = [];
     for (const { s, side, step, off: past0 = LAMP.side, rim, post, twin, baskets } of litAlong(T.route, T.L)) {

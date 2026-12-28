@@ -41,7 +41,8 @@ function markedRoad(T, route) {
      vault   a half-round roof of ribbed sheet w metres wide and h high over a way beside the road, a tunnel's ramp: c;
              dark inside, seen into at its ends
      hatch   a band w metres wide painted on its shoulder or its median in slanting stripes: c, their two colours; "flat": true:
-             on asphalt of its own at the road's level, where a slip road leaves it and it has no shoulder, up to that road
+             on asphalt of its own at the road's level, where a slip road leaves it and it has no shoulder, up to that road;
+             "up", with pts: on a square's "tarmac" (js/racetrack.js "grounds"), so high over its land, w its widths evenly along it
      posts   h metres high, every so many metres: c; arm: a street lamp's arm so many metres long toward the road at
              its top, and the lamp's head (it gives no light: a lit road's lamps are the route's "lit", js/maps.js)
      chevrons a sharp bend's boards, end to end on posts, their tops h metres high (1.05): c, their arrows' colour and the
@@ -241,10 +242,20 @@ function edgeVault(bins, T, e, runs) {
 }
 const HATCH_UP_M = .2, HATCH_M = 2.6; // over the shoulder's level; a stripe and the way to the next, along the road
 function edgeHatch(bins, T, e, runs) {
-  const c = [].concat(e.c), bin = edgeBin(bins, 'hatch ' + c.join(), () => edgeMat(greys(64, 64, (g, w, h) => {
+  const c = [].concat(e.c), look = () => edgeMat(greys(64, 64, (g, w, h) => {
     g.fillStyle = c[0]; g.fillRect(0, 0, w, h); g.fillStyle = c[1]; // the second colour's stripes a third as wide as the first's
     for (const x of [-w, 0]) { g.beginPath(); [[0, h], [.27 * w, h], [1.27 * w, 0], [w, 0]].forEach(([a, y]) => g.lineTo(x + a, y)); g.fill(); }
-  }))), white = new THREE.Color(1, 1, 1);
+  })), white = new THREE.Color(1, 1, 1);
+  // "up": on a square's asphalt, so high over its land, as wide along its line as its list of widths says
+  if (e.up) {
+    const bin = edgeBin(bins, 'hatch over ' + c.join(), () => laidOver(look(), 4)), w = [].concat(e.w), n = w.length - 1;
+    runs.forEach(run => {
+      const L = run[run.length - 1].s, at = p => { const k = n * p.s / L, i = Math.min(Math.floor(k), n - 1); return n ? lerp(w[i], w[i + 1], k - i) : w[0]; };
+      edgeBand(bin, run, p => [[0, e.up], [at(p), e.up]], white, HATCH_M, HATCH_M);
+    });
+    return;
+  }
+  const bin = edgeBin(bins, 'hatch ' + c.join(), look);
   // "flat": painted on asphalt between the road and a slip road off it, no shoulder there: level with the road, up to the slip
   // road's edge, asphalt under it down to the land: over the bank it hung a metre up (Al-Farabi, review, 2026-12-27)
   runs.forEach(run => {

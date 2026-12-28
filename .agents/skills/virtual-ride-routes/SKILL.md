@@ -349,8 +349,8 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   `carriageways.py` puts the way back on the other carriageway and turns round where the carriageways come together
   at the island's tip and the road goes on as one, a lane each way: on that road, as `turn_on_road.py` turns a route,
   the two ways meeting at the tip. A circle round the junction read as a pedestal, the road on up the serpentine
-  running into the hill (the maintainer, 2026-12-04). A median is measured from the carriageways' own edges, not the
-  route's width.
+  running into the hill (the maintainer, 2026-12-04); where the satellite shows a square there, on its asphalt ("A square
+  drawn of ribbons", below). A median is measured from the carriageways' own edges, not the route's width.
 - **A road parting in crooked pieces.** Medeu's carriageways, each its own width from OpenStreetMap's lanes (3.8 m,
   7.1 m), narrowed the road on a curve 20 m either side, its markings stuck out of the narrowing, one lane both ways
   turned into two each way, concrete barriers stood between them like blocks, and the two lanes side by side stood up to
@@ -362,6 +362,15 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   and eased out over 60 m where they part -- weighed by how far apart they stood, the way down round the rink's island
   was held up at a corner of the way up and fell 17 %. `test_a_road_parting_into_a_lane_each_way_leaves_no_gap_and_no_step`
   finds a hole or a step where a road parts.
+- **A square drawn of ribbons.** By Medeu's rink the road runs over a square: its lanes parted by paint alone, islands of
+  grass round a fountain, car parks between the way up and the way down. Drawn of OpenStreetMap's roads, each a ribbon
+  on a shelf of its own over uneven land, its edges by the turn were torn to pieces (the maintainer, 2026-12-28). Where
+  the satellite shows one asphalt, draw one: `grounds`, a ring of "tarmac" with "lawn" and "slabs" for its islands, over
+  a `detail` grid of the relief level across the road, the route's cells `fine`; the lanes on their middles as the
+  satellite has them, the turn on the square's asphalt; the paint between them `hatch` edges with "up", the islands'
+  kerbs low walls along their own `pts`; no ribbon of a side road over it, each cut where it runs onto it, and no bus
+  stop on the asphalt (the page keeps trees, lamps and banks off it).
+  `test_a_square_lies_level_with_the_road_over_it_and_nothing_grows_on_its_asphalt` measures one from the road.
 - **A road ending in a block past a turn.** Medeu turned round at its start on Dostyk Avenue, and the road on past the
   turn was 31 m of it: `turn_on_road.py` follows the one OpenStreetMap way the route rides there, and the city splits
   an avenue into a way between each two crossings. The road stood on its shelf over the land, ending square, the side

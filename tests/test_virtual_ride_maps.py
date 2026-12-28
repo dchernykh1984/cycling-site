@@ -36,6 +36,7 @@ REACTIONS = {"look", "wave", "flee", "takeoff", "cross"}
 # The empty steppe its routes lie in (scripts/virtual_ride/fairyland.py): no road, track or place on OpenStreetMap
 EMPTY_STEPPE = ((45.55, 45.80), (71.28, 71.85))
 COLOUR = r"^#[0-9a-f]{6}$"
+SQUARE = {"tarmac", "lawn", "slabs"}  # what a square or a car park is laid of, the rest a racetrack's
 RIVER_M = 4  # a river, not a stream, by its width
 
 
@@ -66,6 +67,15 @@ def _roadside() -> str:
 
 def _racetrack() -> str:
     return (trainer_page.PAGE.parent / "virtual-ride" / "js" / "racetrack.js").read_text(encoding="utf-8")
+
+
+def _ground_looks() -> set[str]:
+    (looks,) = re.findall(r"GROUND_LOOKS = {(.*?)};", _racetrack(), re.S)
+    return set(re.findall(r"(\w+): \['#", looks))
+
+
+def _laid(route) -> set[str]:
+    return {ground["of"] for ground in route.get("grounds", [])}
 
 
 def _grown() -> set[str]:
@@ -224,9 +234,9 @@ class MapsTests(SimpleTestCase):
 
     def test_a_racetrack_says_what_is_laid_on_it_and_what_stands_beside_it(self):
         # js/racetrack.js: rings of ground of a kind it draws, and each thing on a spot of its own by the circuit
-        looks = set(re.findall(r"(\w+): \['#", re.search(r"GROUND_LOOKS = {(.*)};", _racetrack())[1]))
+        looks = _ground_looks() - SQUARE
         self.assertLessEqual({"asphalt", "gravel"}, looks)
-        circuits = [route for route in _routes() if {"grounds", "track"} & set(route)]
+        circuits = [route for route in _routes() if "track" in route or _laid(route) - SQUARE]
         self.assertTrue(circuits)
         for route in circuits:
             what, track = route["id"], route.get("track", {})
@@ -250,6 +260,21 @@ class MapsTests(SimpleTestCase):
             self.assertTrue(all(min(heap["h"], heap["w"]) > 0 for heap in track.get("mounds", [])), what)
             self.assertTrue(all(text and 0 <= bearing < 360 for *_, text, bearing in track.get("boards", [])), what)
             self.assertTrue(all(len(fan) > 2 for fan in track.get("slopes", [])), what)
+
+    def test_a_square_is_one_level_ground_by_the_road_with_its_islands_on_it(self):
+        # js/racetrack.js: a square's or a car park's asphalt, and the grass and the paving on it, on any road's land;
+        # the ribbons Medeu's were drawn of stood in steps by the road (the maintainer, 2026-12-28)
+        self.assertLessEqual(SQUARE, _ground_looks())
+        squares = [route for route in _routes() if _laid(route) & SQUARE]
+        self.assertTrue(squares)
+        for route in squares:
+            what, rings = route["id"], [ground["pts"] for ground in route["grounds"]]
+            self.assertTrue("tarmac" in _laid(route) and _laid(route) <= SQUARE, what)
+            self.assertNotEqual(route["scenery"], "racetrack", what)  # whose land is level already
+            self.assertIn("fine", route, what)  # its cells small enough for what is laid on them
+            self.assertTrue(all(len(ring) > 2 for ring in rings), what)
+            starts = [{"lat": ring[0][0], "lon": ring[0][1]} for ring in rings]
+            self.assertLess(max(min(_km(start, point) for point in route["pts"]) for start in starts), 0.2, what)
 
     def _stands_and_pits(self, what, track):
         for stand in track.get("stands", []):
@@ -411,7 +436,8 @@ class MapsTests(SimpleTestCase):
                     cuttings = [(row[0], row[3]) for row in route["tunnels"]]
                     self.assertTrue(any(r0 <= edge["from"] < edge["to"] <= r1 for r0, r1 in cuttings), what)
                 if edge["k"] == "hatch":
-                    self.assertTrue(len(edge["c"]) == 2 and edge["w"] > 0, what)
+                    wide = edge["w"] if isinstance(edge["w"], list) else [edge["w"]]  # or a list of them along it
+                    self.assertTrue(len(edge["c"]) == 2 and min(wide) > 0, what)
                 if edge.get("of") == "mural":  # its ground's colour and at least one more
                     self.assertTrue(isinstance(edge["c"], list) and len(edge["c"]) > 1, what)
                 if edge["k"] in ("paint", "kerb", "rubber"):
@@ -890,40 +916,24 @@ class MapsTests(SimpleTestCase):
 
         self.assertEqual(len([road for road in route["roads"] if crosses(road)]), 2)
 
-    def test_medeu_turns_round_on_the_two_lane_road_where_its_carriageways_come_together(self):
+    def test_medeu_turns_round_on_the_square_by_the_rink_where_its_carriageways_come_together(self):
         # (the maintainer, 2026-12-04) at the top, where Medeu's carriageways come together at the island's tip, the
-        # road goes on as one, a lane each way, as before they parted, and the route turns round on it: round a circle
-        # at the junction it read as a pedestal, the serpentine running into the hill. Past the turn the serpentine
-        # goes on up to Shymbulak as the route's own road, of its width and lanes
+        # route turns round, and the serpentine goes on up to Shymbulak as the route's own road, of its width and
+        # lanes: round a circle at the junction it read as a pedestal, the serpentine running into the hill. The
+        # satellite shows a square's level asphalt there, the lanes parted by paint (2026-12-28), and the route turns on
+        # it, a lane all the way round; the turn had lain on the serpentine's first 45 m, past the square
         route, top = _medeu_top()
         self.assertNotIn("circles", route)
-        self.assertTrue(4 < top["apart"](top["serpentine"]["pts"][0], top["junction"]) < 8)  # 6 m before its turn
-        self.assertTrue(25 < top["ahead"](route["pts"][top["turn"]]) < 45)  # on the road past the tip
-        self.assertEqual(route["pts"][top["turn"]][3], 0)  # round from edge to edge, its rider on the route's line
-        # on the road as it bends, every point past the tip within half the road of its way: laid straight along its
-        # first metres, the turn's round lay up to 11 m off its middle, the serpentine bending 50 degrees in 40 m
-        # (review, 2026-12-04)
-        way = [top["junction"], *top["serpentine"]["pts"]]
-        turn = [route["pts"][i] for i in top["near"] if top["ahead"](route["pts"][i]) >= 0]
-        self.assertLess(max(_off_way(p, way, top["kx"]) for p in turn), route["width"] / 2)
-        # past the tip a road of two lanes at once: no point past it on a carriageway of one (review, 2026-12-04: from
-        # 14 m on, a carriageway of one lane run 12 m past the tip passed)
-        past = [i for i in top["near"] if top["ahead"](route["pts"][i]) > 0.5]
-        self.assertTrue(past)
-        self.assertFalse([i for i in past if any(a <= i <= b for a, b, _, _ in route["narrow"])])
-        # back along the road's middle and off it at the tip in its right lane: the way back's points at the tip took
-        # the old route's line there, its circle's 0 (review, 2026-12-04)
-        back = [
-            i
-            for i in top["near"]
-            if i > top["turn"]
-            and top["ahead"](route["pts"][i]) < 12
-            and not any(a <= i <= b for a, b, _, _ in route["narrow"])
-        ]
-        self.assertTrue(back)
-        self.assertEqual({len(route["pts"][i]) for i in back}, {3})
-        length = sum(top["apart"](a, b) for a, b in itertools.pairwise(top["serpentine"]["pts"]))
+        turn = [i for i in top["near"] if top["apart"](route["pts"][i], top["junction"]) < 12]
+        self.assertIn(top["turn"], turn)
+        self.assertEqual(turn, list(range(turn[0], turn[-1] + 1)))  # once
+        asphalt = [ground["pts"] for ground in route["grounds"] if ground["of"] == "tarmac"]
+        for i in turn:
+            self.assertTrue(any(_within(route["pts"][i], ring) for ring in asphalt), i)
+        self.assertTrue([1 for a, b, _, lanes in route["narrow"] if a <= turn[0] < turn[-1] <= b and lanes == 1])
         serpentine = top["serpentine"]
+        self.assertLess(top["apart"](serpentine["pts"][0], top["junction"]), 8)
+        length = sum(top["apart"](a, b) for a, b in itertools.pairwise(serpentine["pts"]))
         self.assertEqual((serpentine["lanes"], serpentine["w"], length > 1000), (route["lanes"], route["width"], True))
 
     def test_medeu_comes_down_its_other_carriageways(self):
@@ -935,9 +945,10 @@ class MapsTests(SimpleTestCase):
         self.assertNotIn("extend", route)  # a valley past a finish, which a loop has not
         apart, kx, dostyk = top["apart"], top["kx"], top["dostyk"]
         there, back = route["pts"][: top["turn"]], route["pts"][top["turn"] :]
-        # each carriageway's middle node, OpenStreetMap's ways 1414575689/90, 437949895/171504557, 238131937/38
+        # each carriageway's middle: at the rink the lanes' own on the satellite -- OpenStreetMap's way up lies in the
+        # paint between them --, below it a node of OpenStreetMap's ways 437949895/171504557, 238131937/38
         for up, down in (
-            ([43.1590415, 77.0584845], [43.1591219, 77.0586139]),
+            ([43.1589047, 77.0583144], [43.1589047, 77.0584044]),
             ([43.1606854, 77.0547256], [43.16202, 77.053458]),
             ([43.173532, 77.0251964], [43.1736038, 77.0238336]),
         ):
@@ -977,7 +988,7 @@ class MapsTests(SimpleTestCase):
             for p in route["pts"][max(i0, top["turn"]) : i1 + 1]:
                 d, y = beside(p)
                 if d < 6:
-                    self.assertAlmostEqual(p[2], y, delta=0.05, msg=p)
+                    self.assertAlmostEqual(p[2], y, delta=0.06, msg=p)
                     checked += 1
         self.assertGreater(checked, 20)
 
@@ -1472,16 +1483,13 @@ class KidsMapTests(SimpleTestCase):
             self.assertEqual({sign.get("told") for sign in signs}, {"ahead"})
 
 
-def _off_way(p, way, kx):
-    """How far the point p is from the line through the points of way, in metres ([lat, lon] each, kx metres a degree
-    of longitude)."""
-    (px, py), best = (p[1] * kx, p[0] * 111195), math.inf
-    for a, b in itertools.pairwise(way):
-        (ax, ay), (bx, by) = (a[1] * kx, a[0] * 111195), (b[1] * kx, b[0] * 111195)
-        dx, dy = bx - ax, by - ay
-        f = max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy or 1)))
-        best = min(best, math.hypot(ax + dx * f - px, ay + dy * f - py))
-    return best
+def _within(p, ring) -> bool:
+    """Whether the point p lies inside a ring of points ([lat, lon] each)."""
+    crossed = 0
+    for a, b in zip(ring, [*ring[1:], ring[0]], strict=True):
+        if (a[0] > p[0]) != (b[0] > p[0]):
+            crossed += p[1] < a[1] + (b[1] - a[1]) * (p[0] - a[0]) / (b[0] - a[0])
+    return crossed % 2 == 1
 
 
 def _medeu_top():

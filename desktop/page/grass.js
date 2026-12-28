@@ -192,7 +192,7 @@ export function startGrass() {
       // out of the water and a kids' pond, off the roads that meet the route and a sight's ground: at any distance,
       // or a tuft far off on a side road went as the rider came
       if (wet(x, z) || ponds.some(l => Math.hypot(l.x - x, l.z - z) < l.r)) continue;
-      if (roads(x, z, 1.5) || sights.some(l => Math.hypot(l.x - x, l.z - z) < l.r)) continue;
+      if (roads(x, z, 1.5) || onSquare(world.T, x, z, 0, true) || sights.some(l => Math.hypot(l.x - x, l.z - z) < l.r)) continue;
       const y = ground(x, z) - 0.02, tall = cover.tall[0] + (cover.tall[1] - cover.tall[0]) * cellRandom(i, j, salt + 3);
       mesh.setMatrixAt(k, M.compose(P.set(x, y, z), Q.setFromAxisAngle(up, cellRandom(i, j, salt + 4) * 6.283), S.set(tall * 1.7 * layer.size, tall * (1 + 0.35 * (layer.size - 1)), tall * 1.7 * layer.size)));
       const shade = 0.96 + 0.1 * cellRandom(i, j, salt + 5);

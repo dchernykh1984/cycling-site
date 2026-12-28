@@ -294,7 +294,7 @@ function roadLine(T, r) {
   const by = q.map(p => pastRoad(T, p.x, p.z, routeNearest(T, p.x, p.z)) < ROAD_MEET_M);
   return q.flatMap((p, i) => (i && (by[i] || by[i - 1]) ? [{ x: (p.x + q[i - 1].x) / 2, z: (p.z + q[i - 1].z) / 2 }, p] : [p]));
 }
-const ROAD_CREASE_M = 2.5, ROAD_JOIN_M = 1, RAMP_WALL_GAP_M = .3, ROAD_NARROWEST_HALF_M = 1;
+const SQUARE_OFF_M = 12, ROAD_CREASE_M = 2.5, ROAD_JOIN_M = 1, RAMP_WALL_GAP_M = .3, ROAD_NARROWEST_HALF_M = 1;
 // the colour of every point of the roads' bands: an unpaved road's own, else its asphalt's, told ("a") or any street's
 const roadColours = (strips, asphalt) => strips.flatMap(s => Array(2 * s.n).fill(new THREE.Color(s.c || s.a || asphalt).toArray()).flat());
 // --- the roads round the route: on the ground, rising onto the route's own road where they meet it
@@ -361,6 +361,10 @@ function addRoads(G, T, W, roads, ground, decks = []) {
       // on Medeu's 14% at 13.2 km, and a road meeting it came up through its asphalt as a grey wedge (2026-12-21)
       const y = routeAcross(T, p.x, p.z, n).y;
       if (past < .3 || by(onRoute, i)) return y - .05;
+      // where it opens into a square, down under that one's tarmac, and by it on its land, not up to the route beside it: its
+      // mouth stood half a metre over the yard (Medeu, 2026-12-28)
+      if (onSquare(T, p.x, p.z)) return ground(p.x, p.z);
+      if (onSquare(T, p.x, p.z, SQUARE_OFF_M)) return g;
       return Math.max(y + (g - y) * clamp(past / 22, 0, 1), past > ROAD_JOIN_M ? land : -Infinity);
     };
     // beside a tunnel's ramp a street runs up to its wall, never over its cutting: narrower where its edge would be
