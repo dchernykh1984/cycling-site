@@ -435,7 +435,7 @@ def test_every_route_runs_on_without_turning_back_or_knotting(page: Page, live_s
           }
           for (let i = 1; i < r.pts.length; i++) {
             const p = proj(r.pts[i - 1][0], r.pts[i - 1][1], O), q = proj(r.pts[i][0], r.pts[i][1], O);
-            if (Math.hypot(q.x - p.x, q.z - p.z) < 0.5) {
+            if (Math.hypot(q.x - p.x, q.z - p.z) < 0.3) { // a tight turn has points .34 m apart
               out.push(r.id + ': points ' + i + ' on top of each other');
               break;
             }
