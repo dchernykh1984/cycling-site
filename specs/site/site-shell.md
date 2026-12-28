@@ -457,7 +457,9 @@ the button, a finger's 44 px, its chevron down while the section is open and asi
 section is its header alone; each is open until folded, and the folded ones are kept with the settings -- in the
 browser and with a member's account. A section the page opens to show what is in it -- the friends' one on a group's
 link, the mode's when a workout from intervals.icu has not loaded and holds the start -- is open for that visit alone
-(`tests/e2e/test_virtual_ride.py`). Every field of its sections and their windows -- a dropdown, a number, a date or a
+(`tests/e2e/test_virtual_ride.py`). The mode offers a free ride, a workout and a race with opponents, in that order, and
+opens on the free ride (the maintainer, 2026-12-28): the race was the default until then, and stored settings cannot tell
+who picked it, so it is moved once and kept by whoever picks it again. Every field of its sections and their windows -- a dropdown, a number, a date or a
 time, the Nearby table's figures and a group ride's own among them -- takes one look (the maintainer, 2026-12-23): the
 line's frame on the panel's colour, rounded 10 px, 14 px words; 44 px tall where a finger taps, at least 37 under a
 mouse (a date or a time a little taller by its own controls); one put out of use fainter. WebKit draws a dropdown
