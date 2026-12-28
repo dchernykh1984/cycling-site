@@ -634,6 +634,32 @@ def test_what_the_browser_cannot_read_yet_counts_as_filled_in(page: Page, live_s
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize(
+    ("part", "field", "value", "save", "read"),
+    [
+        ("", ".training-editor input[maxlength='120']", "Tempo", "Save", "**/training/workouts?today=*"),
+        ("progress/", "#training-main input[type=number]", "68.5", "Add", "**/training/progress"),
+    ],
+)
+def test_what_is_saved_is_not_asked_about_while_the_page_draws_itself_anew(
+    page: Page, live_server, member, part, field, value, save, read
+):
+    """(review) Till the answers it is drawn from had come, the page said of a saved weight that it was not."""
+    _open(page, live_server, member, part)
+    if not part:
+        page.get_by_role("button", name="New workout").click()
+    page.locator(field).fill(value)
+    held: list = []
+    page.route(read, lambda route: held.append(route))  # what the page reads anew, once the save is answered
+    with page.expect_request(read):
+        page.get_by_role("button", name=save, exact=True).click()
+    expect(page.locator(field)).to_have_value(value)
+    records = page.locator(".training-parts").get_by_role("link", name="Records")
+    assert _asked(page, "dismiss", records.click) == []
+    page.wait_for_url("**/en/training/records/")
+
+
+@pytest.mark.django_db(transaction=True)
 def test_with_nothing_to_lose_another_person_comes_unasked(page: Page, live_server, member):
     mentor, steps = _mentor_of(member), [{"kind": "power", "min": 9, "w": 90}]
     ReadyWorkout.objects.create(group="base", name="R", name_en="Ready 0", steps=steps)

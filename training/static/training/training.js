@@ -85,6 +85,8 @@
   // and not saved -- a day typed without its year, too, which has no value yet (review)
   function fieldsOf(box) { return JSON.stringify([].map.call(box.querySelectorAll('input, select, textarea'), function (f) { return f.value || f.validity.badInput; })); }
   function keep(box) { box.dataset.drawn = fieldsOf(box); return box; }
+  // about to be drawn anew: what was filled in is saved by now, or given up (review)
+  function letGo() { [].forEach.call(main.querySelectorAll('[data-drawn]'), keep); }
   // another person or another part takes the page away with what is filled in on it: asked first (the maintainer, 2026-12-28)
   function mayGo() {
     var filled = [].some.call(main.querySelectorAll('[data-drawn]'), function (box) { return fieldsOf(box) !== box.dataset.drawn; });
@@ -192,6 +194,7 @@
     openBox(keep(box), under);
   }
   function plan() {
+    letGo();
     return api('/workouts?today=' + today()).then(function (workouts) {
       clear(main);
       var file = el('input', { type: 'file', accept: '.json,application/json', class: 'd-none', on: { change: function () { takeFile(file); } } });
@@ -663,6 +666,7 @@
   }
   var entriesOpen = false; // the weight entries' list, open again after a delete from it
   function progress() {
+    letGo();
     // the week's read from intervals.icu: asked a moment ago (429) it says nothing, failed it says why -- either way the
     // rest of Progress is drawn (review)
     var synced = C.intervals ? api('/sync/week', { method: 'POST' }).catch(function (error) { return error.status === 429 ? null : { failed: [error.message] }; }) : Promise.resolve(null);
