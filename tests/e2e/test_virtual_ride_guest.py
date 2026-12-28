@@ -279,6 +279,10 @@ def test_a_ride_the_page_alone_holds_is_not_said_to_be_in_the_history(page: Page
     _ridden(page)
     expect(page.locator("#resSub")).to_have_text(page.evaluate("t('res.freeGuest', { route: world.route.name, n: 1 })"))
     assert page.evaluate(_CLOSING_ASKS) is True
+    page.unroute("**/virtual-ride/me")
+    page.evaluate("Records.connect()")  # the site back: a guest rides, and the ride stays in the page's own list
+    page.wait_for_function("Guest.here()", polling=100)
+    assert page.evaluate("[Records.data.history.length, Guest.rides.length]") == [1, 1]
 
 
 @pytest.mark.django_db(transaction=True)
@@ -291,9 +295,11 @@ def test_a_guest_leaves_nothing_in_the_browser(page: Page, live_server):
     expect(page.locator("#recHist li")).to_have_count(1)
     left = page.evaluate("() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }])")
     assert page.evaluate("Guest.rides[0].client_id") not in left and '\\"history\\"' not in left, left[:600]
+    page.evaluate("store.set('records', { v: 1, history: Records.data.history })")  # as an older page left it here
     page.reload()
     page.wait_for_function("Records.me && MP.status !== 'connecting'", polling=100)
     assert page.evaluate("[Records.data.history.length, Guest.rides.length]") == [0, 0]
+    assert page.evaluate("(store.get('records', null) || { history: [] }).history") == []
 
 
 @pytest.mark.django_db(transaction=True)

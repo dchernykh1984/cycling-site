@@ -87,6 +87,8 @@ const Records = {
   load() {
     const d = store.get('records', null); this.data = d ? Object.assign(this.empty(), d) : this.empty();
     ROUTES.forEach(r => { const pb = store.get('pb:' + r.id, null); if (pb && !this.data.routes[r.id]) this.data.routes[r.id] = { time: pb, date: null, attempts: 1 }; });
+    // what a guest left in a browser before their records became the open page's alone (save): no one's to see
+    if (this.data.owner == null && !window.desktop) this.reset();
   },
   // The member back from a page of the site (Strava connected, the profile changed) is read anew: in the desktop app
   // when its window regains focus, on the web when the results that offered a service are looked at again (js/start.js)
@@ -154,8 +156,7 @@ const Records = {
   },
   letIn(who) {
     this.rider = who;
-    // nor does a guest on the web see what one before them left: their records are the open page's alone (save)
-    if ((this.data.owner ?? null) !== who || Guest.here()) this.reset();
+    if ((this.data.owner ?? null) !== who) this.reset();
     // a guest's settings the defaults: at the menu, a ride under way going on with those it started with (review, cycle 5)
     if (who == null && settings.owner != null) whenMenu(() => { if (settings.owner != null) replaceSettings({}, { owner: null, synced: 0, unsent: false }); });
   },
