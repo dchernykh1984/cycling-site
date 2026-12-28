@@ -195,6 +195,27 @@ def test_what_runs_along_a_road_stands_on_its_side_between_its_two_points(page: 
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_line_told_by_its_points_goes_to_its_last_one_and_blocks_and_posts_keep_their_step(page: Page, live_server):
+    """Laid every two metres, a line ended up to two short: every second stripe of the crossing by Medeu's fountain came
+    out half as long as the others (2026-12-28)."""
+    _road(
+        page,
+        live_server,
+        """line => ({ edges: [
+          { k: 'wall', pts: line([100, 40], [107, 40]), h: 1, c: '#999' },
+          { k: 'blocks', pts: line([100, 50], [110, 50]), c: ['#ddd', '#222'] },
+          { k: 'posts', pts: line([100, 60], [110, 60]), h: .8, every: 3, c: '#fff' },
+        ] })""",
+    )
+    found = page.evaluate("""() => ['wall', 'blocks', 'edgePosts'].map(name => {
+      const xs = named(name).flatMap(corners).map(p => p[0]); return [Math.min(...xs), Math.max(...xs), xs.length];
+    })""")
+    assert found[0][:2] == [pytest.approx(100, abs=0.2), pytest.approx(107, abs=0.2)], found
+    assert found[1] == [pytest.approx(101.5, abs=0.2), pytest.approx(107.5, abs=0.2), 3], found  # their middles
+    assert found[2] == [pytest.approx(100, abs=0.2), pytest.approx(109, abs=0.2), 4], found
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_bend_s_board_has_its_front_to_the_riders_of_its_way_and_its_arrows_to_the_road(page: Page, live_server):
     """Along the road and seen from both sides, the boards pointed against the turn on the way back from the Big Almaty
     Lake (review, 2026-12-27). A board for those riding out on their right, one for those riding back on theirs."""

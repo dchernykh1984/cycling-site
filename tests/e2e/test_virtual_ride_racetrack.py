@@ -292,11 +292,14 @@ def test_a_square_lies_level_with_the_road_over_it_and_nothing_grows_on_its_asph
             o.getMatrixAt(k, m); v.setFromMatrixPosition(m);
             if (hard(v.x, v.z)) trees.push(o.name + ' ' + Math.round(routeNearest(T, v.x, v.z).s));
         }}
-        // what is painted across the road lies on its asphalt, on a climb too
+        // what is painted across the road lies on its asphalt, on a climb too, and goes to its very end: a crossing's
+        // stripes came out half as long as told, every second one
         const laid = named('paint').flatMap(corners);
+        const cut = T.route.edges.filter(e => e.k === 'paint' && e.pts).map(e => proj(...e.pts.at(-1), T.origin))
+            .filter(q => !laid.some(p => Math.hypot(p.x - q.x, p.z - q.z) < .1)).length;
         const across = laid.map(p => [p.y, routeAcross(T, p.x, p.z)])
             .filter(([, n]) => n.d < halfAt(T, n.s)).map(([y, n]) => y - n.y);
-        const painted = {{ corners: across.length, high: Math.max(...across) }};
+        const painted = {{ corners: across.length, high: Math.max(...across), cut }};
         beside.sort((a, b) => a[0] - b[0]);
         const low = beside[0], most = beside[Math.round(beside.length / 20)]; // lower than all, and than all but a 20th
         const high = beside[beside.length - 1];
@@ -308,4 +311,4 @@ def test_a_square_lies_level_with_the_road_over_it_and_nothing_grows_on_its_asph
     assert seen["low"][0] > -0.35, seen  # where the other way runs close by, a metre lower
     assert seen["over"]["fills"] < 0.12 and seen["over"]["roads"] < 0.25 and not seen["trees"], seen
     painted = seen["painted"]
-    assert painted["corners"] > 20 and painted["high"] < 0.1, seen
+    assert painted["corners"] > 20 and painted["high"] < 0.1 and painted["cut"] == 0, seen

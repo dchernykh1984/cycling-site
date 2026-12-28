@@ -68,7 +68,7 @@ function pathOut(T, side, s, s1 = s, past = false) {
 // The line an edge runs along: runs of { x, z, y, s, rx, rz } every EDGE_STEP_M, broken where a road meets the route there and
 // where the line would come nearer another stretch of the road than its own, inside a hairpin
 function edgeRuns(T, e, ground, onRoad, step = EDGE_STEP_M) {
-  if (e.pts) return [lineRun(T, e.pts, ground, step)];
+  if (e.pts) return [lineRun(T, e.pts, ground, step, e.k !== 'blocks' && e.k !== 'posts')]; // set down one by one, those keep their step
   const runs = []; let run = null;
   if (e.by) { // a road's going on past a turn: broken where the route's own comes off it
     alongRoadOn(e.by, e.side, e.off, step, e.from, e.to).forEach(p => { if (inRoad(T, p.x, p.z) > -.2) run = null; else { if (!run) runs.push(run = []); run.push(p); } });
@@ -89,11 +89,14 @@ function edgeRuns(T, e, ground, onRoad, step = EDGE_STEP_M) {
   }
   return runs.filter(r => r.length > 1);
 }
-function lineRun(T, pts, ground, step) {
+// toEnd: and at its last point, however near: a crossing's stripes 4 m long came out now 2 m, now 4 (2026-12-28)
+function lineRun(T, pts, ground, step, toEnd) {
   const q = pts.map(p => proj(p[0], p[1], T.origin)), run = []; let s = 0, want = 0;
   for (let i = 0; i + 1 < q.length; i++) {
     const dx = q[i + 1].x - q[i].x, dz = q[i + 1].z - q[i].z, L = Math.hypot(dx, dz); if (L < .01) continue;
-    for (; want <= s + L; want += step) { const x = q[i].x + dx * (want - s) / L, z = q[i].z + dz * (want - s) / L; run.push({ x, z, y: ground(x, z), s: want, rx: -dz / L, rz: dx / L }); }
+    const put = at => { const x = q[i].x + dx * (at - s) / L, z = q[i].z + dz * (at - s) / L; run.push({ x, z, y: ground(x, z), s: at, rx: -dz / L, rz: dx / L }); };
+    for (; want <= s + L; want += step) put(want);
+    if (toEnd && i + 2 === q.length && s + L > want - step + .05) put(s + L);
     s += L;
   }
   return run;
