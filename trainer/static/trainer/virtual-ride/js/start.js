@@ -19,7 +19,10 @@ const tooOld = () => !(window.HTMLScriptElement && HTMLScriptElement.supports &&
     startMenu(); showLoading(false); Guest.takeBack(); Records.connect().then(mpInit); requestAnimationFrame(t => { last = t; frame(t); });
     if (window.desktop) window.desktop.onFocus(() => Records.refreshMe());
     else {
-      document.addEventListener('visibilitychange', () => { if (document.hidden) return; if ($('#resConnect').offsetParent) Records.refreshMe(); Guest.look(); });
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) { Guest.changed(); return; } // the tab's copy as the ride stands: a phone may put the page away
+        if ($('#resConnect').offsetParent) Records.refreshMe(); Guest.look();
+      });
       addEventListener('focus', () => Guest.look()); // back from another window beside this one, which was never out of sight
     }
   } catch (e) {

@@ -567,9 +567,9 @@ none, whether the rides held are theirs -- "This is not my ride" lets them go --
 the member's from then on, asked about still as the page closes, and copied as below, till it is saved. The account's
 settings come at the menu, so till then the results offer the menu alone and no "Once more", which would ride with a
 guest's, nor the services, whose "Do not show again" would go with a guest's. From the press of "Sign in" the tab's own
-memory (`sessionStorage`, gone with the tab) keeps a copy, a paused ride as it stands too: a phone may put away a page
-out of sight, and an app's own browser with no tabs opens the sign-in over it (`js/guest.js`,
-`tests/e2e/test_virtual_ride_guest.py`). The desktop app keeps its Guest's rides as files instead
+memory (`sessionStorage`, gone with the tab) keeps a copy, a ride under way as it stands too, made again each time the
+page goes out of sight: a phone may put it away from there, and an app's own browser with no tabs opens the sign-in over
+it (`js/guest.js`, `tests/e2e/test_virtual_ride_guest.py`). The desktop app keeps its Guest's rides as files instead
 ([the desktop client](../618-desktop-client/spec.md)). An account whose address is not confirmed is a guest too: wherever
 the ride asks a guest to sign in, one signed in already is told to confirm the address instead, with a link to the
 profile, which sends the letter again (the maintainer, 2026-12-26; `unconfirmed` of `/me`, `js/site.js` guestWords). For a
