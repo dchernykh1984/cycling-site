@@ -44,13 +44,21 @@ const Site = {
   get(p) { return this.req('GET', p); },
   post(p, b, timeoutMs) { return this.req('POST', p, b || {}, false, timeoutMs); },
   patch(p, b) { return this.req('PATCH', p, b || {}); },
-  loginHref() { return (Records.loginUrl || '/accounts/login/') + '?next=' + encodeURIComponent(topPath()); },
+  loginHref(next = topPath()) { return (Records.loginUrl || '/accounts/login/') + '?next=' + encodeURIComponent(next); },
   // What one riding as a guest is told, and where the link after it leads: one signed in whose address is not confirmed was
   // asked to sign in like the rest (the maintainer, 2026-12-26). `words`: a place's own, for one who is not signed in
   unconfirmed() { return !!Records.me && !!Records.me.unconfirmed; },
   guestWords(words) { return this.unconfirmed() ? t('mail.confirm') : words; },
-  guestLink(a) {
-    a.target = '_top'; a.href = this.unconfirmed() ? langPath(Records.me.profile_url) : this.loginHref();
+  // A page that must stay, for the rides it holds (js/guest.js), has it on a tab of its own, as is so at the press; `rides`
+  // are those the words beside it speak of, by their ids
+  guestLink(a, rides = []) {
+    const aim = () => {
+      const stays = Guest.staying(), confirms = this.unconfirmed();
+      a.target = stays ? '_blank' : '_top';
+      a.href = confirms ? langPath(Records.me.profile_url) : stays ? this.loginHref(langPath(Records.me.signed_in_url)) : this.loginHref();
+      return stays;
+    };
+    aim(); a.rel = 'noopener'; a.onclick = () => { if (aim()) Guest.pressed(rides); };
     a.textContent = this.unconfirmed() ? t('openProfile') : t('signIn'); return a;
   }
 };

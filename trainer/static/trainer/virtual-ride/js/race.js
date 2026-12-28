@@ -121,7 +121,7 @@ function startMenu() { // страница 1: настройки (3D-сцена 
   me = newRider(t('you'), ownColour(), settings.mass, 0, 2.6);
   applyLook('clean'); setView(settings.view, true); renderStartSum();
   groupRide = null; rideMode = settings.mode; MP.resultsFor = null; if (MP.status === 'on') mpSchedule(300); renderMP();
-  playMusic();
+  Guest.draw(); playMusic();
 }
 function renderStartSum() {
   renderStartAt(); // the route block's start, which a linked ride's start may take over
@@ -238,7 +238,7 @@ function startRace() {
     if (!whole) setTimeout(() => toast(t('toast.bare'), 6), 300);
     raceT = 0; pausedT = 0; cdT = groupRide ? Math.max(.5, (groupRide.startAt - Date.now()) / 1000) : 3.999; phase = 'countdown'; paused = false;
     playMusic(); // the menu's music quiet from the countdown: the ride's world sounds instead (audio/sound.js)
-    $('#menu').classList.add('hidden'); $('#hud').classList.remove('hidden'); $('#count').classList.remove('hidden');
+    $('#menu').classList.add('hidden'); $('#hud').classList.remove('hidden'); $('#count').classList.remove('hidden'); Guest.draw();
     applyLook('clean'); setView(settings.view, true); Trainer.sent = Trainer.held = null; drawProfileBase(); updateModeUI(); showLoading(false);
     trainerSaid = null; // each ride says once why its trainer does not ride the route
     hudAcc = 1; // its HUD drawn on its first frame: the last ride's figures and plates stood till its first tick
@@ -289,19 +289,27 @@ function raceResult() {
   ride.maxHR = st.maxHR || null;
   return { ride, list, place, sx, logAtLine: (me.powerLog || []).length };
 }
+// The ride as it stands, whatever its kind (`more`: what is the kind's own): what ending it by hand keeps, and what a
+// guest's pause copies (js/guest.js)
+function rideNow(more) {
+  const st = me.stats, t = raceT, km = st.dist / 1000;
+  return { id: Date.now().toString(36), date: Date.now(), route: world.route.id, time: Math.round(t * 10) / 10, dist: Math.round(km * 100) / 100, avgSpeed: Math.round(km / Math.max(t / 3600, 1e-6) * 10) / 10, avgPower: Math.round(st.sumP / Math.max(1, st.t)), real: st.real, demo: st.demoT > st.t * .5, maxSpeed: Math.round(st.maxV * 36) / 10, gain: Math.round(st.gain), avgCad: st.nCad ? Math.round(st.sumCad / st.nCad) : null, avgHR: st.nHR ? Math.round(st.sumHR / st.nHR) : null, place: 1, of: 1, char: settings.char, wind: rideWind, startM: world.S0 - world.S00, routeTime: routeTimeOf(t), routeLaps: routeLapsOf(), ...more };
+}
 // A race left before its line (the maintainer, 2026-12-07): kept as it was ridden -- its km and time -- finishing where
 // it was left (finishM), so it sets no time on its route, with no place; a group race's out of the group's places, its
 // rider out of the race (mpLeave). Sent to Strava and intervals.icu as any ride the member saves.
+function raceLeft() {
+  const T = world.T, past = me.s - world.S00;
+  // on the loop, past its line too: a lap or two on (rememberEnd)
+  return rideNow({ kind: 'race', finishM: Math.round(((past % T.L) + T.L) % T.L), whole: false, maxHR: me.stats.maxHR || null });
+}
 function saveUnfinished() {
-  const st = me.stats, t = raceT, km = st.dist / 1000, T = world.T, past = me.s - world.S00;
+  const st = me.stats, t = raceT, km = st.dist / 1000;
   phase = 'done'; rememberEnd(); // where it ended, kept now: a page closed on its results never goes back to the menu
-  const avgP = Math.round(st.sumP / Math.max(1, st.t));
-  const at = Math.round(((past % T.L) + T.L) % T.L); // on the loop, past its line too: a lap or two on (rememberEnd)
-  const ride = { id: Date.now().toString(36), date: Date.now(), kind: 'race', route: world.route.id, time: Math.round(t * 10) / 10, dist: Math.round(km * 100) / 100, avgSpeed: Math.round(km / Math.max(t / 3600, 1e-6) * 10) / 10, avgPower: avgP, real: st.real, demo: st.demoT > st.t * .5, maxSpeed: Math.round(st.maxV * 36) / 10, gain: Math.round(st.gain), avgCad: st.nCad ? Math.round(st.sumCad / st.nCad) : null, avgHR: st.nHR ? Math.round(st.sumHR / st.nHR) : null, place: 1, of: 1, char: settings.char, wind: rideWind, startM: world.S0 - world.S00, finishM: at, whole: false, routeTime: routeTimeOf(t), routeLaps: routeLapsOf() };
-  ride.maxHR = st.maxHR || null;
+  const ride = raceLeft(), avgP = ride.avgPower;
   const rec = Records.add(ride, me.powerLog || []);
   $('#resTitle').textContent = tr('res.unfinished');
-  $('#resSub').textContent = tr('res.unfinishedSub', { route: world.route.name });
+  $('#resSub').textContent = Guest.here() ? tr('res.unfinishedGuest', { route: world.route.name }) : tr('res.unfinishedSub', { route: world.route.name });
   $('#resRec').innerHTML = rec.news.length ? '<b>' + tr('res.newRecords') + '</b><ul>' + rec.news.map(n => '<li>' + n + '</li>').join('') + '</ul>' : '';
   $('#resRec').classList.toggle('hidden', !rec.news.length);
   const sx = [[fmtTime(t), tr('res.time')], [fmt1(km) + ' ' + tr('u.km'), tr('res.dist')], [fmt1(ride.avgSpeed), tr('res.avgKmh')], [avgP + ' ' + tr('u.w'), st.real ? tr('res.avgPower') : tr('res.avgPowerEst')], [ride.avgCad || '\u2014', tr('res.avgCad')], [ride.gain + ' ' + tr('u.m'), tr('rec.gain')]];

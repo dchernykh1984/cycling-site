@@ -73,8 +73,9 @@ addEventListener('storage', e => {
   const no = Unsent.refused(uid).find(b => b.client_id === shown.id);
   if (no) Records.notSaved(new Error(no.refused)); else Records.saySent();
 });
-// a ride this browser could not keep, not sent yet: closing the page asks first (issue #730)
-addEventListener('beforeunload', e => { if (Records.unkept.length) { e.preventDefault(); e.returnValue = ''; } });
+// a ride this browser could not keep, not sent yet, or a guest's, the page's alone (js/guest.js): closing the page asks
+// first (issue #730)
+addEventListener('beforeunload', e => { if (Records.unkept.length || Guest.atRisk()) { e.preventDefault(); e.returnValue = ''; } });
 const Records = {
   data: null, synced: false, me: null, loginUrl: '', accountUrl: '',
   // the rides this browser could not keep, not sent yet: in the page alone, each (review, cycle 1: one slot lost the
@@ -101,9 +102,9 @@ const Records = {
     connectHint(); renderRaceOpts(); // without what is connected now, and with a role given meanwhile
     if (icuOn() !== planned) loadPlanLists(); // intervals.icu's workouts come with it
   },
-  async connect() {
-    let me;
-    try { me = await Site.get('/me'); } catch (e) {
+  // `me`: the site's answer, had already: a guest's page whose rider signed in on another tab (js/guest.js)
+  async connect(me) {
+    try { me = me || await Site.get('/me'); } catch (e) {
       // the site away as the page opened -- deployed between the page and this call, the network down --: the member
       // asked for again in a while, so they are known and their ride kept and sent (review, cycle 2)
       // shortcut: the devices started as no one's stay as they are when the rider is known (known lets them in, its
@@ -112,9 +113,9 @@ const Records = {
     }
     try {
       this.me = me; this.loginUrl = langPath(me.login_url || ''); renderBoardBehind();
-      this.known(me.authenticated ? me.user_id : null);
+      this.known(me.authenticated ? me.user_id : null); Guest.draw();
       // a guest's: the ready workouts alone (Training, decision 58); the segments' line stood drawn before this answer
-      if (!me.authenticated) { renderSegState(); loadPlanLists(); return; }
+      if (!me.authenticated) { renderMenu(); renderSegState(); loadPlanLists(); if (!$('#recM').classList.contains('hidden')) renderRecords(); return; }
       this.synced = true; this.accountUrl = langPath(me.profile_url || ''); this.trainingUrl = langPath(me.training_url || ''); renderStravaNote(); renderIntervalsNote(); renderSegState(); loadPlanLists();
       renderRaceOpts(); // an organizer's calendar box, now that the site says who the member is
       // a woman's words and figure, if she is one, and the account's settings -- not waited for here; what the page fills
@@ -133,6 +134,7 @@ const Records = {
     // the site said who rides and then failed -- its records or rides, as it is deployed --: the member stays known,
     // their page naming them and keeping their rides (review, cycle 3: it went on as no one's, synced all the same)
     } catch (e) { this.known(); renderBoardBehind(); }
+    Guest.signedIn(); // what this page held of a guest's
   },
   // Who rides on this page, once the site says: a member's id, null for a guest. What this browser keeps of another
   // member's is not theirs (the maintainer, 2026-11-29): the records it kept are let go, a guest gets the default
@@ -140,16 +142,18 @@ const Records = {
   // answer -- a page with no site behind it, a network down -- and nothing is let go: the devices are those of the member
   // whose settings this browser keeps.
   known(who) {
-    // the rider the site names once it answers after it did not as the page opened (connect's retry): let in now,
-    // the devices left as they were started (review, cycle 3: a guest kept the last member's records and settings)
-    if (this.started) { if (who !== undefined && this.rider === undefined) this.letIn(who); return; }
+    // the rider the site names once it answers after it did not as the page opened (connect's retry), and a guest who
+    // has signed in on another tab: let in now, the devices left as they were started (review, cycle 3: a guest kept
+    // the last member's records and settings)
+    if (this.started) { if (who !== undefined && this.rider == null && who !== this.rider) this.letIn(who); return; }
     this.started = true;
     if (who !== undefined) this.letIn(who);
     Sensors.start(who !== undefined ? who : settings.owner ?? null);
   },
   letIn(who) {
     this.rider = who;
-    if ((this.data.owner ?? null) !== who) this.reset();
+    // nor does a guest on the web see what one before them left: their records are the open page's alone (save)
+    if ((this.data.owner ?? null) !== who || Guest.here()) this.reset();
     // a guest's settings the defaults: at the menu, a ride under way going on with those it started with (review, cycle 5)
     if (who == null && settings.owner != null) whenMenu(() => { if (settings.owner != null) replaceSettings({}, { owner: null, synced: 0, unsent: false }); });
   },
@@ -165,14 +169,10 @@ const Records = {
     if (kept) this.data.history = [...kept.waiting.map(h => ({ ...historyEntry(h), waiting: true })), ...kept.refused.map(h => ({ ...historyEntry(h), refused: String(h.refused) })), ...this.data.history].sort((a, b) => b.date - a.date).slice(0, 30);
     store.set('records', this.data);
   },
-  // завершённый заезд уходит в личный кабинет; рекорды считает сервер по всем заездам участника
-  push(ride, powerLog) {
-    rideFileOffer(ride); // its file, for anyone: a guest's ride goes nowhere else (js/strava.js)
-    connectHint(null);
-    // the desktop app keeps a guest's ride too, for the member who may send it later (FR-DSK-021)
-    if (!this.synced && !window.desktop) return;
-    const peaks = bestPeaks(powerLog || []), num = (v, lo, hi) => (v == null || isNaN(v)) ? null : Math.round(clamp(v, lo, hi));
-    const body = {
+  // a ride as the site takes it (RideIn)
+  bodyOf(ride, peaks) {
+    const num = (v, lo, hi) => (v == null || isNaN(v)) ? null : Math.round(clamp(v, lo, hi));
+    return {
       route: ride.route, route_name: routeName(ride.route), kind: ride.kind || 'race', group_id: ride.group && groupRide ? groupRide.gid : null,
       duration_s: Math.max(1, ride.time), distance_m: Math.round(clamp(ride.dist * 1000, 0, 1e6)), elevation_gain_m: clamp(ride.gain || 0, 0, 20000),
       avg_speed_kmh: clamp(ride.avgSpeed || 0, 0, MAX_SPEED_KMH), max_speed_kmh: clamp(ride.maxSpeed || 0, 0, MAX_SPEED_KMH), avg_power_w: num(ride.avgPower, 0, 3000),
@@ -186,13 +186,21 @@ const Records = {
       finish_m: ride.finishM == null ? null : Math.round(ride.finishM),
       // the workout ridden, and the rider's own day of the ride's start (Training, FR-712-032, FR-712-013)
       ...(ride.kind === 'plan' && Work.from ? Work.from : {}),
-      ridden_on: localDay(new Date((window.desktop ? fairySiteNow() : Date.now()) - ride.time * 1000))
+      ridden_on: localDay(new Date((window.desktop ? fairySiteNow() : Date.now()) - ride.time * 1000)),
+      // its own id and the moment it finished: the desktop app keeps the ride as a file first, the web page in the
+      // browser (Unsent), and either sends it when it can, never twice (issue #730)
+      client_id: crypto.randomUUID(), finished_at: new Date(fairySiteNow()).toISOString()
     };
+  },
+  // завершённый заезд уходит в личный кабинет; рекорды считает сервер по всем заездам участника
+  push(ride, powerLog) {
+    rideFileOffer(ride); // its file, for anyone (js/strava.js)
+    connectHint(null);
+    const peaks = bestPeaks(powerLog || []), body = this.bodyOf(ride, peaks);
     if (body.group_id != null) mpForgetRide(); // saved: nothing of it to come back to
-    // its own id and the moment it finished: the desktop app keeps the ride as a file first, the web page in the
-    // browser (Unsent), and either sends it when it can, never twice (issue #730)
-    body.client_id = crypto.randomUUID(); body.finished_at = new Date(fairySiteNow()).toISOString();
     this.onScreen = { id: body.client_id, ride, peaks }; // the ride the results show, sent later perhaps
+    // the desktop app keeps a guest's ride too, as a file, for the member who may send it later (FR-DSK-021)
+    if (!this.synced && !window.desktop) { Guest.hold(body); return; }
     const sent = !window.desktop ? this.keepAndSend(body, ride) : window.desktop.keepRide(body).then(answer => {
       // the history says so: kept on this computer, or refused with the site's reason (the same ride, added above)
       if (answer.kept) { ride.waiting = true; this.save(); const e = new Error(answer.kept === 'guest' ? t('rec.keptGuest') : t('rec.kept')); e.kept = true; throw e; }
@@ -296,7 +304,11 @@ const Records = {
         try {
           const res = await sendRide(body);
           Unsent.drop(uid, body.client_id); sent++; this.letGo(body.client_id);
-          if (mine()) { this.shown(res, this.onScreen.ride, this.onScreen.peaks); const box = $('#resRec'); box.insertAdjacentHTML('afterbegin', '<p><b>' + t('rec.sentNow') + '</b></p>'); box.classList.remove('hidden'); }
+          if (mine()) {
+            const waited = $('#btnSendAgain'); // the results said it was not there: a guest's just sent had no such word
+            this.shown(res, this.onScreen.ride, this.onScreen.peaks);
+            if (waited) { const box = $('#resRec'); box.insertAdjacentHTML('afterbegin', '<p><b>' + t('rec.sentNow') + '</b></p>'); box.classList.remove('hidden'); }
+          }
         } catch (e) {
           if (refusedForGood(e)) {
             // listed refused before it is let go: another page, told it went, looks for its refusal first
@@ -314,7 +326,8 @@ const Records = {
     // the history from the site anew: the rides sent, and those it refused listed so (review, cycle 1)
     if (sent || refused) { try { await this.pull(); } catch (e) { return; } if (phase === 'menu') renderMenu(); }
   },
-  save() { store.set('records', this.data); return Promise.resolve(); },
+  // a guest's on the web stay in the open page alone, whoever's computer it is (the maintainer, 2026-12-28)
+  save() { store.set('records', Guest.here() ? null : this.data); return Promise.resolve(); },
   best(routeId) { const r = this.data && this.data.routes[routeId]; return r && r.time ? r.time : null; },
   // The ride's time on its route, kept among the route's own: the whole of it ridden once from its start, in a wind of
   // ROUTE_TIME_WIND_MS at the most
@@ -370,9 +383,11 @@ const histKind = h => h.held === 'plan' ? t('hist.groupPlan') : h.kind === 'plan
 const routeName = id => (ROUTES.find(r => r.id === id) || { name: id }).name;
 // a group race in the language of the page when the page knows its route, else as its host named it
 const routeTitle = g => ROUTES.some(r => r.id === g.route) ? routeName(g.route) : (g.route_name || g.route);
+// a ride's line in a list of them: its day, what and where it was, its time, speed and power
+const rideLine = h => '<li><span>' + fmtDate(h.date) + '</span><span>' + histKind(h) + routeName(h.route) + (h.of > 1 ? t('hist.place', { p: h.place, n: h.of }) : '') + (h.demo ? t('rec.demo') : '') + (h.wind ? t('wind.mark') : '') + (h.startM ? ', ' + t('sum.startKm', { km: kmWords(h.startM) }) : '') + (h.finishM != null ? ', ' + t('sum.finishKm', { km: kmWords(h.finishM) }) : '') + (h.waiting ? t('hist.waiting') : '') + (h.refused ? t('hist.refused', { why: escapeHTML(h.refused) }) : '') + '</span><span>' + fmtTime(h.time) + '<small>' + fmt1(h.avgSpeed) + ' ' + t('u.kmh') + ', ' + h.avgPower + ' ' + t('u.w') + '</small></span></li>';
 function renderRecords() {
   const D = Records.data, T = D.totals;
-  $('#recSync').textContent = Records.synced ? t('records.synced') : t('records.local') + ' ' + Site.guestWords(t('records.signIn'));
+  $('#recSync').textContent = Records.synced ? t('records.synced') : (Guest.here() ? Guest.notIn() + t('records.guest') : t('records.local')) + ' ' + Site.guestWords(t('records.signIn'));
   if (!Records.synced && Records.loginUrl) $('#recSync').append(' ', Site.guestLink(document.createElement('a')));
   // the records and progress on Training (FR-712-082); a site from before it, the profile's card
   if (Records.synced && (Records.trainingUrl || Records.accountUrl)) {
@@ -387,6 +402,6 @@ function renderRecords() {
     const x = D.routes[r.id];
     return '<div class="rrow"><div><b>' + r.name + '</b><small>' + (x && x.time ? fmtDate(x.date) + (x.demo ? t('rec.demo') : '') + t('rec.attempts', { n: x.attempts }) : t('rec.notYet')) + '</small></div><div class="rv">' + (x && x.time ? fmtTime(x.time) : '—') + (x && x.avgPower ? '<small>' + t('rec.avgW', { w: x.avgPower }) + '</small>' : '') + '</div></div>';
   }).join('');
-  $('#recHist').innerHTML = D.history.length ? D.history.slice(0, 12).map(h => '<li><span>' + fmtDate(h.date) + '</span><span>' + histKind(h) + routeName(h.route) + (h.of > 1 ? t('hist.place', { p: h.place, n: h.of }) : '') + (h.demo ? t('rec.demo') : '') + (h.wind ? t('wind.mark') : '') + (h.startM ? ', ' + t('sum.startKm', { km: kmWords(h.startM) }) : '') + (h.finishM != null ? ', ' + t('sum.finishKm', { km: kmWords(h.finishM) }) : '') + (h.waiting ? t('hist.waiting') : '') + (h.refused ? t('hist.refused', { why: escapeHTML(h.refused) }) : '') + '</span><span>' + fmtTime(h.time) + '<small>' + fmt1(h.avgSpeed) + ' ' + t('u.kmh') + ', ' + h.avgPower + ' ' + t('u.w') + '</small></span></li>').join('') : '<li class="empty">' + t('hist.empty') + '</li>';
+  $('#recHist').innerHTML = D.history.length ? D.history.slice(0, 12).map(rideLine).join('') : '<li class="empty">' + t('hist.empty') + '</li>';
   const rb = $('#btnRecReset'); rb.textContent = t('records.reset'); rb.dataset.armed = ''; rb.classList.toggle('hidden', !!Records.synced);
 }

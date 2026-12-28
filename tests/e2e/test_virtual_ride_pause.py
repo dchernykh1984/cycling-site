@@ -50,7 +50,8 @@ def test_a_race_with_bots_left_before_its_line_is_kept_as_ridden_with_no_time_on
     page.click("#btnPause")
     expect(page.locator("#btnFinish")).to_be_disabled()
     expect(page.locator("#pauseNothing")).to_have_text(page.evaluate("t('pause.nothing')"))
-    expect(page.locator("#btnFinish")).to_have_attribute("aria-describedby", "pauseNothing")  # read out with it
+    # read out with it, after the words on a guest's ride
+    expect(page.locator("#btnFinish")).to_have_attribute("aria-describedby", "pauseGuest pauseNothing")
     page.click("#btnResume")
     # two minutes in, 900 m past its line
     page.evaluate(
@@ -60,7 +61,7 @@ def test_a_race_with_bots_left_before_its_line_is_kept_as_ridden_with_no_time_on
     page.click("#btnPause")
     expect(page.locator("#btnFinish")).to_be_enabled()
     expect(page.locator("#pauseNothing")).to_be_hidden()
-    assert page.locator("#btnFinish").get_attribute("aria-describedby") is None  # nothing said of it now
+    expect(page.locator("#btnFinish")).to_have_attribute("aria-describedby", "pauseGuest")  # no more why it waits
     page.click("#btnFinish")
     expect(page.locator("#resM")).to_be_visible()
     expect(page.locator("#resTitle")).to_have_text(page.evaluate("t('res.unfinished')"))

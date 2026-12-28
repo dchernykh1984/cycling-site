@@ -43,7 +43,7 @@ def test_a_route_record_keeps_its_date_and_demo_label(page: Page, demo: bool):
             const $ = s => document.querySelector(s);
             const ROUTES = [{id: 'center', name: 'Center'}], PEAKS = [];
             const fmtDate = () => 'DATE', fmtTime = String, fmt1 = String, routeName = String;
-            const Site = {guestWords: words => words};
+            const Site = {guestWords: words => words}, Guest = {here: () => false};
             const Records = {synced: false, data: {
                 routes: {center: {time: 120, date: 1, attempts: 2, demo}},
                 peaks: {}, totals: {rides: 2, dist: 4, gain: 1, time: 240}, history: []
@@ -4613,7 +4613,8 @@ def test_a_workout_that_waits_opens_its_folded_section_to_say_why(page: Page, li
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("whose", [987654, None])
 def test_a_guest_sees_neither_settings_nor_records_a_member_left_in_the_browser(page: Page, live_server, whose):
-    # a member signed out: a guest has never ridden; a guest's own, kept before, stay
+    # a member signed out: a guest has never ridden; a guest's own settings, kept before, stay -- their records are the
+    # open page's alone (js/guest.js)
     kept = {"height": 185, "mass": 70, "owner": whose, "synced": 5 if whose else 0}
     records = {
         "v": 1,
@@ -4631,7 +4632,7 @@ def test_a_guest_sees_neither_settings_nor_records_a_member_left_in_the_browser(
     _trainer_in_its_menu(page, live_server)
     page.wait_for_function("Records.rider === null", polling=100)
     expect(page.locator("#height")).to_have_value("178" if whose else "185")
-    assert page.evaluate("[Records.data.totals.rides, Records.data.history.length]") == ([0, 0] if whose else [3, 1])
+    assert page.evaluate("[Records.data.totals.rides, Records.data.history.length]") == [0, 0]
 
 
 @pytest.mark.django_db(transaction=True)

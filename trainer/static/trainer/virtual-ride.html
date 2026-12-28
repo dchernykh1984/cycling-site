@@ -428,6 +428,9 @@
       <button class="btn" id="btnFindPause" type="button" data-t="dev.find" aria-describedby="pauseFindWhat"></button>
       <p class="hint warn" id="pauseFindWhat"></p>
     </div>
+    <!-- a guest's ride is the open page's alone, till they sign in (js/guest.js): last, so that on a phone held sideways
+         it pushes no lost device's button out of sight; the results say it again -->
+    <p class="svc-row hidden" id="pauseGuest"><span class="hint"></span><a class="btn"></a></p>
   </div>
 </div>
 
@@ -489,7 +492,9 @@
     <p class="hint" id="resSub"></p>
     <!-- above what the site answers with a moment later -- the records, the services' words --, so those arrive
          under the button and do not push it down from under a finger -->
-    <p class="hint hidden" id="resFile"><button class="btn" id="btnRideFile" type="button" data-t="res.file"></button></p>
+    <!-- what becomes of a guest's ride (js/guest.js), said over the two ways to keep it: its file and signing in -->
+    <p class="hint hidden" id="resGuest" role="status"></p>
+    <p class="hint hidden" id="resFile"><button class="btn" id="btnRideFile" type="button" data-t="res.file"></button><a class="btn hidden" id="resSignIn"></a></p>
     <!-- the ride's snapshots (js/shots.js): each saved as a file, all of them into a folder (the maintainer, 2026-12-16) -->
     <div class="hidden" id="resShots">
       <p class="shots-h" data-t="shots.title"></p>
@@ -504,7 +509,7 @@
     <div class="stats" id="resStats"></div>
     <ol class="res" id="resList"></ol>
     <p class="hint hidden" id="resEvent"></p>
-    <!-- the services not connected yet, or signing in to a guest (js/strava.js connectHint): under the
+    <!-- the services not connected yet, or signing in to the app's Guest (js/strava.js connectHint): under the
          ride's figures, its room held till the site takes the ride, so nothing moves under a finger (review) -->
     <div class="sub hidden" id="resConnect">
       <p class="hint" id="connectSaid" role="status"></p>
@@ -514,6 +519,17 @@
       <p class="hint"><button class="btn" id="btnConnectOff" type="button" data-t="connect.off"></button></p>
     </div>
     <div class="row2"><button class="btn" id="btnAgain" type="button" data-t="res.again"></button><button class="btn" id="btnMenu" type="button" data-t="res.menu"></button></div>
+  </div>
+</div>
+
+<!-- ======== THE RIDES A GUEST'S PAGE HELD ======== -->
+<!-- js/guest.js: whoever signed in is asked whether they are theirs, on a computer that may be shared; then what came
+     of them. Closed by an answer alone, so no key loses a ride. -->
+<div class="modal hidden" id="keepM">
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="keepSaid" tabindex="-1">
+    <p id="keepSaid" role="status"></p>
+    <ol class="hist" id="keepList"></ol>
+    <div class="row2"><button class="btn" id="btnKeep" type="button" data-t="guest.yes"></button><button class="btn" id="btnKeepNot" type="button"></button><a class="btn" id="keepSignIn"></a><button class="btn" id="btnKeepClose" type="button" data-t="close"></button></div>
   </div>
 </div>
 
@@ -631,6 +647,7 @@
 <script defer src="virtual-ride/data/route-shapes.js"></script>
 <script defer src="virtual-ride/js/site.js"></script>
 <script defer src="virtual-ride/js/strava.js"></script>
+<script defer src="virtual-ride/js/guest.js"></script>
 <script defer src="virtual-ride/js/segments.js"></script>
 <script defer src="virtual-ride/js/board.js"></script>
 <script defer src="virtual-ride/js/workouts.js"></script>
