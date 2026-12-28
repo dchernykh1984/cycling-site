@@ -46,7 +46,7 @@ function markedRoad(T, route) {
      posts   h metres high, every so many metres: c; arm: a street lamp's arm so many metres long toward the road at
              its top, and the lamp's head (it gives no light: a lit road's lamps are the route's "lit", js/maps.js)
      chevrons a sharp bend's boards, end to end on posts, their tops h metres high (1.05): c, their arrows' colour and the
-             ground's; "way": one board across the road, its front to the riders going as the route's points run (1) or
+             ground's, red and white on every route; "way": one board across the road, its front to the riders going as the route's points run (1) or
              back (-1), its back grey
      path    a path w metres wide behind a kerb: c its asphalt's colour, bank its bank's where the ground beside it is not
              bare -- a narrow one of a lawn's colours both is a kerb with the lawn right behind it. "lawn": true: the ground's

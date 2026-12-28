@@ -896,8 +896,8 @@ forest from where its steep climb begins past the small descent, 19.75 km on, up
 knows it), its traffic
 lights (always green for its riders), a mountain road's guardrails from one place to another (black and white, where
 the land falls 5 m within 20 m of the road, none across a road meeting it, or where a film shows them, told by
-stretches) with chevrons at its hairpins, red and white or of the colours the route names, signs 1.34.1
-and 1.34.2 as GOST R
+stretches) with chevrons at its hairpins, red and white as on every route, whatever a film shows (the maintainer,
+2026-12-28), signs 1.34.1 and 1.34.2 as GOST R
 52289-2019 places them (5.2.36, 5.1.5, 5.1.7; the maintainer, 2026-12-03): for the riders coming each way, on the
 half of the curve's outside their lane runs on into, at least four, at most 20 m apart, 1.5 to 2.0 m up, their
 nearest edge 0.5 to 2.5 m off the road, their fronts to those riders and their arrows the way they turn -- two on one

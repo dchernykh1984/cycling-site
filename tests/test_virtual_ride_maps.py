@@ -445,6 +445,19 @@ class MapsTests(SimpleTestCase):
                 if edge["k"] == "vault":
                     self.assertTrue(edge["w"] > 0 and edge["h"] > 0, what)
 
+    def test_a_bend_s_boards_of_arrows_are_red_and_white_on_every_route(self):
+        # as the traffic rules have them, whatever a film shows: above Big Almaty Lake they had gone black on yellow
+        # (the maintainer, 2026-12-28)
+        (usual,) = re.findall(r"function edgeChevrons.*\n.*concat\(e\.c \|\| \['(#\w+)', '(#\w+)'\]\)", _roadside())
+        boards = [("the usual", usual)]
+        for route in _routes():
+            self.assertNotIn("boards", route.get("rails", {}), route["id"])
+            boards += [(route["id"], e["c"]) for e in route.get("edges", []) if e["k"] == "chevrons" and "c" in e]
+        self.assertGreater(len(boards), 20)
+        for what in boards:
+            red, white = sorted(([int(c[i : i + 2], 16) for i in (1, 3, 5)] for c in what[1]), key=min)
+            self.assertTrue(red[0] > 160 and max(red[1:]) < red[0] / 2 and min(white) > 200, what)
+
     def _band(self, edge, what):
         # a racetrack's: paint and a kerb on the road's shoulder, never on the road itself, or, as its tyre marks do,
         # along a line of their own; paint may widen or narrow from its start to its end, by the road alone
