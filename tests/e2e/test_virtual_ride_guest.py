@@ -12,7 +12,7 @@ from tests.e2e.conftest import inject_session, open_navbar_if_collapsed
 from tests.e2e.test_virtual_ride import _trainer_in_its_menu
 from tests.e2e.test_virtual_ride_connect_hint import _ridden
 from tests.e2e.test_virtual_ride_hidden import _riding
-from trainer.models import VirtualRide
+from trainer.models import TrainerSettings, VirtualRide
 
 _PASSWORD = "testpass123!"
 # the page looked at again, after another tab
@@ -119,6 +119,24 @@ def test_the_pause_says_a_guest_s_ride_is_the_page_s_alone_and_one_signed_in_the
     expect(page.locator("#keepM")).to_be_hidden()
     page.wait_for_function("Unsent.all(Records.me.user_id).length === 0", polling=100)
     assert list(VirtualRide.objects.values_list("user_id", flat=True)) == [member.pk]
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.site_pages
+def test_one_signed_in_over_the_results_rides_next_with_their_own_settings_from_the_menu(page: Page, live_server):
+    member = _member()
+    TrainerSettings.objects.create(user=member, data={"mass": 62}, saved_at=1000)
+    _trainer_in_its_menu(page, live_server)
+    _ridden(page)
+    expect(page.locator("#btnAgain")).to_be_visible()
+    _signs_in(page, "#resSignIn", member)
+    page.evaluate(_LOOK)
+    expect(page.locator("#resGuest")).to_have_text(_words(page, "guest.saved"))
+    expect(page.locator("#btnAgain")).to_be_hidden()  # it rode on with the guest's 75 kg
+    page.click("#btnMenu")
+    expect(page.locator("#mass")).to_have_value("62")
+    _ridden(page)
+    expect(page.locator("#btnAgain")).to_be_visible()
 
 
 @pytest.mark.django_db(transaction=True)

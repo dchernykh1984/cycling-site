@@ -561,7 +561,8 @@ way, "Sign in" opens on a tab of its own, which ends on a page of the site sayin
 hint; looked at again, the ride's page finds out who signed in. The ride whose results or pause
 "Sign in" was pressed in goes to their account by itself, if that was within half an hour; anyone who signed in otherwise
 is first asked, by the name they signed in under, whether the rides held are theirs -- "This is not my ride" lets them
-go --, off a ride alone; a ride under way is the member's from then on. From the press of "Sign in" the tab's own memory
+go --, off a ride alone; a ride under way is the member's from then on. The account's settings come at the menu, so till
+then the results offer the menu alone and no "Once more", which would ride with a guest's. From the press of "Sign in" the tab's own memory
 (`sessionStorage`, gone with the tab) keeps a copy, a paused ride as it stands too: a phone may put away a page out of
 sight, and an app's own browser with no tabs opens the sign-in over it (`js/guest.js`,
 `tests/e2e/test_virtual_ride_guest.py`). The desktop app keeps its Guest's rides as files instead
