@@ -655,6 +655,7 @@ def test_a_linked_ride_lists_its_host_s_checkpoints_and_no_other(page: Page, liv
     a race with a checkpoint past its finish and no event left it out, and one on another route than the one chosen here
     listed this one's, the line over Start counting the host's (review)."""
     _trainer_in_its_menu(page, live_server, lang="ru")
+    page.click("#modeSeg [data-mode='race']")  # the member's own checkpoints are offered in it alone
     hotel, lift, museum = (
         _point(page, "center", key) for key in ("hotel-kazakhstan", "kok-tobe-cable-car", "almaty-museum-of-arts")
     )
