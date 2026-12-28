@@ -377,6 +377,10 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   point is the nearest of them: with the points by Medeu's rink moved, a rock face and a pavement's corner 2 km before
   began 2 m sooner, over the river by a bridge (2026-12-28). After a change of points run the checks of the whole route
   and look at its bridges again, not at the changed place alone.
+- **What a new square pushes aside lands somewhere: look where.** A lamp, a sign or a tree whose place the square took
+  goes to the next free one, and the first free one may be the other way's shoulder: when the square by Medeu's rink was
+  drawn, a lamp of the way up came to stand inside the kerb of the way down, right by the flag (2026-12-28). After a
+  square is added, list what stood on it before and see by eye where each thing is now.
 - **A road ending in a block past a turn.** Medeu turned round at its start on Dostyk Avenue, and the road on past the
   turn was 31 m of it: `turn_on_road.py` follows the one OpenStreetMap way the route rides there, and the city splits
   an avenue into a way between each two crossings. The road stood on its shelf over the land, ending square, the side
