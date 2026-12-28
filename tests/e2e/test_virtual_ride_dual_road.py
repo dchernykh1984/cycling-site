@@ -495,6 +495,7 @@ def test_walls_of_stones_screens_roofs_and_painted_stripes_are_drawn_as_their_st
           { k: 'screen', side: 1, from: 16, to: 20, off: 2.5, h: 4.5, c: '#a5a49e' },
           { k: 'vault', side: 1, from: 22, to: 28, off: 2, w: 9, h: 6, c: '#b9b8b0' },
           { k: 'hatch', side: 1, from: 30, to: 36, off: .2, w: 2, c: ['#a01010', '#f0f0f0'] },
+          { k: 'hatch', side: 1, from: 38, to: 40, off: .2, w: 2, c: ['#f0f0f0', '#101010'], part: .6 },
         ] })""",
     )
     found = page.evaluate("""() => {
@@ -514,10 +515,11 @@ def test_walls_of_stones_screens_roofs_and_painted_stripes_are_drawn_as_their_st
       const vault = at('vault', 446, 550);
       out.vault = { off: range(vault, 'off'), up: range(vault, 'up'), tones: tones(named('vault')[0]) };
       out.hatch = reachOf(at('hatch', 610, 710));
-      const pic = named('hatch')[0].material.map.image;
-      const g = pic.getContext('2d').getImageData(0, 0, pic.width, pic.height).data;
-      const px = Array.from({ length: g.length / 4 }, (_, i) => g[i * 4 + 1]); // green: 16 in the red, 240 in the white
-      out.white = px.filter(v => v > 200).length / px.length; out.red = px.filter(v => v < 60).length / px.length;
+      out.white = named('hatch').map(m => {
+        const pic = m.material.map.image, g = pic.getContext('2d').getImageData(0, 0, pic.width, pic.height).data;
+        const px = Array.from({ length: g.length / 4 }, (_, i) => g[i * 4 + 1]); // green: 16 or 240
+        return px.filter(v => v > 128).length / px.length;
+      });
       return out;
     }""")
     wall = found["wall"]
@@ -535,7 +537,8 @@ def test_walls_of_stones_screens_roofs_and_painted_stripes_are_drawn_as_their_st
     ]
     assert found["vault"]["tones"][0] < 0.2 < 0.6 < found["vault"]["tones"][1], found["vault"]  # dark at its two ends
     assert found["hatch"] == [[_near(0.2), _near(2.2)], [_near(0.2), _near(0.2)]], found["hatch"]
-    assert 0.15 < found["white"] < 0.35 and found["red"] > 0.6, found  # the second colour's stripes the narrower
+    # the second colour's stripes the narrower, or so much of it all as their stretch says
+    assert found["white"] == [_near(0.27, 0.04), _near(0.4, 0.04)], found["white"]
 
 
 @pytest.mark.django_db(transaction=True)
