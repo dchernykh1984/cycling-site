@@ -625,6 +625,15 @@ def test_another_person_chosen_asks_before_what_is_filled_in_is_lost(
 
 
 @pytest.mark.django_db(transaction=True)
+def test_what_the_browser_cannot_read_yet_counts_as_filled_in(page: Page, live_server, member):
+    """(review) A day typed without its year, as a minus alone here, has no value: it went without a question."""
+    _open(page, live_server, member, "progress/")
+    page.get_by_role("spinbutton", name="Weight, kg").press_sequentially("-")
+    plan = page.locator(".training-parts").get_by_role("link", name="Plan")
+    assert _asked(page, "dismiss", plan.click) == [_LOST]
+
+
+@pytest.mark.django_db(transaction=True)
 def test_with_nothing_to_lose_another_person_comes_unasked(page: Page, live_server, member):
     mentor, steps = _mentor_of(member), [{"kind": "power", "min": 9, "w": 90}]
     ReadyWorkout.objects.create(group="base", name="R", name_en="Ready 0", steps=steps)

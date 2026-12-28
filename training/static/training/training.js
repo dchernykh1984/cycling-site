@@ -82,8 +82,8 @@
     } else main.insertBefore(box, main.firstChild);
   }
   // a view or a box with fields keeps how they stood when it was drawn: other than that, something is filled in there
-  // and not saved
-  function fieldsOf(box) { return JSON.stringify([].map.call(box.querySelectorAll('input, select, textarea'), function (f) { return f.value; })); }
+  // and not saved -- a day typed without its year, too, which has no value yet (review)
+  function fieldsOf(box) { return JSON.stringify([].map.call(box.querySelectorAll('input, select, textarea'), function (f) { return f.value || f.validity.badInput; })); }
   function keep(box) { box.dataset.drawn = fieldsOf(box); return box; }
   // another person or another part takes the page away with what is filled in on it: asked first (the maintainer, 2026-12-28)
   function mayGo() {
