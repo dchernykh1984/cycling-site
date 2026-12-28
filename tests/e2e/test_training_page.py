@@ -22,6 +22,8 @@ from trainer.models import VirtualRide
 from training import workouts
 from training.models import FtpValue, ReadyWorkout, Workout
 
+_LASTS = "Time, h:mm:ss"  # the field of a step that lasts a time
+
 
 @pytest.fixture
 def member(db):
@@ -63,6 +65,46 @@ def test_a_member_makes_a_workout_in_the_editor_and_deletes_it(page: Page, live_
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_step_lasts_a_time_typed_as_hours_minutes_and_seconds_or_a_distance(page: Page, live_server, member):
+    """The length was "Minutes" or "Metres", and 4 min 50 s stood in its field as 4.83 (the maintainer, 2026-12-28)."""
+    cues = [{"at_s": 90, "text": "spin"}]
+    workouts.create(member, member, name="Tempo", steps=[{"kind": "power", "min": 290 / 60, "w": 150, "cues": cues}])
+    _open(page, live_server, member)
+    page.locator(".list-group-item").get_by_role("button", name="Edit").click()
+    length, lasts = page.get_by_label("Length"), page.get_by_label(_LASTS)
+    expect(length.locator("option")).to_have_text(["Time", "Distance", "Until the rider goes on"])
+    expect(lasts).to_have_value("0:04:50")
+    expect(page.get_by_label("Into the step, h:mm:ss")).to_have_value("0:01:30")
+    lasts.click()  # taken whole: typed over
+    for digit, shown in zip("13000", ("0:00:01", "0:00:13", "0:01:30", "0:13:00", "1:30:00"), strict=True):
+        page.keyboard.press(digit)  # a phone's number pad has no colon
+        expect(lasts).to_have_value(shown)
+    lasts.evaluate("field => field.setSelectionRange(4, 4)")  # put right in its middle, 1:30|:00
+    page.keyboard.press("Backspace")
+    expect(lasts).to_have_value("0:13:00")
+    page.keyboard.press("5")
+    expect(lasts).to_have_value("1:35:00")
+    for typed, left, why in (
+        ("0:00:00", "0:00:00", "A time from 0:00:01 to 6:00:00"),
+        ("6:00:01", "6:00:01", "A time from 0:00:01 to 6:00:00"),
+        ("90:20", "1:30:20", ""),  # with a computer's colons, and the hour carried over
+    ):
+        lasts.press("ControlOrMeta+a")
+        lasts.press_sequentially(typed)
+        lasts.press("Tab")
+        expect(lasts).to_have_value(left)
+        assert lasts.evaluate("field => field.validationMessage") == why
+    page.get_by_role("button", name="Save").click()
+    expect(page.locator(".list-group-item")).to_contain_text("Tempo")
+    (step,) = Workout.objects.get(owner=member).steps
+    assert round(step["min"] * 60, 6) == 5420 and step["cues"] == cues
+    page.locator(".list-group-item").get_by_role("button", name="Edit").click()
+    length.select_option("dist_m")
+    expect(page.get_by_label("Distance, m")).to_have_value("1000")
+    expect(lasts).to_have_count(0)
+
+
+@pytest.mark.django_db(transaction=True)
 def test_the_editor_stops_a_wrong_number_at_its_field_and_says_the_rest_in_the_page_s_words(
     page: Page, live_server, member
 ):
@@ -71,14 +113,19 @@ def test_the_editor_stops_a_wrong_number_at_its_field_and_says_the_rest_in_the_p
     page.locator("#training-main .btn-primary").first.click()
     editor = page.locator(".training-editor")
     numbers, save = editor.locator("fieldset input[type=number]"), editor.locator("button[type=submit]")
-    minutes, watts, top = numbers.nth(0), numbers.nth(1), numbers.nth(2)
+    lasts, watts, top = editor.locator("fieldset input[inputmode=numeric]").first, numbers.nth(0), numbers.nth(1)
     editor.locator("input").first.fill("Tempo")
 
     def refused(field) -> bool:
         save.click()
         return field.evaluate("e => !e.checkValidity() && document.activeElement === e")
 
-    for field, wrong, right in ((watts, "5000", "150"), (watts, "", "150"), (minutes, "400", "5"), (top, "100", "")):
+    for field, wrong, right in (
+        (watts, "5000", "150"),
+        (watts, "", "150"),
+        (lasts, "6:00:01", "0:05:00"),
+        (top, "100", ""),
+    ):
         field.fill(wrong)
         assert refused(field), wrong
         field.fill(right)
@@ -772,19 +819,19 @@ def test_a_saved_workout_is_changed_by_words_and_the_steps_are_put_back(page: Pa
     model.answers = [{"name": "Longer", "steps": [{"kind": "power", "min": least, "w": 250}]} for least in (30, 30.33)]
     _open(page, live_server, member)
     page.locator(".list-group-item").get_by_role("button", name="Edit").click()
-    ask, minutes = page.locator(".training-ask"), page.get_by_role("spinbutton", name="Minutes")
+    ask, lasts = page.locator(".training-ask"), page.get_by_label(_LASTS)
     ask.locator("textarea").fill("make it 30 minutes")
     page.get_by_role("button", name="Fill the steps in").click()
-    expect(minutes).to_have_value("30")
+    expect(lasts).to_have_value("0:30:00")
     assert '"w": 250' in model.asked[0]  # the workout they have goes with the words
     expect(page.get_by_label("Name", exact=True)).to_have_value("Tempo")  # its name is theirs
-    minutes.fill("30.33")  # the site keeps whole seconds
+    lasts.fill("0:30:20")
     ask.locator("textarea").fill("no, as it was")  # the model has not what was: the workout comes back unchanged
     page.get_by_role("button", name="Fill the steps in").click()
     expect(ask.get_by_role("status")).to_contain_text("look them over")
     page.once("dialog", lambda asked: asked.accept())  # they changed the steps since
     page.get_by_role("button", name="Put the steps back").click()
-    expect(minutes).to_have_value("20")
+    expect(lasts).to_have_value("0:20:00")
     expect(ask.get_by_role("status")).to_have_text("The steps are as they were.")
     assert Workout.objects.get(owner=member).steps == steps
 
@@ -836,12 +883,12 @@ def test_while_the_answer_is_awaited_nothing_is_saved_and_a_name_typed_stays(pag
     expect(held).to_have_count(0)
     back.click()
     expect(name).to_have_value("Tuesday with Aliya")  # theirs, not the assistant's to take away
-    minutes, cancel = page.get_by_role("spinbutton", name="Minutes").first, page.get_by_role("button", name="Cancel")
+    lasts, cancel = page.get_by_label(_LASTS).first, page.get_by_role("button", name="Cancel")
     words, line = ask.locator("textarea"), page.locator("#training-ask-answer")
     under_the_menu = "line => window.scrollBy({top: line.getBoundingClientRect().bottom - 30, behavior: 'instant'})"
 
     def read_the_steps():
-        minutes.evaluate("field => field.scrollIntoView({block: 'start', behavior: 'instant'})")
+        lasts.evaluate("field => field.scrollIntoView({block: 'start', behavior: 'instant'})")
 
     def read_them_with_the_words_in_hand():
         words.click()
@@ -849,8 +896,8 @@ def test_while_the_answer_is_awaited_nothing_is_saved_and_a_name_typed_stays(pag
 
     for at, go, said in (  # the name is typed in, the steps are read, or the one button left to them is in hand
         (name, name.click, "no description"),
-        (minutes, read_the_steps, "no description"),
-        (minutes, read_them_with_the_words_in_hand, "no description"),
+        (lasts, read_the_steps, "no description"),
+        (lasts, read_them_with_the_words_in_hand, "no description"),
         (name, lambda: line.evaluate(under_the_menu), "no description"),
         (cancel, cancel.focus, "look them over"),
     ):
@@ -870,8 +917,8 @@ def test_the_former_steps_stay_a_press_away_after_a_press_that_brought_none(page
     model.answers = [{"name": "5 x 4 min at 300 W", "steps": _ASKED}, {"no": "other"}]
     _open(page, live_server, member)
     page.get_by_role("button", name="New workout").click()
-    minutes, fill = page.get_by_role("spinbutton", name="Minutes"), page.get_by_role("button", name="Fill the steps in")
-    minutes.fill("37")  # set by hand and saved nowhere
+    lasts, fill = page.get_by_label(_LASTS), page.get_by_role("button", name="Fill the steps in")
+    lasts.fill("0:37:00")  # set by hand and saved nowhere
     ask = page.locator(".training-ask")
     ask.locator("textarea").fill(_WORDS)
     fill.click()
@@ -883,10 +930,10 @@ def test_the_former_steps_stay_a_press_away_after_a_press_that_brought_none(page
     page.locator(".training-editor > div > fieldset").first.get_by_label("Watts", exact=True).fill("145")
     page.once("dialog", lambda dialog: dialog.dismiss())
     page.get_by_role("button", name="Put the steps back").click()  # it asks first: they changed one since
-    expect(minutes.first).to_have_value("10")
+    expect(lasts.first).to_have_value("0:10:00")
     page.once("dialog", lambda dialog: dialog.accept())
     page.get_by_role("button", name="Put the steps back").click()
-    expect(minutes).to_have_value("37")
+    expect(lasts).to_have_value("0:37:00")
     expect(name).to_have_value("")  # the name came with the steps, and goes with them
 
 
@@ -913,22 +960,22 @@ def test_a_step_that_comes_back_as_it_was_keeps_its_note_after_a_second_request(
     fill.click()
     said = [re.compile(start) for start in ("The length is not", "The power is not", *["Check this step"] * 2)]
     expect(notes).to_have_text(said)
-    minutes = page.get_by_role("spinbutton", name="Minutes")
-    expect(minutes.nth(2)).to_have_value("0.67")  # no 0.6666666666666666
-    minutes.nth(1).fill("1.67")  # the free rest's: the site keeps whole seconds
+    lasts = page.get_by_label(_LASTS)
+    expect(lasts.nth(2)).to_have_value("0:00:40")
+    lasts.nth(1).fill("0:01:40")  # the free rest's
     easy = page.locator(".training-editor fieldset fieldset").nth(1)
     easy.get_by_label("Name").fill("Spin ")  # and no spare space
     easy.get_by_role("button", name="Add a cue").click()
     easy.get_by_label("Words").fill("Drink")
-    for second in ("", "30"):  # emptied and typed anew, it stands after the words
-        easy.get_by_label("Second").fill(second)
+    for at in ("", "0:00:30"):  # emptied and typed anew, it stands after the words
+        easy.get_by_label("Into the step").fill(at)
     page.get_by_label("Cadence").first.fill("90")  # the warm-up's, after its other keys
     interval, rest = _ASKED[1]["steps"]
     twice, cues = {"steps": some["steps"], "times": 2, "kind": "repeat"}, [{"at_s": 30, "text": "Drink"}]
     now: list[dict] = [
         {"open": True, "w": 140, "cad": 90, "kind": "power"},
         {
-            "steps": [{**interval, "w": 310}, {"kind": "free", **rest, "min": 1.67, "name": "Spin ", "cues": cues}],
+            "steps": [{**interval, "w": 310}, {"kind": "free", **rest, "min": 100 / 60, "name": "Spin ", "cues": cues}],
             "times": 5,
             "kind": "repeat",
         },

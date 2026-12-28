@@ -198,6 +198,10 @@ gone from the ride; the bike's gears stay in its settings.
   a value or a range, and say its part -- warm-up, interval, rest or cool-down -- and its name. A block repeats its
   steps 2 to 100 times, one level deep (a block holds no block). A cue says its text at a second of the step it belongs
   to -- kept with that step, repeated with its block, and counted after the repeats (FR-712-012).
+  In the editor a step lasts a "Time", a "Distance" in metres or "Until the rider goes on"; its time, and a cue's from the
+  step's start, is typed and shown as hours:minutes:seconds, 0:04:50 and not 4.83 minutes: digits alone, as a phone's
+  number pad gives them, come in from the right, and 90:00 becomes 1:30:00 (the maintainer, 2026-12-28). The API keeps
+  minutes (`min`) and seconds (`at_s`).
 - **FR-712-012**: A workout is checked whole on save: at most 500 steps after its repeats, at most 6 hours of timed
   steps, powers 1 to 3000 W or 1 to 300% FTP, cadences 20 to 200 rpm, heart rates 20 to 250 bpm (a range's top no
   lower than its bottom), distances 10 m to 200 km, names of 80 characters, at most 200 cues of 200 characters; an error
