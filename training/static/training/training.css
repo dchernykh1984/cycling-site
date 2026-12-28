@@ -21,3 +21,9 @@
 .training-editor [inert] { opacity: .5; transition: opacity .2s .3s; }
 /* a list of choices takes its row whole, so its longest choice shows; numbers pair up beside each other */
 .training-row > label:has(select) { flex-basis: 100%; }
+/* a phone's tables are set closer, their heads in 12px: every column of the route records is in sight from 360px on,
+   whatever the route and the language (review) */
+@media (max-width: 575.98px) {
+  #training-main .table > :not(caption) > * > * { padding-inline: .25rem; letter-spacing: 0; }
+  #training-main .table th { font-size: .75rem; }
+}

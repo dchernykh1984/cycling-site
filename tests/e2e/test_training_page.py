@@ -19,6 +19,7 @@ from assistant import llm
 from calendar_app.views import date_range_words
 from tests.e2e.conftest import inject_session
 from trainer.models import VirtualRide
+from trainer.records import route_names_by_language
 from training import workouts
 from training.models import FtpValue, ReadyWorkout, Workout
 
@@ -394,13 +395,25 @@ def test_a_record_says_the_day_and_the_time_it_was_set(page: Page, live_server, 
     said = [["Kosmostantsiya 01.06.2026, 18:32", "32:13", "1", "201"], ["5 s 01.06.2026, 18:32", "800"]]
     for n, cells in enumerate(said):
         expect(rows.nth(n).locator("td")).to_have_text(cells, use_inner_text=True)
-    # and none of a phone's width: with a column of their own the best power was past its edge (#778 review)
-    wide, bare = page.locator("#training-main table").first.evaluate("""table => {
-        const wide = table.offsetWidth;
-        table.querySelectorAll('td .small').forEach(line => line.remove());
-        return [wide, table.offsetWidth];
-    }""")
-    assert wide == bare, f"the day and the time make the table {wide - bare} px wider"
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("language", ["ru", "kk", "en"])
+def test_a_phone_shows_every_column_of_the_records(page: Page, live_server, member, language: str):
+    """(review) The day under a short name made the table wider: 201 W, the last column, read "20" on 360 px."""
+    at = timezone.make_aware(datetime.datetime(2026, 12, 28, 18, 32))
+    for route, names in route_names_by_language().items():
+        VirtualRide.objects.create(
+            user=member, route=route, route_name=names[language], duration_s=4933, route_time_s=4933, route_laps=1,
+            distance_m=30000, finished_at=at, ridden_on=at.date(), power_source="measured", avg_power_w=201,
+            peak_5s_w=1200,
+        )  # fmt: skip
+    _open(page, live_server, member)
+    page.set_viewport_size({"width": 360, "height": 780})
+    page.goto(f"{live_server.url}/{language}/training/records/")
+    box = page.locator("#training-main .table-responsive")
+    expect(box.first.locator("tbody tr")).to_have_count(len(route_names_by_language()))
+    assert box.evaluate_all("all => all.map(box => box.scrollWidth - box.clientWidth)") == [0, 0, 0]
     _nothing_off_the_edge(page)
 
 
