@@ -309,7 +309,7 @@ function saveUnfinished() {
   const ride = raceLeft(), avgP = ride.avgPower;
   const rec = Records.add(ride, me.powerLog || []);
   $('#resTitle').textContent = tr('res.unfinished');
-  $('#resSub').textContent = Guest.here() ? tr('res.unfinishedGuest', { route: world.route.name }) : tr('res.unfinishedSub', { route: world.route.name });
+  $('#resSub').textContent = Guest.holds() ? tr('res.unfinishedGuest', { route: world.route.name }) : tr('res.unfinishedSub', { route: world.route.name });
   $('#resRec').innerHTML = rec.news.length ? '<b>' + tr('res.newRecords') + '</b><ul>' + rec.news.map(n => '<li>' + n + '</li>').join('') + '</ul>' : '';
   $('#resRec').classList.toggle('hidden', !rec.news.length);
   const sx = [[fmtTime(t), tr('res.time')], [fmt1(km) + ' ' + tr('u.km'), tr('res.dist')], [fmt1(ride.avgSpeed), tr('res.avgKmh')], [avgP + ' ' + tr('u.w'), st.real ? tr('res.avgPower') : tr('res.avgPowerEst')], [ride.avgCad || '\u2014', tr('res.avgCad')], [ride.gain + ' ' + tr('u.m'), tr('rec.gain')]];

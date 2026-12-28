@@ -271,6 +271,15 @@ def test_closing_the_page_asks_first_unless_the_ride_is_in_a_file_or_was_a_demo(
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_ride_the_page_alone_holds_is_not_said_to_be_in_the_history(page: Page, live_server):
+    page.route("**/virtual-ride/me", lambda route: route.abort())  # the site away: who rides is not known
+    _trainer_in_its_menu(page, live_server)
+    _ridden(page)
+    expect(page.locator("#resSub")).to_have_text(page.evaluate("t('res.freeGuest', { route: world.route.name, n: 1 })"))
+    assert page.evaluate(_CLOSING_ASKS) is True
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_guest_leaves_nothing_in_the_browser(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
     _ridden(page)

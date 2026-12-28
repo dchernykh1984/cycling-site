@@ -19,6 +19,8 @@ const Guest = {
   copied: false, looking: false, again: 0, from: null,
   // a guest's page on the web, the site having said so; one signed in with an address not confirmed is a guest too
   here() { return !window.desktop && !!Records.me && !Records.me.authenticated; },
+  // a ride ended now is the page's alone: a guest's, or the site has not said who rides
+  holds() { return !window.desktop && !Records.synced; },
   notIn() { return Site.unconfirmed() ? '' : t('guest.notIn') + ' '; },
   // whether leaving the page loses a ride, one under way too: "Sign in" opens on a tab of its own then (Site.guestLink)
   staying() { return !window.desktop && (this.rides.length > 0 || (phase !== 'menu' && phase !== 'loading')); },

@@ -160,7 +160,7 @@ function finishFree() {
   const rec = Records.addWorkout(ride, me.powerLog || []);
   $('#resTitle').textContent = tr('mode.free');
   const said = { route: world.route.name, n: me.lap + 1 };
-  $('#resSub').textContent = Guest.here() ? tr('res.freeGuest', said) : tr('res.freeSub', said);
+  $('#resSub').textContent = Guest.holds() ? tr('res.freeGuest', said) : tr('res.freeSub', said);
   $('#resRec').innerHTML = rec.news.length ? '<b>' + tr('res.newRecords') + '</b><ul>' + rec.news.map(n => '<li>' + n + '</li>').join('') + '</ul>' : '';
   $('#resRec').classList.toggle('hidden', !rec.news.length);
   const sx = [[fmtTime(t), tr('res.time')], [fmt1(km) + ' ' + tr('u.km'), tr('res.dist')], [fmt1(ride.avgSpeed), tr('res.avgKmh')], [avgP + ' ' + tr('u.w'), st.real ? tr('res.avgPower') : tr('res.avgPowerEst')], [ride.avgCad || '—', tr('res.avgCad')], [ride.gain + ' ' + tr('u.m'), tr('rec.gain')]];
