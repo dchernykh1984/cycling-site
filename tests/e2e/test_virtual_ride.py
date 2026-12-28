@@ -4822,7 +4822,7 @@ def test_a_device_s_long_name_never_pushes_the_setup_sideways_on_a_narrow_phone(
 def test_a_menu_s_longest_choice_never_pushes_the_setup_sideways_on_a_narrow_phone(page: Page, live_server, lang):
     page.set_viewport_size(_PHONE_FRAME)
     _trainer_in_its_menu(page, live_server, lang)
-    page.click("#modeSeg [data-mode='race']")  # it alone has menus of its own: the opponents and their level
+    page.click("#modeSeg [data-mode='race']")  # the opponents' menu and their level's stand in it alone
     page.evaluate(
         "document.querySelectorAll('.setup select').forEach(menu => {"
         " const longest = [...menu.options].sort((a, b) => b.text.length - a.text.length)[0];"
