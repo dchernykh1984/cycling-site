@@ -146,14 +146,16 @@ function dropSignIns() {
     window.top.document.querySelectorAll('#setup-hint, nav a[href*="/accounts/login/"], nav a[href*="/accounts/signup/"]').forEach(e => e.remove());
   } catch (e) { /* framed by another site */ }
 }
-// The site's own "Log in" and "Create account" over the ride, in its menu and its hint, do as the page's "Sign in" does:
-// on a tab of their own while the page holds a ride, which goes after them as after it
+// The site's own "Log in" and "Create account" over the ride, in its menu and its hint, and the hint's "Confirm" to one
+// whose address is not confirmed, do as the page's "Sign in" does: on a tab of their own while the page holds a ride,
+// which goes after them as after it
 try {
   if (window.top !== window) window.top.document.addEventListener('click', e => {
     const a = e.target.closest('a'), shown = Records.onScreen && Records.onScreen.id;
-    if (!a || !/\/accounts\/(login|signup)\/$/.test(a.pathname) || !Guest.here() || !Guest.staying()) return;
+    const signs = !!a && /\/accounts\/(login|signup)\/$/.test(a.pathname);
+    if (!signs && !(a && a.closest('#setup-hint')) || !Guest.here() || !Guest.staying()) return;
     e.preventDefault(); Guest.pressed(shown && Records.showing(shown) ? [shown] : []);
-    window.top.open(a.pathname + '?next=' + encodeURIComponent(langPath(Records.me.signed_in_url)), '_blank', 'noopener');
+    window.top.open(signs ? a.pathname + '?next=' + encodeURIComponent(langPath(Records.me.signed_in_url)) : a.href, '_blank', 'noopener');
   });
 } catch (e) { /* framed by another site */ }
 $('#btnKeep').onclick = () => Guest.answer(true);

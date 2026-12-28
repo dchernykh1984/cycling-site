@@ -298,6 +298,21 @@ def test_the_site_s_own_log_in_over_the_ride_keeps_it_too(page: Page, live_serve
 
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.site_pages
+def test_the_site_s_hint_to_confirm_the_address_over_the_ride_keeps_it_too(page: Page, live_server):
+    inject_session(page, live_server, _member(confirmed=False))
+    page.goto(f"{live_server.url}/en/virtual-ride/")
+    ride = page.frame(url="**/trainer/virtual-ride.html*")
+    assert ride
+    ride.wait_for_function("window.appReady !== 0 && typeof Guest !== 'undefined' && Guest.here() && phase === 'menu'")
+    _ridden(ride)
+    with page.context.expect_page() as opened:
+        page.click("#setup-hint a")
+    expect(opened.value).to_have_url(f"{live_server.url}/en/accounts/profile/")
+    assert ride.evaluate("Guest.rides.length") == 1
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.site_pages
 def test_a_page_the_browser_put_away_during_the_sign_in_has_its_ride_back(page: Page, live_server):
     member = _member()
     _trainer_in_its_menu(page, live_server)
