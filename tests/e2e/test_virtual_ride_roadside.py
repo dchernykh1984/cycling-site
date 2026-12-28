@@ -677,7 +677,9 @@ def test_what_grows_by_a_road_stands_where_its_stretch_its_rows_and_its_places_s
             { from: 8, to: 13, grow: [['olive', 5, 6, 6, 1, 1]] },
           ],
           groves: [{ k: 'vine', pts: line([200, 150], [320, 150], [320, 230], [200, 230]), rows: 3, way: 90 }],
-          lone: [[...line([500, 200])[0], 'pine', 1.5], [...line([520, 200])[0], 'p', 1]],
+          lone: [[...line([500, 200])[0], 'pine', 1.5], [...line([520, 200])[0], 'p', 1],
+            [...line([540, 200])[0], 'rock', 2]], // on a street: one lay on the asphalt by the Cosmostation's road
+          roads: [{ w: 6, pts: line([540, 100], [540, 300]) }],
         })""",
     )
     found = page.evaluate("""() => {
