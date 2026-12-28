@@ -141,6 +141,32 @@ def test_what_came_of_a_ride_is_not_said_of_the_next_one(page: Page, live_server
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.site_pages
+def test_a_site_away_as_the_rider_comes_back_signed_in_is_asked_again_by_itself(page: Page, live_server):
+    member = _member()
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(
+        "() => { const wait = window.setTimeout;"
+        " window.setTimeout = (f, ms, ...rest) => wait(f, ms === 30000 ? 50 : ms, ...rest); }"  # half a minute, at once
+    )
+    _ridden(page)
+    _signs_in(page, "#resSignIn", member)
+    asked: list[str] = []
+
+    def away_once(route: Route) -> None:
+        asked.append(route.request.url)
+        if len(asked) == 1:
+            route.abort()
+        else:
+            route.continue_()
+
+    page.route("**/virtual-ride/me", away_once)
+    page.evaluate(_LOOK)
+    expect(page.locator("#resGuest")).to_have_text(_words(page, "guest.saved"))
+    assert VirtualRide.objects.filter(user=member).count() == 1
+
+
+@pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("theirs", [True, False])
 def test_one_who_signed_in_elsewhere_is_asked_whose_rides_they_are(page: Page, live_server, theirs: bool):
     member = _member()
