@@ -726,6 +726,12 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
 
 - **A circuit** (Sokol, 2026-12-27, 2026-12-28) is a place of its own, not a road with a fence on either side: `"scenery": "racetrack"`
   levels the land round its road, `grounds` is what is laid on it and `track` what stands by it (`js/racetrack.js`).
+  - *It runs straight or turns, nothing between* (the maintainer, 2026-12-28: the start straight and its borders waved, by up
+    to 4 m). A line laid through the asphalt's middle measured every few metres carries the noise of each measurement. Sum a
+    straight's two edges over its whole length on the satellite, lay it as one line, and fit arcs of one radius with an even
+    change between them to the bends; then every kerb, wall, rail, lane and edge of a ground beside it goes parallel to that
+    line, at the one distance its own readings give on the whole, never through the readings one by one. Heights kept to
+    0.1 m step the grade: even them along the lap, two decimals. A barrier round a bend goes in arcs, not from corner to corner.
   - *Each barrier where it stands.* Rails and fences drawn a set distance off the asphalt's edge ran across the links and
     stood in the pit lane. Trace each on the satellite, lay the drawn data over the satellite's picture and look, corner by
     corner; then `tests/e2e/test_virtual_ride_racetrack.py`: it found three the eye had passed.

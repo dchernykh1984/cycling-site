@@ -24,8 +24,8 @@ const ROUTE_SHAPES = {
   "polis-reverse": {"v":1,"fp":"f7d342f2be478ec606504cef7718cc6a90dc7366b2053722f10ab79f1d72b3bf"},
   "shirokaya-shchel": {"v":5,"fp":"f53b495a0109ae2a747d729396e1b727d45f4b123080529786ec817ba3b33944"},
   "small-ring": {"v":1,"fp":"8266e944900d539bdd3547e2044f4e28d665e29da55c66cd558f30f9cc050072"},
-  "sokol": {"v":2,"fp":"4a5827a66c8f1b4b12efac60fb807c62aa0a53883ef4bedeeecd451f6e6653c9"},
-  "sokol-reverse": {"v":2,"fp":"475352df9738451a0027768698ee9e77d82502abf67b78b499c0309df6af7d87"},
+  "sokol": {"v":3,"fp":"e98c26022a2ab587a7275c26466be3faa18576f2a109b239e6ac302df20cde0c"},
+  "sokol-reverse": {"v":3,"fp":"16920b64ff58271d8bf530e67a9c67d78c80814ad87ea30d9122ab8a64a6a67f"},
   "thumbelina": {"v":1,"fp":"fb6babe25ee34f6bb773df985d7720c705553fb06077d2db72f0530eb3eb71f3"},
   "thumbelina-reverse": {"v":1,"fp":"a4f83d2ba53dd315528e9e92716b2e3413b0f229c87e1964206b6f22fb0dc68e"},
   "ushkonyr": {"v":4,"fp":"f737dda5c3a74046ec4d6edcb10c7eaf142cb5aae127e64eb60d3fcc8bb1d0b9"}
