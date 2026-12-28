@@ -3294,6 +3294,7 @@ def test_a_box_is_ticked_from_its_box_and_words_not_from_the_empty_row_beside_th
     in a 5 m/s wind they never chose."""
     page.set_viewport_size({"width": 1512, "height": 945})  # a laptop's, where the row was 1082 px for 66 px of words
     _trainer_in_its_menu(page, live_server)
+    page.click("#modeSeg [data-mode='race']")  # the checkpoints' boxes stand in it alone
     # every box on the setup page ends where its words do
     overhang = page.evaluate(
         """() => [...document.querySelectorAll('#menu label.chk')].filter(l => l.offsetParent)
