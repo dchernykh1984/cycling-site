@@ -87,7 +87,7 @@ function intervalsShow(rideId, s) {
 // app's Guest asked to sign in first -- a guest on the web is beside the ride's file (js/guest.js) --, until connected or
 // "Do not show again" -- the guest's and the member's each kept with the settings (the maintainer, 2026-12-26). `sent`:
 // the site's answer taking the ride; null till it comes, the offer's room held empty; false: not taken, nothing offered.
-// Left out: as it was last.
+// Left out: as it was last. Not to one whose settings have not come yet: theirs may say not to, and a "no" would be lost.
 // A service opens in a tab of its own: the results, with the snapshots and the file, stay.
 let hintSent = null;
 function connectHint(sent = hintSent) {
@@ -95,7 +95,7 @@ function connectHint(sent = hintSent) {
   const who = Records.me, guest = !!who && !who.authenticated, member = !!who && who.authenticated, went = sent || {};
   const onStrava = member && (who.strava_connected || !!went.strava), onIcu = member && (who.intervals_connected || !!went.intervals);
   const strava = member && who.strava_available && !onStrava, icu = member && who.intervals_available && !onIcu;
-  const on = !!rideFile && (guest ? !!window.desktop && !settings.signInHintOff : sent !== false && (strava || icu) && !settings.servicesHintOff);
+  const on = !!rideFile && (guest ? !!window.desktop && !settings.signInHintOff : sent !== false && (strava || icu) && !settings.servicesHintOff && !Guest.settingsWait());
   $('#resConnect').classList.toggle('hidden', !on); $('#resConnect').classList.toggle('held', !guest && !sent); if (!on) return;
   $('#connectSaid').textContent = guest ? Site.guestWords(t('connect.guest')) : onStrava || onIcu ? t('connect.more', { name: strava ? 'Strava' : 'intervals.icu' }) : t('connect.none');
   $('#connectStrava').classList.toggle('hidden', !strava); $('#connectIcu').classList.toggle('hidden', !icu); $('#connectSignIn').classList.toggle('hidden', !guest);

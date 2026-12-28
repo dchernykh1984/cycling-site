@@ -138,10 +138,14 @@ def test_one_signed_in_over_the_results_rides_next_with_their_own_settings_from_
     page.evaluate(_LOOK)
     expect(page.locator("#resGuest")).to_have_text(_words(page, "guest.saved"))
     expect(page.locator("#btnAgain")).to_be_hidden()  # it rode on with the guest's 75 kg
+    # nor are the services offered yet: "Do not show again" went into the guest's settings, and was lost with them
+    page.evaluate("() => { Records.me.strava_available = true; connectHint(); }")
+    expect(page.locator("#resConnect")).to_be_hidden()
     page.click("#btnMenu")
     expect(page.locator("#mass")).to_have_value("62")
     _ridden(page)
     expect(page.locator("#btnAgain")).to_be_visible()
+    expect(page.locator("#resConnect")).to_be_visible()
 
 
 @pytest.mark.django_db(transaction=True)
