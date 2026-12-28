@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { SHADOW, between, jumped, shadowMiddle } from '../page/shadows.js';
+import { SHADOW, between, casts, jumped, shadowMiddle } from '../page/shadows.js';
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
@@ -28,6 +28,11 @@ test('the shadows\' square stands ahead of the rider the way the camera looks, a
   assert.ok(shadowMiddle(at, [0, 0, -1], sun)[2] < at[2] - SHADOW.reach * SHADOW.ahead + 2 * point);
   // the sun straight overhead has no across of its own: still a square, still by whole points
   assert.ok(shadowMiddle(at, [1, 0, 0], [0, 1, 0]).every(Number.isFinite));
+});
+
+test('the road casts no shadow, nor does what is drawn over things and seen through: tyre marks striped the asphalt under them (2026-12-28)', () => {
+  const solid = { depthWrite: true };
+  assert.deepEqual([['land', solid], ['stand', solid], ['road', solid], ['rubber', { depthWrite: false }], ['several', [solid, solid]]].map(([name, material]) => casts({ name, material })), [true, true, false, false, true]);
 });
 
 test('the light goes from the sky\'s last sun to its newest a little a frame, unit long, never a step (2026-12-18)', () => {

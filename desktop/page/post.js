@@ -6,7 +6,7 @@
 // a lit surface, however bright -- and nothing until the glow of the sunset has gone.
 import { GLOW_PASS, glowNight } from './glow.js';
 import { UnrealBloomPass } from './vendor/three-addons/0.187.0/postprocessing/UnrealBloomPass.js';
-import { SHADOW, between, jumped, shadowMiddle } from './shadows.js';
+import { SHADOW, between, casts, jumped, shadowMiddle } from './shadows.js';
 
 const BLOOM = { strength: 0.6, radius: 0.4 };
 export function startPost(sky) {
@@ -21,10 +21,9 @@ export function startPost(sky) {
   sun.shadow.camera.updateProjectionMatrix(); scene.add(sun.target);
   let size = '', built = null, night = 0, prev = null, cur = null, setAt = 0, span = 1, anchor = null, anchoredAt = 0;
   const look = new THREE.Vector3(), lit = new THREE.Vector3();
-  // the world's: everything but the road casts -- the land too, on purpose: a hill's shade at a low sun
   const shadowed = () => {
     if (!scenery) return;
-    scenery.traverse(o => { if (o.isMesh && o.name !== 'sky' && o.name !== 'cirrus' && o.name !== 'lamps') { o.receiveShadow = true; o.castShadow = o.name !== 'road'; } });
+    scenery.traverse(o => { if (o.isMesh && o.name !== 'sky' && o.name !== 'cirrus' && o.name !== 'lamps') { o.receiveShadow = true; o.castShadow = casts(o); } });
   };
   // and every rider's, as each figure is made -- the rider's own anew after a change of kit, the others as they come
   const cast = new WeakSet(), casting = g => {

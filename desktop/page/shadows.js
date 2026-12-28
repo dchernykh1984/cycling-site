@@ -5,6 +5,9 @@
 // maintainer, 2026-12-13: three to five times further). A picture four times as large keeps a shadow's edge as fine,
 // 8 cm a point for 5.4.
 export const SHADOW = { size: 4096, reach: 165, ahead: 0.65, from: 420, jump: 2 * Math.PI / 180, anchorMs: 5000 };
+// What of the world casts one: everything but the road -- the land too, on purpose: a hill's shade at a low sun -- and but
+// what is drawn over things and seen through, written into no depth: tyre marks shaded the asphalt under them in stripes
+export const casts = o => o.name !== 'road' && o.material.depthWrite !== false;
 // The light the shadows are cast from, a little a frame: the sky sets the sun every two seconds, and the light goes
 // from the last setting to this one over the time between them, one step behind -- set in steps, every edge was drawn
 // anew at each and the shadows of the barriers and everything else jumped every two seconds (the maintainer,
