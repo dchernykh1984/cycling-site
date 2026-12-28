@@ -174,6 +174,32 @@ def test_a_racetrack_s_kerbs_and_paint_lie_on_its_edge_and_not_on_its_road(page:
 
 
 @pytest.mark.django_db(transaction=True)
+def test_what_runs_along_a_racetrack_goes_on_whole_over_the_place_its_ring_begins(page: Page, live_server):
+    """The way back begins inside the main straight's kerb, which shrank to nothing there and grew again 20 m before the
+    finish line; and the blue band beside it had a slit across it (review, 2026-12-28)."""
+    _trainer_in_its_menu(page, live_server)
+    _surroundings(page)
+    seen = page.evaluate(
+        f"""() => {{ {_CIRCUIT}
+        return [['sokol', 'paint'], ['sokol-reverse', 'paint'], ['sokol-reverse', 'kerb']].map(([id, name]) => {{
+            const {{ T, named }} = circuit(id);
+            const arrays = named(name).map(o => [o.geometry.attributes.position.array, o.geometry.index.array]);
+            const tops = arrays.map(([P, I]) => surfaceOf(P, I));
+            return [-9, -2, -.4, -.1, .1, .4, 2, 9].map(s => {{ // how wide it lies past the asphalt there
+                const o = sampleAt(T, (s + T.L) % T.L, {{}}); let wide = 0;
+                for (const side of [-1, 1]) for (let a = .1; a < 3; a += .1) {{
+                    const off = side * (halfAt(T, 0) + a), x = o.x + o.rx * off, z = o.z + o.rz * off;
+                    if (tops.some(top => top(x, z) != null)) wide = Math.max(wide, a);
+                }}
+                return wide;
+            }});
+        }}); }}"""
+    )
+    for wide in seen:
+        assert min(wide) > 0.8 and max(wide) - min(wide) < 0.25, seen
+
+
+@pytest.mark.django_db(transaction=True)
 def test_tyre_marks_lie_over_a_racetrack_s_asphalt(page: Page, live_server):
     """Tyre marks go along the line cars take, over the road and over its shoulder: never under the asphalt, and never
     so high that a rider would see them in the air."""
