@@ -108,6 +108,8 @@
 // and a house of its own may have a pitched roof's colour ("roof", js/osm.js), h then its walls' height.
 // A racetrack (scenery "racetrack") lies on ground levelled round its road, its cells "fine": "grounds", what is laid on
 // it -- gravel, asphalt, painted run-offs --, and "track", its stands, pits, gantries and marshals' posts (js/racetrack.js).
+// On any other route "grounds" are the squares and car parks its road runs over or by, "tarmac" level with the road and "lawn"
+// and "slabs" on it, no tree, no lamp and no bank there; its land has cells "fine" too, and a relief.detail level under them.
 // A sight is { type, name, lat, lon, r } and what its object reads (objects/<type>.js): a sight is shown on a route
 // within its reach of it -- reach in metres, else 14 km for one seen from afar (far), else 1.3 km.
 // A sight is told of as it comes up, on the side of the road it will stand on, unless it is "told" "ahead" (a U-turn's

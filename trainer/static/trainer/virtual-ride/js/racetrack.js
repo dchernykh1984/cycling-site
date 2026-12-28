@@ -13,11 +13,25 @@ function trackLevel(T, x, z, n) {
 
 /* "grounds": [{ of, pts }, ...]: what is laid on the land, each a ring of [latitude, longitude] with no hole in it: "asphalt" a
    lane's, "paving" a paddock's or a car park's, "gravel" the pebbles inside a racetrack's barriers, "runoff" the smooth
-   asphalt past its kerbs, on the pebbles, "concrete" an apron's, "green" and "blue" painted asphalt; the kinds lie one on
-   another by the number they have here. Each ring is cut along the land's own cells and laid GROUND_UP_M over it, so that no
-   corner of the land comes through; on a land with no fine cells (js/land.js) it is cut along its wide ones */
-const GROUND_LOOKS = { asphalt: ['#807870', 0], paving: ['#a69686', 0], concrete: ['#c2b8a4', 1], gravel: ['#8c8279', 1], runoff: ['#968a7e', 2], green: ['#389a78', 3], blue: ['#66a2c2', 3] };
-const GROUND_UP_M = .03, GROUND_LAYER_M = .02;
+   asphalt past its kerbs, on the pebbles, "concrete" an apron's, "green" and "blue" painted asphalt; and on any road's land:
+   "tarmac" a square's or a car park's, of the road's own colour, with "lawn" and "slabs" on it, its islands' grass and paving; the
+   kinds lie one on another by the number they have here. Each ring is cut along the land's own cells and laid GROUND_UP_M over it,
+   so that no corner of the land comes through; on a land with no fine cells (js/land.js) it is cut along its wide ones */
+const GROUND_LOOKS = { asphalt: ['#807870', 0], paving: ['#a69686', 0], concrete: ['#c2b8a4', 1], gravel: ['#8c8279', 1], runoff: ['#968a7e', 2], green: ['#389a78', 3], blue: ['#66a2c2', 3],
+  tarmac: ['#6c6a67', 0], lawn: ['#54722f', 2], slabs: ['#94867a', 3] };
+const GROUND_UP_M = .03, GROUND_LAYER_M = .02, SQUARE_UP_M = .07; // a square lies level with the road over it, a racetrack's grounds a little under it
+// whether (x, z) lies on a route's grounds, or within m metres of them; hard: on what no grass and no tree grows on -- by the
+// uppermost there, a lawn on a square's asphalt grows both
+function onGrounds(T, x, z, m = 0, hard = false) {
+  if (!T.laidRings) T.laidRings = (T.route.grounds || []).map(({ of, pts }) => {
+    const ring = pts.map(p => { const q = proj(p[0], p[1], T.origin); return [q.x, q.z]; }), xs = ring.map(p => p[0]), zs = ring.map(p => p[1]);
+    return { of, ring, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) };
+  });
+  const there = T.laidRings.filter(g => x > g.x0 - m && x < g.x1 + m && z > g.z0 - m && z < g.z1 + m && (insideRing(g.ring, x, z) || (m > 0 && ringGap(g.ring, x, z) < m)));
+  return there.length > 0 && !(hard && there.reduce((a, b) => (GROUND_LOOKS[b.of][1] > GROUND_LOOKS[a.of][1] ? b : a)).of === 'lawn');
+}
+// on a square's or a car park's, no racetrack's
+const onSquare = (T, x, z, m, hard) => T.route.scenery !== 'racetrack' && onGrounds(T, x, z, m, hard);
 // the part of a ring on one side of a line: keep(p) how far a point is past it, on the kept side above nought
 function cutRing(ring, keep) {
   const out = [];
@@ -47,7 +61,7 @@ function layGrounds(grp, T, grounds, ground, cells) {
   const kinds = new Map();
   grounds.forEach(({ of, pts }) => {
     if (!kinds.has(of)) kinds.set(of, []);
-    const P = kinds.get(of), up = GROUND_UP_M + GROUND_LAYER_M * GROUND_LOOKS[of][1];
+    const P = kinds.get(of), up = GROUND_UP_M + GROUND_LAYER_M * GROUND_LOOKS[of][1] + (T.route.scenery === 'racetrack' ? 0 : SQUARE_UP_M);
     overCells(pts.map(p => { const q = proj(p[0], p[1], T.origin); return [q.x, q.z]; }), cells, bit => {
       if (bit.length < 3) return;
       THREE.ShapeUtils.triangulateShape(bit.map(p => new THREE.Vector2(p[0], p[1])), []).forEach(t => {
@@ -77,7 +91,8 @@ const overRoad = (T, e, runs) => (e.pts ? runs.map(run => run.map(p => { const n
 function edgePaint(bins, T, e, runs) {
   const bin = edgeBin(bins, 'paint', () => laidOver(edgeMat(), 4)), c = new THREE.Color(e.c);
   const [a, b] = [].concat(e.w, e.w), s0 = e.pts ? 0 : routeAt(T, e.from), L = e.pts ? 1 : routeAt(T, e.to) - s0; // one that widens or narrows along the road
-  overRoad(T, e, runs).forEach(run => edgeBand(bin, run, p => [[0, paintUp(p)], [lerp(a, b, (p.s - s0) / L), paintUp(p)]], c));
+  const up = p => e.up || paintUp(p); // "up": so high over the land there, a crossing's stripes on a road's own asphalt
+  overRoad(T, e, runs).forEach(run => edgeBand(bin, run, p => [[0, up(p)], [lerp(a, b, (p.s - s0) / L), up(p)]], c));
 }
 // a kerb comes out of nothing over its first metres and goes back into it over its last: its picture is cut there, the line at the asphalt's edge left
 function edgeKerb(bins, T, e, runs) {

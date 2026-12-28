@@ -260,3 +260,44 @@ def test_a_racetrack_s_buildings_are_drawn_and_its_trees_grow_where_mapped(page:
     )
     assert seen["drawn"] == 1, seen
     assert seen["trees"] > 100 and seen["offRow"] == 0 and seen["farthest"] <= 1500, seen
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_square_lies_level_with_the_road_over_it_and_nothing_grows_on_its_asphalt(page: Page, live_server):
+    """The square by Medeu's rink and the car parks between its two ways (the maintainer, 2026-12-28: the road's edges
+    were torn there): beside the lanes the asphalt goes on level with them, no bank lies over it, a side road's mouth
+    goes down under it, and no tree stands on it."""
+    _trainer_in_its_menu(page, live_server)
+    _surroundings(page)
+    seen = page.evaluate(
+        f"""() => {{ {_CIRCUIT}
+        const {{ T, named, gap }} = circuit('medeu'), hard = (x, z, m = 0) => onSquare(T, x, z, m, true);
+        const tops = named('grounds').map(o => o.geometry.attributes.position.array)
+            .map(P => surfaceOf(P, Array.from({{ length: P.length / 3 }}, (_, i) => i)));
+        const top = (x, z) => Math.max(...tops.map(t => t(x, z) ?? -Infinity)), beside = [], over = {{}}, trees = [];
+        for (let s = 12000; s < 13400; s += 2) for (const k of [-1, 1]) for (const past of [.3, 1, 2]) {{
+            const o = sampleAt(T, s, {{}}), off = k * (halfAt(T, s) + past), x = o.x + o.rx * off, z = o.z + o.rz * off;
+            if (hard(x, z) && gap({{ x, z }}) > Math.abs(off) - .2) beside.push([top(x, z) - o.y, Math.round(s)]);
+        }}
+        const A = [], v = new THREE.Vector3(), m = new THREE.Matrix4();
+        for (const name of ['fills', 'roads']) for (const o of named(name)) {{
+            const P = o.geometry.attributes.position, I = o.geometry.index;
+            for (let i = 0; i < (I ? I.count : P.count); i += 3) {{
+                const t = [0, 1, 2].map(j => v.fromBufferAttribute(P, I ? I.getX(i + j) : i + j).clone());
+                const c = t[0].add(t[1]).add(t[2]).divideScalar(3);
+                if (hard(c.x, c.z)) over[name] = Math.max(over[name] ?? -9, c.y - top(c.x, c.z));
+            }}
+        }}
+        for (const o of named('trunks', 'grown')) for (let k = 0; k < o.count; k++) {{
+            o.getMatrixAt(k, m); v.setFromMatrixPosition(m);
+            if (hard(v.x, v.z)) trees.push(o.name + ' ' + Math.round(routeNearest(T, v.x, v.z).s));
+        }}
+        beside.sort((a, b) => a[0] - b[0]);
+        const low = beside[0], most = beside[Math.round(beside.length / 20)]; // lower than all, and than all but a 20th
+        return {{ beside: beside.length, low, most, high: beside[beside.length - 1], over, trees }};
+        }}"""
+    )
+    # against the middle of the road, whose own asphalt lies 6 cm over it
+    assert seen["beside"] > 300 and seen["most"][0] > -0.12 and seen["high"][0] < 0.12, seen
+    assert seen["low"][0] > -0.35, seen  # where the other way runs close by, a metre lower
+    assert seen["over"]["fills"] < 0.12 and seen["over"]["roads"] < 0.25 and not seen["trees"], seen

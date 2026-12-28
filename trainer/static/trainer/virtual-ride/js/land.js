@@ -35,8 +35,9 @@ function roadOverRelief(T) {
 // cutting's), cover how whole a tunnel's ground is over it (tunnelCover): there at that level itself, the streets on the
 // roof lying on it -- lifted to a road's bench it stood a metre over them
 function cutLand(T, x, z, n, under, cover) {
-  const real = reliefAt(T, x, z), e = n.d - benchEdge(T, x, z, n.s), level = under + (1.2 - BENCH_UNDER_M) * (1 - cover);
-  if (e <= 0 || real == null) return level;
+  const real = reliefAt(T, x, z), square = real != null && onSquare(T, x, z, 1.5 * T.route.fine);
+  const e = n.d - benchEdge(T, x, z, n.s), level = under + (1.2 - BENCH_UNDER_M) * (1 - cover);
+  if ((e <= 0 && !square) || real == null) return level;
   const dry = T.route.sea ? clamp(real / 4, 0, 1) : 1; // by the sea the coast stays where it is: the road's height moves the land behind it
   let to = real;
   if (n.d < MEET_M[1]) {
@@ -48,6 +49,9 @@ function cutLand(T, x, z, n, under, cover) {
     if (all) to += sum / all * dry * (1 - smooth((n.d - MEET_M[0]) / (MEET_M[1] - MEET_M[0])));
     if (T.route.sea && real > 0) to = Math.max(to, Math.min(real, SHORE_LEAST_M));
   }
+  // under a square's asphalt and the cells it touches: by the road level with it, as high as it is right across from there -- the
+  // nearest of its samples, 4 m apart, stands a hand's breadth off on a climb, and the lanes ran in a trough --, then the relief
+  if (square) { const on = routeAcross(T, x, z); return lerp(on.y, to, clamp((on.d - halfAt(T, on.s)) / T.route.fine - 1, 0, 1)) - LEVEL_UNDER_M; }
   return clamp(to, level - e / (dry < 1 ? SHORE_FALL : FILL_SLOPE), level + e * CUT_SLOPE);
 }
 // The fine cells over the land's grid (pos, nx by nz cells): its ground, and itself as a grid of nx * k by nz * k cells --

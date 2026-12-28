@@ -4,11 +4,27 @@ import { test } from 'node:test';
 import * as THREE from '../../trainer/static/trainer/vendor/three/0.187.0/three.module.min.js';
 import { LANTERNS, LANTERN_LOOKS, facing, lampGlow, lampPlaces, lanternOf, lanternsAlong, litAlong, startLamps } from '../page/lamps.js';
 
+globalThis.onSquare = () => false; // the page's: no square by these tests' roads but where one says so
+
 test('a kids\' route\'s lanterns stand every 45 m, side to side, none past its end', () => {
   const lanterns = lanternsAlong(200);
   assert.deepEqual(lanterns.map(l => l.s), [22.5, 67.5, 112.5, 157.5]);
   assert.deepEqual(lanterns.map(l => l.side), [1, -1, 1, -1]);
   assert.deepEqual(lanternsAlong(10), []);
+});
+
+test('no lamp stands on a square\'s asphalt, but across the road from it: a post stood in the middle of a yard\'s mouth on Medeu (2026-12-28)', () => {
+  globalThis.sampleAt = (T, s, o) => Object.assign(o, { x: s, y: 2, z: 0, rx: 0, rz: 1 });
+  globalThis.sampleOf = (T, s) => Math.round(s);
+  globalThis.edgeOn = () => 4;
+  globalThis.terrainH = () => 2;
+  globalThis.onRoadOf = (T, x, z) => Math.abs(z) < 4;
+  globalThis.roadsNear = () => () => false;
+  const none = globalThis.onSquare;
+  globalThis.onSquare = (T, x, z, m, hard) => hard && x >= 30 && x <= 45 && z > 0; // a yard on its right
+  const lamps = lampPlaces({ T: { L: 75, ptS: [0, 75], route: { lit: [{ every: 25, side: 1 }] } } });
+  globalThis.onSquare = none;
+  assert.deepEqual(lamps.map(l => [l.x, Math.sign(l.z)]), [[12.5, 1], [37.5, -1], [62.5, 1]]);
 });
 
 test('a map\'s lamps stand where it has them beside the ridden route, facing the road; none on a road, one 70 m off is another route\'s', () => {

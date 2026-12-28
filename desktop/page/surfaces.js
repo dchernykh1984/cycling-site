@@ -5,7 +5,7 @@
 const TILE_M = 3; // the asphalt photo's side on the road, metres
 const ROADS = new Set(['road', 'onward']), SHOULDERS = new Set(['shoulders', 'onward shoulders']);
 // what has a shoulder's grain: a racetrack's grounds too (js/racetrack.js "grounds"), but for what is painted there
-const grained = o => SHOULDERS.has(o.name) || (o.name === 'grounds' && !['green', 'blue'].includes(o.userData.of));
+const grained = o => SHOULDERS.has(o.name) || (o.name === 'grounds' && !['green', 'blue', 'lawn'].includes(o.userData.of));
 // The shoulders on medium and high: a photo's grain over the web's own colour -- a town's pavement paving stones,
 // every other road's gravel, a kids' map's in each biome's colour (the maintainer, 2026-12-18: a shoulder was a strip
 // of one colour) -- laid by the ground's own metres, so the shoulders of the roads going on, which have no texture
@@ -18,7 +18,7 @@ export const DETAIL_MEAN = 0.8;
 // which a route's shoulders have: a town's its pavement's, every other road's -- a mountain's, a steppe's, a kids'
 // path's -- gravel (js/world.js: a town is no gorge and no steppe, a racetrack a steppe); a racetrack's are smooth
 // asphalt's, a fine grain, and so is all its ground (`of`) but the pebbles and the yards
-export const detailOf = (scenery, of) => (scenery === 'racetrack' && !['gravel', 'paving'].includes(of) ? 'fine' : ['gorge', 'steppe', 'racetrack'].includes(scenery) ? 'gravel' : 'pavers');
+export const detailOf = (scenery, of) => (of === 'tarmac' || (scenery === 'racetrack' && !['gravel', 'paving'].includes(of)) ? 'fine' : of !== 'slabs' && ['gorge', 'steppe', 'racetrack'].includes(scenery) ? 'gravel' : 'pavers');
 // how deep the asphalt's grain and cracks: an old road's, and a racetrack's, laid even and kept so
 const ROUGH = 0.8, SMOOTH = 0.2;
 // a shader's source with the detail: each point's place on the ground in the photo's sides, its colour -- vertex

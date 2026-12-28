@@ -197,9 +197,9 @@ function sinkUnderRoad(T, pos, x0, z0, x1, z1, nx, nz, side) {
   for (let s = 0; s <= T.L; s += 2) {
     if (T.route.tunnels && cutGround(T, s) != null) continue;
     sampleAt(T, s, o);
-    const half = Math.max(T.route.width / 2, halfAt(T, s)) + side;
+    const half = Math.max(T.route.width / 2, halfAt(T, s)) + side, under = onSquare(T, o.x, o.z, half) ? .05 : .1; // a square's asphalt ends level with the road's
     for (const off of across(-half - otherOut(T, sampleOf(T, s)), half)) {
-      const x = o.x + o.rx * off, z = o.z + o.rz * off, over = drawn(x, z) - (o.y - .1);
+      const x = o.x + o.rx * off, z = o.z + o.rz * off, over = drawn(x, z) - (o.y - under);
       if (over <= 0) continue;
       const fx = clamp((x - x0) / (x1 - x0) * nx, 0, nx - 1e-6), fz = clamp((z - z0) / (z1 - z0) * nz, 0, nz - 1e-6);
       const ix = Math.floor(fx), iz = Math.floor(fz), first = fx - ix + fz - iz <= 1;
@@ -708,7 +708,7 @@ function buildWorld(route, seed) {
   // no tree under a road's bridge over the route: its crown came out of the deck (review, 2026-12-26)
   const underDeck = roadsNear(T, decks.filter(({ b }) => !b.foot && !b.kind).map(({ b, q }) => ({ w: b.w, q })));
   const platforms = lms.flatMap(l => l.stops ? busstopPlaces(T, l) : []);
-  const wet = wetAt(T), taken = (x, z, rad, house) => routeGap(T, x, z) < rad || underDeck(x, z, 3) || lms.some(l => Math.hypot(l.x - x, l.z - z) < l.r + rad * .5) || platforms.some(p => Math.hypot(p[0] - x, p[1] - z) < BUSSTOP_W) || house(x, z) || onRoad(x, z, 1.5) || onOther(T, x, z, 1, true) || wet(x, z) || inCutting(T, x, z, 1);
+  const wet = wetAt(T), taken = (x, z, rad, house) => routeGap(T, x, z) < rad || onSquare(T, x, z, 0, true) || underDeck(x, z, 3) || lms.some(l => Math.hypot(l.x - x, l.z - z) < l.r + rad * .5) || platforms.some(p => Math.hypot(p[0] - x, p[1] - z) < BUSSTOP_W) || house(x, z) || onRoad(x, z, 1.5) || onOther(T, x, z, 1, true) || wet(x, z) || inCutting(T, x, z, 1);
   const tooClose = (x, z, rad) => taken(x, z, rad, osmB ? osmB.hit : () => false);
   // where a route's data plants along its road ("plants"): off the houses themselves, not off the circle round each -- a
   // block 100 m long left its whole street without a tree
@@ -1036,7 +1036,8 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
       // by a cutting's wall with no pavement up to it the bank ends at that wall: the frontage road's edge stood open over
       // the land there (Granfondo at 1.32 km, 2026-12-28)
       const wall = room.wall[k][i];
-      if (!onOnward(i) && (room[k][i] >= 1 || wall > 1) && !onRoadOf(T, a.x, a.z) && !kept(a.x, a.z, top) && !bridges.some(([p, q]) => s >= p && s <= q)
+      // onto a square none: level with the road, it showed the bank's edge as a green line along the lanes (Medeu, 2026-12-28)
+      if (!onOnward(i) && (room[k][i] >= 1 || wall > 1) && !onSquare(T, first.x, first.z) && !onRoadOf(T, a.x, a.z) && !kept(a.x, a.z, top) && !bridges.some(([p, q]) => s >= p && s <= q)
         && !onwardNear(first.x, first.z, T.onwardOn[i] === UNDER_ONWARD ? sideWide || 0 : 0)) {
         // where the land beside the road lies under it: under the shoulder's height, as before the shelf sank under
         // it -- measured from the shelf, the land 15 to 23 cm under the shoulder lost its bank (review)

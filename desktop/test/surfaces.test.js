@@ -43,6 +43,8 @@ test('the app\'s asphalt is the file the surfaces pack pins: Poly Haven\'s, unde
 test('a town\'s shoulders are its pavement\'s paving stones, a racetrack\'s a fine even grain but for its pebbles and yards, every other road\'s gravel (2026-12-18, 2026-12-28)', () => {
   assert.deepEqual(['gorge', 'steppe', 'racetrack', 'city', undefined].map(s => detailOf(s)), ['gravel', 'gravel', 'fine', 'pavers', 'pavers']);
   assert.deepEqual(['gravel', 'paving', 'runoff', 'concrete'].map(of => detailOf('racetrack', of)), ['gravel', 'gravel', 'fine', 'fine']);
+  // a square's asphalt is a road's, its paving a pavement's, by a gorge's road too (Medeu's by the rink)
+  assert.deepEqual(['tarmac', 'slabs'].map(of => detailOf('gorge', of)), ['fine', 'pavers']);
 });
 
 test('a shoulder\'s grain lies by the ground\'s metres and keeps its colour, a biome\'s verge too', () => {
