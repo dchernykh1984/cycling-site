@@ -1009,8 +1009,10 @@ records name the way back once it is ridden. In a ride together the direction is
 said beside them and not to be changed there.
 The site names its rides by the page's own words, and an event made from it has the ring's venue and picture.
 A racetrack is drawn as the circuit is (the maintainer, 2026-12-27 and 2026-12-28, of Sokol, by a film of a race there, its
-photos and the satellite; `js/racetrack.js`, `tests/e2e/test_virtual_ride_racetrack.py`): its land levelled round the
-road, the run-off flush with it; its asphalt even, with the marks of tyres where cars take its corners; on the land its
+photos and the satellite; `js/racetrack.js`, `tests/e2e/test_virtual_ride_racetrack.py`): its line laid as a circuit is
+built -- true straights, and between two of them arcs of one radius that pass evenly into each other --, its borders, the
+pits' wall, the barriers and the painted bands parallel to it (the straights waved until 2026-12-28); its land levelled
+round the road, the run-off flush with it; its asphalt even, with the marks of tyres where cars take its corners; on the land its
 `grounds` -- the links' asphalt, the paddock's paving, the smooth run-offs past its kerbs, the pebbles inside its barriers,
 asphalt painted green and blue --; kerbs in slabs of two colours at its corners and painted bands on its shoulders; rails
 of three beams, tyres piled before them, a catch fence of wires leaning in, each where it stands and none across a link;
