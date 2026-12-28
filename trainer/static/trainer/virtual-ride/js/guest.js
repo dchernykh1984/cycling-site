@@ -78,7 +78,9 @@ const Guest = {
   // What came of it is said in the ride's results or in the window, unless closed meanwhile
   async send(rides, where) {
     const uid = Records.me.user_id, these = b => rides.some(r => r.client_id === b.client_id);
-    const say = words => { this.told[where] = words && { words, ride: Records.onScreen && Records.onScreen.id }; this.draw(); return this.told[where]; };
+    // of the ride the results show now: another may have taken its place by the time the site answers
+    const ride = Records.onScreen && Records.onScreen.id;
+    const say = words => { this.told[where] = words && { words, ride }; this.draw(); return this.told[where]; };
     rides.forEach(b => { if (!Unsent.keep(uid, b)) Records.unkept.push(b); });
     this.rides = this.rides.filter(b => !these(b)); this.changed();
     const sending = say(t('rec.sending'));
