@@ -175,7 +175,8 @@ def test_what_came_of_a_ride_is_not_said_of_the_next_one(page: Page, live_server
     held: list[Route] = []
     page.route("**/virtual-ride/rides", lambda r: held.append(r) if r.request.method == "POST" else r.continue_())
     _signs_in(page, "#resSignIn", member)
-    page.evaluate(_LOOK)
+    with page.expect_request(lambda r: r.method == "POST" and r.url.endswith("/virtual-ride/rides")):
+        page.evaluate(_LOOK)
     expect(page.locator("#resGuest")).to_have_text(_words(page, "rec.sending"))
     _ridden(page)  # the site slow to answer, the next ride is over by then
     page.unroute("**/virtual-ride/rides")
