@@ -436,8 +436,8 @@ gone from the ride; the bike's gears stay in its settings.
 ### Records
 
 - **FR-712-080**: Records shows the member's best time on each route (as the profile does now) and their peak powers,
-  each with the day and the time it was set, on the reader's clock (the maintainer, 2026-12-28): the end of the ride it
-  was set on, the first of rides equally good.
+  each with the day and the time it was set, on the reader's clock (the maintainer, 2026-12-28), in a small line under
+  the route or the effort: the end of the ride it was set on, the first of rides equally good.
 - **FR-712-081**: A power curve per calendar year from the peaks of every counted ride, as lines; "3D" shows them as a
   surface over the effort's length and the year; both keep the numbers in a table.
 - **FR-712-082**: The profile's virtual ride section becomes a short summary with a link to Training; the ride's

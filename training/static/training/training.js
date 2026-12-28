@@ -742,15 +742,18 @@
   // -------------------------------------------------------------- Records
   function seconds(s) { return s < 60 ? say('len_s', { seconds: s }) : s < 3600 ? say('len_min', { minutes: s / 60 }) : say('len_h', { hours: s / 3600 }); }
   function clock(total) { return hms(total).replace(/^0:0?/, ''); } // a ride's: 32:13, from an hour on 1:02:13
+  // what a record is of, and when it was set under it, small: a column of its own put a phone's last one out of sight
+  // (#778 review), and this first column is wide enough for both
+  function setAt(what, iso) { return [what, el('div', { class: 'small text-body-secondary', text: atTime(iso) })]; }
   function records() {
     return api('/records').then(function (r) {
       clear(main);
       main.appendChild(el('h2', { class: 'h5', text: say('route_records') }));
-      main.appendChild(r.routes.length ? table([say('route'), say('time'), say('set_at'), say('attempts'), say('best_power')], r.routes.map(function (x) {
-        return [x.route_name, clock(x.duration_s), atTime(x.finished_at), String(x.attempts), x.best_avg_power_w === null ? '' : String(x.best_avg_power_w)];
+      main.appendChild(r.routes.length ? table([say('route'), say('time'), say('attempts'), say('best_power')], r.routes.map(function (x) {
+        return [setAt(x.route_name, x.finished_at), clock(x.duration_s), String(x.attempts), x.best_avg_power_w === null ? '' : String(x.best_avg_power_w)];
       })) : nothing('empty_routes'));
       main.appendChild(el('h2', { class: 'h5 mt-3', text: say('peaks') }));
-      main.appendChild(r.peaks.length ? table([say('effort'), say('w'), say('set_at')], r.peaks.map(function (x) { return [seconds(x.seconds), String(x.watts), atTime(x.finished_at)]; })) : nothing('empty_powers'));
+      main.appendChild(r.peaks.length ? table([say('effort'), say('w')], r.peaks.map(function (x) { return [setAt(seconds(x.seconds), x.finished_at), String(x.watts)]; })) : nothing('empty_powers'));
       main.appendChild(el('h2', { class: 'h5 mt-3', text: say('curves') }));
       r.years = r.years.filter(function (y) { return y.peaks.length; }); // rides without power draw no curve (review)
       if (!r.years.length) { main.appendChild(nothing('empty_powers')); return; }
