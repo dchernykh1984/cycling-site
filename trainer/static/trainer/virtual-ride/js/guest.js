@@ -110,6 +110,8 @@ const Guest = {
   },
   // beside the file of the ride the results show: it is the page's alone, or what came of it
   drawResults() {
+    // signed in since: the account's settings come at the menu (whenMenu), and once more now would ride with a guest's
+    $('#btnAgain').classList.toggle('hidden', atMenu.length > 0 && settings.owner !== Records.rider);
     const id = Records.onScreen && Records.onScreen.id, held = this.rides.some(b => b.client_id === id), alone = held && this.here();
     const said = $('#resGuest'), told = this.told.results, link = $('#resSignIn');
     said.textContent = alone ? this.notIn() + t('guest.held') + ' ' + Site.guestWords(rideFile ? t('guest.goesOrFile') : t('guest.goes'))
