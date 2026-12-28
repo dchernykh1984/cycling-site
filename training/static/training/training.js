@@ -7,6 +7,7 @@
   var main = document.getElementById('training-main');
   var LANGUAGES = ['ru', 'kk', 'en'];
   var PARTS = ['warmup', 'interval', 'rest', 'cooldown'];
+  var LONGEST_S = 6 * 3600; // a workout's, and so a step's: training/steps.py MAX_SECONDS
 
   function say(key, values) {
     var text = W[key] || key;
@@ -296,15 +297,46 @@
     if (!languages) return field(label, input(holder, key, { maxlength: key === 'text' ? 200 : 80 }));
     return el('div', {}, LANGUAGES.map(function (lang) { return field(label + ' (' + lang + ')', input(holder, key + '_' + lang, { maxlength: key === 'text' ? 200 : 80 })); }));
   }
+  function hms(total) {
+    var s = Math.round(total);
+    return [Math.floor(s / 3600), Math.floor(s % 3600 / 60), s % 60].map(function (n, k) { return String(n).padStart(k ? 2 : 1, '0'); }).join(':');
+  }
+  // a time typed and shown as hours:minutes:seconds (the maintainer, 2026-12-28), kept in ``holder[key]`` in units of
+  // ``unit`` seconds. A phone's digits bring no colon: they come in from the right, as on a timer, and the colons stand
+  // where they belong; 90:00 becomes 1:30:00 once the field is left
+  function time(holder, key, unit, least) {
+    var fresh = false; // the first press takes the whole time: typed over, not into
+    function digitsOf(text) { return text.replace(/\D/g, ''); }
+    function typed() {
+      var digits = digitsOf(box.value), after = digitsOf(box.value.slice(box.selectionStart)).length, wrong = '';
+      if (digits) {
+        box.value = digits.slice(-6).replace(/^0+/, '').padStart(5, '0').replace(/(\d\d)(\d\d)$/, ':$1:$2');
+        // the caret keeps the digits it had after it, before a colon: a backspace takes a digit, never the colon alone
+        for (var at = box.value.length; at && after; at--) if (box.value[at - 1] !== ':') after--;
+        if (box.value[at - 1] === ':') at--;
+        box.setSelectionRange(at, at);
+        var total = box.value.split(':').reduce(function (sum, part) { return sum * 60 + Number(part); }, 0);
+        holder[key] = total / unit;
+        if (total < least || total > LONGEST_S) wrong = say('time_wrong', { least: hms(least), most: hms(LONGEST_S) });
+      } else delete holder[key];
+      box.setCustomValidity(wrong);
+    }
+    var box = el('input', { type: 'text', inputmode: 'numeric', autocomplete: 'off', class: 'form-control form-control-sm', required: true,
+      placeholder: hms(0), value: key in holder ? hms(holder[key] * unit) : '', on: { input: typed,
+        focus: function () { fresh = true; }, click: function () { if (fresh) box.select(); fresh = false; },
+        change: function () { if (key in holder) box.value = hms(holder[key] * unit); } } });
+    return box;
+  }
   function lengthOf(step, redraw) {
     var how = 'min' in step ? 'min' : 'dist_m' in step ? 'dist_m' : 'open';
-    var kinds = step.kind === 'ramp' ? [['min', say('minutes')]] : [['min', say('minutes')], ['dist_m', say('metres')], ['open', say('open')]];
+    var kinds = [['min', say('time')]].concat(step.kind === 'ramp' ? [] : [['dist_m', say('distance')], ['open', say('open')]]);
     var chooser = el('select', { class: 'form-select form-select-sm', on: { change: function (event) {
       delete step.min; delete step.dist_m; delete step.open;
       if (event.target.value === 'open') step.open = true; else step[event.target.value] = event.target.value === 'min' ? 5 : 1000;
       settle(step, ['length', 'check'], event.target, redraw);
     } } }, kinds.map(function (k) { return el('option', { value: k[0], selected: k[0] === how, text: k[1] }); }));
-    return el('div', { class: 'training-row' }, [field(say('length'), chooser), how === 'open' ? null : field(how === 'min' ? say('minutes') : say('metres'), input(step, how, how === 'min' ? { type: 'number', value: Math.round(step.min * 100) / 100, min: 0.02, max: 360, step: 'any', required: true } : { type: 'number', min: 10, max: 200000, required: true }))]);
+    return el('div', { class: 'training-row' }, [field(say('length'), chooser),
+      how === 'min' ? field(say('time_typed'), time(step, 'min', 60, 1)) : how === 'dist_m' ? field(say('distance_m'), input(step, 'dist_m', { type: 'number', min: 10, max: 200000, required: true })) : null]);
   }
   function target(holder, redraw, ranged) {
     var unit = 'pct' in holder ? 'pct' : 'w';
@@ -395,7 +427,7 @@
         clear(cues);
         cues.appendChild(el('div', { class: 'small fw-semibold', text: say('cues') }));
         step.cues.forEach(function (cue, k) {
-          cues.appendChild(el('div', { class: 'training-row' }, [field(say('second'), input(cue, 'at_s', { type: 'number', min: 0, step: 'any', required: true })), words(cue, 'text', say('words'), languages),
+          cues.appendChild(el('div', { class: 'training-row' }, [field(say('cue_at'), time(cue, 'at_s', 1, 0)), words(cue, 'text', say('words'), languages),
             button(say('remove'), function () { // as a field typed in: the step's note may have been of this cue
               step.cues.splice(k, 1); drawCues(); cues.dispatchEvent(new Event('input', { bubbles: true }));
             }, 'btn-outline-danger')]));
@@ -692,7 +724,7 @@
 
   // -------------------------------------------------------------- Records
   function seconds(s) { return s < 60 ? say('len_s', { seconds: s }) : s < 3600 ? say('len_min', { minutes: s / 60 }) : say('len_h', { hours: s / 3600 }); }
-  function clock(total) { var s = Math.round(total), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0'); }
+  function clock(total) { return hms(total).replace(/^0:0?/, ''); } // a ride's: 32:13, from an hour on 1:02:13
   function records() {
     return api('/records').then(function (r) {
       clear(main);

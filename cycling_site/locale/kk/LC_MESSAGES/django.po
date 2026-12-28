@@ -8081,13 +8081,22 @@ msgstr "Блок"
 msgid "Length"
 msgstr "Ұзақтығы"
 
-#: training/words.py:67
-msgid "Minutes"
-msgstr "Минуттар"
+#: training/words.py
+msgid "Distance"
+msgstr "Қашықтық"
 
-#: training/words.py:68
-msgid "Metres"
-msgstr "Метрлер"
+#: training/words.py
+msgid "Time, h:mm:ss"
+msgstr "Уақыт, сағ:мин:сек"
+
+#: training/words.py
+#, python-format
+msgid "A time from %(least)s to %(most)s"
+msgstr "Уақыт %(least)s мен %(most)s аралығында"
+
+#: training/words.py
+msgid "Distance, m"
+msgstr "Қашықтық, м"
 
 #: training/words.py:69
 msgid "Until the rider goes on"
@@ -8163,9 +8172,9 @@ msgstr "Нұсқаулар"
 msgid "Add a cue"
 msgstr "Нұсқау қосу"
 
-#: training/words.py:87
-msgid "Second"
-msgstr "Секунд"
+#: training/words.py
+msgid "Into the step, h:mm:ss"
+msgstr "Қадам басынан, сағ:мин:сек"
 
 #: training/words.py:88
 msgid "Words"
