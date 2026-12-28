@@ -265,6 +265,8 @@ def test_the_site_s_own_log_in_over_the_ride_keeps_it_too(page: Page, live_serve
     ride.evaluate(_LOOK)
     expect(ride.locator("#resGuest")).to_have_text("You are signed in, the ride is saved to your profile.")
     assert list(VirtualRide.objects.values_list("user_id", flat=True)) == [member.pk]
+    # drawn for a guest, the page round the ride no longer asks one signed in to sign in
+    expect(page.locator("#setup-hint, nav a[href*='/accounts/']")).to_have_count(0)
 
 
 @pytest.mark.django_db(transaction=True)
