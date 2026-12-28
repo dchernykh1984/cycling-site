@@ -46,7 +46,10 @@ def _signs_in(page: Page, link: str, user: User) -> Page:
     """The link pressed, and the member signed in by the site's own form on the tab it opens: that tab."""
     with page.context.expect_page() as opened:
         page.click(link)
-    tab = opened.value
+    return _filled_in(opened.value, user)
+
+
+def _filled_in(tab: Page, user: User) -> Page:
     tab.locator("input[name='login']").fill(user.email)
     tab.locator("input[name='password']").fill(_PASSWORD)
     tab.locator("form button[type='submit']").last.click()
@@ -197,7 +200,11 @@ def test_a_page_the_browser_put_away_during_the_sign_in_has_its_ride_back(page: 
     _trainer_in_its_menu(page, live_server)
     _riding(page)
     page.click("#btnPause")
-    tab = _signs_in(page, "#pauseGuest a", member)
+    with page.context.expect_page() as opened:
+        page.click("#pauseGuest a")
+    with page.expect_response("**/virtual-ride/me"):
+        page.evaluate(_LOOK)  # a glance back at the ride with nobody signed in yet: its copy stays
+    tab = _filled_in(opened.value, member)
     expect(tab).to_have_url(f"{live_server.url}/en/virtual-ride/signed-in/")
     page.reload()  # a phone's browser, short of memory
     said = page.locator("#keepSaid")

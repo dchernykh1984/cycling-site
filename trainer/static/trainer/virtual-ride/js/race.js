@@ -121,7 +121,7 @@ function startMenu() { // страница 1: настройки (3D-сцена 
   me = newRider(t('you'), ownColour(), settings.mass, 0, 2.6);
   applyLook('clean'); setView(settings.view, true); renderStartSum();
   groupRide = null; rideMode = settings.mode; MP.resultsFor = null; if (MP.status === 'on') mpSchedule(300); renderMP();
-  Guest.draw(); playMusic();
+  Guest.changed(); playMusic(); // a ride left unsaved is in no copy of the tab's (js/guest.js)
 }
 function renderStartSum() {
   renderStartAt(); // the route block's start, which a linked ride's start may take over

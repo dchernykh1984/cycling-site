@@ -25,21 +25,22 @@ const Guest = {
   hold(body) { this.rides.push(body); this.changed(); },
   // the rides held are others now: the tab's copy of them, if there is one, and what the page says
   changed() { if (this.copied) this.copy(); this.draw(); },
-  // "Sign in" pressed under the words on these rides: they go by themselves after it. The tab's own memory, gone with the
-  // tab, takes a copy of what the page holds, a paused ride as it stands too: a phone may put away a page out of sight,
-  // and a browser with no tabs opens the sign-in over it
+  // "Sign in" pressed under the words on these rides: they go by themselves after it, one under way too, whether taken
+  // from its copy or ended meanwhile (its id its own from here on)
   pressed(ids) {
-    const paused = phase === 'race' ? [this.asItStands()] : [];
-    this.goes = { ids: [...ids, ...paused.map(b => b.client_id)], at: Date.now() };
-    this.copy(paused);
+    if (phase === 'race') me.rideId = me.rideId || crypto.randomUUID();
+    this.goes = { ids: phase === 'race' ? [...ids, me.rideId] : ids, at: Date.now() };
+    this.copy();
   },
   asItStands() {
     const log = me.powerLog || [];
     if (me.cooling) return Records.bodyOf(world.result.ride, bestPeaks(log.slice(0, world.result.logAtLine)));
     return Records.bodyOf(rideMode === 'race' ? raceLeft() : rideNow({ kind: rideMode }), bestPeaks(log));
   },
-  copy(more = []) {
-    const all = [...this.rides, ...more], last = all.slice(-1);
+  // The tab's own memory, gone with the tab, takes a copy of what the page holds, a ride under way as it stands too: a
+  // phone may put away a page out of sight, and a browser with no tabs opens the sign-in over it
+  copy() {
+    const all = phase === 'race' && this.here() ? [...this.rides, this.asItStands()] : this.rides, last = all.slice(-1);
     // all of them; no room, the last alone, then without the heart's RR intervals (as Unsent.keep)
     for (const rides of all.length ? [all, last, last.map(b => ({ ...b, rr: null }))] : []) {
       try { sessionStorage.setItem(GUEST_KEY, JSON.stringify({ rides, goes: this.goes, back: topPath() })); this.copied = true; return; } catch (e) {}
@@ -56,7 +57,7 @@ const Guest = {
   // the page looked at again: its rider may have signed in meanwhile, or confirmed the address they had
   async look() {
     if (!this.here() || this.looking) return;
-    if (this.copied) this.copy(); // still here: a paused ride is the page's own again, not one to take back
+    if (this.copied) this.copy(); // a ride ridden on since, as it stands now
     this.looking = true;
     try {
       const me = await Site.get('/me');
@@ -68,7 +69,7 @@ const Guest = {
   signedIn() {
     if (!Records.synced) return;
     const due = this.due(); this.goes = null; this.back = false;
-    if (due.length) this.send(due, due.some(b => Records.showing(b.client_id)) ? 'results' : 'window'); else this.draw();
+    if (due.length) this.send(due, due.some(b => Records.showing(b.client_id)) ? 'results' : 'window'); else this.changed();
   },
   // The member's from now, as a ride of theirs the site has not taken yet: kept in the browser under them, sent till taken.
   // What came of it is said in the ride's results or in the window, unless closed meanwhile
