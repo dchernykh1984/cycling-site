@@ -657,7 +657,15 @@ function buildWorld(route, seed) {
   const sideMat = new THREE.MeshLambertMaterial(verged ? { vertexColors: true } : { color: fair ? fair.side : paving });
   // a lane split off has its own over the road ridden again too: the earlier way's road stops at its middle there, and
   // the later lane's outer shoulder was missing for 10-30 m at each of Medeu's forks (review, 2026-12-04)
-  const shoulder = k => { const m = mouth(k, sideWide); return i => (T.lane && (T.lane[i] || T.lane[i + 1]) || !(T.again[i] && T.again[i + 1])) && !m(i) && !m(i + 1); };
+  // nor a piece between two samples with the middle of either of its triangles over land left out: a corner of Medeu's hung
+  // over the river by its bridge (2026-12-28)
+  const holed = (k, i) => {
+    if (!holesOf(T, W).length || i + 1 >= T.N || overStreets(T, T.D[i]) || cutGround(T, T.D[i], 2) != null) return false;
+    const four = [i, i + 1].flatMap(j => { sampleAt(T, T.D[j], o2); return [0, 1].map(t => { const d = (k ? 1 : -1) * (edge(k, j) + sideOf(k, sideWide)(j) * t); return [o2.x + o2.rx * d, o2.z + o2.rz * d]; }); });
+    const [x, z] = [0, 1].map(n => four.reduce((sum, q) => sum + q[n], 0));
+    return four.some(q => overHole(T, (x - q[0]) / 3, (z - q[1]) / 3));
+  };
+  const shoulder = k => { const m = mouth(k, sideWide); return i => (T.lane && (T.lane[i] || T.lane[i + 1]) || !(T.again[i] && T.again[i + 1])) && !m(i) && !m(i + 1) && !holed(k, i); };
   const median = verge && medianOf(T); // a dual road's, between its two halves both ridden (js/roadside.js "sides")
   ribbon(i => -edge(0, i) - sideOf(0, sideWide)(i), i => -edge(0, i), sideLift, sideMat, 1, null, shoulder(0), median ? i => median[i] || verge(i) : verge).name = 'shoulders';
   ribbon(i => edge(1, i), i => edge(1, i) + sideOf(1, sideWide)(i), sideLift, sideMat, 1, null, shoulder(1), verge).name = 'shoulders';
