@@ -371,6 +371,20 @@ def test_the_ftp_proposed_is_accepted_and_the_curves_turn_to_3d(page: Page, live
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_record_says_the_day_and_the_time_it_was_set(page: Page, live_server, member):
+    at = timezone.make_aware(datetime.datetime(2026, 6, 1, 18, 32))  # the site's zone, and the page's in the tests
+    VirtualRide.objects.create(
+        user=member, route="center", route_name="Centre", duration_s=1933, route_time_s=1933, route_laps=1,
+        distance_m=10000, finished_at=at, ridden_on=at.date(), power_source="measured", avg_power_w=201, peak_5s_w=800,
+    )  # fmt: skip
+    _open(page, live_server, member, "records/")
+    rows = page.locator("#training-main tbody tr")
+    expect(rows.nth(0).locator("td")).to_have_text(["Centre", "32:13", "01.06.2026, 18:32", "1", "201"])
+    expect(rows.nth(1).locator("td")).to_have_text(["5 s", "800", "01.06.2026, 18:32"])
+    _nothing_off_the_edge(page)
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_workout_s_file_keeps_its_name_in_any_language(page: Page, live_server, member):
     # (review) a Russian or Kazakh name was stripped to its Latin letters alone: "Recovery" in Russian came as ".zwo"
     word = "\u0412\u043e\u0441\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u0435"

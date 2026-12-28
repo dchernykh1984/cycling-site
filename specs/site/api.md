@@ -355,7 +355,7 @@ and protocols with the event's upload token. The API has no language prefix.
    429 within their windows), takes a ready workout (`POST /training/ready/{id}/take`), reads and accepts the FTP
    proposed (`/training/ftp`), reads the threshold heart rate, reads and writes the weight log
    (`/training/weight`: a mentor's weight for a member goes into the member's log), reads progress and
-   records, and closes the mentor notice (`POST /training/notice/seen`); everybody signed in reads the ready workouts,
+   records -- each route's best time and each peak power with when it was set (`finished_at`) --, and closes the mentor notice (`POST /training/notice/seen`); everybody signed in reads the ready workouts,
    which the owner adds, changes and hides (`/training/ready`). A confirmed member has a workout's steps made or changed
    from words (`POST /training/workouts/from-words`, of nobody's list and with no `member`): nothing is saved, `missing`
    lists the steps with something to set or look over; 422 with why for words that are no workout or one past the site's

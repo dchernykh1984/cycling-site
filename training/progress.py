@@ -12,9 +12,10 @@ from dataclasses import asdict
 
 from accounts.models import User
 from trainer.models import VirtualRide
-from trainer.records import PEAK_SECONDS, counted, route_bests
+from trainer.records import counted, route_bests
 
 from .calories import calories
+from .dedup import service_span
 from .ftp import day_of, peaks_of
 from .models import FtpValue, ServiceRide, ThresholdHr, WeightEntry
 
@@ -114,23 +115,34 @@ def series(user) -> dict:
     }
 
 
-def year_curves(user) -> dict[int, dict[int, int]]:
-    """For each calendar year the best of each peak length over its rides."""
-    curves: dict[int, dict[int, int]] = {}
-    for ride in _rides(user):
-        best = curves.setdefault(day_of(ride).year, {})
+def _ended(ride: VirtualRide | ServiceRide) -> datetime.datetime:
+    if isinstance(ride, VirtualRide):
+        return ride.finished_at
+    start, seconds = service_span(ride)
+    return start + datetime.timedelta(seconds=seconds)
+
+
+def _peaks(rides) -> dict[int, tuple[int, datetime.datetime]]:
+    """The best of each peak length over ``rides`` and the end of the ride that set it: the first of equal ones."""
+    best: dict[int, tuple[int, datetime.datetime]] = {}
+    for ride in sorted(rides, key=_ended):
         for seconds, watts in peaks_of(ride).items():
-            if watts and watts > best.get(seconds, 0):
-                best[seconds] = watts
-    return {year: dict(sorted(curves[year].items())) for year in sorted(curves)}
+            if watts and (seconds not in best or watts > best[seconds][0]):
+                best[seconds] = watts, _ended(ride)
+    return dict(sorted(best.items()))
 
 
 def records(user) -> dict:
-    """The best time on each route, the best of each peak length, and the curve of each year."""
-    years = year_curves(user)
-    peaks = {seconds: max((curve.get(seconds, 0) for curve in years.values()), default=0) for seconds in PEAK_SECONDS}
+    """The best time on each route, the best of each peak length -- both with when they were set -- and the curve of
+    each calendar year."""
+    rides = _rides(user)
+    years: dict[int, list] = {}
+    for ride in rides:
+        years.setdefault(day_of(ride).year, []).append(ride)
     return {
         "routes": [asdict(best) for best in route_bests(user)],
-        "peaks": {seconds: watts for seconds, watts in peaks.items() if watts},
-        "years": years,
+        "peaks": _peaks(rides),
+        "years": {
+            year: {seconds: watts for seconds, (watts, _) in _peaks(years[year]).items()} for year in sorted(years)
+        },
     }

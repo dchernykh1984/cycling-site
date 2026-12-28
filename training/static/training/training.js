@@ -40,6 +40,7 @@
     return C.date_words.year_first ? parts[0] + ' ' + text : text + ' ' + parts[0];
   }
   function inFigures(day) { return day.split('-').reverse().join('.'); }
+  function atTime(iso) { var at = new Date(iso); return inFigures(dayOf(at)) + ', ' + at.toTimeString().slice(0, 5); } // on the reader's clock
   function csrf() { return (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || ''; }
   // a call of /api/v1/training/, as the member a coach reads for; an answer that is not ok throws its detail
   function api(path, options) {
@@ -729,11 +730,11 @@
     return api('/records').then(function (r) {
       clear(main);
       main.appendChild(el('h2', { class: 'h5', text: say('route_records') }));
-      main.appendChild(r.routes.length ? table([say('route'), say('time'), say('attempts'), say('best_power')], r.routes.map(function (x) {
-        return [x.route_name, clock(x.duration_s), String(x.attempts), x.best_avg_power_w === null ? '' : String(x.best_avg_power_w)];
+      main.appendChild(r.routes.length ? table([say('route'), say('time'), say('set_at'), say('attempts'), say('best_power')], r.routes.map(function (x) {
+        return [x.route_name, clock(x.duration_s), atTime(x.finished_at), String(x.attempts), x.best_avg_power_w === null ? '' : String(x.best_avg_power_w)];
       })) : nothing('empty_routes'));
       main.appendChild(el('h2', { class: 'h5 mt-3', text: say('peaks') }));
-      main.appendChild(r.peaks.length ? table([say('effort'), say('w')], r.peaks.map(function (x) { return [seconds(x.seconds), String(x.watts)]; })) : nothing('empty_powers'));
+      main.appendChild(r.peaks.length ? table([say('effort'), say('w'), say('set_at')], r.peaks.map(function (x) { return [seconds(x.seconds), String(x.watts), atTime(x.finished_at)]; })) : nothing('empty_powers'));
       main.appendChild(el('h2', { class: 'h5 mt-3', text: say('curves') }));
       r.years = r.years.filter(function (y) { return y.peaks.length; }); // rides without power draw no curve (review)
       if (!r.years.length) { main.appendChild(nothing('empty_powers')); return; }
