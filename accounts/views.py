@@ -11,6 +11,7 @@ from allauth.account.models import EmailAddress
 from django import forms
 from django.conf import settings
 from django.contrib import messages
+from django.contrib.auth import logout
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.mail import send_mail
 from django.core.paginator import Paginator
@@ -622,7 +623,8 @@ class AccountDeleteView(LoginRequiredMixin, FormView):
         return super().post(request, *args, **kwargs)
 
     def form_valid(self, form):
-        deletion.delete(self.request)
+        self.request.user.delete()
+        logout(self.request)
         messages.success(self.request, gettext("Your account is deleted."))
         return redirect("wagtail_serve", "")  # the home page, in the language the page was read in
 

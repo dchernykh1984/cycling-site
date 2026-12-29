@@ -3,7 +3,6 @@ admin does. Each model says itself what goes with it and what stays: its ``on_de
 
 from allauth.account.forms import ReauthenticateForm
 from django import forms
-from django.contrib.auth import logout
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 
@@ -29,9 +28,3 @@ def refusal(user) -> str:
     if roles.is_last_owner(user):
         return gettext("You are the site's only owner: make somebody else an owner first.")
     return ""
-
-
-def delete(request) -> None:
-    """Delete the account of the member ``request`` comes from, and end their sign-in."""
-    request.user.delete()
-    logout(request)
