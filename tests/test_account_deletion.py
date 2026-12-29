@@ -1,14 +1,18 @@
 """A member deletes their own account, on their own page or through the API (the maintainer, 2026-12-29)."""
 
 import datetime
+import tempfile
 import uuid
 from http import HTTPStatus
 
 from django.core.cache import cache
+from django.core.files.base import ContentFile
+from django.core.files.storage import default_storage
 from django.db.models import CASCADE
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone, translation
+from wagtail.users.models import UserProfile
 
 from accounts.models import User, VirtualMember
 from audit.models import AuditLog
@@ -84,6 +88,15 @@ class PageTests(DeletionTestCase):
                 self.assert_there(self.member)
         self.client.get(self.page)
         self.assert_there(self.member)
+
+    @override_settings(MEDIA_ROOT=tempfile.mkdtemp(prefix="deletion-"))
+    def test_the_picture_put_up_in_the_admin_goes_from_the_disk(self):
+        picture = UserProfile.objects.create(user=self.member, avatar=ContentFile(b"a face", "me.png")).avatar.name
+        self.assertTrue(default_storage.exists(picture))
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(self.page, {"password": PASSWORD})
+        self.assert_gone(self.member)
+        self.assertFalse(default_storage.exists(picture))
 
     @override_settings(CACHES=COUNTED)
     def test_wrong_passwords_are_held_to_the_sign_in_s_limit(self):
