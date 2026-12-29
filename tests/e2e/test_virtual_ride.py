@@ -3412,11 +3412,63 @@ def test_the_page_scrolled_by_a_finger_from_a_slider_leaves_it_as_it_stood(
     assert (page.evaluate(scrolled) > before + 100) == scrolls
     expect(slider).to_have_value("50")
     assert page.evaluate("[settings.difficultyExact ?? 50, settings.musicVol]")[which == "#musicVol"] == 50
-    # and a tap sets it still
+    # and a tap sets it still, the page at rest
     slider.scroll_into_view_if_needed()
+    page.wait_for_timeout(200)
     box = slider.bounding_box()
     assert box
     touch.send("Input.synthesizeTapGesture", {**finger, "y": box["y"] + box["height"] / 2})
+    assert int(slider.input_value()) > 70
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_finger_that_stops_the_page_still_rolling_leaves_the_slider_under_it_as_it_stood(
+    page: Page, live_server, browser_name: str
+):
+    """Lifted where it stopped the page, it was a tap to Chrome: the trainer's difficulty went to where it landed."""
+    if browser_name != "chromium":
+        pytest.skip("a finger's touch is made by Chromium's own protocol")
+    page.set_viewport_size({"width": 360, "height": 740})
+    _trainer_in_its_menu(page, live_server)
+    slider = page.locator("#difficulty")
+    slider.scroll_into_view_if_needed()
+    box = slider.bounding_box()
+    assert box
+    touch = page.context.new_cdp_session(page)
+
+    def finger(kind: str, *shares: float) -> None:
+        for x in shares:
+            place = {"x": box["x"] + box["width"] * x, "y": box["y"] + box["height"] / 2}
+            touch.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": [place]})
+
+    def lands_on_the_page_rolling() -> None:
+        page.evaluate(
+            """() => {
+                let el = $('#difficulty'), by = 1;
+                while (el.scrollHeight <= el.clientHeight + 100) el = el.parentElement;
+                globalThis.rolling = setInterval(() => { el.scrollTop += by = -by; }, 10);
+            }"""
+        )
+        page.wait_for_timeout(200)
+        finger("touchStart", 0.85)
+        page.evaluate("clearInterval(rolling)")
+
+    def lifted() -> None:
+        touch.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+
+    lands_on_the_page_rolling()
+    lifted()
+    expect(slider).to_have_value("50")
+    expect(page.locator("#difficultyV")).to_have_text("50%")
+    assert page.evaluate("settings.difficultyExact ?? 50") == 50
+    # drawn on along the slider, it sets it
+    lands_on_the_page_rolling()
+    finger("touchMove", 0.8, 0.7, 0.6, 0.5, 0.4, 0.3)
+    lifted()
+    assert 20 <= int(slider.input_value()) <= 35
+    page.wait_for_timeout(200)  # and a tap does, the page at rest
+    finger("touchStart", 0.85)
+    lifted()
     assert int(slider.input_value()) > 70
 
 

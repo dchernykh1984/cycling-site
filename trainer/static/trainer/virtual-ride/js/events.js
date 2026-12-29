@@ -72,11 +72,17 @@ $('#btnRecReset').onclick = e => { const b = e.currentTarget; if (!b.dataset.arm
     if (id === '#bikeType') nameBikes();
     if (id === '#height' || id === '#mass' || id === '#bikeType' || id === '#bikeKg') { if (id === '#height' || id === '#mass') $(id).value = id === '#height' ? settings.height : settings.mass; renderBodyHint(); setPlayerChar(settings.char); setPreview(settings.char); renderStartSum(); } if (id === '#view' && phase === 'menu') setView(settings.view, true); updateModeUI(); }));
 $('#difficulty').addEventListener('input', renderDifficulty);
-// a finger that lands on a slider and goes on to scroll the page leaves it as it stood: Chrome moves a slider to where a
-// touch begins, before it knows which of the two it is, and only then says that the page took the finger
+// a finger on its way through the page leaves a slider as it stood, whether it goes on to scroll from there or stops the
+// page still rolling from the swipe before: Chrome moves a slider to where a touch begins, before it knows what for.
+// Drawn on along the slider, it sets it
 {
-  let stood;
-  document.addEventListener('pointerdown', e => { if (e.target.type === 'range') stood = e.target.value; });
+  let stood, stops = false, rolled = -1000;
+  document.addEventListener('scroll', e => { rolled = e.timeStamp; }, true);
+  document.addEventListener('pointerdown', e => {
+    if (e.target.type !== 'range') return;
+    stood = e.target.value; stops = e.pointerType === 'touch' && e.timeStamp - rolled < 100;
+  });
+  document.addEventListener('input', e => { if (stops && e.target.type === 'range') { stops = false; e.target.value = stood; } }, true);
   document.addEventListener('pointercancel', e => { if (e.target.type !== 'range') return; e.target.value = stood; e.target.dispatchEvent(new Event('input', { bubbles: true })); });
 }
 ['#windOn', '#windFrom', '#windMs'].forEach(id => $(id).addEventListener('change', () => { readSettings(); renderWind(); renderStartSum(); }));
