@@ -59,6 +59,8 @@ def _filled_in(tab: Page, user: User) -> Page:
     tab.locator("input[name='login']").fill(user.email)
     tab.locator("input[name='password']").fill(_PASSWORD)
     tab.locator("form button[type='submit']").last.click()
+    # till they are signed in: the ride's page, looked at while the site was at it, found a guest and asked no more
+    tab.wait_for_url("**/virtual-ride/signed-in/", wait_until="commit")
     return tab
 
 
