@@ -272,15 +272,14 @@ first word there is no plate --, on a screen over 900 px wide and 520 px high, t
 other; not on a phone or a narrower window, whose row has no room for a fourth plate, nor beside the gear box of a
 ride by a cadence sensor alone, which says the gear itself (the maintainer, 2026-12-12). Asleep between shifts it falls silent and stays
 connected with its gear, reconnecting only once the stick is gone. The ride's track keeps its gear a second at a time,
-each point's gear and their teeth, 0 for what is unknown, every point with it once one has it; a ride with a gear
-known goes to Strava and intervals.icu as a FIT file, each shift a gear change of its derailleur as a Garmin writes it,
-a side not known for a moment keeping its gear (`tests/e2e/test_virtual_ride_shifting.py`,
-`tests/test_virtual_ride_gears.py`).
+each point's gear and their teeth, 0 for what is unknown, every point with it once one has it; in the ride's file each
+shift is a gear change of its derailleur as a Garmin writes it, a side not known for a moment keeping its gear
+(`tests/e2e/test_virtual_ride_shifting.py`, `tests/test_virtual_ride_gears.py`).
 "Write HRV" (kept with the settings, and so with the account) keeps the RR intervals a heart rate strap sends with
 its pulse -- 220 to 2500 ms each, from the start of the ride to its finish, at most six hours of them -- and the
-ride is saved with them beside its track; a ride that has them -- or a shifter's gears -- goes to Strava and
-intervals.icu as a FIT file, which has a place for them (its `hrv` messages and gear changes, `trainer/fit.py`), and
-one without them as the TCX it always did.
+ride is saved with them beside its track. Every ride goes to Strava and intervals.icu as a FIT file (`trainer/fit.py`;
+the maintainer, 2026-12-29: one format for all), which has a place for them and for a shifter's gears: its `hrv`
+messages and gear changes; a ride without either went as a TCX till then.
 A strap may send its pulse with no RR intervals at all -- the maintainer's HRM-Pro Plus over Bluetooth did, 2026-11-29:
 with the box on, a strap that has sent its pulse 20 s without one is said to send none (its 20 s counted anew after
 5 s of silence, when its pulse is let go), in a box on the warning colour
@@ -529,11 +528,11 @@ together, they may come back. It offers a member who
 has not connected Strava to connect it with Strava's button, and tells one who has that the rides go
 there, with a link to Strava's row on the profile's card of connected services (`tests/e2e/test_virtual_ride.py`);
 the results say when the ride is on Strava ("View on Strava") or why not, with "Send again", and beside the
-services' words offer "Save to a file" to anyone, a guest too (the maintainer, 2026-12-14): a TCX the page builds itself from the ride's track, as the site builds one for the services -- so it is
-there with no account and no network, in the desktop app too --, named by its route and when it began; a ride in demo
-mode or with no track is offered none (`js/strava.js` rideTcx, `tests/e2e/test_virtual_ride_kinds.py`,
-`desktop/smoke/start.test.js`); a ride
-Strava already has is linked to that activity, never sent twice; the page asks Strava how the upload goes 5, 15
+services' words offer "Save to a file" to anyone, a guest too (the maintainer, 2026-12-14): a FIT file the page builds
+itself from the ride's track, message for message the one the site builds for the services -- so it is there with no
+account and no network, in the desktop app too --, named by its route and when it began; a ride in demo mode or with no
+track is offered none (`js/strava.js` rideFit, `tests/e2e/test_virtual_ride_kinds.py`, `desktop/smoke/start.test.js`); a
+ride Strava already has is linked to that activity, never sent twice; the page asks Strava how the upload goes 5, 15
 and 30 s after the save -- each question spends the read limit that signing in and the live segments share (the
 maintainer, 2026-12-05) -- then says to look in Strava later; and a ride a service's limits hold back says when it goes
 there (`tests/e2e/test_virtual_ride.py`). What waits for a service -- a ride saved before the member connected it,
@@ -814,7 +813,7 @@ of ride -- the screen as it is, the scene and everything over it in the ride: th
 Strava plate, the plan; no date stamp and no settings. A flash says one was taken, after it, and the button counts them,
 thirty at most a ride. The ride's results show them, each with "Save as" and all of them with "Save all": the desktop
 app asks for a folder in the system's window, Chrome and Edge let the member choose one, Safari and Firefox save them
-one by one into the downloads. A file is named as the ride's TCX is, with its number. Leaving a ride from the pause
+one by one into the downloads. A file is named as the ride's own file is, with its number. Leaving a ride from the pause
 without saving it, with snapshots unsaved, asks a second press, as leaving a race does. Strava takes no pictures from
 apps but its partners': where the results say the ride goes to Strava, they say to add them there by hand. The desktop
 app photographs its own window; a browser lets no page do that, so the web page draws itself into a picture with

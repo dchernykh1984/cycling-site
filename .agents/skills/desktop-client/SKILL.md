@@ -94,7 +94,7 @@ worked out anew every 40 m.
 - A snapshot (the camera button, P; the page's `js/shots.js`) is the window as it is: `desktop:capture` photographs it,
   and "Save all" sends the ride's JPEGs to `desktop:save-shots`, which takes only names as the page makes them and JPEG
   bytes (`lib/shots.js`), asks for the folder in the system's window and writes over no file there (FR-DSK-070). A
-  single "Save as" is the page's own download, the system's "save as" window, as a ride's TCX is.
+  single "Save as" is the page's own download, the system's "save as" window, as a ride's file is.
 
 ## Run, test, build
 
@@ -359,9 +359,11 @@ worked out anew every 40 m.
   unseen, `lib/devices.js` `foundQuietly`), started with a gesture the app gives. No Bluetooth hardware is in
   reach of the tests: a change there is tried by the maintainer on a real meter.
 - Ubuntu 24.04's AppArmor stops Electron's sandbox: the launcher offers a profile; CI lifts the restriction.
-- "Save to a file" in a ride's results (the maintainer, 2026-12-14) is the page's own: a TCX built from the ride's
-  track and handed over as a download. The app sets no `will-download` handler, so the system's own "save as" window
-  opens; a smoke test that presses it sets the save path first, or it waits on that window for ever.
+- "Save to a file" in a ride's results (the maintainer, 2026-12-14) is the page's own: a FIT activity built from the
+  ride's track, message for message the site's (`js/strava.js` rideFit, `trainer/fit.py`: a change to one goes to the
+  other, and a test holds them together), and handed over as a download. The app sets no `will-download` handler, so
+  the system's own "save as" window opens; a smoke test that presses it sets the save path first, or it waits on that
+  window for ever.
 - In a working tree the app draws with `desktop/packs/build/` only until it has fetched the published packs into
   user data, a few seconds into a ride: a model built locally and not yet published is gone from then on. To look
   at a local build, start the app with `VIRTUAL_RIDE_PACKS` pointing at an address that answers nothing.

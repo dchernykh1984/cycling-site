@@ -111,44 +111,87 @@ $('#btnConnectOff').onclick = () => {
 
 /* ---------------- the ride as a file: for anyone, a guest too ---------------- */
 // (the maintainer, 2026-12-14) "Save to a file" beside the services' words in a ride's results. The page builds the
-// file itself from the ride's track -- a TCX, as the site builds one for the services (trainer/strava.py tcx: a lap of
-// trackpoints with position, height, power, cadence, pulse) -- so it is there with no account and no network. Offered
-// for a ride that has a track and was not ridden in demo mode: the site gives a file of no other either.
-const TCX_NS = 'http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2', TPX_NS = 'http://www.garmin.com/xmlschemas/ActivityExtension/v2';
-// points as the ride's track keeps them ([t_s, lat, lon, ele_m, distance_m, speed_ms, power_w, cadence_rpm, hr_bpm]),
-// endMs when the last of them was ridden, maxSpeedKmh the ride's top speed
-function rideTcx(points, endMs, maxSpeedKmh) {
-  const last = points[points.length - 1], start = endMs - last[0] * 1000, r1 = v => Math.round(v * 10) / 10;
-  const stamp = s => new Date(start + s * 1000).toISOString().replace(/\.\d+Z$/, 'Z');
-  const turning = points.some(p => p[7] > 0); // a stop is a cadence of 0 in a ride whose cranks were read
-  const track = points.map(([s, lat, lon, ele, dist, v, P, cad, hr]) => '<Trackpoint><Time>' + stamp(s) + '</Time><Position><LatitudeDegrees>' + lat.toFixed(6)
-    + '</LatitudeDegrees><LongitudeDegrees>' + lon.toFixed(6) + '</LongitudeDegrees></Position><AltitudeMeters>' + r1(ele) + '</AltitudeMeters><DistanceMeters>' + r1(dist)
-    + '</DistanceMeters>' + (hr ? '<HeartRateBpm><Value>' + Math.round(hr) + '</Value></HeartRateBpm>' : '') + (cad || turning ? '<Cadence>' + Math.min(254, Math.round(cad)) + '</Cadence>' : '')
-    + '<Extensions><TPX xmlns="' + TPX_NS + '"><Speed>' + v.toFixed(2) + '</Speed><Watts>' + Math.round(P) + '</Watts></TPX></Extensions></Trackpoint>').join('');
-  // a kilojoule of work on the pedals is about a kilocalorie burnt
-  const kcal = Math.min(65535, Math.round(points.reduce((sum, p) => sum + p[6], 0) / 1000));
-  return '<?xml version="1.0" encoding="UTF-8"?><TrainingCenterDatabase xmlns="' + TCX_NS + '"><Activities><Activity Sport="Biking"><Id>' + stamp(0) + '</Id><Lap StartTime="' + stamp(0)
-    + '"><TotalTimeSeconds>' + r1(last[0]) + '</TotalTimeSeconds><DistanceMeters>' + r1(last[4]) + '</DistanceMeters><MaximumSpeed>' + (maxSpeedKmh / 3.6).toFixed(2) + '</MaximumSpeed><Calories>' + kcal
-    + '</Calories><Intensity>Active</Intensity><TriggerMethod>Manual</TriggerMethod><Track>' + track + '</Track></Lap></Activity></Activities></TrainingCenterDatabase>';
+// file itself from the ride's track, so it is there with no account and no network: the FIT activity the site makes of
+// it for the services (trainer/fit.py activity: what the messages and their fields are is told there), one format for
+// all of them (the maintainer, 2026-12-29). A change here goes there: a test holds the two together. Offered for a ride
+// that has a track and was not ridden in demo mode: the site gives a file of no other either.
+const FIT = {
+  FILE_ID: 0, SESSION: 18, LAP: 19, RECORD: 20, EVENT: 21, ACTIVITY: 34, HRV: 78, // the messages
+  activityFile: 4, development: 255, cycling: 2, virtualActivity: 58,
+  timer: 0, sessionEvent: 8, lapEvent: 9, activityEvent: 26, frontGear: 42, rearGear: 43, start: 0, stop: 1, marker: 3, stopAll: 4,
+  enum: [0x00, 1], u8: [0x02, 1], u16: [0x84, 2], s32: [0x85, 4], u32: [0x86, 4], u32z: [0x8C, 4], // the base types: code, bytes
+  epochS: 631065600, semicircles: 2 ** 31 / 180, rrs: 5, noRr: 0xFFFF
+};
+function fitCrc(bytes) {
+  let crc = 0;
+  for (const b of bytes) { crc ^= b; for (let bit = 0; bit < 8; bit++) crc = crc & 1 ? (crc >> 1) ^ 0xA001 : crc >> 1; }
+  return crc;
 }
-// the ride whose results are open: its track as it was saved, when it ended, its top speed and its route
+// points as the ride's track keeps them ([t_s, lat, lon, ele_m, distance_m, speed_ms, power_w, cadence_rpm, hr_bpm], then
+// with a shifter its gear: [front, its teeth, rear, its teeth]), rr the RR intervals in ms, end when the last point was
+// ridden, maxSpeed in km/h, avgPower in watts, gain the metres climbed
+function rideFit({ points, rr = [], end, maxSpeed = 0, avgPower = 0, gain = 0 }) {
+  const { enum: ENUM, u8, u16, s32, u32, u32z } = FIT, body = [], last = points[points.length - 1]; let shape = '';
+  const put = (to, v, size) => { for (let i = 0; i < size; i++) to.push((v >> 8 * i) & 255); };
+  // a value as its field holds it, or none when it does not fit
+  const fits = (v, type) => { const n = Math.round(v); return n >= 0 && n < 256 ** type[1] - 1 ? n : null; };
+  // a message with its fields, [number, type, value or a list of them]: one without a value is left out, and the shape
+  // is told again whenever it changes
+  const say = (message, fields) => {
+    const given = fields.filter(f => f[2] != null), told = given.flatMap(([n, [code, size], v]) => [n, size * [v].flat().length, code]);
+    if (shape !== message + ':' + told) { shape = message + ':' + told; body.push(0x40, 0, 0, message, 0, given.length, ...told); }
+    body.push(0);
+    for (const [, [, size], v] of given) for (const one of [v].flat()) put(body, one, size);
+  };
+  const at = s => Math.floor((end - Math.round((last[0] - s) * 1000)) / 1000) - FIT.epochS, start = at(0), stop = at(last[0]);
+  say(FIT.FILE_ID, [[0, ENUM, FIT.activityFile], [1, u16, FIT.development], [2, u16, 1], [3, u32z, 1], [4, u32, start]]);
+  say(FIT.EVENT, [[253, u32, start], [0, ENUM, FIT.timer], [1, ENUM, FIT.start]]);
+  const turning = points.some(p => p[7] > 0); // a stop is a cadence of 0 in a ride whose cranks were read
+  let known = null; // the gear after the last change
+  for (const [t, lat, lon, ele, dist, v, P, cad, hr, ...gear] of points) {
+    if (gear[0] || gear[2]) {
+      const was = known || [0, 0, 0, 0], now = [...(gear[0] ? gear : was).slice(0, 2), ...(gear[2] ? gear : was).slice(2, 4)];
+      const shift = side => say(FIT.EVENT, [[253, u32, at(t)], [0, ENUM, side], [1, ENUM, FIT.marker], [3, u32, now[2] | now[3] << 8 | now[0] << 16 | now[1] << 24]]);
+      if (now[0] !== was[0] && (known || !now[2])) shift(FIT.frontGear);
+      if (now[2] !== was[2]) shift(FIT.rearGear);
+      known = now;
+    }
+    say(FIT.RECORD, [[253, u32, at(t)], [0, s32, Math.round(lat * FIT.semicircles)], [1, s32, Math.round(lon * FIT.semicircles)], [2, u16, fits((ele + 500) * 5, u16)],
+      [3, u8, hr ? fits(hr, u8) : null], [4, u8, cad || turning ? fits(cad, u8) : null], [5, u32, fits(dist * 100, u32)], [6, u16, fits(v * 1000, u16)], [7, u16, fits(P, u16)]]);
+  }
+  for (let i = 0; i < rr.length; i += FIT.rrs) say(FIT.HRV, [[0, u16, Array.from({ length: FIT.rrs }, (_, k) => fits(rr[i + k], u16) || FIT.noRr)]]);
+  say(FIT.EVENT, [[253, u32, stop], [0, ENUM, FIT.timer], [1, ENUM, FIT.stopAll]]);
+  const took = fits(last[0] * 1000, u32), pulses = points.map(p => p[8]).filter(Boolean), top = fits(maxSpeed / 3.6 * 1000, u16);
+  // a kilojoule of work on the pedals is about a kilocalorie burnt
+  const sums = [[253, u32, stop], [2, u32, start], [7, u32, took], [8, u32, took], [9, u32, fits(last[4] * 100, u32)], [11, u16, fits(points.reduce((sum, p) => sum + p[6], 0) / 1000, u16)]];
+  say(FIT.LAP, [...sums, [0, ENUM, FIT.lapEvent], [1, ENUM, FIT.stop], [14, u16, top], [25, ENUM, FIT.cycling], [39, ENUM, FIT.virtualActivity]]);
+  say(FIT.SESSION, [...sums, [0, ENUM, FIT.sessionEvent], [1, ENUM, FIT.stop], [5, ENUM, FIT.cycling], [6, ENUM, FIT.virtualActivity], [15, u16, top],
+    [16, u8, pulses.length ? fits(pulses.reduce((sum, p) => sum + p, 0) / pulses.length, u8) : null], [17, u8, pulses.length ? fits(pulses.reduce((a, b) => Math.max(a, b)), u8) : null],
+    [20, u16, avgPower ? fits(avgPower, u16) : null], [22, u16, fits(gain, u16)], [25, u16, 0], [26, u16, 1]]);
+  say(FIT.ACTIVITY, [[253, u32, stop], [0, u32, took], [1, u16, 1], [2, ENUM, 0], [3, ENUM, FIT.activityEvent], [4, ENUM, FIT.stop]]);
+  const file = [14, 0x20]; put(file, 2132, 2); put(file, body.length, 4); file.push(...[...'.FIT'].map(c => c.charCodeAt(0)));
+  put(file, fitCrc(file), 2);
+  const whole = file.concat(body); put(whole, fitCrc(whole), 2);
+  return new Uint8Array(whole);
+}
+// the ride whose results are open: what its file is made of (rideFit) and its route
 let rideFile = null;
 function rideFileOffer(ride) {
   const points = !ride.demo && me && me.track && me.track.length > 1 ? trackToSave() : null;
-  rideFile = points && { points, end: Date.now(), maxSpeed: ride.maxSpeed || 0, route: ride.route };
+  rideFile = points && { points, rr: me.rr, end: Date.now(), maxSpeed: ride.maxSpeed, avgPower: ride.avgPower, gain: ride.gain, route: ride.route };
   for (const id of ['#resFile', '#btnRideFile']) $(id).classList.toggle('hidden', !points);
 }
-// the file's name: the route and when the ride began, by the rider's own clock
-function rideFileName(route, startMs) {
+// the file's name, or a snapshot's of the ride: the route, when the ride began by the rider's own clock, and its tail
+function rideFileName(route, startMs, tail) {
   const at = new Date(startMs), two = n => String(n).padStart(2, '0');
-  return 'virtual-ride-' + route + '-' + at.getFullYear() + two(at.getMonth() + 1) + two(at.getDate()) + '-' + two(at.getHours()) + two(at.getMinutes()) + '.tcx';
+  return 'virtual-ride-' + route + '-' + at.getFullYear() + two(at.getMonth() + 1) + two(at.getDate()) + '-' + two(at.getHours()) + two(at.getMinutes()) + tail;
 }
 function rideFileSave() {
   if (!rideFile) return;
   if (Records.onScreen) Guest.filed.add(Records.onScreen.id); // closing the page loses it no more (js/guest.js)
-  const { points, end, maxSpeed, route } = rideFile, a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([rideTcx(points, end, maxSpeed)], { type: 'application/vnd.garmin.tcx+xml' }));
-  a.download = rideFileName(route, end - points[points.length - 1][0] * 1000);
+  const { points, end, route } = rideFile, a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([rideFit(rideFile)], { type: 'application/octet-stream' }));
+  a.download = rideFileName(route, end - points[points.length - 1][0] * 1000, '.fit');
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000); // once the browser has it
 }

@@ -4,13 +4,16 @@ together, a group race, a time trial -- in its history, in the list of who is ri
 import datetime
 import json
 import re
-from xml.etree import ElementTree as ET
+from pathlib import Path
 
 import pytest
 from playwright.sync_api import Page, expect
 
 from tests.e2e.test_virtual_ride import _trainer_in_its_menu
 from tests.e2e.test_virtual_ride_cooldown import _riding
+from tests.test_virtual_ride_hrv import _messages
+from trainer import fit
+from trainer.models import VirtualRide
 
 
 def _row(n: int, kind: str = "race", group_kind: str | None = None, group_mode: str | None = None) -> dict:
@@ -309,14 +312,43 @@ def test_a_race_s_last_lap_ends_at_its_line_and_its_cool_down_s_laps_count_but_n
     assert ridden["laps"] == 3, ridden
 
 
-_TCX = "{http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2}"
-_TPX = "{http://www.garmin.com/xmlschemas/ActivityExtension/v2}"
+@pytest.mark.django_db
+def test_the_file_the_page_makes_of_a_ride_says_what_the_site_s_does(page: Page, live_server):
+    """(the maintainer, 2026-12-29) one format for every ride: the page's "Save to a file" and the site's, for the
+    services and the cabinet, are two writers of one file, message for message."""
+    _trainer_in_its_menu(page, live_server)
+    unknown, small, big = [0, 0, 0, 0], [1, 34, 0, 0], [2, 50, 6, 18]  # a gear: not told, its front alone, told
+    points = [
+        [0, 43.2402, 76.929, 832, 0, 0, 0, 0, 0, *unknown],
+        [1.2, 43.2403, 76.9291, 832.2, 8.4, 8.25, 201, 88, 0, *small],
+        [2.1, -43.2404, -76.9292, 832.4, 16.9, 8.51, 1204, 91, 141, *big],
+        [3.1, 43.2405, 76.9293, 2901.8, 25.3, 8.4, 233, 0, 152, *[2, 50, 7, 16]],  # the cranks still, a sprocket down
+        [24.1, 43.2406, 76.9294, -12.2, 4025.3, 0, 0, 0, 152, *unknown],  # twenty seconds paused
+    ]
+    end = datetime.datetime(2026, 12, 29, 8, 0, 3, 400000, tzinfo=datetime.UTC)
+    ride = VirtualRide(
+        pk=1, finished_at=end, duration_s=24.1, distance_m=4025.3, avg_power_w=182, elevation_gain_m=71,
+        max_speed_kmh=30.6,
+    )  # fmt: skip
+    for track, rr in ((points, [812, 805, 799, 790, 801, 820, 815]), ([point[:9] for point in points], [])):
+        written = page.evaluate(
+            "ride => [...rideFit(ride)]",
+            {
+                "points": track,
+                "rr": rr,
+                "end": round(end.timestamp() * 1000),
+                "maxSpeed": 30.6,
+                "avgPower": 182,
+                "gain": 71,
+            },
+        )
+        assert _messages(bytes(written)) == _messages(fit.activity(ride, track, rr))
 
 
 @pytest.mark.django_db(transaction=True)
 def test_a_guest_saves_their_ride_to_a_file_from_its_results_and_a_demo_ride_has_none(page: Page, live_server):
     """(the maintainer, 2026-12-14) "Save to a file" beside the services' words, for anyone, a guest too. The page
-    builds the file itself, a TCX as the site's own."""
+    builds the file itself, a FIT activity as the site's own."""
     _trainer_in_its_menu(page, live_server)
     page.evaluate("() => { pickRoute('sokol'); settings.mode = 'free'; settings.bots = 0; startRace(); }")
     page.wait_for_function("phase === 'countdown' && !!world", polling=100)
@@ -331,22 +363,20 @@ def test_a_guest_saves_their_ride_to_a_file_from_its_results_and_a_demo_ride_has
     expect(button).to_be_visible()
     with page.expect_download() as got:
         button.click()
-    assert re.fullmatch(r"virtual-ride-sokol-\d{8}-\d{4}\.tcx", got.value.suggested_filename)
-    root = ET.parse(got.value.path()).getroot()  # noqa: S314 -- the page's own file
-    lap = next(root.iter(f"{_TCX}Lap"))
-    points = list(lap.iter(f"{_TCX}Trackpoint"))
+    assert re.fullmatch(r"virtual-ride-sokol-\d{8}-\d{4}\.fit", got.value.suggested_filename)
+    messages = _messages(Path(got.value.path()).read_bytes())
+    lap = next(fields for number, fields in messages if number == fit.LAP)
+    points = [fields for number, fields in messages if number == fit.RECORD]
     assert len(points) >= 9, len(points)  # a point a second of its ten seconds
-    assert float(lap.findtext(f"{_TCX}TotalTimeSeconds", "0")) == pytest.approx(10, abs=1.5)
-    assert float(points[-1].findtext(f"{_TCX}DistanceMeters", "0")) == pytest.approx(100, abs=12)
+    assert lap[7][0] / 1000 == pytest.approx(10, abs=1.5)
+    assert points[-1][5][0] / 100 == pytest.approx(100, abs=12)
     first = points[0]
-    # the racetrack's own place
-    assert 43 < float(first.findtext(f"{_TCX}Position/{_TCX}LatitudeDegrees", "0")) < 44
-    assert first.findtext(f"{_TCX}Cadence") == "90"
-    assert float(first.findtext(f"{_TCX}Extensions/{_TPX}TPX/{_TPX}Speed", "0")) == pytest.approx(10, abs=0.5)
-    # its times run on from its start, which the lap names: the ten seconds before the moment it was saved, in UTC
-    assert first.findtext(f"{_TCX}Time", "") > lap.get("StartTime", "~")
-    began = datetime.datetime.strptime(lap.get("StartTime", ""), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.UTC)
-    assert abs((saved_at - began).total_seconds() - 10) < 5, (saved_at, began)
+    assert 43 < first[0][0] * 180 / 2**31 < 44  # the racetrack's own place
+    assert first[4] == [90]
+    assert first[6][0] / 1000 == pytest.approx(10, abs=0.5)
+    # its times run on from its start, which the lap names: the ten seconds before the moment it was saved
+    assert first[253][0] >= lap[2][0]
+    assert abs(fit._stamp(saved_at) - lap[2][0] - 10) < 5, (saved_at, lap)
     # a ride ended before its track has two points is offered none: no file of it could be made
     page.evaluate("() => { phase = 'menu'; startMenu(); settings.mode = 'free'; settings.bots = 0; startRace(); }")
     page.wait_for_function("phase === 'countdown' && !!world && me.stats.dist === 0", polling=100)

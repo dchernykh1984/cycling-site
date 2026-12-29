@@ -71,7 +71,7 @@ describe('the app with no site', () => {
   test('a ride is saved to a file from the page, a guest\'s too, with no site', async () => {
     // (the maintainer, 2026-12-14) the page builds the file itself; saved where the test says, in place of the
     // system's own "save as" window
-    const to = path.join(mkdtempSync(path.join(tmpdir(), 'virtual-ride-file-')), 'ride.tcx');
+    const to = path.join(mkdtempSync(path.join(tmpdir(), 'virtual-ride-file-')), 'ride.fit');
     await app.evaluate(({ BrowserWindow }, target) => {
       BrowserWindow.getAllWindows()[0].webContents.session.once('will-download', (event, item) => {
         globalThis.rideFileName = item.getFilename(); item.setSavePath(target);
@@ -87,10 +87,10 @@ describe('the app with no site', () => {
     let state;
     for (let i = 0; i < 100 && !state; i++) { await new Promise(done => setTimeout(done, 100)); state = await app.evaluate(() => globalThis.rideFileState); }
     assert.equal(state, 'completed');
-    const file = readFileSync(to, 'utf8');
-    assert.match(file, /^<\?xml version="1\.0" encoding="UTF-8"\?><TrainingCenterDatabase /);
-    assert.equal(file.match(/<Trackpoint>/g).length, 3);
-    assert.match(await app.evaluate(() => globalThis.rideFileName), /^virtual-ride-sokol-\d{8}-\d{4}\.tcx$/);
+    const file = readFileSync(to);
+    assert.equal(file.toString('latin1', 8, 12), '.FIT');
+    assert.equal(file.length, 14 + file.readUInt32LE(4) + 2); // whole: its header, what it says it holds, its checksum
+    assert.match(await app.evaluate(() => globalThis.rideFileName), /^virtual-ride-sokol-\d{8}-\d{4}\.fit$/);
   });
 
   test('a link the page builds to the site is the site\'s, and a round trip ends at the cabinet\'s services card', async () => {
