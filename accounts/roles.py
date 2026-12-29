@@ -143,15 +143,24 @@ def role_change_refusal(editor, target, role: str) -> str:
         return "You don't have permission to edit this user's role."
     if not can_assign_role(editor, role):
         return "You don't have permission to assign this role."
-    if target is not None and role != Role.OWNER and is_last_owner(target):
+    if target is not None and role != Role.OWNER and _is_last_owner(target):
         return "The site's last owner keeps the role: make somebody else an owner first."
     return ""
 
 
-def is_last_owner(user) -> bool:
+def _who_makes_owners():
+    return User.objects.filter(Q(role=Role.OWNER) | Q(is_superuser=True), is_active=True)
+
+
+def _is_last_owner(user) -> bool:
     """Whether nobody else who can sign in may give an owner's role back: only the server could, once it is gone."""
-    may_give = User.objects.filter(Q(role=Role.OWNER) | Q(is_superuser=True), is_active=True)
-    return user.role == Role.OWNER and not may_give.exclude(pk=user.pk).exists()
+    return user.role == Role.OWNER and not _who_makes_owners().exclude(pk=user.pk).exists()
+
+
+def alone_makes_owners(user) -> bool:
+    """Whether the site without ``user`` would have nobody to give an owner's role: its last owner, or the superuser
+    the server made before there was one."""
+    return list(_who_makes_owners().values_list("pk", flat=True)[:2]) == [user.pk]
 
 
 def can_manage_user(editor, target) -> bool:

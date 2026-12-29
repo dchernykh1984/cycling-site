@@ -112,6 +112,12 @@ class PageTests(DeletionTestCase):
         self.client.post(self.page, {"password": PASSWORD})
         self.assert_gone(self.member)
 
+    def test_a_superuser_the_server_made_before_there_was_an_owner_is_refused_too(self):
+        User.objects.exclude(pk=self.member.pk).delete()
+        User.objects.filter(pk=self.member.pk).update(is_superuser=True)
+        self.assertContains(self.client.post(self.page, {"password": PASSWORD}), "make somebody else an owner first")
+        self.assert_there(self.member)
+
     def test_a_visitor_is_asked_to_sign_in(self):
         self.client.logout()
         for response in (self.client.get(self.page), self.client.post(self.page, {"password": PASSWORD})):
