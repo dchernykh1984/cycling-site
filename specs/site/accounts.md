@@ -446,7 +446,7 @@ an account of their own, or to another mentor, staying without one (8 and 9 belo
 - **FR-ACC-003**: Only organizer and above assign roles, and only up to their own rank; the
   participant role is assigned by hand only by admin and above; a superuser may assign any role.
   A member manages only users of rank not above their own. The last owner who can sign in keeps the role until somebody
-  else has it, and is not deleted, alone or with every other owner picked together
+  else has it, and is neither deleted -- alone or with every other owner picked together -- nor switched off
   (`roles.leaving_refusal`): nobody on the site could give it back (the maintainer, 2026-12-24, 2026-12-30). Whoever is
   lowered to a guest loses their API token
   with the role (`User.save`): made again, it takes a participant. Django admin and the site's own list of members in

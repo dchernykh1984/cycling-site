@@ -137,19 +137,20 @@ def can_assign_role(editor, role: str) -> bool:
     return role_at_least(editor, Role.ADMIN if role == Role.PARTICIPANT else role)
 
 
-def role_change_refusal(editor, target, role: str) -> str:
-    """Why ``editor`` may not give ``target`` (None for a new account) ``role``; empty when they may."""
+def role_change_refusal(editor, target, role: str, *, active: bool = True) -> str:
+    """Why ``editor`` may not give ``target`` (None for a new account) ``role``, or switch them off with it (not
+    ``active``); empty when they may."""
     if target is not None and not can_manage_user(editor, target):
         return "You don't have permission to edit this user's role."
     if not can_assign_role(editor, role):
         return "You don't have permission to assign this role."
     if target is not None and role != Role.OWNER and _is_last_owner(target):
         return "The site's last owner keeps the role: make somebody else an owner first."
-    return ""
+    return leaving_refusal([target]) if target is not None and not active else ""
 
 
 def leaving_refusal(leaving) -> str:
-    """Why the accounts ``leaving`` may not all be deleted; empty when they may. The site without them
+    """Why the accounts ``leaving`` may not all go, deleted or switched off; empty when they may. The site without them
     would have nobody to give an owner's role: its last owner, or the superuser the server made before there was one, is
     among them."""
     makers = set(_who_makes_owners().values_list("pk", flat=True))

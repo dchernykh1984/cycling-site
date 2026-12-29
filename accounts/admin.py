@@ -36,7 +36,8 @@ class UserAdmin(BaseUserAdmin):
         class RoleRestrictedForm(base_form):  # type: ignore[valid-type]
             def clean_role(self):
                 role = self.cleaned_data.get("role")
-                refusal = roles.role_change_refusal(editor, obj, role) if role else ""
+                active = self.cleaned_data.get("is_active", True)
+                refusal = roles.role_change_refusal(editor, obj, role, active=active) if role else ""
                 if refusal:
                     raise ValidationError(refusal)
                 return role
