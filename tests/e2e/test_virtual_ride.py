@@ -3470,6 +3470,12 @@ def test_a_finger_that_stops_the_page_still_rolling_leaves_the_slider_under_it_a
     finger("touchStart", 0.85)
     lifted()
     assert int(slider.input_value()) > 70
+    # and a key pressed after a finger that landed right on its thumb, which moved nothing
+    slider.evaluate("el => { el.value = 85; }")
+    lands_on_the_page_rolling()
+    lifted()
+    slider.press("ArrowRight")
+    expect(slider).to_have_value("90")
 
 
 @pytest.mark.django_db(transaction=True)

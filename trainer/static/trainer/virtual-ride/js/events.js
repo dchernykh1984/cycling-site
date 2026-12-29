@@ -83,6 +83,7 @@ $('#difficulty').addEventListener('input', renderDifficulty);
     stood = e.target.value; stops = e.pointerType === 'touch' && e.timeStamp - rolled < 100;
   });
   document.addEventListener('input', e => { if (stops && e.target.type === 'range') { stops = false; e.target.value = stood; } }, true);
+  document.addEventListener('pointerup', () => { stops = false; });
   document.addEventListener('pointercancel', e => { if (e.target.type !== 'range') return; e.target.value = stood; e.target.dispatchEvent(new Event('input', { bubbles: true })); });
 }
 ['#windOn', '#windFrom', '#windMs'].forEach(id => $(id).addEventListener('change', () => { readSettings(); renderWind(); renderStartSum(); }));
