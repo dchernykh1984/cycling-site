@@ -2,6 +2,8 @@
 accounts.roles, Wagtail's own Users section, which knows none of them, is an owner's, and an owner given a lower role
 is an owner no more (the audit of 2026-12-24)."""
 
+from urllib.parse import urlencode
+
 from django.test import TestCase
 from django.urls import reverse
 
@@ -9,6 +11,9 @@ from accounts.models import User
 from registrations.models import Team
 
 SITE_LIST = "wagtailsnippets_accounts_user"
+#: Where an owner deletes accounts: the two admins, each one account at a time and many at once
+MANY_AT_ONCE = ("the site's list, many", "Django's admin, many")
+DOORS = ("the site's list", "Django's admin", *MANY_AT_ONCE)
 
 
 class AdminUserFormTests(TestCase):
@@ -86,6 +91,50 @@ class AdminUserFormTests(TestCase):
         self._person("second", User.Role.OWNER)
         self.assertEqual(self._edit(self.owner, self.owner, role=User.Role.ADMIN).status_code, 302)
         self.assertEqual(self._row(self.owner)[0], User.Role.ADMIN)
+
+    def test_neither_admin_deletes_the_last_owner(self):
+        """Nobody could give an owner's role back. One switched off counts for nobody: they cannot sign in."""
+        away = self._person("away", User.Role.OWNER)
+        User.objects.filter(pk=away.pk).update(is_active=False)
+        self.client.force_login(self.owner)
+        for door in DOORS:
+            with self.subTest(door):
+                self.assertContains(self._delete(door, self.owner), "make somebody else an owner first")
+                self.assertTrue(User.objects.filter(pk=self.owner.pk).exists())
+
+    def test_all_the_owners_picked_together_stay_and_so_does_who_was_picked_with_them(self):
+        people = [self.rider, self.owner, self._person("second", User.Role.OWNER)]
+        self.client.force_login(self.owner)
+        for door in MANY_AT_ONCE:
+            with self.subTest(door):
+                self.assertContains(self._delete(door, *people), "make somebody else an owner first")
+                self.assertEqual(User.objects.filter(pk__in=[person.pk for person in people]).count(), 3)
+
+    def test_an_owner_deletes_themselves_while_another_stays(self):
+        for door in DOORS:
+            with self.subTest(door):
+                me = self._person("me", User.Role.OWNER)
+                self.client.force_login(me)
+                self._delete(door, me)
+                self.assertFalse(User.objects.filter(pk=me.pk).exists())
+
+    def _delete(self, door, *people):
+        """What the one signed in sees after deleting ``people``, or the first of them where a page is for one."""
+        ids = [person.pk for person in people]
+        picked = urlencode({"id": ids}, doseq=True)
+        address, sent = {
+            "the site's list": (reverse(f"{SITE_LIST}:delete", args=ids[:1]), {}),
+            "the site's list, many": (
+                f"{reverse('wagtail_bulk_action', args=['accounts', 'user', 'delete'])}?{picked}",
+                {},
+            ),
+            "Django's admin": (reverse("admin:accounts_user_delete", args=ids[:1]), {"post": "yes"}),
+            "Django's admin, many": (
+                reverse("admin:accounts_user_changelist"),
+                {"action": "delete_selected", "_selected_action": ids, "post": "yes"},
+            ),
+        }[door]
+        return self.client.post(address, sent, follow=True)
 
     def test_a_superuser_whose_role_was_never_set_keeps_the_marks(self):
         root = User.objects.create_superuser("root", "root@example.com", "Pass123!")

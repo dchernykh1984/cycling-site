@@ -148,6 +148,16 @@ def role_change_refusal(editor, target, role: str) -> str:
     return ""
 
 
+def leaving_refusal(leaving) -> str:
+    """Why the accounts ``leaving`` may not all be deleted; empty when they may. The site without them
+    would have nobody to give an owner's role: its last owner, or the superuser the server made before there was one, is
+    among them."""
+    makers = set(_who_makes_owners().values_list("pk", flat=True))
+    if makers and makers <= {user.pk for user in leaving}:
+        return "The site's last owner stays: make somebody else an owner first."
+    return ""
+
+
 def _who_makes_owners():
     return User.objects.filter(Q(role=Role.OWNER) | Q(is_superuser=True), is_active=True)
 
@@ -155,12 +165,6 @@ def _who_makes_owners():
 def _is_last_owner(user) -> bool:
     """Whether nobody else who can sign in may give an owner's role back: only the server could, once it is gone."""
     return user.role == Role.OWNER and not _who_makes_owners().exclude(pk=user.pk).exists()
-
-
-def alone_makes_owners(user) -> bool:
-    """Whether the site without ``user`` would have nobody to give an owner's role: its last owner, or the superuser
-    the server made before there was one."""
-    return list(_who_makes_owners().values_list("pk", flat=True)[:2]) == [user.pk]
 
 
 def can_manage_user(editor, target) -> bool:

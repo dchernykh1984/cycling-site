@@ -1,8 +1,10 @@
 from typing import ClassVar
 
+from django.shortcuts import redirect
 from django.templatetags.static import static
 from django.utils.html import format_html
 from wagtail import hooks
+from wagtail.admin import messages
 from wagtail.admin.panels import FieldPanel, MultiFieldPanel
 from wagtail.admin.userbar import AccessibilityItem
 from wagtail.snippets.models import register_snippet
@@ -23,6 +25,15 @@ def disable_button_name_axe_rule(_request, items, page=None):
     for item in items:
         if isinstance(item, AccessibilityItem):
             item.axe_run_only = [r for r in item.axe_run_only if r != "button-name"]
+
+
+@hooks.register("before_delete_snippet")
+def keep_an_owner(request, leaving):
+    """The list's delete, of one account or of many at once, never leaves the site without an owner."""
+    refusal = roles.leaving_refusal([thing for thing in leaving if isinstance(thing, User)])
+    if refusal:
+        messages.error(request, refusal)
+        return redirect("wagtailsnippets_accounts_user:list")
 
 
 class _RoleEnforcedMixin:

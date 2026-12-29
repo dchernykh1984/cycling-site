@@ -42,3 +42,9 @@ class UserAdmin(BaseUserAdmin):
                 return role
 
         return RoleRestrictedForm
+
+    def get_deleted_objects(self, objs, request):
+        """The delete page and the list's action, neither of which deletes what is protected, keep the site an owner."""
+        deleted, counts, perms_needed, protected = super().get_deleted_objects(objs, request)
+        refusal = roles.leaving_refusal(objs)
+        return deleted, counts, perms_needed, [refusal, *protected] if refusal else protected

@@ -25,6 +25,6 @@ class DeleteAccountForm(ReauthenticateForm):
 
 def refusal(user) -> str:
     """Why ``user`` may not delete their account; empty when they may."""
-    if roles.alone_makes_owners(user):
+    if roles.leaving_refusal([user]):
         return gettext("You are the site's only owner: make somebody else an owner first.")
     return ""
