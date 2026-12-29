@@ -9473,6 +9473,14 @@ msgid ""
 msgstr "добавленные вами люди без аккаунта и их заявки на будущие старты"
 
 #: accounts/templates/accounts/account_delete.html
+msgid ""
+"the timing tokens of your events: timing tools can no longer access those "
+"events"
+msgstr ""
+"токены хронометража ваших мероприятий: инструменты хронометража больше не "
+"будут иметь доступа к этим мероприятиям"
+
+#: accounts/templates/accounts/account_delete.html
 msgid "Stays on the site"
 msgstr "Останутся на сайте"
 

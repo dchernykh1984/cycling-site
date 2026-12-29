@@ -148,8 +148,9 @@ class AccountDeleteIn(Schema):
     summary="Delete my account, at once and for good",
 )
 def delete_account(request, payload: AccountDeleteIn):
-    """The site's privacy policy says what goes with it and what stays. 422 without the right password -- or, for an
-    account that has none, without ``sure`` --, 409 for the site's only owner."""
+    """The site's privacy policy says what goes with it and what stays; the upload tokens of the member's events open
+    them no more. 422 without the right password -- or, for an account that has none, without ``sure`` --, 409 for the
+    site's only owner."""
     refusal = deletion.refusal(request.auth)
     if refusal:
         raise HttpError(HTTPStatus.CONFLICT, refusal)

@@ -9460,6 +9460,14 @@ msgstr ""
 "сіз қосқан тіркелгісі жоқ адамдар және олардың алдағы жарыстарға өтінімдері"
 
 #: accounts/templates/accounts/account_delete.html
+msgid ""
+"the timing tokens of your events: timing tools can no longer access those "
+"events"
+msgstr ""
+"іс-шараларыңыздың хронометраж токендері: хронометраж құралдары бұл іс-"
+"шараларға енді қол жеткізе алмайды"
+
+#: accounts/templates/accounts/account_delete.html
 msgid "Stays on the site"
 msgstr "Сайтта қалады"
 

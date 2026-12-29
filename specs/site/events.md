@@ -220,7 +220,8 @@ Issue #613; every rule in `calendar_app/repeat.py`, for the site and the API ali
 2. **Given** a manager, **Then** they may hide an event (taken down: visible to admins in listings
    and to its managers on its page) and show it again, and delete its comments.
 3. **Given** a manager or the event's author, **Then** they see its upload token and may regenerate
-   or delete it; the timing apps use it to send results (see [API](api.md)). From there they arrange
+   or delete it; the author's account deleted, the event gets a new one ([accounts](accounts.md), FR-ACC-023). The
+   timing apps use it to send results (see [API](api.md)). From there they arrange
    the event's protocols in sections, each with the number the generators are set to
    ([protocols](protocols.md), issue #452), and switch timing by tracks on and set it ([tracking](tracking.md),
    issue #447); an organizer or above switches it on and off on the event's form too, in a box below the

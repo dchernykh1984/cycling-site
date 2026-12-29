@@ -153,6 +153,27 @@ class WhatGoesTests(DeletionTestCase):
         self.assertEqual((past.user, past.last_name), (None, "Rider"))
         self.assertIsNone(Competition.objects.get(pk=past.competition_id).submitted_by)
 
+    def test_the_upload_tokens_the_member_knew_open_their_events_no_more(self):
+        """Each event has a new one of its own, but for one whose token was deleted; somebody else's keeps its own."""
+        events = [self.entry(day).competition for day in (-7, 7, 8, 9)]
+        Competition.objects.filter(pk=events[2].pk).update(upload_token=None)
+        other = User.objects.create_user("other", "other@example.com", PASSWORD)
+        Competition.objects.filter(pk=events[3].pk).update(submitted_by=other)
+        known = [event.upload_token for event in events]
+
+        def answers():
+            asked = [self.client.get("/api/v1/participants/", {"competition_token": token}) for token in known]
+            return [answer.status_code for answer in asked]
+
+        opens, refused = HTTPStatus.OK, HTTPStatus.UNAUTHORIZED
+        self.assertEqual(answers(), [opens, opens, refused, opens])
+        self.client.post(self.page, {"password": PASSWORD})
+        self.assert_gone(self.member)
+        self.assertEqual(answers(), [refused, refused, refused, opens])
+        past, ahead, without, theirs = (Competition.objects.get(pk=event.pk).upload_token for event in events)
+        self.assertEqual((without, theirs), (None, known[3]))
+        self.assertEqual(len({past, ahead, *known} - {None}), 6)
+
     def test_the_log_of_changes_stops_no_member_from_deleting_themselves(self):
         """What goes with the account is logged by the member who is going: their entries before the account's own rows
         go, their articles not yet published while they do."""
