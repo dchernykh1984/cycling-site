@@ -92,6 +92,25 @@ class AdminUserFormTests(TestCase):
         self.assertEqual(self._edit(self.owner, self.owner, role=User.Role.ADMIN).status_code, 302)
         self.assertEqual(self._row(self.owner)[0], User.Role.ADMIN)
 
+    def test_the_last_owner_is_not_switched_off_in_either_admin(self):
+        """An owner who cannot sign in gives nobody a role."""
+        for name, send in {"the site's list": self._edit, "Django's admin": self._edit_in_django}.items():
+            with self.subTest(name):
+                page = send(self.owner, self.owner, is_active=None)
+                self.assertContains(page, "make somebody else an owner first")
+                self.assertTrue(self._row(self.owner)[1])
+                second = self._person("second", User.Role.OWNER)
+                self.assertEqual(send(self.owner, self.owner, is_active=None).status_code, 302)
+                self.assertFalse(self._row(self.owner)[1])
+                second.delete()
+                User.objects.filter(pk=self.owner.pk).update(is_active=True)
+
+    def test_a_superuser_with_no_owner_beside_them_is_not_switched_off(self):
+        self.owner.delete()
+        root = User.objects.create_superuser("root", "root@example.com", "Pass123!")
+        self.assertContains(self._edit(root, root, is_active=None), "make somebody else an owner first")
+        self.assertTrue(self._row(root)[1])
+
     def test_neither_admin_deletes_the_last_owner(self):
         """Nobody could give an owner's role back. One switched off counts for nobody: they cannot sign in."""
         away = self._person("away", User.Role.OWNER)
@@ -135,6 +154,13 @@ class AdminUserFormTests(TestCase):
             ),
         }[door]
         return self.client.post(address, sent, follow=True)
+
+    def _edit_in_django(self, editor, target, **change):
+        joined = {"date_joined_0": "2026-01-01", "date_joined_1": "00:00:00"}
+        data = {"username": target.username, "email": target.email, "role": target.role, "is_active": "on"}
+        sent = {k: v for k, v in (data | joined | change).items() if v is not None}
+        self.client.force_login(editor)
+        return self.client.post(reverse("admin:accounts_user_change", args=[target.pk]), sent)
 
     def test_a_superuser_whose_role_was_never_set_keeps_the_marks(self):
         root = User.objects.create_superuser("root", "root@example.com", "Pass123!")
