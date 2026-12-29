@@ -392,6 +392,10 @@ def test_a_button_pressed_again_before_the_site_has_answered_asks_it_once(page: 
     if what in _OPENS:
         asked[0].fulfill(json=[])
         expect(button).to_be_enabled()
+        button.press("Enter")
+        expect(button).to_be_disabled()
+        asked[1].fulfill(json=[])
+        expect(button).to_be_focused()  # the keyboard goes on from where it was: greyed, a button drops the focus
         return
     with page.expect_request("**/api/v1/training/workouts*"):  # the plan with what was made
         asked[0].continue_()
