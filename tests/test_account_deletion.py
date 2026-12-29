@@ -164,6 +164,16 @@ class ApiTests(DeletionTestCase):
         self.assertEqual(self.send({"password": PASSWORD}, **token).status_code, HTTPStatus.NO_CONTENT)
         self.assert_gone(self.member)
 
+    def test_a_token_ends_no_other_member_s_session(self):
+        """A program's call may carry the browser's cookie of somebody else, who stays signed in."""
+        other = User.objects.create_user("other", "other@example.com", PASSWORD, role=User.Role.PARTICIPANT)
+        User.objects.filter(pk=other.pk).update(api_token=(key := uuid.uuid4()))
+        sent = self.send({"password": PASSWORD}, authorization=f"Bearer {key}")
+        self.assertEqual(sent.status_code, HTTPStatus.NO_CONTENT)
+        self.assert_gone(other)
+        self.assert_there(self.member)
+        self.assertEqual(self.client.get(self.profile).status_code, HTTPStatus.OK)
+
     def test_a_member_without_a_password_says_they_are_sure(self):
         self.without_a_password()
         self.assertEqual(self.send({"password": PASSWORD}).status_code, HTTPStatus.UNPROCESSABLE_ENTITY)

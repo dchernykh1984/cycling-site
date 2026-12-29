@@ -158,5 +158,5 @@ def delete_account(request, payload: AccountDeleteIn):
         raise HttpError(
             HTTPStatus.UNPROCESSABLE_ENTITY, " ".join(f"{k}: {' '.join(v)}" for k, v in form.errors.items())
         )
-    deletion.delete(request)
+    request.auth.delete()
     return Status(HTTPStatus.NO_CONTENT, None)
