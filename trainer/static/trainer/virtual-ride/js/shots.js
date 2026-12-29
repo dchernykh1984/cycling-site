@@ -80,11 +80,11 @@ function shotsClear() {
   Shots.list = []; Shots.first = 0; $('#shotsSaid').textContent = '';
   renderShots();
 }
-// a snapshot's file: the ride's own name, as its TCX's (strava.js rideFileName), and its number
+// a snapshot's file: the ride's own name, as its file's (strava.js rideFileName), and its number
 function shotName(i) {
   const start = rideFile ? rideFile.end - rideFile.points[rideFile.points.length - 1][0] * 1000 : Shots.first;
   const route = rideFile ? rideFile.route : world ? world.route.id : 'ride';
-  return rideFileName(route, start).replace(/\.tcx$/, '-' + String(i + 1).padStart(2, '0') + '.jpg');
+  return rideFileName(route, start, '-' + String(i + 1).padStart(2, '0') + '.jpg');
 }
 // the words that Strava takes none of them: with them, where the results say the ride goes to Strava
 function shotsStravaHint() { $('#shotsStrava').classList.toggle('hidden', !Shots.list.length || $('#resStrava').classList.contains('hidden')); }
@@ -105,7 +105,7 @@ function renderShots() {
   });
 }
 // one of them as a download: the browser's, or in the app the system's own "save as" window; a link of its own, let go
-// once the browser has it, as a ride's TCX's (strava.js rideFileSave)
+// once the browser has it, as a ride's file's (strava.js rideFileSave)
 function shotDownload(blob, name) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = name;
