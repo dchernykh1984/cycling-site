@@ -142,7 +142,10 @@ def reloaded_by_itself(page):
 
     Playwright asks for the browser's own Reload, in which Firefox sets the page up anew, and on a busy machine about
     one in a hundred is lost to it there: the page opens and runs, and the test waits for a load it never hears of (CI,
-    2026-12-29; any page of the site's, never one opened by ``goto``)."""
+    2026-12-29; any page of the site's, never one opened by ``goto``).
+
+    It goes by the page's own timer and by the first navigation there is: not for a test that has paused the page's
+    clock, nor for a page that changes its address in place at that moment."""
 
     def reload(**how):
         with page.expect_navigation(**how) as opened:
