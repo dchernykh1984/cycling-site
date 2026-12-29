@@ -182,7 +182,7 @@ gone from the ride; the bike's gears stay in its settings.
   greyed in the list, shows it again (review). On a phone the list opens right under the buttons, as the workouts of
   intervals.icu and "Copy to a member" do; on a computer over the page (the maintainer, 2026-12-24). One of the three
   stands open at a time: what a button opens takes the place of what another did and comes into sight, once however
-  often it is pressed (the maintainer, 2026-12-29).
+  often it is pressed (the maintainer, 2026-12-29); a press that fails again and again says so in one line, not in many.
 - **FR-712-004**: Every member with a mentor is told, on Training and beside the mentor in the profile, that the
   mentor now handles their training too -- composes their workouts, brings them from the member's connected
   intervals.icu, logs their weight, reads their progress, records and rides -- and that ending the mentorship ends it
