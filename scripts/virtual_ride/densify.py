@@ -11,6 +11,7 @@ narrow, streets, marks, sides, other, edges, plants) is moved on with them. Noth
 the same points and is as straight between them.
 A street's own rise needs them too: the Central and Old Town loops, 1.5 km between two points, climbed it as one ramp.
 A route whose surroundings lie in a file of their own ("apart") is refused: they count its points too.
+Then run same_places.py on the map: a street the route shares with another is measured anew by the new points.
 """
 
 import itertools
