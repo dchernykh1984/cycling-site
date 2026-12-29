@@ -154,6 +154,9 @@ class CompetitionRegistration(models.Model):
     rejection_note = models.CharField(max_length=500, blank=True)
     # A line over the pages tells its rider of the refusal until they read it
     rejection_unread = models.BooleanField(default=False, db_default=False)
+    # The event's virtual race was ridden in demo mode by one whose membership of it, which kept that, is gone
+    # (trainer/pairs.py): the participants' rating counts the race's row for nothing (ratings/results.py)
+    rode_demo = models.BooleanField(default=False, db_default=False, editable=False)
     registered_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

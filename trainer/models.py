@@ -234,7 +234,8 @@ class GroupRideMember(models.Model):
     # their bib and crossings kept, no way back into it (trainer.live.abandons)
     left_at = models.DateTimeField(null=True, blank=True)
     # a ride of this race saved in demo mode, its power set by hand: kept here, where deleting the ride leaves it, for
-    # the participants' rating to count the race's row for nothing (ratings/results.py)
+    # the participants' rating to count the race's row for nothing (ratings/results.py); the entry takes it on when
+    # this row goes (trainer/pairs.py)
     rode_demo = models.BooleanField(default=False, db_default=False)
 
     class Meta:
@@ -242,6 +243,12 @@ class GroupRideMember(models.Model):
 
     def __str__(self) -> str:
         return f"{self.user_id} in {self.group_id}"
+
+
+#: The memberships whose rider rode the race in demo mode: marked so, or told by a ride saved before the mark was kept
+RODE_DEMO = models.Q(rode_demo=True) | models.Q(
+    group__rides__user=models.F("user"), group__rides__power_source=VirtualRide.PowerSource.DEMO
+)
 
 
 class LiveRider(models.Model):

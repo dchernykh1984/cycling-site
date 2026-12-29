@@ -22,7 +22,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from typing import Any
 
-from django.db.models import F, Q, prefetch_related_objects
+from django.db.models import prefetch_related_objects
 
 from calendar_app.models import Competition
 from event_photos.index import normalize_bib
@@ -31,7 +31,7 @@ from protocols.models import Protocol, ProtocolSection
 from protocols.sections import FIRST
 from ratings import strength
 from ratings.models import RatingGroup
-from trainer.models import GroupRideMember, VirtualRide
+from trainer.models import RODE_DEMO, GroupRideMember
 
 #: The generator of a cup's standings: its protocols add up races the rating reads already
 CUP_GENERATOR = "CupProtocolGenerator"
@@ -381,14 +381,15 @@ def _entries(competitions: set[int]) -> dict[int, dict[str, Any]]:
     return entries
 
 
-def _demo(competitions: set[int]) -> set[int]:
+def _demo(entries: dict[int, dict[str, Any]]) -> set[int]:
     """The entries whose virtual race of an event was ridden in demo mode, its power set by hand: their rows count for
     nothing. The race's membership keeps the mark, where deleting the ride leaves it; a ride saved before the mark was
-    kept tells it too. shortcut: a rider who never saved their ride still counts; a page that sent its crossings
-    marked would close that."""
-    members = GroupRideMember.objects.filter(group__competition_id__in=competitions, registration__isnull=False)
-    rode = Q(rode_demo=True) | Q(group__rides__user=F("user"), group__rides__power_source=VirtualRide.PowerSource.DEMO)
-    return set(members.filter(rode).values_list("registration_id", flat=True))
+    kept tells it too; the entry has it once the membership is gone, with the rider's account or the race.
+    shortcut: a rider who never saved their ride still counts; a page that sent its crossings marked would close
+    that."""
+    members = GroupRideMember.objects.filter(RODE_DEMO, group__competition_id__in=entries, registration__isnull=False)
+    left = {entry.pk for of_event in entries.values() for entry in of_event.values() if entry.rode_demo}
+    return left.union(members.values_list("registration_id", flat=True))
 
 
 def _without(
@@ -452,7 +453,7 @@ def collect(today: datetime.date) -> tuple[list[Rated], dict[str, Person]]:
     }
     entries = _entries(competitions)
     ambiguous = _ambiguous(entries)
-    demo = _demo(competitions)
+    demo = _demo(entries)
     people: dict[str, Person] = {}
     rated: list[Rated] = []
     for (competition_id, section), protocol in chosen.items():

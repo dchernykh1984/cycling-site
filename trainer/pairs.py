@@ -10,9 +10,10 @@ from django.db.models.signals import post_delete, post_save, pre_delete, pre_sav
 from django.dispatch import receiver
 
 from calendar_app.models import Competition
+from registrations.models import CompetitionRegistration
 
 from . import live
-from .models import GroupRide
+from .models import RODE_DEMO, GroupRide, GroupRideMember
 
 
 def end_rides_of(event: Competition) -> None:
@@ -65,6 +66,15 @@ def _removed_ride_leaves_its_events(sender, instance, **kwargs):
     from calendar_app import schedule
 
     schedule.follow_ride(instance)
+
+
+@receiver(pre_delete, sender=GroupRideMember)
+def _demo_mark_outlives_its_membership(sender, instance, **kwargs):
+    """A race's row ridden in demo mode counts for nothing in the rating (ratings/results.py) once its rider's account
+    is deleted too, or the race for good (the maintainer, 2026-12-30): its protocol stays, and so does the entry, which
+    takes on the mark the membership kept."""
+    if instance.registration_id and GroupRideMember.objects.filter(RODE_DEMO, pk=instance.pk).exists():
+        CompetitionRegistration.objects.filter(pk=instance.registration_id).update(rode_demo=True)
 
 
 @receiver(pre_delete, sender=settings.AUTH_USER_MODEL)
