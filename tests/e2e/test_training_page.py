@@ -354,6 +354,10 @@ def _with_every_list(page: Page, live_server, member, width: int):
 
 
 _PLANNED = [{"id": n, "date": "2030-05-06", "name": f"Planned {n}", "workout_id": None} for n in range(6)]
+_FRAME_SEEN = """box => {
+  const r = box.getBoundingClientRect(), over = document.elementFromPoint(r.left + 20, r.top + 1);
+  return box.contains(over);
+}"""
 _OPENS = {  # what each button opens, by words of its own
     "Ready workouts": "Ready 11",
     "From intervals.icu": "Planned 5",
@@ -378,6 +382,7 @@ def test_what_a_button_opens_takes_the_place_of_what_another_did(page: Page, liv
         expect(boxes.filter(has_text=_OPENS[name]).last).to_be_visible()
         expect(boxes).to_have_count(1)
         expect(boxes.locator("h2").first).to_be_in_viewport()  # else the press seems to do nothing
+        page.wait_for_function(_FRAME_SEEN, arg=boxes.first.element_handle(), timeout=5000)  # and no menu on it
         if width < 992:  # under the finger still, whatever stood open above it
             assert button.evaluate(top) == pytest.approx(before, abs=2), name
 

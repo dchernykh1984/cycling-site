@@ -13,6 +13,8 @@
 /* every other button and fold of a part a finger's size too: Progress's and Records' (interface rule 9, review) */
 #training-main .btn { min-height: 2.75rem; display: inline-flex; align-items: center; justify-content: center; }
 #training-main summary { min-height: 2.75rem; padding-block: .625rem; }
+/* a list brought into sight by its heading shows the frame over it too: the menu lay on it */
+#training-main .card-body > :first-child { scroll-margin-block: calc(var(--bs-card-spacer-y) + 1px); }
 /* the editor's fields in rows that wrap on a phone, each wide enough for its longest word (Kazakh first) */
 .training-row { display: flex; flex-wrap: wrap; gap: 0 .5rem; align-items: flex-end; }
 .training-row > label, .training-row > div { flex: 1 1 7rem; min-width: 7rem; }
