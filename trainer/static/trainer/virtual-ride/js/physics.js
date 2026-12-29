@@ -67,15 +67,15 @@ function botPower(b, grade, toFinish, t) {
 function botCadence(b, grade, t) {
   return b.v > .5 ? clamp((b.finishT != null ? 62 : (b.ch.style === 'sprinter' ? 94 : b.ch.style === 'climber' ? 86 : 90)) + Math.sin(t * .37 + b.seed) * 4 - Math.max(0, grade) * 120, 58, 115) : 0;
 }
+// the difficulty the rider set, by 5 % (the maintainer, 2026-12-29). A page or an app from before then has a menu of 0, 25,
+// 50, 75 and 100 and writes 0 over any other number as a ride begins, in the account too: so `difficulty` keeps the
+// nearest of those (quarter), and the number itself stands beside it until another is picked there
+const quarter = pct => Math.round(pct / 25) * 25;
+const difficultyOf = s => quarter(s.difficultyExact) === s.difficulty ? s.difficultyExact : s.difficulty;
 // a smart trainer (FTMS) is set to the route's grade scaled by the difficulty, to the wind against the rider
 // (a headwind above zero, as ANT+ FE-C has it) and to the
 // rider's own drag as the ride counts it: rolling resistance Crr and wind resistance Cw = CdA·ρ in kg/m
 // (as ANT+ FE-C defines it: frontal area × drag coefficient × air density; the air drag is ½·Cw·v²), less
 // the share a wake ahead takes; who rides, for the trainers that are told (js/bluetooth.js OWN_WAYS): kg, the bike's too
-// The difficulty the rider set, by 5 % (the maintainer, 2026-12-29). A page or an app from before then has a menu of 0, 25,
-// 50, 75 and 100 and writes 0 over any other number as a ride begins, in the account too: so `difficulty` keeps the
-// nearest of those (quarter), and the number itself stands beside it until another is picked there
-const quarter = pct => Math.round(pct / 25) * 25;
-const difficultyOf = s => quarter(s.difficultyExact) === s.difficulty ? s.difficultyExact : s.difficulty;
 function trainerGrade(gradePct, difficulty) { return Math.round(gradePct * difficulty / 100 * 10) / 10; }
 function trainerDrag(r) { return { crr: r.Crr || PHYS.Crr, cw: r.CdA * (1 - r.draft) * r.rho, wind: -(r.tail || 0), kg: r.mass, bike: r.bike || PHYS.bike }; }
