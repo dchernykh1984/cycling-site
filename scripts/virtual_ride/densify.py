@@ -7,14 +7,16 @@ the whole route at two steps a metre, spread evenly over the points (three.js's 
 hundreds of metres a step was 8 m, and samples meant to lie 4 m apart came 3.4 to 4.6 m apart where it met a short
 one. Points go in on each stretch longer than `metres`, evenly, on the line between its two ends -- their heights and
 the rider's share of their lane too --, and every field that counts the route's points (bridges, flyovers, tunnels,
-narrow, streets) is moved on with them. Nothing else changes: the curve runs through the same points and is as
-straight between them.
+narrow, streets, marks, sides, other, edges, plants) is moved on with them. Nothing else changes: the curve runs through
+the same points and is as straight between them.
+A street's own rise needs them too: the Central and Old Town loops, 1.5 km between two points, climbed it as one ramp.
 A route whose surroundings lie in a file of their own ("apart") is refused: they count its points too.
 """
 
 import itertools
 import json
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -56,14 +58,18 @@ entry["pts"] = out
 def now(i):
     """Where a place among the old points is among the new ones; a tunnel's portal may stand between two."""
     k = int(i)
-    return moved[k] + (round((i - k) * (moved[k + 1] - moved[k]), 2) if i > k else 0)
+    return round(moved[k] + (i - k) * (moved[k + 1] - moved[k]), 3) if i > k else moved[k]
 
 
-counted = {"bridges": (0, 1), "flyovers": (0, 1), "tunnels": (0, 1, 2, 3), "narrow": (0, 1), "streets": (0,)}
+moved.append(len(out))  # a loop closes past its last point
+counted: dict[str, tuple] = {"bridges": (0, 1), "flyovers": (0, 1), "tunnels": (0, 1, 2, 3), "narrow": (0, 1)}
+counted |= {key: (0,) for key in ("streets", "marks", "sides", "other")}
+counted |= {key: ("from", "to") for key in ("edges", "plants")}
 for key, at in counted.items():
     for item in entry.get(key, []):
         for j in at:
-            item[j] = now(item[j])
+            if isinstance(item, list) or j in item:  # an edge the whole way along says no ends
+                item[j] = now(item[j])
 for row in entry.get("tunnels", []):
     for roof in (row[4] if len(row) > 4 else None) or []:  # the other roofs over the same cutting
         roof[:] = map(now, roof)
@@ -74,9 +80,19 @@ def dump(v):
     return json.dumps(v, ensure_ascii=False, separators=(", ", ": "))
 
 
-# the entry's text in its place, its keys in their order, every other text as it is (as turn_on_road.py writes one)
-text = "{" + ",\n     ".join(f'"{k}": {dump(v)}' for k, v in entry.items()) + "}"
 dec = json.JSONDecoder()
+
+
+def rewritten(text):
+    """The entry's text with the values that changed written anew, its lines and every other value as they stand."""
+    done, at = "{", 1
+    while found := re.compile(r'[\s,]*"(\w+)":\s*').match(text, at):
+        value, end = dec.raw_decode(text, found.end())
+        done += found[0] + (text[found.end() : end] if value == entry[found[1]] else dump(entry[found[1]]))
+        at = end
+    return done + text[at:]
+
+
 start = src.index('"routes": [') + len('"routes": ')
 arr, _end = dec.raw_decode(src, start)
 pos, new = start + 1, src
@@ -85,7 +101,7 @@ for _ in arr:
         pos += 1
     obj, nxt = dec.raw_decode(src, pos)
     if obj.get("id") == rid:
-        new = src[:pos] + text + src[nxt:]
+        new = src[:pos] + rewritten(src[pos:nxt]) + src[nxt:]
         break
     pos = nxt
 json.loads(new[new.index("addMap(") + 7 : new.rindex(")")])  # still JSON

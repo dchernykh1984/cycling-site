@@ -89,6 +89,21 @@ def _origins() -> dict[str, dict]:
     return {route["id"]: route.get("origin", data.get("origin")) for data in maps for route in data["routes"]}
 
 
+def _grades(route) -> list[tuple[float, list[float]]]:
+    """A route's grade over each 200 m of it, per cent, and the place of its middle, every 10 m."""
+    along = [0.0]
+    for a, b in itertools.pairwise(route["pts"]):
+        along.append(along[-1] + _km({"lat": a[0], "lon": a[1]}, b) * 1000)
+    line, k = [], 0
+    for s in range(0, int(along[-1]), 10):
+        while along[k + 1] < s:
+            k += 1
+        a, b = route["pts"][k], route["pts"][k + 1]
+        share = (s - along[k]) / (along[k + 1] - along[k] or 1)
+        line.append([p + (q - p) * share for p, q in zip(a[:3], b[:3], strict=True)])
+    return [((line[i + 20][2] - line[i][2]) / 2, line[i + 10][:2]) for i in range(len(line) - 20)]
+
+
 class MapsTests(SimpleTestCase):
     def test_the_page_loads_every_map_folder_once(self):
         folders = sorted(path.name for path in trainer_page.MAPS.iterdir() if path.is_dir())
@@ -176,6 +191,14 @@ class MapsTests(SimpleTestCase):
             self.assertIsInstance(route["loop"], bool)
             self.assertIn(route["scenery"], SCENERIES)
             self.assertTrue(route["width"] > 0 and route["lanes"] > 0, route["id"])
+
+    def test_a_route_with_a_climb_has_its_points_close_enough_to_tell_it(self):
+        # a street said by its two ends rises evenly between them, whatever it does: the centre and the old town had
+        # streets of 1.5 km so. The flat steppe's road to Tuganbay needs no more points than it has
+        for route in _routes():
+            gaps = [_km({"lat": a[0], "lon": a[1]}, b) * 1000 for a, b in itertools.pairwise(route["pts"])]
+            if max(abs(grade) for grade, _ in _grades(route)) > 2:
+                self.assertLess(max(gaps), 45, route["id"])
 
     def test_every_map_has_routes(self):
         """(the maintainer, 2026-12-14) a city with nothing to ride is not in the menu: Astana and Shymkent stood
