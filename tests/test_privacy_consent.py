@@ -92,6 +92,15 @@ class ProviderAccountTests(TestCase):
         self.member.refresh_from_db()
         self.assertTrue(self.member.privacy_consent_pending)
 
+    def test_whoever_says_no_deletes_the_account_instead(self):
+        self.assertContains(self.client.get(_url("account_privacy_consent")), f'href="{_url("account_delete")}"')
+        self.member.set_unusable_password()  # a provider's account has none
+        self.member.save()
+        self.client.force_login(self.member)
+        self.assertEqual(self.client.get(_url("account_delete")).status_code, 200)
+        self.client.post(_url("account_delete"), {"sure": "on"})
+        self.assertFalse(User.objects.filter(pk=self.member.pk).exists())
+
     def test_another_sites_next_leads_to_the_profile_instead(self):
         back = self.client.post(_url("account_privacy_consent"), {"privacy": "on", "next": "https://evil.example/"})
         self.assertRedirects(back, _url("account_profile"))

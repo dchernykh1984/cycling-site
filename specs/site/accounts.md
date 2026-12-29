@@ -84,7 +84,8 @@ once; confirming the address unlocks everything that writes.
    sign-in opens a page asking it, with the same line under the box, before any other page
    (`accounts.middleware`), and the page asked for opens after the answer; the policy, the terms,
    signing out, the API, the admin and files stay open meanwhile. Whoever does not agree goes no
-   further; the page offers no other way. Members from before the question are never asked.
+   further: the page offers to delete the account instead (FR-ACC-023), and no other way. Members from before the
+   question are never asked.
 
 ### Story 2 -- Keep the data registration needs (P1)
 
@@ -513,7 +514,8 @@ an account of their own, or to another mentor, staying without one (8 and 9 belo
 - **FR-ACC-013**: The privacy question (issue #438): the sign-up form's last field
   (`accounts.forms.SignupForm`, `ACCOUNT_SIGNUP_FORM_CLASS`) or, for an account a provider made, the
   page `account_privacy_consent` that `accounts.middleware.PrivacyConsentMiddleware` sends its first
-  sign-in to while `privacy_consent_pending`; a `next` to another site leads to the profile instead.
+  sign-in to while `privacy_consent_pending`; a `next` to another site leads to the profile instead, and
+  whoever says no deletes the account there and then.
 - **FR-ACC-014**: One sign-in address per member (allauth's change mode, `ACCOUNT_CHANGE_EMAIL`):
   a new address waits beside the old one until the link sent to it is opened, then replaces it.
   An address written without allauth (`createsuperuser`, the admin) gets its record, unconfirmed, as
