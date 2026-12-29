@@ -73,8 +73,8 @@ $('#btnRecReset').onclick = e => { const b = e.currentTarget; if (!b.dataset.arm
     if (id === '#height' || id === '#mass' || id === '#bikeType' || id === '#bikeKg') { if (id === '#height' || id === '#mass') $(id).value = id === '#height' ? settings.height : settings.mass; renderBodyHint(); setPlayerChar(settings.char); setPreview(settings.char); renderStartSum(); } if (id === '#view' && phase === 'menu') setView(settings.view, true); updateModeUI(); }));
 $('#difficulty').addEventListener('input', renderDifficulty);
 // a finger on its way through the page leaves a slider as it stood, whether it goes on to scroll from there or stops the
-// page still rolling from the swipe before: Chrome moves a slider to where a touch begins, before it knows what for.
-// Drawn on along the slider, it sets it
+// page still rolling from the swipe before (this page; the site's own round its frame is not seen from here): Chrome
+// moves a slider to where a touch begins, before it knows what for. Drawn on along the slider, it sets it
 {
   let stood, stops = false, rolled = -1000;
   document.addEventListener('scroll', e => { rolled = e.timeStamp; }, true);
