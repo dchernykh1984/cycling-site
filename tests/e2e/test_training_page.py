@@ -424,6 +424,36 @@ def test_a_failure_is_said_once_and_goes_as_the_next_press_works(page: Page, liv
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_history_read_anew_says_its_years_once(page: Page, live_server, member):
+    """(the maintainer, 2026-12-29) Every run set the same years under those of the last one."""
+    from tests.test_virtual_ride_intervals import _connected
+
+    _connected(member)
+    this_year, fails = timezone.localdate().year, [True]
+
+    def read(route: Route):
+        year = int(route.request.url.rsplit("/", 1)[1])
+        if year == this_year - 1 and fails and fails.pop():
+            route.fulfill(status=502, json={"detail": "intervals.icu did not answer"})
+        else:
+            route.fulfill(json={"came": 1, "already": 0, "failed": [], "older": year > this_year - 2})
+
+    page.route("**/api/v1/training/sync/week", lambda r: r.fulfill(json={"came": 0, "already": 0, "failed": []}))
+    page.route("**/api/v1/training/sync/year/*", read)
+    _open(page, live_server, member, "progress/")
+    go = page.get_by_role("button", name="Fetch the whole history")
+    lines = go.locator("xpath=following-sibling::div/div")
+    go.click()
+    expect(page.locator(".alert-danger")).to_be_visible()
+    expect(lines).to_have_count(1)
+    for _run in ("on from the year that failed", "anew", "and again"):
+        go.click()
+        expect(lines.last).to_have_text("The whole history is here.")
+        expect(go).to_be_enabled()
+        expect(lines).to_have_count(4)
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_late_answer_opens_nothing_over_what_was_pressed_after_it(page: Page, live_server, member):
     _with_every_list(page, live_server, member, 1280)
     ready, planned, copy = _OPENS

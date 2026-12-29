@@ -769,7 +769,8 @@
     var from = 'training-history-from-' + (C.member || 'own');
     var go = button(say('history'), function () {
       go.disabled = true;
-      var year = Number(sessionStorage.getItem(from)) || new Date().getFullYear();
+      var year = Number(sessionStorage.getItem(from));
+      if (!year) { year = new Date().getFullYear(); clear(said); } // read anew: every run set its years under the last one's
       (function next() {
         api('/sync/year/' + year, { method: 'POST', read: true }).then(function (read) {
           said.appendChild(el('div', { text: say('history_year', { year: year, came: read.came, already: read.already }) }));
