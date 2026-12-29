@@ -25,7 +25,8 @@ whether it came through the site, the admin or the API.
 
 - A change made through the API is attributed to the token's member (the API authentication keeps
   the audit middleware's current user in step).
-- A change with no signed-in member (a migration, a management command) is recorded without a user.
+- A change with no signed-in member (a migration, a management command) is recorded without a user, and so is what
+  goes with a member's own account as they delete it: the entry would name a row that is gone.
 
 ## Functional Requirements
 

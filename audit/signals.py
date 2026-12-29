@@ -1,6 +1,8 @@
-from django.db.models.signals import post_delete, post_save
+from django.conf import settings
+from django.db.models.signals import post_delete, post_save, pre_delete
+from django.dispatch import receiver
 
-from .middleware import get_current_user
+from .middleware import get_current_user, set_current_user
 
 # Model import strings - resolved lazily to avoid circular imports at module load time.
 # Each entry: (app_label, model_name)
@@ -25,6 +27,14 @@ def _log(object_type: str, instance, action: str, changes: str = "") -> None:
         object_repr=str(instance)[: AuditLog._meta.get_field("object_repr").max_length],
         changes=changes,
     )
+
+
+@receiver(pre_delete, sender=settings.AUTH_USER_MODEL)
+def _name_nobody_deleted(sender, instance, **kwargs):
+    """Whoever deletes their own account is named by no entry on what goes with it: such an entry would point at a row
+    that is gone, and the database would refuse the whole deletion."""
+    if get_current_user() == instance:
+        set_current_user(None)
 
 
 def _make_save_handler(object_type):
