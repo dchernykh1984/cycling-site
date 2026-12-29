@@ -456,9 +456,9 @@ def test_the_history_read_anew_says_its_years_once(page: Page, live_server, memb
     expect(page.locator(".alert-danger")).to_be_visible()
     expect(lines).to_have_count(1)
     for _run in ("on from the year that failed", "anew", "and again"):
-        go.click()
+        go.press("Enter")
         expect(lines.last).to_have_text("The whole history is here.")
-        expect(go).to_be_enabled()
+        expect(go).to_be_focused()  # greyed, it drops the focus
         expect(lines).to_have_count(4)
 
 
