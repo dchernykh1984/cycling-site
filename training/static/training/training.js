@@ -66,7 +66,10 @@
       });
     }, lost);
   }
+  // what the last press failed with goes as the next one fails or opens its list: pressed again, it stood there twice
+  function unsay() { var said = main.querySelector(':scope > .alert-danger'); if (said) said.remove(); }
   function failed(error) {
+    unsay();
     var box = el('div', { class: 'alert alert-danger', role: 'alert', text: say('failed', { why: error.message }) });
     var waiting = main.querySelector('.training-loading');
     if (waiting) waiting.remove();
@@ -80,6 +83,7 @@
   function openBox(box, under) {
     var top = under.getBoundingClientRect().top;
     if (opened) opened.remove();
+    unsay();
     opened = box;
     if (under.isConnected && window.matchMedia('(max-width: 991.98px)').matches) {
       under.after(box);

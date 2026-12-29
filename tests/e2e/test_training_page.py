@@ -383,6 +383,23 @@ def test_what_a_button_opens_takes_the_place_of_what_another_did(page: Page, liv
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_failure_is_said_once_and_goes_as_the_next_press_works(page: Page, live_server, member):
+    down = {"detail": "intervals.icu did not answer"}
+    answers = [{"status": 502, "json": down}] * 3 + [{"json": _PLANNED}]
+    page.route("**/api/v1/training/intervals/workouts", lambda route: route.fulfill(**answers.pop(0)))
+    _with_every_list(page, live_server, member, 1280)
+    for _press in range(3):
+        with page.expect_response("**/api/v1/training/intervals/workouts"):
+            page.get_by_role("button", name="From intervals.icu").click()
+        page.wait_for_timeout(100)  # its drawing
+        expect(page.locator(".alert-danger")).to_have_count(1)
+        expect(page.locator(".alert-danger")).to_contain_text(down["detail"])
+    page.get_by_role("button", name="From intervals.icu").click()
+    expect(page.locator("#training-main .card")).to_contain_text("Planned 5")
+    expect(page.locator(".alert-danger")).to_have_count(0)
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_late_answer_opens_nothing_over_what_was_pressed_after_it(page: Page, live_server, member):
     _with_every_list(page, live_server, member, 1280)
     ready, planned, copy = _OPENS
