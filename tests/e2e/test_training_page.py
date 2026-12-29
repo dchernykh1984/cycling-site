@@ -466,11 +466,14 @@ def test_a_late_answer_opens_nothing_over_what_was_pressed_after_it(page: Page, 
         with page.expect_request(lists[name]):
             page.get_by_role("button", name=name).click()
 
-    def answered(name: str):
+    def answered(name: str, status: int = 200):
         route = next(one for one in held if one.request.url.split("?")[0].endswith(lists[name][2:]))
         held.remove(route)
         with page.expect_response(lists[name]):
-            route.fulfill(json=_PLANNED) if name == planned else route.continue_()
+            if status == 200 and name == ready:
+                route.continue_()
+            else:
+                route.fulfill(status=status, json=_PLANNED if status == 200 else {"detail": "no answer"})
         page.wait_for_timeout(200)  # its drawing, if any
 
     boxes = page.locator("#training-main .card")
@@ -491,11 +494,18 @@ def test_a_late_answer_opens_nothing_over_what_was_pressed_after_it(page: Page, 
     answered(ready)
     expect(boxes).to_have_count(1)
     expect(boxes).to_contain_text(_OPENS[copy])
-    pressed(planned)
-    page.get_by_role("button", name="New workout").click()
-    answered(planned)
-    expect(boxes).to_have_count(1)
-    expect(page.locator(".training-editor")).to_be_visible()
+    for name in lists:
+        pressed(name)
+        page.get_by_role("button", name="New workout").click()
+        answered(name)
+        expect(page.locator(".training-editor")).to_be_visible()
+        expect(boxes).to_have_count(1)
+        page.get_by_role("button", name="Cancel").click()
+        pressed(name)
+        page.get_by_role("button", name="New workout").click()
+        answered(name, 502)  # nor is the form thrown out of sight by a refusal of what was left
+        expect(page.locator(".alert-danger")).to_have_count(0)
+        page.get_by_role("button", name="Cancel").click()
 
 
 @pytest.mark.django_db(transaction=True)
