@@ -12,7 +12,7 @@ import pytest
 from allauth.account.models import EmailAddress
 from django.utils import timezone, translation
 from django.utils.translation import gettext
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Page, Route, expect
 
 from accounts.models import ManagedMember, User
 from assistant import llm
@@ -336,6 +336,100 @@ def test_the_ready_workouts_pressed_twice_are_drawn_once(page: Page, live_server
             day.fill("2030-05-06")
     page.wait_for_timeout(300)  # the second answer's drawing, if any
     expect(day).to_have_value("2030-05-06")
+
+
+def _with_every_list(page: Page, live_server, member, width: int):
+    """The plan of a member who has all that its buttons open: ready workouts by the dozen, intervals.icu, a mentee."""
+    from tests.test_virtual_ride_intervals import _connected
+
+    _connected(member)
+    kid = User.objects.create_user(username="kid", email="kid@example.com", password="pw", first_name="Kid")
+    ManagedMember.objects.create(manager=member, member=kid, accepted_at=timezone.now())
+    steps = [{"kind": "power", "min": 30, "w": 150}]
+    for number in range(12):
+        ReadyWorkout.objects.create(group="base", name=f"R{number}", name_en=f"Ready {number}", steps=steps)
+    Workout.objects.create(owner=member, author=member, name="Mine", steps=steps)
+    _open(page, live_server, member)
+    page.set_viewport_size({"width": width, "height": 780})
+
+
+_PLANNED = [{"id": n, "date": "2030-05-06", "name": f"Planned {n}", "workout_id": None} for n in range(6)]
+_OPENS = {  # what each button opens, by words of its own
+    "Ready workouts": "Ready 11",
+    "From intervals.icu": "Planned 5",
+    "Copy to a member": "Copy to a member: Mine",
+}
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("width", [360, 1280])
+def test_what_a_button_opens_takes_the_place_of_what_another_did(page: Page, live_server, member, width):
+    """(the maintainer, 2026-12-29) With the ready workouts open, "From intervals.icu" drew its list over them out of
+    sight, once more at every press: the same section stood there several times, the ready workouts under them all."""
+    page.route("**/api/v1/training/intervals/workouts", lambda route: route.fulfill(json=_PLANNED))
+    _with_every_list(page, live_server, member, width)
+    ready, planned, copy = _OPENS
+    boxes, top = page.locator("#training-main .card"), "e => e.getBoundingClientRect().top"
+    for name in (ready, planned, planned, copy, copy, ready, copy, planned):
+        button = page.get_by_role("button", name=name)
+        button.evaluate("e => e.scrollIntoView({block: 'center'})")
+        before = button.evaluate(top)
+        button.click()
+        expect(boxes.filter(has_text=_OPENS[name]).last).to_be_visible()
+        expect(boxes).to_have_count(1)
+        expect(boxes.locator("h2").first).to_be_in_viewport()  # else the press seems to do nothing
+        if width < 992:  # under the finger still, whatever stood open above it
+            assert button.evaluate(top) == pytest.approx(before, abs=2), name
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_late_answer_opens_nothing_over_what_was_pressed_after_it(page: Page, live_server, member):
+    _with_every_list(page, live_server, member, 1280)
+    ready, planned, copy = _OPENS
+    lists = {ready: "**/api/v1/training/ready", planned: "**/api/v1/training/intervals/workouts"}
+    held: list[Route] = []
+    for address in lists.values():
+        page.route(address, lambda route: held.append(route))
+
+    def pressed(name: str):
+        with page.expect_request(lists[name]):
+            page.get_by_role("button", name=name).click()
+
+    def answered(name: str):
+        route = next(one for one in held if one.request.url.split("?")[0].endswith(lists[name][2:]))
+        held.remove(route)
+        with page.expect_response(lists[name]):
+            route.fulfill(json=_PLANNED) if name == planned else route.continue_()
+        page.wait_for_timeout(200)  # its drawing, if any
+
+    boxes = page.locator("#training-main .card")
+    pressed(planned)
+    pressed(planned)
+    answered(planned)
+    expect(boxes).to_contain_text(_OPENS[planned])  # the first: the site may refuse the next of them (its limit)
+    answered(planned)
+    pressed(planned)
+    pressed(ready)
+    answered(ready)
+    answered(planned)
+    expect(boxes).to_have_count(1)
+    expect(boxes).to_contain_text(_OPENS[ready])
+    pressed(ready)
+    pressed(planned)
+    answered(ready)
+    answered(planned)
+    expect(boxes).to_have_count(1)
+    expect(boxes).to_contain_text(_OPENS[planned])
+    pressed(ready)
+    page.get_by_role("button", name=copy).click()
+    answered(ready)
+    expect(boxes).to_have_count(1)
+    expect(boxes).to_contain_text(_OPENS[copy])
+    pressed(planned)
+    page.get_by_role("button", name="New workout").click()
+    answered(planned)
+    expect(boxes).to_have_count(1)
+    expect(page.locator(".training-editor")).to_be_visible()
 
 
 @pytest.mark.django_db(transaction=True)

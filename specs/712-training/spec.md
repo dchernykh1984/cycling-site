@@ -180,7 +180,9 @@ gone from the ride; the bike's gears stay in its settings.
   the group, the test rule and the name, the description and every cue's text in ru, kk and en -- and through the API;
   nobody else changes them. A removed one is hidden, not erased (constitution IX), and the owner, who still sees it
   greyed in the list, shows it again (review). On a phone the list opens right under the buttons, as the workouts of
-  intervals.icu and "Copy to a member" do; on a computer over the page (the maintainer, 2026-12-24).
+  intervals.icu and "Copy to a member" do; on a computer over the page (the maintainer, 2026-12-24). One of the three
+  stands open at a time: what a button opens takes the place of what another did and comes into sight, once however
+  often it is pressed (the maintainer, 2026-12-29).
 - **FR-712-004**: Every member with a mentor is told, on Training and beside the mentor in the profile, that the
   mentor now handles their training too -- composes their workouts, brings them from the member's connected
   intervals.icu, logs their weight, reads their progress, records and rides -- and that ending the mentorship ends it

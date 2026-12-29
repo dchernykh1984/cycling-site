@@ -74,12 +74,18 @@
     box.scrollIntoView({ block: 'nearest' });
   }
   // what a button opens: over the page on a computer; on a phone under the button's own row, or it leaves the
-  // button three screens below (the maintainer, 2026-12-24)
+  // button three screens below (the maintainer, 2026-12-24). One at a time: it takes the place of what another button
+  // opened (the maintainer, 2026-12-29)
+  var opened = null, wanted = null; // what stands open, and the list whose button was pressed last
   function openBox(box, under) {
+    var top = under.getBoundingClientRect().top;
+    if (opened) opened.remove();
+    opened = box;
     if (under.isConnected && window.matchMedia('(max-width: 991.98px)').matches) {
       under.after(box);
-      box.firstElementChild.scrollIntoView({ block: 'nearest' });  // under the window's edge the press seemed to do nothing
+      window.scrollBy({ top: under.getBoundingClientRect().top - top, behavior: 'instant' }); // the button stays under the finger
     } else main.insertBefore(box, main.firstChild);
+    box.firstElementChild.scrollIntoView({ block: 'nearest' }); // out of sight, the press seemed to do nothing
   }
   // a view or a box with fields keeps how they stood when it was drawn: other than that, something is filled in there
   // and not saved -- a day typed without its year, too, which has no value yet (review)
@@ -232,7 +238,10 @@
     input.value = '';
   }
   function fromIntervals(under) {
+    var stood = opened;
+    wanted = 'intervals';
     api('/intervals/workouts').then(function (planned) {
+      if (wanted !== 'intervals' || opened !== stood) return; // another button pressed since, or this one twice
       var box = el('div', { class: 'card card-body mb-3' }, [el('h2', { class: 'h6', text: say('planned_intervals') })]);
       if (!planned.length) box.appendChild(el('p', { class: 'text-body-secondary mb-0', text: say('none_yet') }));
       planned.forEach(function (row) {
@@ -252,9 +261,10 @@
   // and the browser threw the owner to its foot or its top (review)
   var readyShown = null;
   function readyList(under, again) {
-    var stood = readyShown;
+    var stood = opened;
+    if (!again) wanted = 'ready';
     api('/ready' + (C.edits_ready ? '?hidden=true' : ''), { own: true }).then(function (rows) {
-      if (!again && readyShown !== stood) return; // pressed twice: the list of the first press stands already
+      if (again ? !readyShown.isConnected : wanted !== 'ready' || opened !== stood) return; // as fromIntervals, or closed
       var lang = document.documentElement.lang.slice(0, 2);
       var box = el('div', { class: 'card card-body mb-3' }, [el('h2', { class: 'h5', text: say('ready') })]);
       C.groups.forEach(function (group) {
@@ -287,11 +297,7 @@
         C.edits_ready ? button(say('add_ready'), function () { editor(null, true); }) : null,
         button(say('close'), function () { box.remove(); })
       ]));
-      if (again && readyShown.isConnected) readyShown.replaceWith(box);
-      else {
-        if (readyShown) readyShown.remove();
-        openBox(box, under);
-      }
+      if (again) { readyShown.replaceWith(box); opened = box; } else openBox(box, under);
       readyShown = keep(box);
     }).catch(failed);
   }
@@ -637,6 +643,7 @@
       api(path, { method: workout ? 'PUT' : 'POST', body: body, own: !!ready }).then(plan).catch(failed);
     } } }, [ask && ask.box].concat(head, [el('h2', { class: 'h6 mt-2', text: say('steps') }), stepsBox,
       el('div', { class: 'd-flex gap-2 mt-2' }, [save, button(say('cancel'), plan)])]));
+    wanted = null; // a list still on its way does not come over the form
     clear(main).appendChild(keep(form));
     form.scrollIntoView({ block: 'start' });
   }
