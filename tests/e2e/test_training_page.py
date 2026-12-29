@@ -455,6 +455,27 @@ def test_a_late_answer_opens_nothing_over_what_was_pressed_after_it(page: Page, 
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_list_asked_for_opens_though_the_owner_s_was_drawn_anew_meanwhile(page: Page, live_server, member):
+    """(review) The ready workouts drawn anew after "Hide", the answer of intervals.icu was dropped: a press lost."""
+    User.objects.filter(pk=member.pk).update(role=User.Role.OWNER)
+    _with_every_list(page, live_server, member, 1280)
+    ready, planned, _copy = _OPENS
+    boxes, address = page.locator("#training-main .card"), "**/api/v1/training/intervals/workouts"
+    page.get_by_role("button", name=ready).click()
+    held: list[Route] = []
+    page.route(address, lambda route: held.append(route))
+    row = boxes.locator(".border-top", has_text=_OPENS[ready])
+    row.get_by_role("button", name="Hide").wait_for()
+    with page.expect_request(address):
+        page.get_by_role("button", name=planned).click()
+    row.get_by_role("button", name="Hide").click()
+    expect(row.get_by_role("button", name="Show")).to_be_visible()
+    held.pop().fulfill(json=_PLANNED)
+    expect(boxes.filter(has_text=_OPENS[planned])).to_be_visible()
+    expect(boxes).to_have_count(1)
+
+
+@pytest.mark.django_db(transaction=True)
 def test_the_ftp_proposed_is_accepted_and_the_curves_turn_to_3d(page: Page, live_server, member):
     today = timezone.localdate()
     FtpValue.objects.create(user=member, day=today, watts=262, kind="estimate", proposed=True)
