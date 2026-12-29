@@ -463,6 +463,27 @@ def test_the_history_read_anew_says_its_years_once(page: Page, live_server, memb
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("late", ["what was made", "the plan with it"])
+def test_what_is_typed_in_the_editor_stays_as_an_earlier_press_is_answered(page: Page, live_server, member, late):
+    """(review, 2026-12-29) "Take", then "New workout": the plan was drawn over the editor as the answer came."""
+    _with_every_list(page, live_server, member, 390)
+    page.get_by_role("button", name="Ready workouts").click()
+    held, asked = list[Route](), "**/take*" if late == "what was made" else "**/training/workouts?*"
+    page.route(asked, lambda route: held.append(route))
+    with page.expect_request(asked):
+        page.get_by_role("button", name="Take").first.click()
+    page.get_by_role("button", name="New workout").click()
+    page.locator(".training-editor input").first.fill("Mine")
+    page.unroute(asked)
+    with page.expect_response(asked):
+        held[0].continue_()
+    page.wait_for_timeout(300)  # what would be drawn of it
+    expect(page.locator(".training-editor input").first).to_have_value("Mine")
+    page.get_by_role("button", name="Cancel").click()
+    expect(page.locator(".list-group-item")).to_have_count(2)  # the one there was and the one taken
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_late_answer_opens_nothing_over_what_was_pressed_after_it(page: Page, live_server, member):
     _with_every_list(page, live_server, member, 1280)
     ready, planned, copy = _OPENS

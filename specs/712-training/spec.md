@@ -184,7 +184,8 @@ gone from the ride; the bike's gears stay in its settings.
   stands open at a time: what a button opens takes the place of what another did and comes into sight, once however
   often it is pressed (the maintainer, 2026-12-29); a press that fails again and again says so in one line, not in many.
   Every button that asked the site waits, greyed, till what came of it is drawn: pressed again before that, "Save",
-  "Take" and "Copy" made the same workout once more at every press (the maintainer, 2026-12-29).
+  "Take" and "Copy" made the same workout once more at every press (the maintainer, 2026-12-29). An editor opened
+  meanwhile stays, with what is typed in it: its own "Save" and "Cancel" alone close it (review).
 - **FR-712-004**: Every member with a mentor is told, on Training and beside the mentor in the profile, that the
   mentor now handles their training too -- composes their workouts, brings them from the member's connected
   intervals.icu, logs their weight, reads their progress, records and rides -- and that ending the mentorship ends it
