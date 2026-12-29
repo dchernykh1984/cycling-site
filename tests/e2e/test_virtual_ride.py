@@ -1056,8 +1056,8 @@ def test_the_profile_s_service_controls_are_big_enough_to_tap(page: Page, live_s
         ".profile-sign-in-buttons .btn:visible"
     )
     # Google's and GitHub's buttons, Strava's own or its Disconnect, intervals.icu's, and its field and button once
-    # open; the address's and the password's in the profile's own block
-    assert controls.count() == (6 if connected else 8)
+    # open; in the profile's own block the address's, the password's, "Edit profile" and "Delete account"
+    assert controls.count() == (8 if connected else 10)
     for i in range(controls.count()):
         control = controls.nth(i)
         control.scroll_into_view_if_needed()
