@@ -1563,7 +1563,7 @@ def _trainer_answering(page: Page) -> None:
         page.add_script_tag(path=trainer_page.PAGE.parent / "virtual-ride" / name)
     page.evaluate(
         """() => {
-            globalThis.settings = { difficulty: 50 }; globalThis.sent = [];
+            globalThis.settings = { difficulty: 50, difficultyExact: 55 }; globalThis.sent = [];
             const trainer = new BLEDev({ name: 'trainer' });
             trainer.ctrl = true; trainer.roles.add('trainer'); trainer.status = 'online';
             trainer.write = async bytes => {
@@ -1586,14 +1586,14 @@ def test_a_smart_trainer_is_set_to_the_riders_own_drag(page: Page):
             return [sent, me.rho];
         }}"""
     )
-    # 6 % at half the difficulty is 3 % (300 in 0.01 %); then the rider's own rolling resistance (in 0.0001)
+    # 6 % at a difficulty of 55 % is 3.3 % (330 in 0.01 %); then the rider's own rolling resistance (in 0.0001)
     # and wind resistance CdA x the air's density at their height (in 0.01 kg/m), not a trainer's defaults
-    assert sent == [[0x11, 0, 0, 300 & 255, 300 >> 8, 58, round(0.35 * rho * 100)]], sent
+    assert sent == [[0x11, 0, 0, 330 & 255, 330 >> 8, 58, round(0.35 * rho * 100)]], sent
     assert errors == [], errors
 
 
 def test_the_trainer_s_difficulty_leaves_the_speed_to_the_route_s_own_grade(page: Page):
-    """The difficulty scales what a smart trainer puts in the legs (the test above: 6 % at half of it is 3 %); the
+    """The difficulty scales what a smart trainer puts in the legs (the test above: 6 % at 55 % of it is 3.3 %); the
     speed on the screen comes from the route's own grade and the power, whatever it is set to."""
     errors = _ride_alone(page)
     ridden = page.evaluate(
@@ -1630,7 +1630,7 @@ def test_a_smart_trainer_is_told_the_lighter_drag_of_a_wake_at_once(page: Page):
         }}"""
     )
     wake, alone = round(0.35 * (1 - 0.45) * rho * 100), round(0.35 * rho * 100)
-    assert sent == [[0x11, 0, 0, 300 & 255, 300 >> 8, 58, cw] for cw in (wake, alone)], sent
+    assert sent == [[0x11, 0, 0, 330 & 255, 330 >> 8, 58, cw] for cw in (wake, alone)], sent
     assert errors == [], errors
 
 
