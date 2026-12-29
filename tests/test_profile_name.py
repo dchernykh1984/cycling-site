@@ -51,8 +51,8 @@ SENT_THERE = [
     "and deletes the account at once; this cannot be undone. Deleted with it are your details, including any "
     "identifier and name received from Google, GitHub, Strava and intervals.icu, your virtual rides and training, the "
     "tracks of your races and the times taken from them, your registrations for races to come, your comments, your "
-    "articles and news not yet published, and the people without an account you added. We also revoke the access "
-    "Strava gave us.",
+    "articles and news not yet published, and the people without an account you added. If you let us send your rides "
+    "to Strava, we also revoke that access.",
     "We may remove content or restrict an account that breaks these terms. You can delete your account yourself in "
     "your profile at any time. Your events and the news and articles you published stay on the site without an "
     "author: if any of them should not, first delete it or ask us to.",
