@@ -128,9 +128,9 @@ function fitCrc(bytes) {
   return crc;
 }
 // points as the ride's track keeps them ([t_s, lat, lon, ele_m, distance_m, speed_ms, power_w, cadence_rpm, hr_bpm], then
-// with a shifter its gear: [front, its teeth, rear, its teeth]), rr the RR intervals in ms, end when the last point was
-// ridden, maxSpeed in km/h, avgPower in watts, gain the metres climbed
-function rideFit({ points, rr = [], end, maxSpeed = 0, avgPower = 0, gain = 0 }) {
+// with a shifter its gear: [front, its teeth, rear, its teeth]), rr the RR intervals in ms, end when the ride ended,
+// seconds and metres its own, maxSpeed in km/h, avgPower in watts, gain the metres climbed
+function rideFit({ points, rr = [], end, seconds = 0, metres = 0, maxSpeed = 0, avgPower = 0, gain = 0 }) {
   const { enum: ENUM, u8, u16, s32, u32, u32z } = FIT, body = [], last = points[points.length - 1]; let shape = '';
   const put = (to, v, size) => { for (let i = 0; i < size; i++) to.push((v >> 8 * i) & 255); };
   // a value as its field holds it, or none when it does not fit
@@ -143,7 +143,9 @@ function rideFit({ points, rr = [], end, maxSpeed = 0, avgPower = 0, gain = 0 })
     body.push(0);
     for (const [, [, size], v] of given) for (const one of [v].flat()) put(body, one, size);
   };
-  const at = s => Math.floor((end - Math.round((last[0] - s) * 1000)) / 1000) - FIT.epochS, start = at(0), stop = at(last[0]);
+  // the ride's time and distance, or its track's where that runs on past them: a race's cool-down (fit.py ridden)
+  const lasted = Math.max(seconds, last[0]), far = Math.max(metres, last[4]);
+  const at = s => Math.floor((end - Math.round((lasted - s) * 1000)) / 1000) - FIT.epochS, start = at(0), stop = at(lasted);
   say(FIT.FILE_ID, [[0, ENUM, FIT.activityFile], [1, u16, FIT.development], [2, u16, 1], [3, u32z, 1], [4, u32, start]]);
   say(FIT.EVENT, [[253, u32, start], [0, ENUM, FIT.timer], [1, ENUM, FIT.start]]);
   const turning = points.some(p => p[7] > 0); // a stop is a cadence of 0 in a ride whose cranks were read
@@ -161,9 +163,9 @@ function rideFit({ points, rr = [], end, maxSpeed = 0, avgPower = 0, gain = 0 })
   }
   for (let i = 0; i < rr.length; i += FIT.rrs) say(FIT.HRV, [[0, u16, Array.from({ length: FIT.rrs }, (_, k) => fits(rr[i + k], u16) || FIT.noRr)]]);
   say(FIT.EVENT, [[253, u32, stop], [0, ENUM, FIT.timer], [1, ENUM, FIT.stopAll]]);
-  const took = fits(last[0] * 1000, u32), pulses = points.map(p => p[8]).filter(Boolean), top = fits(maxSpeed / 3.6 * 1000, u16);
+  const took = fits(lasted * 1000, u32), pulses = points.map(p => p[8]).filter(Boolean), top = fits(maxSpeed / 3.6 * 1000, u16);
   // a kilojoule of work on the pedals is about a kilocalorie burnt
-  const sums = [[253, u32, stop], [2, u32, start], [7, u32, took], [8, u32, took], [9, u32, fits(last[4] * 100, u32)], [11, u16, fits(points.reduce((sum, p) => sum + p[6], 0) / 1000, u16)]];
+  const sums = [[253, u32, stop], [2, u32, start], [7, u32, took], [8, u32, took], [9, u32, fits(far * 100, u32)], [11, u16, fits(points.reduce((sum, p) => sum + p[6], 0) / 1000, u16)]];
   say(FIT.LAP, [...sums, [0, ENUM, FIT.lapEvent], [1, ENUM, FIT.stop], [14, u16, top], [25, ENUM, FIT.cycling], [39, ENUM, FIT.virtualActivity]]);
   say(FIT.SESSION, [...sums, [0, ENUM, FIT.sessionEvent], [1, ENUM, FIT.stop], [5, ENUM, FIT.cycling], [6, ENUM, FIT.virtualActivity], [15, u16, top],
     [16, u8, pulses.length ? fits(pulses.reduce((sum, p) => sum + p, 0) / pulses.length, u8) : null], [17, u8, pulses.length ? fits(pulses.reduce((a, b) => Math.max(a, b)), u8) : null],
@@ -178,7 +180,7 @@ function rideFit({ points, rr = [], end, maxSpeed = 0, avgPower = 0, gain = 0 })
 let rideFile = null;
 function rideFileOffer(ride) {
   const points = !ride.demo && me && me.track && me.track.length > 1 ? trackToSave() : null;
-  rideFile = points && { points, rr: me.rr, end: Date.now(), maxSpeed: ride.maxSpeed, avgPower: ride.avgPower, gain: ride.gain, route: ride.route };
+  rideFile = points && { points, rr: me.rr, end: Date.now(), seconds: ride.time, metres: ride.dist * 1000, maxSpeed: ride.maxSpeed, avgPower: ride.avgPower, gain: ride.gain, route: ride.route };
   for (const id of ['#resFile', '#btnRideFile']) $(id).classList.toggle('hidden', !points);
 }
 // the file's name, or a snapshot's of the ride: the route, when the ride began by the rider's own clock, and its tail
