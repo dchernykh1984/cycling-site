@@ -8,8 +8,10 @@ from django.urls import Resolver404, resolve, reverse
 from cycling_site.middleware import SiteLocaleMiddleware
 
 #: Pages a member who has not answered yet still opens: the question, the policy and the terms it
-#: leads to, and signing out.
-OPEN_PAGES = frozenset({"account_privacy_consent", "privacy_policy", "terms_of_use", "account_logout"})
+#: leads to, signing out, and deleting the account instead of a yes.
+OPEN_PAGES = frozenset(
+    {"account_privacy_consent", "privacy_policy", "terms_of_use", "account_logout", "account_delete"}
+)
 
 
 class PrivacyConsentMiddleware:

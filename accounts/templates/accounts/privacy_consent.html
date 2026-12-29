@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load i18n %}
 {% comment %}The sign-up form's question for a member whose account another service's sign-in made
-(issue #438): the privacy policy, asked once, before any other page.{% endcomment %}
+(issue #438): the privacy policy, asked once, before any other page. Whoever says no deletes the account.{% endcomment %}
 
 {% block title %}{% trans "Privacy Policy" %}{% endblock %}
 
@@ -21,7 +21,10 @@
     </label>
     <p class="privacy-consent-hint small mb-3" id="id_privacy_helptext">{{ form.privacy.help_text }}</p>
     {% for error in form.privacy.errors %}<div class="text-danger small mb-3">{{ error }}</div>{% endfor %}
-    <button type="submit" class="btn btn-primary">{% trans "Continue" %}</button>
+    <div class="d-flex flex-wrap gap-2 profile-sign-in-buttons">
+      <button type="submit" class="btn btn-primary">{% trans "Continue" %}</button>
+      <a href="{% url 'account_delete' %}" class="btn btn-outline-danger btn-sm d-flex align-items-center">{% trans "Delete account" %}</a>
+    </div>
   </form>
 </div>
 </div>
