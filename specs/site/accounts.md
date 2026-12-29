@@ -9,9 +9,10 @@ branch feat/menu-my-account on 2026-11-21, on a desktop's row too against branch
 menu-cabinet-desktop-deploy-schedule on 2026-11-22; the order of the profile's sections and its theme line against
 branch cabinet-section-order on 2026-12-06; the cabinet's one card of people and one table of submissions against
 branch cabinet-people-and-submissions on 2026-12-06; its folding sections against branch feat/cabinet-sections-fold on
-2026-12-07; the settings on repeating one's events (issue #613) against branch 613-quick-repeat on 2026-12-08
+2026-12-07; the settings on repeating one's events (issue #613) against branch 613-quick-repeat on 2026-12-08; a member
+deleting their own account against branch feat/delete-own-account on 2026-12-29
 **Code**: `accounts/` (models, roles, views, adapters, access, signals, managing),
-`accounts/templatetags/roles.py`, `cycling_site/templates/allauth/`,
+`accounts/templatetags/roles.py`, `cycling_site/templates/allauth/`, `accounts/deletion.py`,
 `api/endpoints/managing.py`, `accounts/virtual_members.py`, `accounts/transfers.py`, `accounts/forms.py`,
 `accounts/middleware.py`, `api/endpoints/virtual_members.py`, `trainer/services.py`, `trainer/sending.py`,
 `trainer/limits.py`, `trainer/tracks.py`, `accounts/cabinet.py`, `accounts/templatetags/cabinet.py`,
@@ -32,7 +33,8 @@ branch cabinet-people-and-submissions on 2026-12-06; its folding sections agains
 `tests/test_change_email.py`, `tests/e2e/test_change_email.py`, `tests/e2e/test_role_ladder.py`,
 `tests/test_sign_in_limits.py`, `tests/test_admin_sign_in.py`, `tests/test_account_mail_safety.py`,
 `tests/test_account_mail_language.py`, `tests/test_signup_goes_back.py`, `tests/test_sign_in_kept.py`, `tests/test_profile_sections.py`, `tests/test_cabinet_sections.py`,
-`tests/e2e/test_cabinet_sections.py`, `tests/test_quick_repeat.py`, `tests/e2e/test_quick_repeat.py`
+`tests/e2e/test_cabinet_sections.py`, `tests/test_quick_repeat.py`, `tests/e2e/test_quick_repeat.py`,
+`tests/test_account_deletion.py`, `tests/e2e/test_account_deletion.py`
 **Related**: [setup hints](site-shell.md), [skins](skins.md), [registrations](registrations.md), [ratings](ratings.md) (the agents' service account, marked by an owner)
 
 ## Overview
@@ -99,6 +101,10 @@ once; confirming the address unlocks everything that writes.
    or one before 1900 or after today, is named under the field in the page's language when the reader leaves
    it, the form waits for it, and the server refuses it in the same words (the coaches through the maintainer,
    2026-11-26: typing into the browser's date field failed for many, and its calendar opened on this month).
+4. **Given** a signed-in member, their address confirmed or not, **When** they press "Delete account" across from
+   "Edit profile", **Then** a page says what goes with the account and what stays, and asks for the password -- or,
+   of an account that has none, for a tick -- before the account is deleted at once: the member is signed out and
+   told so on the home page. "Cancel" leads back to the profile (FR-ACC-023; the maintainer, 2026-12-29).
 
 ### Story 3 -- Sign-in methods and connected services (P2)
 
@@ -404,10 +410,10 @@ an account of their own, or to another mentor, staying without one (8 and 9 belo
 
 ### Edge Cases
 
-- An unverified member (guest) can open the profile, but sees a minimal cabinet: profile data, the
-  confirmation block, the card of connected services and the role ladder (without the request button); the
-  theme line and the contact, registrations, race photos, virtual ride, managing, submissions and API sections
-  are hidden.
+- An unverified member (guest) can open the profile, but sees a minimal cabinet: profile data with the
+  account's deletion, the confirmation block, the card of connected services and the role ladder (without the
+  request button); the theme line and the contact, registrations, race photos, virtual ride, managing, submissions
+  and API sections are hidden.
 - The managing card shows each person and each request as a line of a list, their details under the name and
   their buttons below, at every width: the profile's column is too narrow for a table's columns even on a
   desktop.
@@ -597,6 +603,19 @@ an account of their own, or to another mentor, staying without one (8 and 9 belo
 - **FR-ACC-022**: A sign-in lasts two weeks (`SESSION_COOKIE_AGE`) from the member's last day on the site, not from
   the day they signed in (`cycling_site.middleware.KeptSignInMiddleware`; maintainer, 2026-12-24): the first page of a
   day writes the session anew, for its whole age. A script's request, an API call and a guest's visit write nothing.
+- **FR-ACC-023**: A member deletes their own account (`accounts/deletion.py`; the maintainer, 2026-12-29) at
+  `profile/delete/`, and by `DELETE /api/v1/cabinet/account` with `{"password": "..."}` or, for an account without a
+  password, `{"sure": true}` (a confirmed member's token or session; 422 without the right answer, 409 for the last
+  owner). It is what an owner's delete in the admin is: at once, with nothing kept to restore it from and no mail sent.
+  - Goes with it: the profile, its addresses and every sign-in; the grants of Strava, revoked there too, and of
+    intervals.icu; virtual rides, training and race tracks with their files; comments and drafts not yet published;
+    the people without an account the member added; and the entries for races to come, theirs and those people's.
+  - Stays, tied to nobody: entries and results of past races with the details they were made with; events, news and
+    articles, only admins' to change from then on; the log of changes.
+  - Wrong passwords are held to the sign-in's own limit. The last owner who can sign in is refused: nobody would be
+    left to run the site.
+  - The privacy policy and the terms say so in the reader's language ([site shell](site-shell.md), FR-SHL-002): a new
+    kind of data kept of a member goes with the account, or the policy says that it stays.
 
 ## Key Entities
 

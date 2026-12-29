@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% comment %}The cabinet's "Delete account" (the maintainer, 2026-12-29): what goes with the account, what stays, and the
+one question before it. A page of its own, not the browser's question other deletions ask: nothing here comes back.{% endcomment %}
+
+{% block title %}{% trans "Delete account" %}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-8 col-lg-6 account-delete">
+    <h1 class="h3 mb-3">{% trans "Delete your account?" %}</h1>
+    {% if refusal %}
+    <div class="alert alert-warning" role="alert">{{ refusal }}</div>
+    <a href="{% url 'account_profile' %}" class="btn btn-link px-0">{% trans "To your profile" %}</a>
+    {% else %}
+    <p>{% trans "It is deleted at once, and this cannot be undone." %}</p>
+    <h2 class="h6">{% trans "Deleted with it" %}</h2>
+    <ul>
+      <li>{% trans "your details and every way to sign in" %}</li>
+      <li>{% trans "virtual rides, training and the tracks of your races" %}</li>
+      <li>{% trans "registrations for races to come" %}</li>
+      <li>{% trans "comments, and articles and news not yet published" %}</li>
+      <li>{% trans "people without an account you added, with their registrations for races to come" %}</li>
+    </ul>
+    <h2 class="h6">{% trans "Stays on the site" %}</h2>
+    <ul>
+      <li>{% trans "registrations and results of past races" %}</li>
+      <li>{% trans "events, news and articles you published: without an author, only the site's administrators can change them" %}</li>
+    </ul>
+    <p>{% trans "Rides already sent to Strava and intervals.icu stay there." %}</p>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% if form.password %}
+      <div class="mb-3">
+        <label for="{{ form.password.id_for_label }}" class="form-label">{{ form.password.label }}</label>
+        {{ form.password }}
+        {% if form.password.errors %}<div class="text-danger small mt-1" id="{{ form.password.auto_id }}_error">{{ form.password.errors|join:" " }}</div>{% endif %}
+        <div class="form-text" id="{{ form.password.auto_id }}_helptext">{{ form.password.help_text }}</div>
+      </div>
+      {% else %}
+      <div class="mb-3 privacy-consent">
+        <label class="privacy-consent-pick" for="{{ form.sure.id_for_label }}">{{ form.sure }} {{ form.sure.label }}</label>
+        {% if form.sure.errors %}<div class="text-danger small" id="{{ form.sure.auto_id }}_error">{{ form.sure.errors|join:" " }}</div>{% endif %}
+      </div>
+      {% endif %}
+      <div class="d-flex flex-wrap gap-2 profile-sign-in-buttons">
+        <button type="submit" class="btn btn-danger">{% trans "Delete account" %}</button>
+        <a href="{% url 'account_profile' %}" class="btn btn-outline-secondary">{% trans "Cancel" %}</a>
+      </div>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

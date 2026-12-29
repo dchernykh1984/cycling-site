@@ -10,10 +10,11 @@ from http import HTTPStatus
 
 from django.shortcuts import get_object_or_404
 from django.utils.translation import gettext as _
-from ninja import Router, Schema, Status
+from ninja import Field, Router, Schema, Status
+from ninja.errors import HttpError
 from ninja.security import SessionAuth
 
-from accounts import cabinet
+from accounts import cabinet, deletion
 from api.auth import ApiTokenAuth, member_auth
 from api.schemas import LocalizedStr, localize_field
 from calendar_app import repeat
@@ -130,4 +131,32 @@ def answer_repeat_notice(request, copy_id: int, payload: RepeatNoticeIn):
     and for one its author is not told of (repeat.notice_copies), one still waiting among them."""
     copy = get_object_or_404(repeat.notice_copies(request.auth).select_related("repeated_from"), pk=copy_id)
     repeat.answer(copy, forbid=payload.forbid)
+    return Status(HTTPStatus.NO_CONTENT, None)
+
+
+class AccountDeleteIn(Schema):
+    """The page's last question: the account's password, or ``sure`` for an account without one."""
+
+    password: str = Field("", max_length=1000)
+    sure: bool = False
+
+
+@router.delete(
+    "/account",
+    response={HTTPStatus.NO_CONTENT: None},
+    auth=member_auth,
+    summary="Delete my account, at once and for good",
+)
+def delete_account(request, payload: AccountDeleteIn):
+    """The site's privacy policy says what goes with it and what stays. 422 without the right password -- or, for an
+    account that has none, without ``sure`` --, 409 for the site's only owner."""
+    refusal = deletion.refusal(request.auth)
+    if refusal:
+        raise HttpError(HTTPStatus.CONFLICT, refusal)
+    form = deletion.DeleteAccountForm(payload.dict(), user=request.auth)
+    if not form.is_valid():
+        raise HttpError(
+            HTTPStatus.UNPROCESSABLE_ENTITY, " ".join(f"{k}: {' '.join(v)}" for k, v in form.errors.items())
+        )
+    deletion.delete(request)
     return Status(HTTPStatus.NO_CONTENT, None)

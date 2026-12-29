@@ -9382,3 +9382,75 @@ msgstr "Его виртуальный заезд тоже увидят толь�
 #: accounts/views.py
 msgid "Sorry, we could not send the email right now. Please try again later."
 msgstr "Извините, сейчас не получилось отправить письмо. Пожалуйста, попробуйте позже."
+
+#: accounts/templates/accounts/account_delete.html
+msgid "Delete account"
+msgstr "Удалить аккаунт"
+
+#: accounts/templates/accounts/account_delete.html
+msgid "Delete your account?"
+msgstr "Удалить аккаунт?"
+
+#: accounts/templates/accounts/account_delete.html
+msgid "It is deleted at once, and this cannot be undone."
+msgstr "Он удалится сразу, отменить это нельзя."
+
+#: accounts/templates/accounts/account_delete.html
+msgid "Deleted with it"
+msgstr "Вместе с ним удалятся"
+
+#: accounts/templates/accounts/account_delete.html
+msgid "your details and every way to sign in"
+msgstr "ваши данные и все способы входа"
+
+#: accounts/templates/accounts/account_delete.html
+msgid "virtual rides, training and the tracks of your races"
+msgstr "виртуальные заезды, тренировки и треки гонок"
+
+#: accounts/templates/accounts/account_delete.html
+msgid "registrations for races to come"
+msgstr "заявки на будущие старты"
+
+#: accounts/templates/accounts/account_delete.html
+msgid "comments, and articles and news not yet published"
+msgstr "комментарии, неопубликованные статьи и новости"
+
+#: accounts/templates/accounts/account_delete.html
+msgid ""
+"people without an account you added, with their registrations for races to "
+"come"
+msgstr "добавленные вами люди без аккаунта и их заявки на будущие старты"
+
+#: accounts/templates/accounts/account_delete.html
+msgid "Stays on the site"
+msgstr "Останутся на сайте"
+
+#: accounts/templates/accounts/account_delete.html
+msgid "registrations and results of past races"
+msgstr "заявки и результаты прошедших стартов"
+
+#: accounts/templates/accounts/account_delete.html
+msgid ""
+"events, news and articles you published: without an author, only the site's "
+"administrators can change them"
+msgstr ""
+"опубликованные вами мероприятия, новости и статьи: без автора их смогут "
+"менять только администраторы сайта"
+
+#: accounts/templates/accounts/account_delete.html
+msgid "Rides already sent to Strava and intervals.icu stay there."
+msgstr "Заезды, уже отправленные в Strava и intervals.icu, останутся там."
+
+#: accounts/deletion.py
+msgid "I understand that the account and its data cannot be restored"
+msgstr "Я понимаю, что аккаунт и его данные нельзя восстановить"
+
+#: accounts/deletion.py
+msgid "You are the site's only owner: make somebody else an owner first."
+msgstr ""
+"Вы единственный владелец сайта: сначала назначьте владельцем кого-нибудь "
+"ещё."
+
+#: accounts/views.py
+msgid "Your account is deleted."
+msgstr "Ваш аккаунт удалён."

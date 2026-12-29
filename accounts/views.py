@@ -24,7 +24,7 @@ from django.utils.translation import gettext, gettext_lazy, pgettext
 from django.views import View
 from django.views.generic import FormView, TemplateView
 
-from accounts import cabinet, managing, roles, service_accounts, transfers, virtual_members
+from accounts import cabinet, deletion, managing, roles, service_accounts, transfers, virtual_members
 from accounts.access import (
     EMAIL_CONFIRMATION_REQUIRED_MESSAGE,
     ParticipantRequiredMixin,
@@ -601,6 +601,30 @@ class ProfileEditView(LoginRequiredMixin, View):
             form.save()
             return redirect("account_profile")
         return render(request, self.template_name, {"form": form, **self._picker_context(form)})
+
+
+class AccountDeleteView(LoginRequiredMixin, FormView):
+    """A member deletes their own account (the maintainer, 2026-12-29), its address confirmed or not: a page that says
+    what goes with it and what stays, and asks once more (accounts.deletion)."""
+
+    template_name = "accounts/account_delete.html"
+    form_class = deletion.DeleteAccountForm
+
+    def get_form_kwargs(self):
+        return {**super().get_form_kwargs(), "user": self.request.user}
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(refusal=deletion.refusal(self.request.user), **kwargs)
+
+    def post(self, request, *args, **kwargs):
+        if deletion.refusal(request.user):
+            return self.get(request, *args, **kwargs)  # the page says why
+        return super().post(request, *args, **kwargs)
+
+    def form_valid(self, form):
+        deletion.delete(self.request)
+        messages.success(self.request, gettext("Your account is deleted."))
+        return redirect("wagtail_serve", "")  # the home page, in the language the page was read in
 
 
 class PasswordResetView(allauth_views.PasswordResetView):

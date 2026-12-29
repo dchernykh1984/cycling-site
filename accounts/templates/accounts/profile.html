@@ -118,8 +118,9 @@
                 <div class="d-flex align-items-center gap-2"><strong>{% trans "Theme" %}:</strong> {% include "_skin_select.html" with with_name=True %}</div>
                 {% endif %}
             </div>
-            <div class="card-footer">
+            <div class="card-footer d-flex justify-content-between gap-2 profile-sign-in-buttons">
                 <a href="{% url 'account_profile_edit' %}" class="btn btn-sm btn-outline-primary">{% trans "Edit profile" %}</a>
+                <a href="{% url 'account_delete' %}" class="btn btn-sm btn-outline-danger">{% trans "Delete account" %}</a>
             </div>
         </details>
 
