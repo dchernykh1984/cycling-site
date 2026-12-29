@@ -216,6 +216,7 @@ WHO = {
         PATCH /cabinet/repeats
         GET /cabinet/repeat-notices
         POST /cabinet/repeat-notices/{copy_id}
+        DELETE /cabinet/account
     """,
     # whose it is -- the event's author (for its config, which holds the token, an organizer too), the ride's host, the
     # draft's writer, the entry's rider -- or an admin

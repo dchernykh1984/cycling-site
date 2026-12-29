@@ -15,7 +15,8 @@ is refused as unsigned, 401, the session another's by then, issue #730, `tests/t
 `tests/test_registrations_api.py`, `tests/test_api_version.py`, `tests/test_api_described.py`, `tests/test_upload_on_pick.py`,
 `tests/test_news_hero_cleanup.py` (a news item's cover), `tests/test_cabinet_sections.py` (the cabinet's folds),
 `tests/test_quick_repeat.py` (repeating an event), `tests/e2e/test_api_to_front.py`,
-`tests/test_tracking_settings_api.py`, `tests/test_tracking_keys_api.py`
+`tests/test_tracking_settings_api.py`, `tests/test_tracking_keys_api.py`,
+`tests/test_account_deletion.py` (deleting one's own account)
 **Related**: [events](events.md), [locations](locations.md), [news and knowledge](news-and-knowledge.md),
 [protocols](protocols.md), [registrations](registrations.md), [events agents](events-agents.md),
 [gallery](gallery.md), [tracking](tracking.md) (timing by tracks: `/competitions/{id}/tracking/`,
@@ -441,7 +442,8 @@ and protocols with the event's upload token. The API has no language prefix.
   `/training/` and `/virtual-ride/training/` (Story 14),
   `/assistant/` ([event assistant](assistant.md)), `/stats/` ([statistics](statistics.md)),
   `/version/` (the commit the site runs), `/cabinet/` (the folds of the member's cabinet: keeping one is the one
-  operation that takes a guest's session too, [accounts](accounts.md) FR-ACC-020; `/cabinet/repeats`, the
+  operation that takes a guest's session too, [accounts](accounts.md) FR-ACC-020; `/cabinet/account`, deleting one's
+  own account, FR-ACC-023; `/cabinet/repeats`, the
   member's two settings on repeating their events, FR-ACC-021; and `/cabinet/repeat-notices`, the copies of their
   events others published, answered as on the site's banner -- hidden, or with `forbid` their event's box ticked
   too; a 404 for anybody else's and for a copy they are not told of, [events](events.md) Story 1a). A

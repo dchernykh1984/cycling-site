@@ -141,6 +141,7 @@ SCHEMA_TARGETS = {
     "api.endpoints.cabinet.FoldIn": None,
     "api.endpoints.cabinet.RepeatsIn": None,  # the member's two settings on repeats, booleans (issue #613)
     "api.endpoints.cabinet.RepeatNoticeIn": None,  # the answer to a notice of a copy, a boolean (issue #613)
+    "api.endpoints.cabinet.AccountDeleteIn": None,  # the last question before an account is deleted: nothing is kept
     # A box on or off is a flag; nothing lands in a text column (issue #471).
     # The intervals.icu key is bounded at 200 and kept sealed in a text column, never as given.
     "api.endpoints.virtual_ride.IntervalsConnectIn": None,

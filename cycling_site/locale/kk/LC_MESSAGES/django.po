@@ -9366,3 +9366,77 @@ msgstr "Оның виртуалды заездін де тек солар көр
 #: accounts/views.py
 msgid "Sorry, we could not send the email right now. Please try again later."
 msgstr "Кешіріңіз, қазір хатты жіберу мүмкін болмады. Кейінірек қайталап көріңіз."
+
+#: accounts/templates/accounts/account_delete.html
+msgid "Delete account"
+msgstr "Тіркелгіні жою"
+
+#: accounts/templates/accounts/account_delete.html
+msgid "Delete your account?"
+msgstr "Тіркелгіңізді жою керек пе?"
+
+#: accounts/templates/accounts/account_delete.html
+msgid "It is deleted at once, and this cannot be undone."
+msgstr "Ол бірден жойылады, мұны қайтару мүмкін емес."
+
+#: accounts/templates/accounts/account_delete.html
+msgid "Deleted with it"
+msgstr "Онымен бірге жойылады"
+
+#: accounts/templates/accounts/account_delete.html
+msgid "your details and every way to sign in"
+msgstr "деректеріңіз және барлық кіру тәсілдері"
+
+#: accounts/templates/accounts/account_delete.html
+msgid "virtual rides, training and the tracks of your races"
+msgstr "виртуалды заездтер, жаттығулар және жарыс тректері"
+
+#: accounts/templates/accounts/account_delete.html
+msgid "registrations for races to come"
+msgstr "алдағы жарыстарға өтінімдер"
+
+#: accounts/templates/accounts/account_delete.html
+msgid "comments, and articles and news not yet published"
+msgstr "пікірлер, жарияланбаған мақалалар мен жаңалықтар"
+
+#: accounts/templates/accounts/account_delete.html
+msgid ""
+"people without an account you added, with their registrations for races to "
+"come"
+msgstr ""
+"сіз қосқан тіркелгісі жоқ адамдар және олардың алдағы жарыстарға өтінімдері"
+
+#: accounts/templates/accounts/account_delete.html
+msgid "Stays on the site"
+msgstr "Сайтта қалады"
+
+#: accounts/templates/accounts/account_delete.html
+msgid "registrations and results of past races"
+msgstr "өткен жарыстардың өтінімдері мен нәтижелері"
+
+#: accounts/templates/accounts/account_delete.html
+msgid ""
+"events, news and articles you published: without an author, only the site's "
+"administrators can change them"
+msgstr ""
+"сіз жариялаған іс-шаралар, жаңалықтар мен мақалалар: авторсыз оларды тек "
+"сайт әкімшілері өзгерте алады"
+
+#: accounts/templates/accounts/account_delete.html
+msgid "Rides already sent to Strava and intervals.icu stay there."
+msgstr ""
+"Strava мен intervals.icu қызметтеріне жіберілген заездтер сол жерде қалады."
+
+#: accounts/deletion.py
+msgid "I understand that the account and its data cannot be restored"
+msgstr ""
+"Тіркелгі мен оның деректерін қалпына келтіру мүмкін емес екенін түсінемін"
+
+#: accounts/deletion.py
+msgid "You are the site's only owner: make somebody else an owner first."
+msgstr ""
+"Сіз сайттың жалғыз иесісіз: алдымен тағы біреуді ие етіп тағайындаңыз."
+
+#: accounts/views.py
+msgid "Your account is deleted."
+msgstr "Тіркелгіңіз жойылды."
