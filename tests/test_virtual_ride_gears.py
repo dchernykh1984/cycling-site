@@ -55,7 +55,7 @@ class TrackFileTests(TestCase):
 class FitGearChangeTests(TestCase):
     ride = SimpleNamespace(
         pk=7, finished_at=datetime(2026, 12, 11, 13, 0, tzinfo=UTC), duration_s=5.0, distance_m=40.0,
-        avg_power_w=201, elevation_gain_m=2,
+        avg_power_w=201, elevation_gain_m=2, max_speed_kmh=30,
     )  # fmt: skip
 
     def test_each_shift_is_a_marker_of_its_derailleur_carrying_the_gear_after_it(self):
@@ -139,11 +139,12 @@ class GearsSavedAndSentTests(MemberClientMixin, TestCase):
         self.assertEqual([event for event, _, _ in _gear_events(_messages(content))], [43, 43])
 
     @mock.patch("trainer.strava.requests.request")
-    def test_a_ride_whose_gear_was_never_known_goes_as_the_tcx(self, call):
+    def test_a_ride_whose_gear_was_never_known_goes_with_no_shift_in_its_file(self, call):
         _connect(self.user)
         call.return_value = _answer(201, {"id_str": "991"})
         self.save(_geared(_track(), [[0, 0, 0, 0]] * 3))
-        self.assertEqual(call.call_args.kwargs["data"]["data_type"], "tcx.gz")
+        _name, content, _type = call.call_args.kwargs["files"]["file"]
+        self.assertEqual(_gear_events(_messages(content)), [])
 
     @mock.patch("trainer.intervals.requests.request")
     def test_a_ride_with_its_gears_goes_to_intervals_icu_as_a_fit_file(self, call):

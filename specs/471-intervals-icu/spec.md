@@ -67,7 +67,7 @@ maintainer decided the points below in conversation on 2026-11-19; they are reco
 
 1. **Given** intervals.icu connected with its box on, **When** a ride is saved with its track and
    not in demo mode, **Then** it is uploaded to intervals.icu.
-   - It goes as a TCX file named after its route, with the external id
+   - It goes as a FIT file named after its route, with the external id
      `universalbicycle-virtual-ride-<id>`.
    - The results say when the ride is on intervals.icu ("View on intervals.icu") or why it is not,
      and "Send again" retries.

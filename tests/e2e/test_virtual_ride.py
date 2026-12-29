@@ -303,7 +303,7 @@ def test_a_ride_s_file_is_downloaded_from_its_row_which_keeps_inside_a_phone(
     assert inside
     with page.expect_download() as got:
         link.click()
-    assert got.value.suggested_filename == f"virtual-ride-{ride.pk}.tcx"
+    assert got.value.suggested_filename == f"virtual-ride-{ride.pk}.fit"
 
 
 @pytest.mark.site_pages

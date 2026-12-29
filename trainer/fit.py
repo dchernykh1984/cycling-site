@@ -1,11 +1,12 @@
-"""A ride as a FIT activity file: what Strava and intervals.icu take when it carries the rider's RR intervals or a gear
-their shifter told.
+"""A ride as a FIT activity file: what Strava, intervals.icu and the member themselves get of every ride.
 
-A TCX has no place for heart rate variability nor for gears; FIT has, its ``hrv`` message -- the RR intervals one after
-another, in seconds -- and its gear change events. Written with the FIT protocol's own layout (a 14-byte header, a
-definition message before each kind of data message, a CRC over everything), the messages a device writes for a ride:
-the file's id, a timer start, a record a second with the gear changes between them, the RR intervals, a timer stop, the
-lap, the session and the activity. Only what this ride has is written.
+One format for all of them (the maintainer, 2026-12-29): rides without RR intervals or gears went as a TCX, which has a
+place for neither and says of a virtual ride that it was ridden on the road. FIT has its ``hrv`` message -- the RR
+intervals one after another, in seconds --, its gear change events and its virtual activity. Written with the FIT
+protocol's own layout (a 14-byte header, a definition message before each kind of data message, a CRC over everything),
+the messages a device writes for a ride: the file's id, a timer start, a record a second with the gear changes between
+them, the RR intervals, a timer stop, the lap, the session and the activity. Only what this ride has is written.
+The page writes the same file itself for a ride it has just ended (``js/strava.js`` rideFit): a change here goes there.
 """
 
 import struct
@@ -103,17 +104,6 @@ def has_cadence(points: list) -> bool:
     return any(point[7] > 0 for point in points)
 
 
-def has_gear(points: list) -> bool:
-    """A track whose points carry a gear the rider's shifter told (tracks.GEAR_VALUES after the nine)."""
-    return any(len(point) > 9 and (point[9] or point[11]) for point in points)
-
-
-def needed(points: list, rr: list) -> bool:
-    """A FIT file rather than a TCX: the ride carries the rider's RR intervals or the gears, a TCX having no place for
-    either."""
-    return bool(rr) or has_gear(points)
-
-
 def _gear_change(moment: int, event: int, front: float, front_teeth: float, rear: float, rear_teeth: float) -> list:
     """A gear change's event: its data the gear after it, the rear gear and its teeth in the low bytes, the front's
     above them -- as a Garmin with an ANT+ shifter writes it (the maintainer's Edge 540 files, 2026-12-11)."""
@@ -170,6 +160,9 @@ def activity(ride: VirtualRide, points: list, rr_ms: list[int]) -> bytes:
     out.message(EVENT, [(253, UINT32, end), (0, ENUM, _TIMER), (1, ENUM, _STOP_ALL)])
     elapsed = round(seconds * 1000)
     distance = _bounded(metres * 100, UINT32)
+    # a kilojoule of work on the pedals is about a kilocalorie burnt
+    calories = _bounded(sum(p[6] for p in points) / 1000, UINT16)
+    top_speed = _bounded(ride.max_speed_kmh / 3.6 * 1000, UINT16)
     pulses = [p[8] for p in points if p[8]]
     summary = [
         (253, UINT32, end),
@@ -177,10 +170,13 @@ def activity(ride: VirtualRide, points: list, rr_ms: list[int]) -> bytes:
         (7, UINT32, elapsed),
         (8, UINT32, elapsed),
         (9, UINT32, distance),
+        (11, UINT16, calories),
     ]
     out.message(
-        LAP, [*summary, (0, ENUM, _LAP_EVENT), (1, ENUM, _STOP), (25, ENUM, _CYCLING), (39, ENUM, _VIRTUAL_ACTIVITY)]
-    )
+        LAP,
+        [*summary, (0, ENUM, _LAP_EVENT), (1, ENUM, _STOP), (14, UINT16, top_speed), (25, ENUM, _CYCLING),
+         (39, ENUM, _VIRTUAL_ACTIVITY)],
+    )  # fmt: skip
     out.message(
         SESSION,
         [
@@ -189,6 +185,7 @@ def activity(ride: VirtualRide, points: list, rr_ms: list[int]) -> bytes:
             (1, ENUM, _STOP),
             (5, ENUM, _CYCLING),
             (6, ENUM, _VIRTUAL_ACTIVITY),
+            (15, UINT16, top_speed),
             (16, UINT8, _bounded(sum(pulses) / len(pulses), UINT8) if pulses else None),
             (17, UINT8, _bounded(max(pulses), UINT8) if pulses else None),
             (20, UINT16, _bounded(ride.avg_power_w, UINT16) if ride.avg_power_w else None),

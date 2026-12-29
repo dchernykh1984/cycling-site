@@ -230,16 +230,16 @@ and protocols with the event's upload token. The API has no language prefix.
    (`group`, `itt`) and the race's `event_id`, all null for a ride without one -- since a page saves a ride or a race
    together as a race, and a workout together as its rider's workout (`tests/test_virtual_ride_kinds.py`).
    A saved ride may carry its track, and with it the rider's RR intervals (`rr`, 220 to 2500 ms each, 422
-   otherwise), which send it as a FIT file rather than a TCX; a track's points may each carry the gear after their
+   otherwise), which its file carries; every ride's file is a FIT activity (the maintainer, 2026-12-29: one format for
+   all; one without RR intervals or gears was a TCX till then); a track's points may each carry the gear after their
    nine values -- `[front_gear, front_teeth, rear_gear, rear_teeth]`, whole, 0 for what is unknown, at most 7 and 31
-   gears and 254 teeth, every point of the track with it or none, 422 otherwise --, which sends it as a FIT file too
-   once a gear in it is known, each shift a gear change; a track whose gears are all 0 goes as the TCX
-   (`tests/test_virtual_ride_gears.py`); a ride whose track file the site cannot write is not
-   saved, 503 with why in the page's language (`X-Page-Language`); a track point's `t_s` is the real time from the
+   gears and 254 teeth, every point of the track with it or none, 422 otherwise --, each shift a gear change in the
+   file, a track whose gears are all 0 with none (`tests/test_virtual_ride_gears.py`); a ride whose track file the
+   site cannot write is not saved, 503 with why in the page's language (`X-Page-Language`); a track point's `t_s` is the real time from the
    ride's start, its pauses in -- up to a week, a ride paused overnight saved the next day --, and its last point the
    moment it was saved, so a file ends at the save and places each point when it was ridden; with Strava connected, a ride that is not in demo
    mode goes to Strava as a Virtual Ride when it is saved; the member downloads that file of their own ride
-   (`GET /rides/{id}/file`: the FIT, else the TCX unpacked, as an attachment kept by no cache; 404 for another
+   (`GET /rides/{id}/file`: the FIT, as an attachment kept by no cache; 404 for another
    member's ride, for one in demo mode and for one without a track; a ride in `GET /rides` and in the answer to saving it
    says whether it has one, `has_file`; `tests/test_virtual_ride_file.py`), and the member can send one again, read how its upload
    went (`/rides/{id}/strava`) -- `queued`, with `resume_at`, for a ride waiting for Strava (its limits past half,

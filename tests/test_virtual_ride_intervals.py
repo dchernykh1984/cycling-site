@@ -23,7 +23,7 @@ from calendar_app.models import Competition
 from tests.test_ride_invitation import _wind
 from tests.test_virtual_ride_api import API, MemberClientMixin, _ride, _user
 from tests.test_virtual_ride_strava import STRAVA_ON, _answer, _connect, _linked, _track
-from trainer import intervals, secret_box, tracks, views
+from trainer import intervals, secret_box, strava, tracks, views
 from trainer.models import (
     GroupRide,
     GroupRideMember,
@@ -224,9 +224,7 @@ class SendingTests(MemberClientMixin, TestCase):
         self.assertEqual(post.kwargs["params"]["external_id"], f"universalbicycle-virtual-ride-{ride.pk}")
         self.assertEqual(post.kwargs["params"]["name"], "Center loop")
         name, content, _type = post.kwargs["files"]["file"]
-        self.assertTrue(name.endswith(".tcx"))
-        self.assertTrue(content.startswith(b"<?xml"), "sent unpacked: intervals.icu does not document gzip")
-        self.assertIn(b"<tpx:Watts>200</tpx:Watts>", content, "the power of every point goes too")
+        self.assertEqual((name[-4:], content), (".fit", strava.ride_file(ride, *tracks.of(ride))[1]), "as Strava's")
         put = _calls(call, "PUT")[0]
         self.assertEqual((put.args[1], put.kwargs["json"]["type"]), (f"{intervals.API}/activity/i9876", "VirtualRide"))
         self.assertLess(put.kwargs["timeout"], post.kwargs["timeout"], "the mark holds the save less than the upload")
