@@ -202,12 +202,20 @@ class MapsTests(SimpleTestCase):
 
     def test_a_long_climb_is_as_steep_as_its_road_and_not_as_a_relief_s_noise(self):
         # Heights read off a satellite's relief alone hump a road by some metres, and a trainer gives every hump:
-        # Medeu had 1.2 km over 10 per cent where there are 90 m, and 12.3 per cent over 200 m of a road of 10.6
+        # Medeu had 1.2 km over 10 per cent where there are 90 m, and 12.3 per cent over 200 m of a road of 10.6;
+        # Olympus, laid from a track with some relief's heights in it, 5.2 km and 16.2 per cent
         routes = {route["id"]: route for route in _routes()}
-        for route, steepest, over_ten_m in (("medeu", 11, 200),):
+        for route, steepest, over_ten_m in (("medeu", 11, 200), ("olympus", 13, 2500)):
             grades = [abs(grade) for grade, _ in _grades(routes[route])]
             self.assertLess(max(grades), steepest, route)
             self.assertLess(sum(grade > 10 for grade in grades) * 10, over_ten_m, route)
+        # and it was level there where every relief has the road climb, or climbed where it goes down
+        for route, place, low, high in (
+            ("olympus", (34.89398, 32.86721), 6, 8),
+            ("polis", (35.00227, 32.50594), -7, -5),
+        ):
+            grade, _ = min(_grades(routes[route]), key=lambda row: _km({"lat": place[0], "lon": place[1]}, row[1]))
+            self.assertTrue(low < grade < high, (route, grade))
 
     def test_every_map_has_routes(self):
         """(the maintainer, 2026-12-14) a city with nothing to ride is not in the menu: Astana and Shymkent stood
