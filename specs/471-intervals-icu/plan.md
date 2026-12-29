@@ -59,8 +59,8 @@ The intervals.icu API, read on 2026-11-19 from the forum guide
   - `POST /api/v1/athlete/{id}/activities`, with the multipart field `file` and the query
     parameters `name`, `description`, `device_name` and `external_id`.
   - The answer carries the new `id` and `activities`.
-  - The accepted formats are not documented. The site sends the TCX it already builds for Strava,
-    uncompressed, and the first live upload confirms it.
+  - The accepted formats are not documented. The site sends the FIT file it builds for Strava
+    (`strava.ride_file`; a TCX till 2026-12-29).
 - **The calendar.**
   - `GET /api/v1/athlete/{id}/events`, with `oldest` and `newest` (`yyyy-MM-dd`, required) and
     `category=WORKOUT`.
@@ -113,7 +113,7 @@ which the tests patch.
 - `available()`.
 - `connect(user, key, send_rides)`: `GET /athlete/0` with the key, then the stored connection.
 - `disconnect(connection)`.
-- `upload(ride)`: the TCX is `strava.tcx()` decompressed. A 401 drops the connection and records
+- `upload(ride)`: the file is `strava.ride_file()`'s. A 401 drops the connection and records
   the failure. A 403 only records it: the Cloudflare proxy in front of intervals.icu answers 403 when
   it turns an address away, which says nothing about the key.
 

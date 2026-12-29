@@ -220,9 +220,7 @@ def upload(ride: VirtualRide) -> IntervalsUpload | None:
         "external_id": f"universalbicycle-virtual-ride-{ride.pk}",
         "device_name": "Universal Bicycle Team virtual ride",
     }
-    # the file Strava gets -- a FIT with the rider's RR intervals or a gear told, else the TCX unpacked: intervals.icu
-    # does not document taking it gzipped
-    files = {"file": strava.ride_file(ride, *kept, gzipped=False)}
+    files = {"file": strava.ride_file(ride, *kept)}  # the file Strava gets
     try:
         response = _call(key, "POST", f"/athlete/{connection.athlete_id}/activities", params=params, files=files)
         if response.status_code not in (HTTPStatus.OK, HTTPStatus.CREATED):
@@ -245,7 +243,7 @@ def upload(ride: VirtualRide) -> IntervalsUpload | None:
 
 @sensitive_variables("key")
 def _mark_virtual(key: str, activity_id: str) -> None:
-    """A TCX reads as a ride on the road; this one was on a trainer in a virtual world.
+    """The ride was on a trainer in a virtual world: said beside the file, whose session says it too.
 
     Best effort: the ride is on intervals.icu either way, so a refusal here is let go.
     """

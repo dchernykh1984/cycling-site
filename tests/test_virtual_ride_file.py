@@ -1,5 +1,5 @@
 """A ride's file from the cabinet (the maintainer, 2026-12-14): the rows link to the services, and to the file itself
-too -- the one Strava and intervals.icu get, a FIT with the rider's RR intervals or the gears, else a TCX."""
+too -- the one Strava and intervals.icu get, a FIT activity."""
 
 from django.test import Client, TestCase
 from django.urls import reverse
@@ -29,10 +29,10 @@ class RideFileTests(MemberClientMixin, TestCase):
         ride = self.saved(track=_track())
         answer = self.anna.get(f"{API}/rides/{ride.pk}/file")
         self.assertEqual(answer.status_code, 200)
-        name, body, kind = strava.ride_file(ride, *tracks.of(ride), gzipped=False)
-        self.assertEqual((name, answer["Content-Type"]), (f"virtual-ride-{ride.pk}.tcx", kind))
+        name, body, kind = strava.ride_file(ride, *tracks.of(ride))
+        self.assertEqual((name, answer["Content-Type"]), (f"virtual-ride-{ride.pk}.fit", kind))
         self.assertEqual(answer["Content-Disposition"], f'attachment; filename="{name}"')
-        self.assertEqual(answer.content, body)
+        self.assertEqual((answer.content, body[8:12]), (body, b".FIT"))
         self.assertIn("no-store", answer["Cache-Control"])  # the member's own ride: kept by no cache between
 
     def test_the_list_of_rides_says_which_have_a_file_as_the_cabinet_s_rows_do(self):
@@ -57,12 +57,6 @@ class RideFileTests(MemberClientMixin, TestCase):
         app = Client(HTTP_AUTHORIZATION=f"Bearer {token}")
         self.assertEqual(app.get(f"{API}/rides/{ride.pk}/file").status_code, 200)
         self.assertEqual(app.get(f"{API}/rides/{another.pk}/file").status_code, 404)
-
-    def test_a_ride_with_rr_intervals_comes_as_a_fit_file(self):
-        ride = self.saved(track=_track(), rr=[800, 810, 790])
-        answer = self.anna.get(f"{API}/rides/{ride.pk}/file")
-        self.assertEqual(answer["Content-Disposition"], f'attachment; filename="virtual-ride-{ride.pk}.fit"')
-        self.assertEqual(answer.content[8:12], b".FIT")
 
     def test_no_file_of_another_member_s_ride_of_a_ride_without_a_track_or_for_a_visitor(self):
         ride, trackless = self.saved(track=_track()), self.saved()

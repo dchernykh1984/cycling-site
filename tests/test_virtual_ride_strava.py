@@ -1,13 +1,11 @@
 """Virtual rides sent to Strava as Virtual Ride activities: the grant, the track, the upload, the profile."""
 
-import gzip
 import itertools
 import json
 import sys
-from datetime import datetime, timedelta
+from datetime import timedelta
 from unittest import mock
 from urllib.parse import parse_qs, urlsplit
-from xml.etree import ElementTree as ET
 
 import requests
 from allauth.socialaccount.models import SocialAccount, SocialLogin, SocialToken
@@ -39,8 +37,6 @@ STRAVA_ON = {
 }
 # What an error report must never show; up here, apart from the source lines a report quotes around a frame
 ACCESS, REFRESH = "tok-acc-5e1f", "tok-ref-9a2b"
-TCX = "{http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2}"
-TPX = "{http://www.garmin.com/xmlschemas/ActivityExtension/v2}"
 
 
 def _track(n=3):
@@ -158,7 +154,7 @@ class StravaUploadTests(MemberClientMixin, TestCase):
         sent = call.call_args.kwargs
         self.assertEqual((method, url), ("POST", strava.UPLOADS_URL))
         self.assertEqual(sent["data"]["sport_type"], "VirtualRide")
-        self.assertEqual(sent["data"]["data_type"], "tcx.gz")
+        self.assertEqual(sent["data"]["data_type"], "fit")
         self.assertEqual(sent["headers"]["Authorization"], "Bearer access")
         ride = VirtualRide.objects.get()
         self.assertEqual(sent["data"]["external_id"], f"universalbicycle-virtual-ride-{ride.pk}")
@@ -323,7 +319,7 @@ class StravaUploadTests(MemberClientMixin, TestCase):
     @mock.patch("trainer.strava.requests.request")
     def test_a_ride_strava_already_has_is_linked_to_its_activity_not_failed(self, call):
         _connect(self.user)
-        duplicate = "virtual-ride-1.tcx.gz duplicate of <a href='/activities/4242'>Central loop</a>"
+        duplicate = "virtual-ride-1.fit duplicate of <a href='/activities/4242'>Central loop</a>"
         call.return_value = _answer(201, {"id_str": "3", "error": duplicate})
         sent = self.save().json()["strava"]
         self.assertEqual((sent["status"], sent["activity_url"]), ("done", "https://www.strava.com/activities/4242"))
@@ -427,39 +423,40 @@ class StravaUploadTests(MemberClientMixin, TestCase):
 
 class StravaFileTests(TestCase):
     def test_the_file_carries_the_route_s_places_power_and_pulse_from_the_ride_s_start(self):
-        user = _user("anna")
-        ride = VirtualRide.objects.create(user=user, route="center", duration_s=2, distance_m=16, max_speed_kmh=30)
-        root = ET.fromstring(gzip.decompress(strava.tcx(ride, _track())))  # noqa: S314 -- the site's own file
-        activity = root.find(f"{TCX}Activities/{TCX}Activity")
-        self.assertEqual(activity.get("Sport"), "Biking")
-        points = activity.findall(f"{TCX}Lap/{TCX}Track/{TCX}Trackpoint")
-        self.assertEqual(len(points), 3)
-        start = (ride.finished_at - timedelta(seconds=2)).strftime("%Y-%m-%dT%H:%M:%SZ")
-        self.assertEqual(points[0].findtext(f"{TCX}Time"), start)
-        self.assertEqual(points[0].findtext(f"{TCX}Position/{TCX}LatitudeDegrees"), "43.240200")
-        self.assertEqual(points[0].findtext(f"{TCX}HeartRateBpm/{TCX}Value"), "140")
-        self.assertIsNone(points[1].find(f"{TCX}HeartRateBpm"))  # no pulse, no element
-        self.assertEqual(points[2].findtext(f"{TCX}Extensions/{TPX}TPX/{TPX}Watts"), "202")
+        from tests.test_virtual_ride_hrv import _messages  # here: that file reads FIT and imports this one
 
-    def test_a_race_s_cool_down_is_in_its_files_its_result_kept(self):
-        """(the maintainer, 2026-12-05) A race is saved with the cool-down ridden after its line: its files run as far
+        ride = VirtualRide.objects.create(
+            user=_user("anna"), route="center", duration_s=2, distance_m=16, max_speed_kmh=30
+        )
+        messages = _messages(fit.activity(ride, _track(), []))
+        points = [values for number, values in messages if number == fit.RECORD]
+        self.assertEqual(len(points), 3)
+        self.assertEqual(points[0][253], [fit._stamp(ride.finished_at - timedelta(seconds=2))])
+        self.assertAlmostEqual(points[0][0][0] * 180 / 2**31, 43.2402, places=6)
+        self.assertEqual(points[0][3], [140])
+        self.assertNotIn(3, points[1])  # no pulse, no field
+        self.assertEqual(points[2][7], [202])
+        lap, session = ({n: v for n, v in messages}[kind] for kind in (fit.LAP, fit.SESSION))
+        # the work's 0.6 kJ as a kilocalorie, and the top speed in mm/s
+        self.assertEqual((lap[11], lap[14], session[11], session[15]), ([1], [8333], [1], [8333]))
+
+    def test_a_race_s_cool_down_is_in_its_file_its_result_kept(self):
+        """(the maintainer, 2026-12-05) A race is saved with the cool-down ridden after its line: its file runs as far
         as its track -- 5 s and 40 m here -- while the ride's own time and distance, 2 s and 16 m, stay its result."""
+        from tests.test_virtual_ride_hrv import _messages  # here: that file reads FIT and imports this one
+
         ride = VirtualRide.objects.create(
             user=_user("anna"), route="center", duration_s=2, distance_m=16, max_speed_kmh=30
         )
         track = _track(6)  # the race's 2 s, then its cool-down
-        lap = ET.fromstring(gzip.decompress(strava.tcx(ride, track))).find(f"{TCX}Activities/{TCX}Activity/{TCX}Lap")  # noqa: S314
-        self.assertEqual((lap.findtext(f"{TCX}TotalTimeSeconds"), lap.findtext(f"{TCX}DistanceMeters")), ("5", "40.0"))
-        self.assertEqual(lap.get("StartTime"), (ride.finished_at - timedelta(seconds=5)).strftime("%Y-%m-%dT%H:%M:%SZ"))
-        from tests.test_virtual_ride_hrv import _messages  # here: that file reads FIT and imports this one
-
         laps = [fields for number, fields in _messages(fit.activity(ride, track, [])) if number == fit.LAP]
         self.assertEqual((laps[0][7], laps[0][9]), ([5000], [4000]))  # ms and cm
+        self.assertEqual(laps[0][2], [fit._stamp(ride.finished_at - timedelta(seconds=5))])
         ride.refresh_from_db()
         self.assertEqual((ride.duration_s, ride.distance_m), (2, 16))
 
-    def test_a_stop_is_a_cadence_of_none_turned_in_a_ride_s_files_not_its_last_turn_held(self):
-        """(the maintainer, 2026-12-12) A rider who stops reads 0 on the page, and the files left the 0 out: read back,
+    def test_a_stop_is_a_cadence_of_none_turned_in_a_ride_s_file_not_its_last_turn_held(self):
+        """(the maintainer, 2026-12-12) A rider who stops reads 0 on the page, and the file left the 0 out: read back,
         the last turn -- 83 -- stood for the 88 s of a stop, where a bike computer wrote 0. A ride with no cadence
         sensor still writes none."""
         from tests.test_virtual_ride_hrv import _messages  # here: that file reads FIT and imports this one
@@ -470,32 +467,25 @@ class StravaFileTests(TestCase):
         turns = [83, 0, 0, 72]
         stopped = [[*point[:7], cadence, point[8]] for point, cadence in zip(_track(4), turns, strict=True)]
         without = [[*point[:7], 0, point[8]] for point in _track(4)]
-        for track, expected, in_fit in ((stopped, ["83", "0", "0", "72"], turns), (without, [None] * 4, [0xFF] * 4)):
-            points = ET.fromstring(gzip.decompress(strava.tcx(ride, track))).iter(f"{TCX}Trackpoint")  # noqa: S314
-            self.assertEqual([point.findtext(f"{TCX}Cadence") for point in points], expected)
+        for track, expected in ((stopped, turns), (without, [0xFF] * 4)):
             records = [values for number, values in _messages(fit.activity(ride, track, [])) if number == fit.RECORD]
             # a record with no cadence leaves the field out, or holds its "none"
-            self.assertEqual([record.get(4, [0xFF])[0] for record in records], in_fit)
+            self.assertEqual([record.get(4, [0xFF])[0] for record in records], expected)
 
-    def test_a_pause_in_a_ride_s_track_is_a_stop_at_its_real_time_in_its_files(self):
+    def test_a_pause_in_a_ride_s_track_is_a_stop_at_its_real_time_in_its_file(self):
         """(the maintainer, 2026-12-05) A ride's track keeps the real time, its pauses in (js/ride.js trackPoint), and
-        ends as it is saved: its files place every point when it was ridden -- a pause a stop between two points, the
+        ends as it is saved: its file places every point when it was ridden -- a pause a stop between two points, the
         ride's start where it really began -- where a pause left out moved everything before it."""
+        from tests.test_virtual_ride_hrv import _messages  # here: that file reads FIT and imports this one
+
         ride = VirtualRide.objects.create(
             user=_user("anna"), route="center", duration_s=4, distance_m=24, max_speed_kmh=30
         )
         track = _track(3)
         track += [[t + 20, *rest] for t, *rest in _track(5)[3:]]  # twenty seconds paused after the third
-        times = [
-            datetime.fromisoformat(point.findtext(f"{TCX}Time").replace("Z", "+00:00"))
-            for point in ET.fromstring(gzip.decompress(strava.tcx(ride, track))).iter(f"{TCX}Trackpoint")  # noqa: S314
-        ]
-        self.assertEqual([(b - a).total_seconds() for a, b in itertools.pairwise(times)], [1, 1, 21, 1])
-        self.assertEqual(times[-1], ride.finished_at.replace(microsecond=0))  # ends as it was saved
-        from tests.test_virtual_ride_hrv import _messages  # here: that file reads FIT and imports this one
-
         stamps = [fields[253][0] for number, fields in _messages(fit.activity(ride, track, [])) if number == fit.RECORD]
         self.assertEqual([b - a for a, b in itertools.pairwise(stamps)], [1, 1, 21, 1])
+        self.assertEqual(stamps[-1], fit._stamp(ride.finished_at))  # ends as it was saved
 
 
 @override_settings(SOCIALACCOUNT_PROVIDERS=STRAVA_ON)

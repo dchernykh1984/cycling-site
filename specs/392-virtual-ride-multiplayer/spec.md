@@ -57,7 +57,7 @@ normally is.
    member's setup page says the rides go to Strava and links to the profile card, where it is turned
    off (it said nothing from 2026-10-28; the maintainer asked for the status back on 2026-11-06).
 2. **Given** a connected member, **When** a ride that is not in demo mode is saved with its track,
-   **Then** it is uploaded as a TCX file with `sport_type=VirtualRide`, the results say when it is on
+   **Then** it is uploaded as a FIT file with `sport_type=VirtualRide`, the results say when it is on
    Strava ("View on Strava") or why not, and "Send again" retries it; a ride Strava already has is
    linked to that activity and never sent twice.
 3. **Given** the track, **Then** its positions are the route's own coordinates at the rider's

@@ -8,12 +8,10 @@ the grant it brings is kept here (``keep``), its tokens sealed in ``StravaConnec
 call goes through ``requests``, which the tests patch -- they never reach Strava.
 """
 
-import gzip
 import re
 from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
 from typing import cast
-from xml.etree import ElementTree as ET
 
 import requests
 from allauth.socialaccount.providers.strava.provider import StravaProvider
@@ -50,12 +48,8 @@ EFFORTS_PAGE = 200
 # Saving a ride waits for Strava (a token refresh, then the upload) on one of the site's four request
 # threads: a slow Strava fails the upload, which can be sent again, rather than hold the thread
 _TIMEOUT = 10
-_TCX = "http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2"
-_TPX = "http://www.garmin.com/xmlschemas/ActivityExtension/v2"
 # Strava names the activity a duplicate upload matches; that activity is this ride, sent before
 _DUPLICATE_OF = re.compile(r"duplicate of.*?activit(?:y|ies)\D{0,3}(\d+)", re.IGNORECASE | re.DOTALL)
-ET.register_namespace("", _TCX)
-ET.register_namespace("tpx", _TPX)
 
 
 class StravaError(Exception):
@@ -228,59 +222,9 @@ def revoke_at_strava(sender, instance: StravaConnection, **kwargs) -> None:
         pass
 
 
-def tcx(ride: VirtualRide, points: list) -> bytes:
-    """The ride as a gzipped TCX file: a lap of trackpoints with position, height, power, cadence, pulse."""
-    seconds, metres = fit.ridden(ride, points)
-    start = ride.finished_at - timedelta(seconds=seconds)
-
-    def stamp(moment: datetime) -> str:
-        return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-    def sub(parent, tag, text=None, **attrs):
-        element = ET.SubElement(parent, f"{{{_TCX}}}{tag}", attrs)
-        if text is not None:
-            element.text = str(text)
-        return element
-
-    root = ET.Element(f"{{{_TCX}}}TrainingCenterDatabase")
-    activity = sub(sub(root, "Activities"), "Activity", Sport="Biking")
-    sub(activity, "Id", stamp(start))
-    lap = sub(activity, "Lap", StartTime=stamp(start))
-    sub(lap, "TotalTimeSeconds", round(seconds, 1))
-    sub(lap, "DistanceMeters", round(metres, 1))
-    sub(lap, "MaximumSpeed", round(ride.max_speed_kmh / 3.6, 2))
-    # a kilojoule of work on the pedals is about a kilocalorie burnt
-    sub(lap, "Calories", min(65535, round(sum(p[6] for p in points) / 1000)))
-    sub(lap, "Intensity", "Active")
-    sub(lap, "TriggerMethod", "Manual")
-    track = sub(lap, "Track")
-    turning = fit.has_cadence(points)  # a stop is a cadence of 0 in a ride whose cranks were read
-    for t, lat, lon, ele, distance, speed, power, cadence, pulse, *_gear in points:
-        point = sub(track, "Trackpoint")
-        sub(point, "Time", stamp(start + timedelta(seconds=t)))
-        position = sub(point, "Position")
-        sub(position, "LatitudeDegrees", f"{lat:.6f}")
-        sub(position, "LongitudeDegrees", f"{lon:.6f}")
-        sub(point, "AltitudeMeters", round(ele, 1))
-        sub(point, "DistanceMeters", round(distance, 1))
-        if pulse:
-            sub(sub(point, "HeartRateBpm"), "Value", int(pulse))
-        if cadence or turning:
-            sub(point, "Cadence", min(254, int(cadence)))
-        extension = ET.SubElement(sub(point, "Extensions"), f"{{{_TPX}}}TPX")
-        ET.SubElement(extension, f"{{{_TPX}}}Speed").text = str(round(speed, 2))
-        ET.SubElement(extension, f"{{{_TPX}}}Watts").text = str(int(power))
-    return gzip.compress(ET.tostring(root, xml_declaration=True, encoding="UTF-8"))
-
-
-def ride_file(ride: VirtualRide, points: list, rr: list, gzipped: bool = True) -> tuple[str, bytes, str]:
-    """The ride's file for an upload: a FIT when it carries the rider's RR intervals or the gears, which a TCX has no
-    place for, else the TCX, gzipped for Strava; as (name, bytes, type)."""
-    if fit.needed(points, rr):
-        return f"virtual-ride-{ride.pk}.fit", fit.activity(ride, points, rr), "application/octet-stream"
-    if gzipped:
-        return f"virtual-ride-{ride.pk}.tcx.gz", tcx(ride, points), "application/gzip"
-    return f"virtual-ride-{ride.pk}.tcx", gzip.decompress(tcx(ride, points)), "application/xml"
+def ride_file(ride: VirtualRide, points: list, rr: list) -> tuple[str, bytes, str]:
+    """The ride's file, for an upload and for the member: as (name, bytes, type)."""
+    return f"virtual-ride-{ride.pk}.fit", fit.activity(ride, points, rr), "application/octet-stream"
 
 
 def _fail(record: StravaUpload, message: str) -> StravaUpload:
@@ -352,9 +296,8 @@ def upload(ride: VirtualRide) -> StravaUpload | None:
     record.athlete_id = connection.athlete_id
     points, rr = kept
     data = {
-        "data_type": "fit" if fit.needed(points, rr) else "tcx.gz",
-        # the type Strava would guess from a TCX is a plain ride; this is a ride on a trainer in a virtual world
-        "sport_type": "VirtualRide",
+        "data_type": "fit",
+        "sport_type": "VirtualRide",  # as the file's own session says
         "name": ride_name(ride),
         "description": ride_description(ride),
         "external_id": f"universalbicycle-virtual-ride-{ride.pk}",

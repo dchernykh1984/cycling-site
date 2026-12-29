@@ -1,4 +1,4 @@
-"""Heart rate variability on the virtual ride: the RR intervals a strap sends, kept with the ride and sent as FIT."""
+"""Heart rate variability on the virtual ride: the RR intervals a strap sends, kept with the ride and in its file."""
 
 import struct
 from datetime import UTC, datetime
@@ -47,7 +47,7 @@ class FitFileTests(TestCase):
     def test_a_ride_s_fit_file_carries_its_points_and_its_rr_intervals_five_a_message(self):
         ride = SimpleNamespace(
             pk=7, finished_at=datetime(2026, 11, 28, 13, 0, tzinfo=UTC), duration_s=3.0, distance_m=16.0,
-            avg_power_w=201, elevation_gain_m=2,
+            avg_power_w=201, elevation_gain_m=2, max_speed_kmh=30,
         )  # fmt: skip
         messages = _messages(fit.activity(ride, _track(), RR))
         kinds = [number for number, _ in messages]
@@ -95,11 +95,15 @@ class RrSavedAndSentTests(MemberClientMixin, TestCase):
         self.assertIn(fit.HRV, [number for number, _ in _messages(content)])
 
     @mock.patch("trainer.strava.requests.request")
-    def test_a_ride_without_them_goes_as_the_tcx_it_always_did(self, call):
+    def test_a_ride_without_them_goes_as_a_fit_file_too_with_none_in_it(self, call):
+        """(the maintainer, 2026-12-29) one format for every ride: such a ride went as a TCX."""
         _connect(self.user)
         call.return_value = _answer(201, {"id_str": "991"})
         self.save()
-        self.assertEqual(call.call_args.kwargs["data"]["data_type"], "tcx.gz")
+        sent = call.call_args.kwargs
+        name, content, _type = sent["files"]["file"]
+        self.assertEqual((sent["data"]["data_type"], name[-4:]), ("fit", ".fit"))
+        self.assertNotIn(fit.HRV, [number for number, _ in _messages(content)])
 
     @mock.patch("trainer.intervals.requests.request")
     def test_a_ride_with_rr_intervals_goes_to_intervals_icu_as_a_fit_file(self, call):

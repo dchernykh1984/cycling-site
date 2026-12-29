@@ -39,6 +39,6 @@ together is polling (`trainer/live.py`, no socket server), Strava is an adapter 
 2. Language: `?lang=` from the site's page; `t()` over the dictionary; data names `L({ru, kk, en})`.
 3. Group link: `GET /groups/{id}`; `?group=` passed through the site's page; links lead to the site's
    page (`/me.page_url`), which hands out the CSRF cookie.
-4. Strava: a `read,activity:write` grant in `StravaConnection`, refreshed tokens, a gzipped TCX from
-   `RideTrack`, upload with `sport_type=VirtualRide`, status polled through the site.
+4. Strava: a `read,activity:write` grant in `StravaConnection`, refreshed tokens, a FIT file (a gzipped TCX till
+   2026-12-29) from `RideTrack`, upload with `sport_type=VirtualRide`, status polled through the site.
 5. Voice: taken out (the spec's User Story 6).
