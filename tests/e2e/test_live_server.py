@@ -2,6 +2,7 @@
 
 import pytest
 import requests
+from playwright.sync_api import Error as PlaywrightError
 
 from tests.e2e import conftest
 
@@ -22,3 +23,22 @@ def test_a_request_that_comes_after_the_page_has_closed_is_turned_away_until_the
 def test_a_page_goes_at_once_where_it_scrolls_to(page, live_server):
     page.goto(f"{live_server.url}/en/")
     assert page.evaluate("getComputedStyle(document.documentElement).scrollBehavior") == "auto"
+
+
+def test_a_page_webkit_failed_to_open_by_its_own_error_is_asked_for_once_more():
+    answers = [PlaywrightError("Page.goto: WebKit encountered an internal error"), "opened"]
+    asked = []
+
+    def goto(url, **how):
+        asked.append((url, how))
+        answer = answers.pop(0)
+        if isinstance(answer, PlaywrightError):
+            raise answer
+        return answer
+
+    assert conftest.past_webkits_own_error(goto)("/en/", wait_until="commit") == "opened"
+    assert asked == [("/en/", {"wait_until": "commit"})] * 2
+    # what the site or the browser says of the page itself is the test's to hear
+    answers = [PlaywrightError("Page.goto: net::ERR_CONNECTION_REFUSED"), "opened"]
+    with pytest.raises(PlaywrightError, match="REFUSED"):
+        conftest.past_webkits_own_error(goto)("/en/")

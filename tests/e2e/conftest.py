@@ -122,6 +122,21 @@ def _live_server_answers_after_the_last_browser_test():
     _page_closed.clear()
 
 
+def past_webkits_own_error(goto):
+    """``page.goto``, asked once more where WebKit gave up by "an internal error" of its own, no answer of the site's
+    come: a browser job of two and a half hours was red for one page (CI, 2026-12-29)."""
+
+    def opened(url: str, **how):
+        try:
+            return goto(url, **how)
+        except PlaywrightError as error:
+            if "WebKit encountered an internal error" not in error.message:
+                raise
+            return goto(url, **how)
+
+    return opened
+
+
 @pytest.fixture
 def page(_finish_live_requests, page):
     """pytest-playwright's page, opened only once the wait for the live server's requests is in place.
@@ -130,6 +145,7 @@ def page(_finish_live_requests, page):
     sorts before it: the page opened first and closed last, so a request it started between the wait and
     its closing could meet the flush halfway -- a deadlock, and the next test failing on the rows left.
     """
+    page.goto = past_webkits_own_error(page.goto)
     return page
 
 
