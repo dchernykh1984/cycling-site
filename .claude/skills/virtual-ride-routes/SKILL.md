@@ -40,8 +40,9 @@ way only is seen from behind there.
    from photos; colour from `building:colour` or photos. A route's own buildings are its `buildings`
    field (footprints and a height each, drawn as OpenStreetMap's are).
 2. **The relief, and what is seen far off.** The ground along the route and the view from it:
-   mountain ranges, hills, valleys, lakes and reservoirs. Heights from data -- SRTM 30 m through
-   OpenTopoData, or the barometer of a ride on the route averaged over its laps. A range must not end
+   mountain ranges, hills, valleys, lakes and reservoirs. Heights from data -- the land's from SRTM
+   30 m through OpenTopoData, the road's from the barometer of a ride on the route averaged over its
+   laps, never from SRTM alone ("Heights that are a relief's own noise" below). A range must not end
    in view where the real one goes on: a range 90 km long ended on the left on the way back to
    Kyrbaltabay, 45 km east of the origin, while the real one runs on to 78.3 E.
 3. **Tunnels and bridges** the road goes through or over, and bridges over it (footbridges,
@@ -518,6 +519,20 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
     striped antenna (`objects/tubetower.js`, from its lighting project's elevation); Esentai Tower, its mall and Nurly
     Tau were boxes and cylinders. A city's calling card is drawn from its drawings and photos (Wikimedia Commons), the
     old lattice tower kept a lattice; look at each from the saddle where the route passes it.
+- **Heights that are a relief's own noise** (2026-12-29; riders found the climbs too hard, and every route was laid
+  against a ride with a barometer, or two reliefs where there was none). A trainer gives each hump of a few metres, so a road's grade over 200 m is what must
+  be right; the road's place among the hills may be metres out and nobody feels it.
+  - Medeu stood on SRTM alone: 1.2 km over 10 per cent where there are 90 m, 12.3 over 200 m of a road of 10.6. A road's
+    heights come from a barometer ridden *up* the climb (down it, it reads late), else from Copernicus GLO-30
+    (`copernicus-dem-30m.s3.amazonaws.com`, a GeoTIFF a degree) averaged over 120 to 200 m: against barometers its
+    grades were 0.6 to 1.3 points out, SRTM's 1.0 to 2.0, and the two averaged no better than Copernicus alone.
+  - A track's heights may be no barometer's. Both of Cyprus's had some relief's written into them -- the same place there
+    and back equal to 0.3 m, which no barometer gives -- and climbed 16 per cent where there are 12, or lay level on a
+    slope of 7. Lay a track's grades against two reliefs before it is trusted: where both part from it to one side, it
+    is the track that is wrong.
+  - Never check heights against the source they came from: Medeu "agreed with the relief" because it was the relief.
+  - A street said by its two ends climbs as one ramp: `densify.py <map.js> <route> 20` first, then the heights.
+  - One street, one height: where two routes ride it, or one route both ways, they take the same.
 - **Five routes at once** (issue #741, 2026-12-25; each found while they were built, before the maintainer rode them):
   - *A barometer that jumps.* A device sets its height right in a jump now and then: 42 m in ten seconds on the ring from
     Polis, 62 % over 60 m where the road falls 7 %; 30 m within 400 m under Platres. Compare the ride's heights with the
