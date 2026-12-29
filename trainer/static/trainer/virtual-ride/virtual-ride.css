@@ -71,6 +71,12 @@ button{cursor:pointer}
 :is(.field, .board-field, .mp-field, .mp-create, .mp-when) :is(select, input:where(:not([type=checkbox]):not([type=radio]):not([type=range]))){border:1px solid var(--line);background-color:var(--panel);color:var(--ink);border-radius:10px;padding:8px 10px;font-size:14px;min-height:37px}
 @media (pointer:coarse){ :is(.field, .board-field, .mp-field, .mp-create, .mp-when) :is(select, input:where(:not([type=checkbox]):not([type=radio]):not([type=range]))){min-height:44px} }
 .field select,.field input{width:100%}
+/* a slider: its number at the right of its name -- room held for the longest, or the name wrapped and the slider moved
+   from under the finger that drags it --, itself across the whole width, what its ends mean under it */
+.field.slider{grid-template-columns:minmax(0,1fr) auto;gap:0 10px}
+.field.slider b{min-width:5ch;text-align:right;font-variant-numeric:tabular-nums}
+.field.slider input{grid-column:1/-1;height:44px;margin:0;accent-color:var(--apple)} /* a finger's tap across its whole height, as the volume's */
+.field.slider .ends{grid-column:1/-1;display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--muted)}
 /* WebKit -- Safari, and every browser on an iPhone -- draws a dropdown its own way, whatever the look above says:
    unpadded and 22 px tall, under the 24 a click needs and the 44 a finger does. There it takes the look above, its
    arrow ours; Chromium and Firefox, the desktop app's among them, keep their own arrow. Hanging punctuation is
