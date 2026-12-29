@@ -49,6 +49,18 @@ class SamePlacesTests(SimpleTestCase):
                 tool.settle(the_map, pairs)
             self.assertTrue(tool.dump([the_map.data, the_map.apart]) == before, folder)
 
+    def test_nothing_is_planted_twice_on_one_place(self):
+        # Abay's median had its bushes and elms twice on the Central loop and on Old Town (PR #789's review)
+        for folder, the_map in _real_maps():
+            for rid in the_map.routes:
+                road = tool.Road(the_map, rid)
+                rows = [p for p in the_map.get(rid, "plants") or [] if "from" in p]
+                for a, b in itertools.combinations(rows, 2):
+                    if any(a.get(k) != b.get(k) for k in ("side", "median", "grow")):
+                        continue
+                    start, end = (road.metres(f(a[k], b[k])) for f, k in ((max, "from"), (min, "to")))
+                    self.assertLess(end - start, 1, (folder, rid, round(start), round(end)))
+
     def test_every_two_routes_on_one_street_are_named_as_sharing_it(self):
         with mock.patch.object(tool, "STEP_M", 25):
             for folder, the_map in _real_maps():
@@ -203,6 +215,22 @@ class MadeUpStreetTests(SimpleTestCase):
         look = next(r[3] for r in self.map.get("giver", "other") if len(r) > 3 and r[3].get("edge") == own["edge"])
         self.assertEqual({k: look[k] for k in own}, own)
         self.assertEqual(look["by"], 2)
+
+    def test_a_median_a_route_has_planted_itself_is_not_planted_again(self):
+        # told apart by the points' numbers, a copy ending 17 m further on was a planting of its own where a line has a
+        # point every 20 m (PR #789's review)
+        grow = [["bush", 24, 0, 0.6, 0.7, 1]]
+        facing = {
+            "pts": self._pts([(x, 16) for x in range(1500, 299, -20)] + [(300, 700), (1500, 700)]),
+            "marks": [[0, {"lanes": 2}]],
+            "sides": [[0, 1, 2]],
+            "other": [[0, 4, 12, {"lanes": 3}], [60, None]],
+            "plants": [{"from": 5, "to": 59.15, "median": True, "grow": grow}],
+        }
+        giver = {**self.routes["giver"], "plants": [{"from": 3, "to": 14, "median": True, "grow": grow}]}
+        self.map = self._map({"giver": giver, "facing": facing})
+        tool.give(self.map, "facing", "giver")
+        self.assertEqual([(p["from"], p["to"]) for p in self.map.get("facing", "plants")], [(5, 59.15)])
 
     def test_a_road_going_on_is_lit_by_the_ridden_street_s_own_posts(self):
         row = {"every": 15, "side": 1, "off": 0.4, "post": "#a2a5a6", "twin": True, "to": 900}

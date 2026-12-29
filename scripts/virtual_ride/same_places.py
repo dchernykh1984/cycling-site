@@ -602,15 +602,18 @@ def take_plants(taker, ways):
                     continue
                 where = {"median": True} if side == "median" else {"side": side} if side else {}
                 new = {**place, **where, "grow": grow}
-                if not (side == "median" and w.exchange and any(same_planting(new, q) for q in plants)):
+                if not (side == "median" and w.exchange and any(same_planting(taker, new, q) for q in plants)):
                     plants.append(new)
     m.set(rid, "plants", plants)
 
 
-def same_planting(a, b):
-    return (
-        bool(b.get("median")) and a["grow"] == b["grow"] and abs(a["from"] - b["from"]) + abs(a["to"] - b["to"]) < 0.3
-    )
+def same_planting(road, new, own):
+    """whether the route's own median is planted so there already: most of the new planting lies on it, in metres -- a
+    line's points are 20 m apart on one route and 500 on another"""
+    if not own.get("median") or new["grow"] != own["grow"]:
+        return False
+    (a, b), (x, y) = ((road.metres(p["from"]), road.metres(p["to"])) for p in (new, own))
+    return min(b, y) - max(a, x) > 0.9 * (b - a)
 
 
 def lamps_of(road):
