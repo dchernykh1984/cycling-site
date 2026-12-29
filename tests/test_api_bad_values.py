@@ -120,6 +120,7 @@ BODIES: dict[str, dict] = {
         "age_groups": [{"name": {"ru": "A", "kk": "A", "en": "A"}, "age_from": 0, "age_to": None}],
     },
     "POST /registrations/": {"entries": [{"person": "me"}]},
+    "DELETE /cabinet/account": {"password": "x"},  # the owner's own
     "POST /protocols/upload/": {"section": 1, "protocol_type": "absolute"},
     "POST /protocols/delete/": {"section": 1, "protocol_type": "absolute"},
 }
@@ -189,6 +190,7 @@ def world(db, monkeypatch, settings, tmp_path):
         gender="M", birth_date=datetime.date(1990, 1, 1), virtual_members_consent_at=timezone.now()
     )
     EmailAddress.objects.create(user=owner, email=owner.email, verified=True, primary=True)
+    User.objects.create_user("another", role=User.Role.OWNER)  # the only one may not delete their account
     names = {"name_ru": "N", "name_kk": "N", "name_en": "N"}
     city = Location.add_root(**names).add_child(**names).add_child(**names)
     venue = city.add_child(**names, lat=43.2, lng=76.9)
