@@ -242,7 +242,12 @@ def test_a_ready_workout_is_taken_and_a_plan_file_taken_in(page: Page, live_serv
     day = (timezone.localdate() + datetime.timedelta(days=1)).isoformat()
     easy = {"type": "interval", "duration_seconds": 2100, "targets": [{"type": "power", "low": 125, "high": 135}]}
     plan.write_text(json.dumps([{"name": "Easy spin", "sport": "cycling", "date": day, "steps": [easy]}]))
-    page.locator("input[type=file]").set_input_files(str(plan))
+    held: list[Route] = []
+    page.route("**/workouts/import", lambda route: held.append(route))
+    with page.expect_request("**/workouts/import"):
+        page.locator("input[type=file]").set_input_files(str(plan))
+    expect(page.get_by_role("button", name="Load a plan file")).to_be_disabled()  # chosen again, it was taken in twice
+    held[0].continue_()
     expect(page.get_by_role("status")).to_contain_text("1")
     expect(page.locator(".list-group-item")).to_contain_text(["Easy spin"])
     assert Workout.objects.get(owner=member, name="Easy spin").steps[0]["w_hi"] == 135

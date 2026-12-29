@@ -220,11 +220,12 @@
     letGo();
     return api('/workouts?today=' + today()).then(function (workouts) {
       clear(main);
-      var file = el('input', { type: 'file', accept: '.json,application/json', class: 'd-none', on: { change: function () { takeFile(file); } } });
+      var load = button(say('plan_file'), function () { file.click(); });
+      var file = el('input', { type: 'file', accept: '.json,application/json', class: 'd-none', on: { change: function () { waits(load, takeFile(file)); } } });
       var buttons = main.appendChild(el('div', { class: 'd-flex flex-wrap gap-2 mb-3' }, [
         button(say('new_workout'), function () { editor(null); }, 'btn-primary'),
         button(say('ready'), function () { return readyList(buttons); }),
-        button(say('plan_file'), function () { file.click(); }),
+        load,
         C.intervals ? button(say('from_intervals'), function () { return fromIntervals(buttons); }) : null,
         file
       ]));
@@ -243,7 +244,8 @@
   function takeFile(input) {
     var chosen = input.files[0];
     if (!chosen) return;
-    chosen.text().then(function (text) {
+    input.value = ''; // the same file chosen again is a change again
+    return chosen.text().then(function (text) {
       var data;
       try { data = JSON.parse(text); } catch (error) { throw new Error(error.message); }
       return api('/workouts/import', { method: 'POST', body: data });
@@ -252,7 +254,6 @@
         if (made) main.insertBefore(el('div', { class: 'alert alert-success', role: 'status', text: say('plan_file_taken', { n: made.length }) }), main.firstChild);
       });
     }).catch(failed);
-    input.value = '';
   }
   function fromIntervals(under) {
     wanted = 'intervals';
