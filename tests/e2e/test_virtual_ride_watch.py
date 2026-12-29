@@ -81,7 +81,8 @@ def test_a_rider_the_member_may_watch_is_watched_through_their_eyes_and_left_by_
     expect(page.locator("#hrBox")).to_be_hidden()
     ridden = page.evaluate("me.s")
     page.evaluate("for (let i = 0; i < 10; i++) drawFrame(100)")
-    assert page.evaluate("me.s") > ridden + 0.5  # a second from a standing start: a metre, by the street's grade
+    # a second soon after the start: 0.98 m by the street's grade, 0.52 m coasting with the watts lost
+    assert page.evaluate("me.s") > ridden + 0.7
     # the views go round him
     page.keyboard.press("v")
     assert page.evaluate("viewMode") == "steady"
