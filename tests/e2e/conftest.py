@@ -137,8 +137,23 @@ def past_webkits_own_error(goto):
     return opened
 
 
+def reloaded_by_itself(page):
+    """``page.reload`` for Firefox: the page reloads itself, and is waited for as a reload is.
+
+    Playwright asks for the browser's own Reload, in which Firefox sets the page up anew, and on a busy machine about
+    one in a hundred is lost to it there: the page opens and runs, and the test waits for a load it never hears of (CI,
+    2026-12-29; any page of the site's, never one opened by ``goto``)."""
+
+    def reload(**how):
+        with page.expect_navigation(**how) as opened:
+            page.evaluate("() => void setTimeout(() => location.reload())")
+        return opened.value
+
+    return reload
+
+
 @pytest.fixture
-def page(_finish_live_requests, page):
+def page(_finish_live_requests, page, browser_name):
     """pytest-playwright's page, opened only once the wait for the live server's requests is in place.
 
     The wait used to stand on autouse fixtures being set up in name order, and ``_cdn_files_from_memory``
@@ -146,6 +161,8 @@ def page(_finish_live_requests, page):
     its closing could meet the flush halfway -- a deadlock, and the next test failing on the rows left.
     """
     page.goto = past_webkits_own_error(page.goto)
+    if browser_name == "firefox":
+        page.reload = reloaded_by_itself(page)
     return page
 
 
