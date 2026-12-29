@@ -1447,7 +1447,8 @@ level under the water before and its 40 m cells cut the shore into squares (the 
   address or identifier, the team's pages per member ([statistics](statistics.md)) --, that every
   new member agrees with it on the sign-up form or at a provider's first sign-in, and that a member
   who adds people without accounts answers for having their consent, who sees those people's data
-  and what deleting them takes away ([accounts](accounts.md), issue #438) -- and links to the
+  and what deleting them takes away ([accounts](accounts.md), issue #438), how a member deletes their own
+  account, what goes with it and what stays ([accounts](accounts.md), FR-ACC-023) -- and links to the
   contact form.
 - **FR-SHL-003**: All rich text (home cards, articles, descriptions) goes through one sanitiser:
   scripts and dangerous links dropped, and every comment, CDATA section, doctype and processing
