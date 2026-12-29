@@ -47,14 +47,15 @@ SENT_THERE = [
     "at any time, and you can disconnect a linked Google, GitHub or Strava account from that service's "
     "settings.",
     "<strong>Deleting your account.</strong> You can delete your account yourself at any time: the button is in "
-    "your profile, under My details. The site asks for your password -- or, if your account has none, for a "
-    "tick -- and deletes the account at once; this cannot be undone. Deleted with it are your details, including "
-    "any identifier and name received from Google, GitHub, Strava and intervals.icu, your virtual rides and "
-    "training, the tracks of your races, your registrations for races to come, your comments, your articles and "
-    "news not yet published, and the people without an account you added. We also revoke the access Strava gave us.",
+    "your profile, under My details. The site asks for your password -- or, if your account has none, for a tick -- "
+    "and deletes the account at once; this cannot be undone. Deleted with it are your details, including any "
+    "identifier and name received from Google, GitHub, Strava and intervals.icu, your virtual rides and training, the "
+    "tracks of your races and the times taken from them, your registrations for races to come, your comments, your "
+    "articles and news not yet published, and the people without an account you added. We also revoke the access "
+    "Strava gave us.",
     "We may remove content or restrict an account that breaks these terms. You can delete your account yourself in "
-    "your profile at any time. The events, news and articles you published stay on the site without an author: if "
-    "any of them should not, first delete it or ask us to.",
+    "your profile at any time. Your events and the news and articles you published stay on the site without an "
+    "author: if any of them should not, first delete it or ask us to.",
     "<strong>People who manage your registrations, photos and training.</strong> You may let another member "
     "manage your race registrations, race photos and training: they send you a link, you allow it on the page it "
     "opens, and they accept your request. That member then sees your last name, first name, date of birth, "

@@ -5,6 +5,7 @@ import uuid
 from http import HTTPStatus
 
 from django.core.cache import cache
+from django.db.models import CASCADE
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone, translation
@@ -195,7 +196,45 @@ class ApiTests(DeletionTestCase):
         self.assert_there(self.member)
 
 
+#: What stays after an account, tied to nobody: the team's marks on its own work, and what a member made for others.
+STAYS = {
+    "assistant.Conversation.started_by",
+    "assistant.Message.author",
+    "audit.AuditLog.user",
+    "calendar_app.Competition.approved_by",
+    "calendar_app.Competition.submitted_by",
+    "calendar_app.CompetitionChange.submitted_by",
+    "calendar_app.CompetitionRejection.rejected_by",
+    "calendar_app.CompetitionReport.reported_by",
+    "calendar_app.CompetitionReport.resolved_by",
+    "calendar_app.CompetitionStatusChange.changed_by",
+    "event_photos.ExternalAlbum.created_by",
+    "event_photos.ExternalAlbum.imported_by",
+    "event_photos.PhotoDecisionEvent.actor",
+    "gallery.Album.created_by",
+    "gallery.Photo.uploaded_by",
+    "knowledge.DraftSubmission.reviewed_by",
+    "knowledge.KnowledgeArticle.published_by",
+    "locations.LocationProposal.submitted_by",
+    "news.NewsArticle.published_by",
+    "news.NewsPage.published_by",
+    "registrations.CompetitionRegistration.registered_by",
+    "registrations.CompetitionRegistration.user",
+    "tracking.HelpCall.answered_by",
+    "trainer.GroupRide.host",
+    "training.FtpValue.accepted_by",
+    "training.Workout.author",
+    "training.Workout.changed_by",
+}
+
+
 class PolicyTests(TestCase):
+    def test_nothing_new_stays_after_an_account_unsaid(self):
+        ties = [field for field in User._meta.get_fields(include_hidden=True) if field.one_to_many or field.one_to_one]
+        stays = {f"{tie.related_model._meta.label}.{tie.field.name}" for tie in ties if tie.on_delete is not CASCADE}
+        ours = {name for name in stays if not name.startswith("wagtail")}
+        self.assertEqual(ours, STAYS, "say in the privacy policy that it stays, or let it go with the account")
+
     def test_the_policy_and_the_terms_say_a_member_deletes_their_account_themselves(self):
         for name, words in (
             ("privacy_policy", ("You can delete your account yourself at any time", "What stays after that.")),
