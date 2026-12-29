@@ -484,6 +484,22 @@ def test_what_is_typed_in_the_editor_stays_as_an_earlier_press_is_answered(page:
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_workout_saved_is_not_made_again_as_the_plan_after_it_was_not_read(page: Page, live_server, member):
+    """(review, 2026-12-29) The page said "try again in a minute", and "Save" pressed again made one more."""
+    _open(page, live_server, member)
+    page.get_by_role("button", name="New workout").click()
+    page.locator(".training-editor input").first.fill("Mine")
+    page.route("**/training/workouts?*", lambda route: route.abort())
+    page.get_by_role("button", name="Save", exact=True).click()
+    expect(page.locator(".alert-danger")).to_be_visible()
+    page.unroute("**/training/workouts?*")
+    page.locator(".training-editor input").first.fill("Mine, longer")
+    page.get_by_role("button", name="Save", exact=True).click()
+    expect(page.locator(".list-group-item")).to_have_count(1)
+    assert [workout.name for workout in Workout.objects.all()] == ["Mine, longer"]
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_late_answer_opens_nothing_over_what_was_pressed_after_it(page: Page, live_server, member):
     _with_every_list(page, live_server, member, 1280)
     ready, planned, copy = _OPENS

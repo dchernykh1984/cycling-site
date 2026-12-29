@@ -661,7 +661,10 @@
       var body = ready ? { group: draft.group, name: draft.name, description: draft.description, steps: tidy(draft.steps), test_rule: draft.test_rule || '', order: draft.order || 0 }
         : { name: draft.name, description: draft.description || '', date: draft.date || null, steps: tidy(draft.steps) };
       var path = ready ? '/ready' + (workout ? '/' + workout.id : '') : '/workouts' + (workout ? '/' + workout.id : '');
-      waits(save, api(path, { method: workout ? 'PUT' : 'POST', body: body, own: !!ready }).then(function () { return plan(true); }).catch(failed));
+      waits(save, api(path, { method: workout ? 'PUT' : 'POST', body: body, own: !!ready }).then(function (made) {
+        workout = made || workout; // the plan not read after it, "Save" pressed again made one more
+        return plan(true);
+      }).catch(failed));
     } } }, [ask && ask.box].concat(head, [el('h2', { class: 'h6 mt-2', text: say('steps') }), stepsBox,
       el('div', { class: 'd-flex gap-2 mt-2' }, [save, button(say('cancel'), function () { return plan(true).catch(failed); })])]));
     wanted = null; // a list still on its way does not come over the form, nor what it failed with
