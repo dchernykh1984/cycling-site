@@ -79,12 +79,13 @@
   // what a button opens: over the page on a computer; on a phone under the button's own row, or it leaves the
   // button three screens below (the maintainer, 2026-12-24). One at a time: it takes the place of what another button
   // opened (the maintainer, 2026-12-29)
-  var opened = null, wanted = null; // what stands open, and the list whose button was pressed last
+  var opened = null, wanted = null; // what stands open, and the list on its way: the one asked for last
   function openBox(box, under) {
     var top = under.getBoundingClientRect().top;
     if (opened) opened.remove();
     unsay();
     opened = box;
+    wanted = null;
     if (under.isConnected && window.matchMedia('(max-width: 991.98px)').matches) {
       under.after(box);
       window.scrollBy({ top: under.getBoundingClientRect().top - top, behavior: 'instant' }); // the button stays under the finger
@@ -242,10 +243,9 @@
     input.value = '';
   }
   function fromIntervals(under) {
-    var stood = opened;
     wanted = 'intervals';
     api('/intervals/workouts').then(function (planned) {
-      if (wanted !== 'intervals' || opened !== stood) return; // another button pressed since, or this one twice
+      if (wanted !== 'intervals') return; // another button pressed since, or this one twice: its first answer stands
       var box = el('div', { class: 'card card-body mb-3' }, [el('h2', { class: 'h6', text: say('planned_intervals') })]);
       if (!planned.length) box.appendChild(el('p', { class: 'text-body-secondary mb-0', text: say('none_yet') }));
       planned.forEach(function (row) {
@@ -265,10 +265,9 @@
   // and the browser threw the owner to its foot or its top (review)
   var readyShown = null;
   function readyList(under, again) {
-    var stood = opened;
     if (!again) wanted = 'ready';
     api('/ready' + (C.edits_ready ? '?hidden=true' : ''), { own: true }).then(function (rows) {
-      if (again ? !readyShown.isConnected : wanted !== 'ready' || opened !== stood) return; // as fromIntervals, or closed
+      if (again ? !readyShown.isConnected : wanted !== 'ready') return; // as fromIntervals; closed since, it stays closed
       var lang = document.documentElement.lang.slice(0, 2);
       var box = el('div', { class: 'card card-body mb-3' }, [el('h2', { class: 'h5', text: say('ready') })]);
       C.groups.forEach(function (group) {
