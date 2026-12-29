@@ -42,3 +42,17 @@ def test_a_page_webkit_failed_to_open_by_its_own_error_is_asked_for_once_more():
     answers = [PlaywrightError("Page.goto: net::ERR_CONNECTION_REFUSED"), "opened"]
     with pytest.raises(PlaywrightError, match="REFUSED"):
         conftest.past_webkits_own_error(goto)("/en/")
+
+
+def test_a_page_that_reloads_itself_is_waited_for_as_a_reload_is(page, browser_name):
+    asked = []
+
+    def answer(route):
+        asked.append(route.request.url)
+        route.fulfill(body=f"<title>{len(asked)}</title>", content_type="text/html")
+
+    page.route("http://a.page/", answer)
+    page.goto("http://a.page/")
+    assert conftest.reloaded_by_itself(page)().ok
+    assert (len(asked), page.title()) == (2, "2")
+    assert ("reload" in vars(page)) == (browser_name == "firefox")  # the fixture's own, there alone
