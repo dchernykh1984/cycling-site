@@ -72,6 +72,13 @@ $('#btnRecReset').onclick = e => { const b = e.currentTarget; if (!b.dataset.arm
     if (id === '#bikeType') nameBikes();
     if (id === '#height' || id === '#mass' || id === '#bikeType' || id === '#bikeKg') { if (id === '#height' || id === '#mass') $(id).value = id === '#height' ? settings.height : settings.mass; renderBodyHint(); setPlayerChar(settings.char); setPreview(settings.char); renderStartSum(); } if (id === '#view' && phase === 'menu') setView(settings.view, true); updateModeUI(); }));
 $('#difficulty').addEventListener('input', renderDifficulty);
+// a finger that lands on a slider and goes on to scroll the page leaves it as it stood: Chrome moves a slider to where a
+// touch begins, before it knows which of the two it is, and only then says that the page took the finger
+{
+  let stood;
+  document.addEventListener('pointerdown', e => { if (e.target.type === 'range') stood = e.target.value; });
+  document.addEventListener('pointercancel', e => { if (e.target.type !== 'range') return; e.target.value = stood; e.target.dispatchEvent(new Event('input', { bubbles: true })); });
+}
 ['#windOn', '#windFrom', '#windMs'].forEach(id => $(id).addEventListener('change', () => { readSettings(); renderWind(); renderStartSum(); }));
 $('#segOn').addEventListener('change', () => { readSettings(); renderSegments(); });
 $('#segLaps').addEventListener('change', () => { readSettings(); renderSegments(); });

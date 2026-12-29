@@ -3389,6 +3389,37 @@ def test_the_difficulty_s_slider_stays_under_the_finger(page: Page, live_server,
         assert seen["tall"] >= 44 and seen["wide"] > 0.98, (width, seen)
 
 
+@pytest.mark.parametrize(("which", "scrolls"), [("#difficulty", True), ("#musicVol", False)])  # the header stays
+@pytest.mark.django_db(transaction=True)
+def test_the_page_scrolled_by_a_finger_from_a_slider_leaves_it_as_it_stood(
+    page: Page, live_server, browser_name: str, which: str, scrolls: bool
+):
+    """Chrome on a phone set the slider to where the finger landed, then scrolled the page, and the number stayed and
+    was kept: 50 % of the trainer's difficulty became 80 on the way to Start."""
+    if browser_name != "chromium":
+        pytest.skip("a finger's swipe is made by Chromium's own protocol")
+    page.set_viewport_size({"width": 360, "height": 740})
+    _trainer_in_its_menu(page, live_server)
+    slider = page.locator(which)
+    slider.evaluate("el => { el.value = 50; el.dispatchEvent(new Event('change', { bubbles: true })); }")
+    slider.scroll_into_view_if_needed()
+    box = slider.bounding_box()
+    assert box
+    finger = {"x": box["x"] + box["width"] * 0.85, "y": box["y"] + box["height"] / 2, "gestureSourceType": "touch"}
+    scrolled = "[...document.querySelectorAll('*')].reduce((sum, el) => sum + el.scrollTop, 0)"
+    before, touch = page.evaluate(scrolled), page.context.new_cdp_session(page)
+    touch.send("Input.synthesizeScrollGesture", {**finger, "yDistance": -300, "speed": 1200})
+    assert (page.evaluate(scrolled) > before + 100) == scrolls
+    expect(slider).to_have_value("50")
+    assert page.evaluate("[settings.difficultyExact ?? 50, settings.musicVol]")[which == "#musicVol"] == 50
+    # and a tap sets it still
+    slider.scroll_into_view_if_needed()
+    box = slider.bounding_box()
+    assert box
+    touch.send("Input.synthesizeTapGesture", {**finger, "y": box["y"] + box["height"] / 2})
+    assert int(slider.input_value()) > 70
+
+
 @pytest.mark.django_db(transaction=True)
 def test_a_smart_trainer_is_one_of_the_trainers_and_rides_by_its_own_power(page: Page, live_server):
     """A rider on a smart trainer found only fluid, magnetic and rollers to choose from."""
