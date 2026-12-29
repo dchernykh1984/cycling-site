@@ -177,3 +177,17 @@ class ApiTests(DeletionTestCase):
         self.member.save()
         self.assertEqual(self.send({"password": PASSWORD}).status_code, HTTPStatus.CONFLICT)
         self.assert_there(self.member)
+
+
+class PolicyTests(TestCase):
+    def test_the_policy_and_the_terms_say_a_member_deletes_their_account_themselves(self):
+        for name, words in (
+            ("privacy_policy", ("You can delete your account yourself at any time", "What stays after that.")),
+            ("terms_of_use", ("You can delete your account yourself in your profile at any time",)),
+        ):
+            with translation.override("en"):
+                page = self.client.get(reverse(name))
+            for said in words:
+                with self.subTest(page=name, words=said):
+                    self.assertContains(page, said)
+            self.assertNotContains(page, "ask us to delete your account")
