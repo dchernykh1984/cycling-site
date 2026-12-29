@@ -113,8 +113,12 @@
   // "Take" and "Copy" made the same workout once more at every press (the maintainer, 2026-12-29)
   function waits(node, asked) {
     if (!asked) return;
+    var byKeys = node.matches(':focus-visible'); // a disabled button drops the focus
     node.disabled = true;
-    asked.finally(function () { node.disabled = false; });
+    asked.finally(function () {
+      node.disabled = false;
+      if (byKeys && document.activeElement === document.body) node.focus({ preventScroll: true });
+    });
   }
   function table(head, rows) {
     return el('div', { class: 'table-responsive' }, el('table', { class: 'table table-sm' }, [
