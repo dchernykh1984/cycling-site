@@ -4,9 +4,11 @@ from allauth.socialaccount.models import SocialAccount
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.models import Group
-from django.db.models.signals import post_save, pre_save
+from django.db import transaction
+from django.db.models.signals import post_delete, post_save, pre_save
 from django.dispatch import receiver
 from django.utils.translation import gettext
+from wagtail.users.models import UserProfile
 
 from accounts.models import User
 
@@ -85,3 +87,11 @@ def keep_only_what_the_privacy_page_names(sender, instance, **kwargs):
     kept = settings.SOCIALACCOUNT_KEPT_DATA.get(instance.provider)
     if kept is not None:
         instance.extra_data = {key: value for key, value in (instance.extra_data or {}).items() if key in kept}
+
+
+@receiver(post_delete, sender=UserProfile)
+def drop_the_admin_s_picture(sender, instance, **kwargs):
+    """The picture one of the team put up in the admin goes from the disk with their account, once the deletion holds:
+    Wagtail leaves the file, at an address anybody may open."""
+    if picture := instance.avatar:
+        transaction.on_commit(lambda: picture.storage.delete(picture.name), robust=True)
