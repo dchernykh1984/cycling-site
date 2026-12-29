@@ -200,6 +200,15 @@ class MapsTests(SimpleTestCase):
             if max(abs(grade) for grade, _ in _grades(route)) > 2:
                 self.assertLess(max(gaps), 45, route["id"])
 
+    def test_a_long_climb_is_as_steep_as_its_road_and_not_as_a_relief_s_noise(self):
+        # Heights read off a satellite's relief alone hump a road by some metres, and a trainer gives every hump:
+        # Medeu had 1.2 km over 10 per cent where there are 90 m, and 12.3 per cent over 200 m of a road of 10.6
+        routes = {route["id"]: route for route in _routes()}
+        for route, steepest, over_ten_m in (("medeu", 11, 200),):
+            grades = [abs(grade) for grade, _ in _grades(routes[route])]
+            self.assertLess(max(grades), steepest, route)
+            self.assertLess(sum(grade > 10 for grade in grades) * 10, over_ten_m, route)
+
     def test_every_map_has_routes(self):
         """(the maintainer, 2026-12-14) a city with nothing to ride is not in the menu: Astana and Shymkent stood
         there as "coming soon", and left it until they have routes."""
