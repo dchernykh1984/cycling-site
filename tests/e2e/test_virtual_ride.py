@@ -3328,6 +3328,68 @@ def test_the_trainer_s_difficulty_says_the_legs_feel_it_and_the_speed_does_not(p
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_trainer_s_difficulty_goes_by_five_per_cent(page: Page, live_server):
+    """It was a menu of 0, 25, 50, 75 and 100 (the maintainer, 2026-12-29): a slider now, its number beside it, kept as
+    set and told to the trainer as set."""
+    _trainer_in_its_menu(page, live_server)
+    slider, number = page.locator("#difficulty"), page.locator("#difficultyV")
+    expect(number).to_have_text("50%")
+    slider.focus()
+    for shown in ("55%", "60%", "65%"):
+        slider.press("ArrowRight")
+        expect(number).to_have_text(shown)
+        expect(slider).to_have_attribute("aria-valuetext", shown)
+    slider.press("End")
+    slider.press("ArrowLeft")
+    expect(number).to_have_text("95%")
+    _trainer_in_its_menu(page, live_server)
+    expect(number).to_have_text("95%")
+    expect(slider).to_have_value("95")
+    assert page.evaluate("trainerGrade(6, difficultyOf(settings))") == 5.7
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_page_from_before_finds_a_difficulty_its_menu_has(page: Page, live_server):
+    """The app and the site are of different days for a night, an app not updated for longer: a menu of quarters met
+    with 95 showed nothing and wrote 0 as a ride began, into the account too, and no climb was felt from then on."""
+    _trainer_in_its_menu(page, live_server)
+    kept = page.evaluate(
+        """() => Array.from({ length: 21 }, (_, i) => i * 5).map(v => {
+            $('#difficulty').value = v; readSettings();
+            return [v, settings.difficulty, difficultyOf(settings)];
+        })"""
+    )
+    assert [now for _, _, now in kept] == [v for v, _, _ in kept] == list(range(0, 101, 5)), kept
+    assert all(before in (0, 25, 50, 75, 100) and abs(before - v) <= 10 for v, before, _ in kept), kept
+    # another picked on the page from before stands; and what was kept before there were any but quarters
+    assert page.evaluate("difficultyOf({ difficulty: 75, difficultyExact: 95 })") == 75
+    assert page.evaluate("[0, 25, 50, 75, 100].map(difficulty => difficultyOf({ difficulty }))") == [0, 25, 50, 75, 100]
+
+
+@pytest.mark.parametrize("lang", ["ru", "kk", "en"])
+@pytest.mark.django_db(transaction=True)
+def test_the_difficulty_s_slider_stays_under_the_finger(page: Page, live_server, lang: str):
+    """Its number grows from two signs to four as it is dragged: its name wrapped then, the slider a line lower."""
+    _trainer_in_its_menu(page, live_server, lang)
+    for width in (320, 360, 1280):
+        page.set_viewport_size({"width": width, "height": 740})
+        seen = page.evaluate(
+            """() => {
+                const el = $('#difficulty'), field = el.closest('.field'), box = field.getBoundingClientRect();
+                const at = [0, 5, 95, 100].map(v => {
+                    el.value = v; renderDifficulty(); const r = el.getBoundingClientRect();
+                    return [r.left, r.top - box.top, r.width].map(Math.round).join();
+                });
+                const parts = [...field.querySelectorAll('label, b, .ends span')].map(e => e.getBoundingClientRect());
+                const out = parts.filter(r => r.left < box.left - 1 || r.right > box.right + 1).length;
+                return { places: [...new Set(at)], out, tall: el.offsetHeight, wide: el.offsetWidth / box.width };
+            }"""
+        )
+        assert len(seen["places"]) == 1 and seen["out"] == 0, (width, seen)
+        assert seen["tall"] >= 44 and seen["wide"] > 0.98, (width, seen)
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_smart_trainer_is_one_of_the_trainers_and_rides_by_its_own_power(page: Page, live_server):
     """A rider on a smart trainer found only fluid, magnetic and rollers to choose from."""
     _trainer_in_its_menu(page, live_server)

@@ -187,8 +187,10 @@
     <label class="chk"><input type="checkbox" id="hrvOn" aria-describedby="hrvHint"> <span data-t="bt.hrv"></span></label>
     <p class="hint" id="hrvHint" data-t="bt.hrvHint"></p>
     <p class="hint alert hidden" id="hrvWarn" role="status" data-t="bt.noRR"></p>
-    <div class="field"><label for="difficulty" data-t="trainer.difficulty"></label>
-      <select id="difficulty" aria-describedby="difficultyHint"><option value="0" data-t="diff.0"></option><option value="25">25%</option><option value="50" selected>50%</option><option value="75">75%</option><option value="100" data-t="diff.100"></option></select></div>
+    <!-- by 5 %, and so a slider: a menu of twenty-one is no choice (the maintainer, 2026-12-29) -->
+    <div class="field slider"><label for="difficulty" data-t="trainer.difficulty"></label><b id="difficultyV" aria-hidden="true"></b>
+      <input id="difficulty" type="range" min="0" max="100" step="5" value="50" aria-describedby="difficultyHint">
+      <span class="ends"><span data-t="diff.0"></span><span data-t="diff.100"></span></span></div>
     <p class="hint" id="difficultyHint" data-t="trainer.difficultyHint"></p>
     <div class="field"><label for="ergBy" data-t="erg.by"></label>
       <select id="ergBy" aria-describedby="ergByHint"><option value="trainer" data-t="erg.byTrainer"></option><option value="lead" data-t="erg.byLead"></option></select></div>

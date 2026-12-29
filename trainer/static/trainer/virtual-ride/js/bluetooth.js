@@ -856,7 +856,7 @@ const Trainer = {
       if (this.held !== null && Math.abs(watts - this.held) < 1 && t - this.last < 5 && !d.restart) return;
       this.last = t; this.sent = null; d.setPower(watts).then(ok => told(ok, () => { this.held = watts; })); return;
     }
-    const target = trainerGrade(grade, settings.difficulty), drag = trainerDrag(rider), cw = Math.round(drag.cw * 100), wind = Math.round(drag.wind * 2);
+    const target = trainerGrade(grade, difficultyOf(settings)), drag = trainerDrag(rider), cw = Math.round(drag.cw * 100), wind = Math.round(drag.wind * 2);
     if (this.held === null && this.sent !== null && Math.abs(target - this.sent) < .2 && cw === this.cw && wind === this.wind && t - this.last < 5 && !d.restart) return;
     this.last = t; d.setGrade(target, drag).then(ok => told(ok, () => { this.sent = target; this.cw = cw; this.wind = wind; this.held = null; }));
   },

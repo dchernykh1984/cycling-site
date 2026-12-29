@@ -68,10 +68,12 @@ handed). The ride is stepped apart from its drawing: the physics (`js/physics.js
 riders' drag, the bots, what a smart trainer is set to) and the ride's state and step (`js/ride.js` -- the countdown,
 the rider, the bots, laps, sights, the finish, a plan's steps)
 neither read the page nor draw, and nothing else steps the physics. Each frame the ride takes its step, the trainer is
-told the grade -- scaled by the setup page's difficulty, which the page says the legs feel and the speed never does:
-that comes from the route's own grade and the power -- and the rider's own drag (the rolling resistance of their bike
-and CdA x air density from their height, weight and bike, the numbers the ride moves them by, less the share a wake
-ahead takes), and the scene and the HUD are drawn from the ride's state; what happened in the step reaches the page
+told the grade -- scaled by the setup page's difficulty, a slider from 0 to 100 % by 5 (the maintainer, 2026-12-29; the
+nearest of 0, 25, 50, 75 and 100 is kept beside it, for a page or an app from before whose menu had only those), which
+the page says the legs feel and the speed never does: that comes from the route's own grade and the power -- and the
+rider's own drag (the rolling resistance of their bike and CdA x air density from their height, weight and bike, the
+numbers the ride moves them by, less the share a wake ahead takes), and the scene and the HUD are drawn from the ride's
+state; what happened in the step reaches the page
 through `rideHooks`. Without a power source -- a smart trainer or a power meter -- the power comes from a wheel or
 cadence sensor by the trainer type the setup page names (fluid, magnetic, rollers; a smart one counts as fluid), and the
 page says the type matters only then. Each reading -- the power, the cadence, the pulse and the wheel's speed -- comes
