@@ -6,6 +6,7 @@ from typing import ClassVar
 from django.conf import settings
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db import models, transaction
+from django.db.models.functions import UUID4  # type: ignore[attr-defined]  # Django 6's, not in its stubs yet
 from django.db.models.signals import post_delete, pre_delete
 from django.dispatch import receiver
 from django.urls import reverse
@@ -1235,3 +1236,11 @@ def _forbidden_repeats_outlive_their_author(sender, instance, **kwargs):
     may carry the author's name and phone."""
     if instance.forbid_repeats:
         Competition.objects.filter(submitted_by=instance, repeat_forbidden=False).update(repeat_forbidden=True)
+
+
+@receiver(pre_delete, sender=settings.AUTH_USER_MODEL)
+def _upload_tokens_go_with_their_author(sender, instance, **kwargs):
+    """The upload token an author knew opens none of their events once their account is deleted (the maintainer,
+    2026-12-30): each gets a new one, for the admins to see and a virtual race to write its timing by. An event whose
+    token was deleted stays without."""
+    Competition.objects.filter(submitted_by=instance, upload_token__isnull=False).update(upload_token=UUID4())

@@ -613,8 +613,9 @@ an account of their own, or to another mentor, staying without one (8 and 9 belo
   owner). It is what an owner's delete in the admin is: at once, with nothing kept to restore it from and no mail sent.
   - Goes with it: the profile, its addresses and every sign-in; the grants of Strava, revoked there too, and of
     intervals.icu; virtual rides, training and race tracks with their files; comments and drafts not yet published;
-    the people without an account the member added; the entries for races to come, theirs and those people's; and the
-    picture one of the team put up in the admin.
+    the people without an account the member added; the entries for races to come, theirs and those people's; the
+    upload tokens of their events, each given a new one for the admins to see ([events](events.md), the maintainer,
+    2026-12-30); and the picture one of the team put up in the admin.
   - Stays, tied to nobody: entries for past races with the details they were made with, and their published results;
     events, published or not, news and articles, only admins' to change from then on; the log of changes; what else a
     member made for others (`STAYS` in `tests/test_account_deletion.py`).
