@@ -1589,6 +1589,35 @@ class DensifyTests(SimpleTestCase):
             self.assertIn("surroundings", run.stderr)
             self.assertEqual(copy.read_bytes(), before)
 
+    def test_what_a_route_counts_by_its_points_stays_at_its_metres(self):
+        counted = {"tunnels": range(4), "narrow": range(2), "streets": [0], "marks": [0], "sides": [0], "other": [0]}
+        counted |= {"edges": ("from", "to"), "plants": ("from", "to")}
+
+        def places(path):
+            text = path.read_text(encoding="utf-8")
+            routes = json.loads(text[text.index("addMap(") + 7 : text.rindex(")")])["routes"]
+            route = next(r for r in routes if r["id"] == "center")
+            pts = route["pts"]
+            kx = 111320 * math.cos(math.radians(pts[0][0]))
+            legs = [
+                math.hypot((b[1] - a[1]) * kx, (b[0] - a[0]) * 111195) for a, b in itertools.pairwise([*pts, pts[0]])
+            ]
+            along = [0, *itertools.accumulate(legs)]
+            told = [item[k] for key, at in counted.items() for item in route.get(key, []) for k in at]
+            return len(pts), [along[int(i)] + (i - int(i)) * [*legs, 0][int(i)] for i in told]
+
+        with tempfile.TemporaryDirectory() as tmp:
+            copy = Path(tmp) / "map.js"
+            shutil.copy(trainer_page.MAPS / "almaty" / "map.js", copy)
+            points, before = places(copy)
+            command = [sys.executable, "-I", "scripts/virtual_ride/densify.py", str(copy), "center", "9"]
+            subprocess.run(command, capture_output=True, check=True)
+            points_now, after = places(copy)
+        self.assertGreater(points_now, 2 * points)
+        self.assertGreater(len(before), 100)
+        for was, now in zip(before, after, strict=True):
+            self.assertAlmostEqual(was, now, delta=0.5)
+
 
 class NarrowStretchTests(SimpleTestCase):
     def test_a_stretch_of_one_lane_is_refused(self):
