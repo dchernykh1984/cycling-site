@@ -265,7 +265,7 @@
       });
       box.appendChild(button(say('close'), function () { box.remove(); }));
       openBox(box, under);
-    }).catch(failed);
+    }).catch(function (error) { if (wanted === 'intervals') failed(error); });
   }
 
   // ready workouts: grouped, taken into the list; the owner adds, changes, hides and shows them again (T031b) -- drawn
@@ -310,7 +310,7 @@
       ]));
       if (again) { readyShown.replaceWith(box); opened = box; } else openBox(box, under);
       readyShown = keep(box);
-    }).catch(failed);
+    }).catch(function (error) { if (again || wanted === 'ready') failed(error); });
   }
 
   // ------------------------------------------------------------ the editor
@@ -654,7 +654,7 @@
       waits(save, api(path, { method: workout ? 'PUT' : 'POST', body: body, own: !!ready }).then(plan).catch(failed));
     } } }, [ask && ask.box].concat(head, [el('h2', { class: 'h6 mt-2', text: say('steps') }), stepsBox,
       el('div', { class: 'd-flex gap-2 mt-2' }, [save, button(say('cancel'), function () { return plan().catch(failed); })])]));
-    wanted = null; // a list still on its way does not come over the form
+    wanted = null; // a list still on its way does not come over the form, nor what it failed with
     clear(main).appendChild(keep(form));
     form.scrollIntoView({ block: 'start' });
   }
