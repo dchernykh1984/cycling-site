@@ -317,27 +317,6 @@ def test_the_ready_workouts_opened_again_come_into_sight(page: Page, live_server
     expect(page.locator(".card", has_text="Ready 0").locator("h2")).to_be_in_viewport()
 
 
-@pytest.mark.django_db(transaction=True)
-def test_the_ready_workouts_pressed_twice_are_drawn_once(page: Page, live_server, member):
-    """(review) The second answer drew the list anew: a day typed in it was gone, and a phone went back to its top."""
-    ReadyWorkout.objects.all().delete()  # a new database still holds the site's own
-    ReadyWorkout.objects.create(group="base", name="R", name_en="Ready 0", steps=[{"kind": "power", "min": 9, "w": 90}])
-    _open(page, live_server, member)
-    asked: list = []
-    page.route("**/api/v1/training/ready", lambda route: asked.append(route))
-    for _press in range(2):
-        with page.expect_request("**/api/v1/training/ready"):
-            page.get_by_role("button", name="Ready workouts").click()
-    day = page.locator(".card", has_text="Ready 0").locator("input[type=date]")
-    for number, route in enumerate(asked):
-        with page.expect_response("**/api/v1/training/ready"):
-            route.continue_()
-        if not number:
-            day.fill("2030-05-06")
-    page.wait_for_timeout(300)  # the second answer's drawing, if any
-    expect(day).to_have_value("2030-05-06")
-
-
 def _with_every_list(page: Page, live_server, member, width: int):
     """The plan of a member who has all that its buttons open: ready workouts by the dozen, intervals.icu, a mentee."""
     from tests.test_virtual_ride_intervals import _connected
@@ -388,6 +367,42 @@ def test_what_a_button_opens_takes_the_place_of_what_another_did(page: Page, liv
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("what", ["Ready workouts", "From intervals.icu", "Save", "Take", "Copy"])
+def test_a_button_pressed_again_before_the_site_has_answered_asks_it_once(page: Page, live_server, member, what):
+    """(the maintainer, 2026-12-29) Nothing told that the press was taken, and each further one did the same again: the
+    list drawn anew, a day typed in it gone (review), or one more of the same workout in the plan."""
+    _with_every_list(page, live_server, member, 390)
+    if what == "Save":
+        page.get_by_role("button", name="New workout").click()
+        page.locator(".training-editor input").first.fill("Mine")
+    elif what != "From intervals.icu":
+        page.get_by_role("button", name={"Copy": "Copy to a member"}.get(what, "Ready workouts")).click()
+    button = page.get_by_role("button", name=what, exact=True).last
+    expect(button).to_be_enabled()
+    asked: list[Route] = []
+    page.route("**/api/v1/training/**", lambda route: asked.append(route))
+
+    def pressed_in_vain():
+        button.evaluate("e => { e.click(); e.click(); }")
+        page.wait_for_timeout(100)  # what it would ask
+        expect(button).to_be_disabled()
+        return len(asked)
+
+    assert pressed_in_vain() == 1
+    if what in _OPENS:
+        asked[0].fulfill(json=[])
+        expect(button).to_be_enabled()
+        return
+    with page.expect_request("**/api/v1/training/workouts*"):  # the plan with what was made
+        asked[0].continue_()
+    assert pressed_in_vain() == 2  # the button stands till it is drawn
+    asked[1].continue_()
+    expect(page.get_by_role("button", name="New workout")).to_be_visible()
+    expect(page.locator("#training-main .card")).to_have_count(0)
+    assert Workout.objects.count() == 2  # the one there was and the one made
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_failure_is_said_once_and_goes_as_the_next_press_works(page: Page, live_server, member):
     down = {"detail": "intervals.icu did not answer"}
     answers = [{"status": 502, "json": down}] * 3 + [{"json": _PLANNED}]
@@ -402,6 +417,10 @@ def test_a_failure_is_said_once_and_goes_as_the_next_press_works(page: Page, liv
     page.get_by_role("button", name="From intervals.icu").click()
     expect(page.locator("#training-main .card")).to_contain_text("Planned 5")
     expect(page.locator(".alert-danger")).to_have_count(0)
+    page.get_by_role("button", name="New workout").click()
+    page.route("**/api/v1/training/workouts*", lambda route: route.abort())
+    page.get_by_role("button", name="Cancel").click()
+    expect(page.locator(".alert-danger")).to_have_count(1)  # the press did nothing and said nothing
 
 
 @pytest.mark.django_db(transaction=True)
@@ -425,11 +444,6 @@ def test_a_late_answer_opens_nothing_over_what_was_pressed_after_it(page: Page, 
         page.wait_for_timeout(200)  # its drawing, if any
 
     boxes = page.locator("#training-main .card")
-    pressed(planned)
-    pressed(planned)
-    answered(planned)
-    expect(boxes).to_contain_text(_OPENS[planned])  # the first: the site may refuse the next of them (its limit)
-    answered(planned)
     pressed(planned)
     pressed(ready)
     answered(ready)

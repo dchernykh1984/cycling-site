@@ -106,7 +106,15 @@
   // all at once: one by one, Chromium moved the page by the height of those already out as the pressed button went
   function clear(node) { node.textContent = ''; return node; }
   function button(text, onClick, look) {
-    return el('button', { type: 'button', class: 'btn btn-sm ' + (look || 'btn-outline-secondary'), on: { click: onClick }, text: text });
+    var node = el('button', { type: 'button', class: 'btn btn-sm ' + (look || 'btn-outline-secondary'), on: { click: function () { waits(node, onClick()); } }, text: text });
+    return node;
+  }
+  // a button that asked the site waits, greyed, till what came of it is drawn: pressed again before that, "Save",
+  // "Take" and "Copy" made the same workout once more at every press (the maintainer, 2026-12-29)
+  function waits(node, asked) {
+    if (!asked) return;
+    node.disabled = true;
+    asked.finally(function () { node.disabled = false; });
   }
   function table(head, rows) {
     return el('div', { class: 'table-responsive' }, el('table', { class: 'table table-sm' }, [
@@ -152,7 +160,7 @@
     return bits.join(' - ');
   }
   function download(workout, kind) {
-    api('/workouts/' + workout.id + '/file.' + kind, { raw: true }).then(function (blob) {
+    return api('/workouts/' + workout.id + '/file.' + kind, { raw: true }).then(function (blob) {
       // the name as it is, in any language, but for what a file's name cannot hold (review)
       var name = workout.name.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').trim() || 'workout-' + workout.id;
       var link = el('a', { href: URL.createObjectURL(blob), download: name + '.' + kind });
@@ -162,19 +170,19 @@
   function workoutRow(workout) {
     var actions = el('div', { class: 'd-flex flex-wrap gap-2 mt-2' }, [
       button(say('edit'), function () { editor(workout); }),
-      button('.zwo', function () { download(workout, 'zwo'); }),
-      button('.fit', function () { download(workout, 'fit'); }),
+      button('.zwo', function () { return download(workout, 'zwo'); }),
+      button('.fit', function () { return download(workout, 'fit'); }),
       C.intervals && C.mine ? button(say('send_intervals'), function () { // the member alone sends (a mentor does not)
         var date = workout.date || window.prompt(say('date'), today());
         while (date && !/^\d{4}-\d{2}-\d{2}$/.test(date.trim())) date = window.prompt(say('date'), today()); // asked again until it is a date
         if (!date) return;
         date = date.trim();
-        api('/workouts/' + workout.id + '/intervals?date=' + encodeURIComponent(date), { method: 'POST' }).then(plan).catch(failed);
+        return api('/workouts/' + workout.id + '/intervals?date=' + encodeURIComponent(date), { method: 'POST' }).then(plan).catch(failed);
       }) : null,
       C.mine && C.mentees.length ? button(say('copy_to'), function () { copyTo(workout, actions); }) : null,
       button(say('delete'), function () {
         if (!window.confirm(say('confirm_delete', { name: workout.name }))) return;
-        api('/workouts/' + workout.id, { method: 'DELETE' }).then(plan).catch(failed);
+        return api('/workouts/' + workout.id, { method: 'DELETE' }).then(plan).catch(failed);
       }, 'btn-outline-danger')
     ]);
     return el('li', { class: 'list-group-item' }, [
@@ -197,7 +205,7 @@
       el('div', { class: 'd-flex gap-2 mt-2' }, [
         button(say('copy'), function () {
           // a date cleared gives an undated copy, as the API takes one (review)
-          api('/workouts/' + workout.id + '/copy-to/' + select.value + (date.value ? '?date=' + date.value : ''), { method: 'POST', own: true }).then(plan).catch(failed);
+          return api('/workouts/' + workout.id + '/copy-to/' + select.value + (date.value ? '?date=' + date.value : ''), { method: 'POST', own: true }).then(plan).catch(failed);
         }, 'btn-primary'),
         button(say('cancel'), function () { box.remove(); })
       ])
@@ -211,9 +219,9 @@
       var file = el('input', { type: 'file', accept: '.json,application/json', class: 'd-none', on: { change: function () { takeFile(file); } } });
       var buttons = main.appendChild(el('div', { class: 'd-flex flex-wrap gap-2 mb-3' }, [
         button(say('new_workout'), function () { editor(null); }, 'btn-primary'),
-        button(say('ready'), function () { readyList(buttons); }),
+        button(say('ready'), function () { return readyList(buttons); }),
         button(say('plan_file'), function () { file.click(); }),
-        C.intervals ? button(say('from_intervals'), function () { fromIntervals(buttons); }) : null,
+        C.intervals ? button(say('from_intervals'), function () { return fromIntervals(buttons); }) : null,
         file
       ]));
       var dated = workouts.filter(function (w) { return w.date; });
@@ -244,15 +252,15 @@
   }
   function fromIntervals(under) {
     wanted = 'intervals';
-    api('/intervals/workouts').then(function (planned) {
-      if (wanted !== 'intervals') return; // another button pressed since, or this one twice: its first answer stands
+    return api('/intervals/workouts').then(function (planned) {
+      if (wanted !== 'intervals') return; // another button was pressed since
       var box = el('div', { class: 'card card-body mb-3' }, [el('h2', { class: 'h6', text: say('planned_intervals') })]);
       if (!planned.length) box.appendChild(el('p', { class: 'text-body-secondary mb-0', text: say('none_yet') }));
       planned.forEach(function (row) {
         box.appendChild(el('div', { class: 'd-flex justify-content-between align-items-center gap-2 py-1' }, [
           el('span', { text: inWords(row.date) + ' ' + row.name }),
           row.workout_id ? el('span', { class: 'small text-body-secondary', text: say('already_here') })
-            : button(say('bring'), function () { api('/intervals/fetch/' + row.id, { method: 'POST' }).then(plan).catch(failed); })
+            : button(say('bring'), function () { return api('/intervals/fetch/' + row.id, { method: 'POST' }).then(plan).catch(failed); })
         ]));
       });
       box.appendChild(button(say('close'), function () { box.remove(); }));
@@ -266,7 +274,7 @@
   var readyShown = null;
   function readyList(under, again) {
     if (!again) wanted = 'ready';
-    api('/ready' + (C.edits_ready ? '?hidden=true' : ''), { own: true }).then(function (rows) {
+    return api('/ready' + (C.edits_ready ? '?hidden=true' : ''), { own: true }).then(function (rows) {
       if (again ? !readyShown.isConnected : wanted !== 'ready') return; // as fromIntervals; closed since, it stays closed
       var lang = document.documentElement.lang.slice(0, 2);
       var box = el('div', { class: 'card card-body mb-3' }, [el('h2', { class: 'h5', text: say('ready') })]);
@@ -283,14 +291,14 @@
               date,
               ready.active ? button(say('take'), function () {
                 var query = '?lang=' + lang + (date.value ? '&date=' + date.value : '');
-                api('/ready/' + ready.id + '/take' + query, { method: 'POST' }).then(plan).catch(failed);
+                return api('/ready/' + ready.id + '/take' + query, { method: 'POST' }).then(plan).catch(failed);
               }, 'btn-primary') : null,
               C.edits_ready ? button(say('edit'), function () { editor(ready, true); }) : null,
               C.edits_ready && ready.active ? button(say('hide'), function () {
-                api('/ready/' + ready.id, { method: 'DELETE', own: true }).then(function () { readyList(under, true); }).catch(failed);
+                return api('/ready/' + ready.id, { method: 'DELETE', own: true }).then(function () { return readyList(under, true); }).catch(failed);
               }) : null,
               C.edits_ready && !ready.active ? button(say('show'), function () {
-                api('/ready/' + ready.id + '/show', { method: 'POST', own: true }).then(function () { readyList(under, true); }).catch(failed);
+                return api('/ready/' + ready.id + '/show', { method: 'POST', own: true }).then(function () { return readyList(under, true); }).catch(failed);
               }) : null
             ])
           ]));
@@ -643,9 +651,9 @@
       var body = ready ? { group: draft.group, name: draft.name, description: draft.description, steps: tidy(draft.steps), test_rule: draft.test_rule || '', order: draft.order || 0 }
         : { name: draft.name, description: draft.description || '', date: draft.date || null, steps: tidy(draft.steps) };
       var path = ready ? '/ready' + (workout ? '/' + workout.id : '') : '/workouts' + (workout ? '/' + workout.id : '');
-      api(path, { method: workout ? 'PUT' : 'POST', body: body, own: !!ready }).then(plan).catch(failed);
+      waits(save, api(path, { method: workout ? 'PUT' : 'POST', body: body, own: !!ready }).then(plan).catch(failed));
     } } }, [ask && ask.box].concat(head, [el('h2', { class: 'h6 mt-2', text: say('steps') }), stepsBox,
-      el('div', { class: 'd-flex gap-2 mt-2' }, [save, button(say('cancel'), plan)])]));
+      el('div', { class: 'd-flex gap-2 mt-2' }, [save, button(say('cancel'), function () { return plan().catch(failed); })])]));
     wanted = null; // a list still on its way does not come over the form
     clear(main).appendChild(keep(form));
     form.scrollIntoView({ block: 'start' });
@@ -695,7 +703,7 @@
         main.appendChild(el('p', { text: ftp.reference ? say('ftp_now', { w: ftp.reference }) : say('no_ftp') }));
         if (ftp.waiting) main.appendChild(el('div', { class: 'd-flex gap-2 align-items-center mb-2' }, [
           el('span', { text: say('waiting', { w: ftp.waiting.watts }) + ' (' + say('kind_' + ftp.waiting.kind) + ', ' + inFigures(ftp.waiting.day) + ')' }),
-          button(say('accept'), function () { api('/ftp/' + ftp.waiting.id + '/accept', { method: 'POST' }).then(progress).catch(failed); }, 'btn-primary')
+          button(say('accept'), function () { return api('/ftp/' + ftp.waiting.id + '/accept', { method: 'POST' }).then(progress).catch(failed); }, 'btn-primary')
         ]));
         var estimates = p.ftp.filter(function (v) { return v.kind === 'estimate'; });
         var accepted = p.ftp.filter(function (v) { return v.kind === 'accepted'; });
@@ -721,14 +729,15 @@
         // nothing logged yet: the ride's kept weight, for one press of the member's (FR-712-051); with none kept, typed
         if (C.mine && !p.weight.length && p.ride_kg !== null) main.appendChild(el('div', { class: 'd-flex flex-wrap gap-2 align-items-center mb-2' }, [
           el('span', { text: say('weight_confirm', { kg: p.ride_kg }) }),
-          button(say('weight_yes'), function () { api('/weight', { method: 'POST', body: { kg: p.ride_kg, day: today() } }).then(progress).catch(failed); }, 'btn-primary')
+          button(say('weight_yes'), function () { return api('/weight', { method: 'POST', body: { kg: p.ride_kg, day: today() } }).then(progress).catch(failed); }, 'btn-primary')
         ]));
         var kg = el('input', { type: 'number', step: '0.1', min: 10, max: 160, inputmode: 'decimal', class: 'form-control form-control-sm', required: true });
         var day = el('input', { type: 'date', class: 'form-control form-control-sm', value: today(), max: today(), required: true });
+        var add = el('button', { type: 'submit', class: 'btn btn-sm btn-primary mb-1', text: say('add') });
         main.appendChild(el('form', { class: 'd-flex gap-2 mb-2 align-items-end', on: { submit: function (event) {
           event.preventDefault();
-          api('/weight', { method: 'POST', body: { kg: Number(kg.value), day: day.value } }).then(progress).catch(failed);
-        } } }, [field(say('weight') + ', ' + say('kg'), kg), field(say('day'), day), el('button', { type: 'submit', class: 'btn btn-sm btn-primary mb-1', text: say('add') })]));
+          waits(add, api('/weight', { method: 'POST', body: { kg: Number(kg.value), day: day.value } }).then(progress).catch(failed));
+        } } }, [field(say('weight') + ', ' + say('kg'), kg), field(say('day'), day), add]));
         main.appendChild(chart(p.weight.map(function (v) { return [v.day, v.value]; }), [say('weight') + ', ' + say('kg')], 'empty_weight'));
         // a delete asks first, as a workout's does, and the list stays open for the next one (review)
         if (entries.length) main.appendChild(el('details', { class: 'mb-3', open: entriesOpen }, [el('summary', { text: say('weight_entries') }),
@@ -736,7 +745,7 @@
             return [inFigures(entry.day), String(entry.kg), button(say('delete'), function () {
               if (!window.confirm(say('confirm_delete_weight', { day: inFigures(entry.day) }))) return;
               entriesOpen = true;
-              api('/weight/' + entry.id, { method: 'DELETE' }).then(progress).catch(failed);
+              return api('/weight/' + entry.id, { method: 'DELETE' }).then(progress).catch(failed);
             }, 'btn-outline-danger')];
           }))]));
         entriesOpen = false;
