@@ -612,12 +612,13 @@ an account of their own, or to another mentor, staying without one (8 and 9 belo
   - Goes with it: the profile, its addresses and every sign-in; the grants of Strava, revoked there too, and of
     intervals.icu; virtual rides, training and race tracks with their files; comments and drafts not yet published;
     the people without an account the member added; and the entries for races to come, theirs and those people's.
-  - Stays, tied to nobody: entries and results of past races with the details they were made with; events, news and
-    articles, only admins' to change from then on; the log of changes.
+  - Stays, tied to nobody: entries for past races with the details they were made with, and their published results;
+    events, published or not, news and articles, only admins' to change from then on; the log of changes; what else a
+    member made for others (`STAYS` in `tests/test_account_deletion.py`).
   - Wrong passwords are held to the sign-in's own limit. The last owner who can sign in is refused: nobody would be
     left to run the site.
   - The privacy policy and the terms say so in the reader's language ([site shell](site-shell.md), FR-SHL-002): a new
-    kind of data kept of a member goes with the account, or the policy says that it stays.
+    kind of data kept of a member goes with the account, or the policy says that it stays -- a test fails until then.
 
 ## Key Entities
 
