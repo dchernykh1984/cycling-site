@@ -113,11 +113,11 @@
   // "Take" and "Copy" made the same workout once more at every press (the maintainer, 2026-12-29)
   function waits(node, asked) {
     if (!asked) return;
-    var byKeys = node.matches(':focus-visible'); // a disabled button drops the focus
+    var had = document.activeElement === node; // a disabled button drops the focus
     node.disabled = true;
     asked.finally(function () {
       node.disabled = false;
-      if (byKeys && document.activeElement === document.body) node.focus({ preventScroll: true });
+      if (had && document.activeElement === document.body) node.focus({ preventScroll: true });
     });
   }
   function table(head, rows) {
@@ -781,15 +781,16 @@
     // for the hour, the failed one is not (review)
     var from = 'training-history-from-' + (C.member || 'own');
     var go = button(say('history'), function () {
-      go.disabled = true;
       var year = Number(sessionStorage.getItem(from));
       if (!year) { year = new Date().getFullYear(); clear(said); } // read anew: every run set its years under the last one's
-      (function next() {
-        api('/sync/year/' + year, { method: 'POST', read: true }).then(function (read) {
+      return (function next() {
+        return api('/sync/year/' + year, { method: 'POST', read: true }).then(function (read) {
           said.appendChild(el('div', { text: say('history_year', { year: year, came: read.came, already: read.already }) }));
-          if (read.older && year > 1990) { year -= 1; next(); } else { sessionStorage.removeItem(from); said.appendChild(el('div', { text: say('history_done') })); go.disabled = false; }
-        }).catch(function (error) { sessionStorage.setItem(from, String(year)); go.disabled = false; failed(error); });
-      }());
+          if (read.older && year > 1990) { year -= 1; return next(); }
+          sessionStorage.removeItem(from);
+          said.appendChild(el('div', { text: say('history_done') }));
+        });
+      }()).catch(function (error) { sessionStorage.setItem(from, String(year)); failed(error); });
     });
     return el('div', { class: 'mt-3' }, [el('p', { class: 'small text-body-secondary mb-1', text: say('history_why') }), go, said]);
   }
