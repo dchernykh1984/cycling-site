@@ -326,22 +326,17 @@ def test_the_file_the_page_makes_of_a_ride_says_what_the_site_s_does(page: Page,
         [24.1, 43.2406, 76.9294, -12.2, 4025.3, 0, 0, 0, 152, *unknown],  # twenty seconds paused
     ]
     end = datetime.datetime(2026, 12, 29, 8, 0, 3, 400000, tzinfo=datetime.UTC)
-    ride = VirtualRide(
-        pk=1, finished_at=end, duration_s=24.1, distance_m=4025.3, avg_power_w=182, elevation_gain_m=71,
-        max_speed_kmh=30.6,
-    )  # fmt: skip
-    for track, rr in ((points, [812, 805, 799, 790, 801, 820, 815]), ([point[:9] for point in points], [])):
-        written = page.evaluate(
-            "ride => [...rideFit(ride)]",
-            {
-                "points": track,
-                "rr": rr,
-                "end": round(end.timestamp() * 1000),
-                "maxSpeed": 30.6,
-                "avgPower": 182,
-                "gain": 71,
-            },
-        )
+    for track, rr, seconds, metres in (
+        (points, [812, 805, 799, 790, 801, 820, 815], 24.9, 4031),  # the ride's end a moment after its last point
+        ([point[:9] for point in points], [], 12, 2000),  # a race's cool-down, run on past its line
+    ):
+        ride = VirtualRide(
+            pk=1, finished_at=end, duration_s=seconds, distance_m=metres, avg_power_w=182, elevation_gain_m=71,
+            max_speed_kmh=30.6,
+        )  # fmt: skip
+        own = {"end": round(end.timestamp() * 1000), "seconds": seconds, "metres": metres, "maxSpeed": 30.6}
+        told = {"points": track, "rr": rr, **own, "avgPower": 182, "gain": 71}
+        written = page.evaluate("ride => [...rideFit(ride)]", told)
         assert _messages(bytes(written)) == _messages(fit.activity(ride, track, rr))
 
 
