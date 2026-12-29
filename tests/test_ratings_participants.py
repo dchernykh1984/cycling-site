@@ -227,6 +227,22 @@ class WhatCountsTest(_World):
         finishers = results.collect(TODAY)[0][0].race.finishers
         self.assertEqual([f.person for f in finishers], [f"u{bob.pk}", f"u{cid.pk}"])
 
+    def test_a_demo_riders_account_deleted_still_leaves_their_row_out(self):
+        """The protocol stays, and so does the entry. One who rode with a power meter keeps their place in the field."""
+        (ann, bob, cid), _rides = self._virtual_race_with_a_demo_rider()
+        ann.delete()
+        bob.delete()
+        finishers = results.collect(TODAY)[0][0].race.finishers
+        self.assertEqual([(f.person, f.place) for f in finishers], [(None, 1), (f"u{cid.pk}", 2)])
+
+    def test_a_race_deleted_for_good_still_leaves_its_demo_row_out(self):
+        (ann, bob, cid), rides = self._virtual_race_with_a_demo_rider()
+        GroupRideMember.objects.filter(user=ann).update(rode_demo=True)
+        rides[ann].delete()
+        GroupRide.objects.get().delete()
+        finishers = results.collect(TODAY)[0][0].race.finishers
+        self.assertEqual([(f.person, f.place) for f in finishers], [(f"u{bob.pk}", 1), (f"u{cid.pk}", 2)])
+
     def test_a_person_without_an_account_and_an_entry_made_in_another_name(self):
         event = self._event()
         parent = self._rider("Ann Bell")
