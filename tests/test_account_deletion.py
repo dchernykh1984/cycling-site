@@ -270,8 +270,9 @@ class PolicyTests(TestCase):
         self.assertEqual(ours, STAYS, "say in the privacy policy that it stays, or let it go with the account")
 
     def test_the_policy_and_the_terms_say_a_member_deletes_their_account_themselves(self):
+        deletes, stays = "You can delete your account yourself at any time", "What stays after that."
         for name, words in (
-            ("privacy_policy", ("You can delete your account yourself at any time", "What stays after that.")),
+            ("privacy_policy", (deletes, stays, "the mark that you rode a virtual race in demo mode")),
             ("terms_of_use", ("You can delete your account yourself in your profile at any time",)),
         ):
             with translation.override("en"):
