@@ -130,7 +130,7 @@ def test_a_race_s_power_peaks_and_top_pulse_are_the_whole_ride_s_its_cool_down_s
     peak as in any other ride. Its time, its distance and its average power stay the race's."""
     _trainer_in_its_menu(page, live_server)
     _riding(page, "race", "center")
-    page.evaluate("() => { me.stats.maxHR = 150; }")
+    page.evaluate("() => { Object.assign(me.stats, { maxHR: 150, sumHR: 140, nHR: 1 }); }")
     assert page.evaluate(_OVER)[:3] == ["race", True, True]
     race = page.evaluate(
         "() => { const r = world.result.ride; return [r.time, Math.round(r.dist * 1000), r.avgPower]; }"
@@ -138,11 +138,18 @@ def test_a_race_s_power_peaks_and_top_pulse_are_the_whole_ride_s_its_cool_down_s
     page.evaluate(_CATCH_SAVE)
     page.click("#btnPause")
     # a minute of the race at 200 W, a minute after its line at 400
-    page.evaluate("() => { me.powerLog = [...Array(60).fill(200), ...Array(60).fill(400)]; me.stats.maxHR = 180; }")
+    page.evaluate(
+        """() => { me.powerLog = [...Array(60).fill(200), ...Array(60).fill(400)];
+            Object.assign(me.stats, { maxHR: 180, maxV: 16 }); }"""
+    )
     page.click("#btnFinish")
     assert page.evaluate("[sent.duration_s, sent.distance_m, sent.avg_power_w]") == race
-    sent = page.evaluate("[sent.peak_5s_w, sent.peak_1m_w, sent.max_hr_bpm]")
-    assert sent == [400, 400, 180], sent
+    sent = page.evaluate("[sent.peak_5s_w, sent.peak_1m_w, sent.max_hr_bpm, sent.max_speed_kmh]")
+    assert sent == [400, 400, 180, 57.6], sent
+    # its card says the same tops as the records under it: "top 32.4 km/h" stood over a new record of 57.6 (review)
+    tile = "name => [...$('#resStats').children].find(e => e.lastChild.textContent === t(name)).firstChild.textContent"
+    assert page.evaluate(tile, "res.maxKmh") == page.evaluate("fmt1(57.6)")
+    assert page.evaluate(tile, "res.hr") == "140 / 180"
     # every peak the site keeps goes, a sprint's to the hour's (the maintainer, 2026-12-18; 4 and 15 min, 2026-12-19):
     # longer than the ride, none
     peaks = page.evaluate("Object.keys(sent).filter(k => k.startsWith('peak_')).map(k => [k, sent[k]])")

@@ -843,7 +843,8 @@ staying the race's result -- and shows the results, where a race its event holds
 past races and the rest of it. Past the line the screen goes on (issue #810: it stood still, as if the ride were over):
 the kilometres are the ride's own, the bar under them and the strip of the route a lap's, for the rider watched too. What
 is ridden on there counts wherever a ride does -- the results' tile and the ride's row name its kilometres; the week, the
-totals, the statistics, the power peaks and the services' files take it in -- but in the race's result: its time,
+totals, the statistics, the power peaks, the top speed and pulse (on the results' card too) and the services' files take
+it in -- but in the race's result: its time,
 distance, climb, averages, place and timing marks (the maintainer, 2026-12-31; `trainer/cooldown.py` reads it off the
 track, `js/ride.js` `coolDownOf` the same; `tests/test_virtual_ride_cooldown.py`). A group race the same: past the line nothing more is timed -- no turn, checkpoint or
 line goes to its protocol (`tests/e2e/test_virtual_race.py`) --, and its results list a rider cooling down at their

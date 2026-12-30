@@ -350,8 +350,10 @@ function drawResults(list) {
 // The race's result kept -- in the member's records, on the site and, as the member chose, at Strava and intervals.icu,
 // with the track ridden till now, a cool-down's too -- and its results shown, at once or `wait` ms later
 function saveRace(wait = 0) {
-  // its list as at its line -- the others may have saved and left since --, who is still on the way as now
-  const ride = raceRide(), t = ride.time, sx = [...world.result.sx, ...(coolKm(ride) ? [[coolKm(ride), tr('role.cooldown')]] : [])];
+  // its list as at its line -- the others may have saved and left since --, who is still on the way as now; its
+  // figures too, but for its tops: the whole ride's, as it is kept and as its records under them say
+  const ride = raceRide(), t = ride.time, tops = { [tr('res.maxKmh')]: fmt1(ride.maxSpeed), [tr('res.hr')]: ride.avgHR + ' / ' + ride.maxHR };
+  const sx = [...world.result.sx.map(([v, name]) => [tops[name] || v, name]), ...(coolKm(ride) ? [[coolKm(ride), tr('role.cooldown')]] : [])];
   me.cooling = false; phase = 'done'; world.coolSayAt = 0; $('#coolBanner').classList.add('hidden'); // saved from the pause too
   // its time on its route as it stands now: a lap of its cool-down counts as any lap ridden (the maintainer, 2026-12-14)
   ride.routeTime = routeTimeOf(t); ride.routeLaps = routeLapsOf();
