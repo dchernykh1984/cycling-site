@@ -251,6 +251,7 @@ fails and says what to add: add it, never an exception, unless the reason stands
 | An API operation | `tests/test_api_who.py`: who may call it. `tests/test_api_bad_values.py`: nonsense is refused, never a 500. `tests/test_api_described.py`: what it gives is described | its line in `WHO` |
 | A column | `tests/test_new_columns.py`: one that may not be empty has a `db_default`, for the release before goes on writing while the new one's migrations run | -- |
 | A script that asks the site | `tests/test_scripts_say_when_they_fail.py`: it has a handler of no answer | -- |
+| A sentence of the privacy policy or the terms | `tests/test_quick_repeat.py`, `TermsAndPrivacyTests`: the page's "Last updated" moved on with it | the new date, on the page and there |
 | A plate or a state of the ride's screen | `tests/e2e/test_virtual_ride_every_plate.py`: at every size and in every language it lies on no other and nothing is cut | the state that shows it |
 | A route of the ride | `tests/e2e/test_virtual_ride_surroundings.py`: nearly every check there goes over every route (`virtual-ride-routes` names those that do not) | -- |
 
