@@ -840,7 +840,8 @@ big card and went to Strava, the cool-down written nowhere): "Race finished!" an
 then "Don't forget to cool down", "Race over - cool-down" staying on the screen; the pause saves the ride, its
 cool-down in it -- the files Strava and intervals.icu get run as far as its track, the ride's own time and distance
 staying the race's result -- and shows the results, where a race its event holds links its page for the results of
-past races and the rest of it. A group race the same: past the line nothing more is timed -- no turn, checkpoint or
+past races and the rest of it. Past the line the screen goes on (issue #810: it stood still, as if the ride were over):
+the kilometres are the ride's own, the bar under them and the strip of the route a lap's, for the rider watched too. A group race the same: past the line nothing more is timed -- no turn, checkpoint or
 line goes to its protocol (`tests/e2e/test_virtual_race.py`) --, and its results list a rider cooling down at their
 time at the line until they save, and keep the members who saved theirs and left
 (`tests/e2e/test_virtual_ride_cooldown.py`). A lap's
