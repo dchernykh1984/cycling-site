@@ -168,6 +168,21 @@ def test_a_cool_down_s_climb_is_one_number_on_the_page_and_on_the_site(page: Pag
     assert page.evaluate("track => coolDownOf(track, 7200).gain", track) == 25.5
 
 
+@pytest.mark.django_db(transaction=True)
+def test_a_ride_s_day_is_the_one_it_began_on_its_cool_down_and_pauses_counted_back_too(page: Page, live_server):
+    """(#810 review) A race begun at 23:40, its line at 23:55 and its cool-down over at 00:20 is the evening's: counted
+    back from its end by the race's own fifteen minutes, it went into the next day's training."""
+    _trainer_in_its_menu(page, live_server)
+    _riding(page, "race", "center")
+    page.evaluate(_OVER)
+    day = page.evaluate(
+        """() => { const midnight = new Date(2026, 5, 2).getTime(); Date.now = () => midnight + 20 * 60e3;
+            raceT = 35 * 60; pausedT = 5 * 60;
+            return Records.bodyOf({ ...world.result.ride, time: 15 * 60 }, {}).ridden_on; }"""
+    )
+    assert day == "2026-06-01"
+
+
 # the top plate as it is read, 0..1 of its bar, where the last mark drawn on the strip stands, 0..1 of it -- the rider's
 # own --, and the metres ridden
 _ON_SCREEN = """() => {
