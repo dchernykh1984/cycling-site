@@ -22,7 +22,11 @@ def after_line(distance_m: float, points: list | None) -> list:
 
 
 def ridden(kind: str, distance_m: float, points: list | None) -> dict[str, float]:
-    """The cool-down as the ride's fields keep it; none in a ride that is no race, or that has no track."""
+    """The cool-down as the ride's fields keep it; none in a ride that is no race, or that has no track.
+
+    shortcut: a race gone back into on another device past its line has a track from there on: the metres before it are
+    counted, from the line, their seconds and climb are not; keep the first device's track if this turns out to matter.
+    """
     after = after_line(distance_m, points)
     if kind != VirtualRide.Kind.RACE or not after:
         return {"cooldown_s": 0.0, "cooldown_m": 0.0, "cooldown_climb_m": 0.0}
