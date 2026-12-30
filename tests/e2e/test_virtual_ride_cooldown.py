@@ -198,11 +198,15 @@ def test_past_a_race_s_line_the_kilometres_the_bar_and_the_strip_go_on(page: Pag
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_watched_rider_past_the_race_s_line_rides_on_in_their_kilometres(page: Page, live_server):
-    """(#810) As the rider's own do: the race's whole way was the most that was told of them."""
+@pytest.mark.parametrize("finish_m", [None, 2000])
+def test_a_watched_rider_past_the_race_s_line_rides_on_in_their_kilometres(page: Page, live_server, finish_m):
+    """(#810) As the rider's own do: the race's whole way was the most that was told of them, and their mark stood at
+    the end of its strip while the watcher's own race was on."""
     page.set_viewport_size({"width": 1280, "height": 800})
     _trainer_in_its_menu(page, live_server)
-    _riding(page, "race", "center")
+    _riding(page, "race", "center", finish_m=finish_m)
+    page.evaluate("m => { me.s = world.S0 + m; }", 500)
+    race = page.evaluate("[world.FIN - world.S0, world.T.L]")
     page.evaluate(_ANOTHER, [page.evaluate("world.FIN") + 500, 280])
     page.evaluate("() => { MP.riders[0].watchable = true; mpSyncRemotes(); drawFrame(100); }")
     page.locator("#boardList button.row").click()
@@ -210,9 +214,18 @@ def test_a_watched_rider_past_the_race_s_line_rides_on_in_their_kilometres(page:
     assert page.evaluate("Watch.who && Watch.who.uid") == 2
     shown = page.evaluate(_ON_SCREEN)
     ridden, lap = page.evaluate("[Watch.who.s - world.S0, world.T.L]")
-    assert ridden > lap + 499
+    assert ridden > race[0] + 499
     assert [shown["km"], shown["of"]] == page.evaluate("m => [fmt1(m / 1000), t('u.km')]", ridden), (shown, ridden)
     assert shown["bar"] == pytest.approx(ridden % lap / lap, abs=0.01), shown
+    assert shown["mark"] == pytest.approx(ridden % lap / lap, abs=0.01), shown
+    # the strip under the marks is of those metres, and the race's again once the watching is over
+    drawn = """() => { drawProfile(); const was = JSON.stringify(profScale);
+        drawProfileBase(); return was === JSON.stringify(profScale); }"""
+    assert page.evaluate(drawn)
+    page.evaluate("Watch.stop(false)")
+    own = page.evaluate(_ON_SCREEN)
+    assert own["mark"] == pytest.approx(page.evaluate("me.s - world.S0") / race[0], abs=0.01), own
+    assert page.evaluate(drawn)
 
 
 @pytest.mark.django_db(transaction=True)

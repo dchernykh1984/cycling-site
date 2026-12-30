@@ -44,15 +44,17 @@ function showCount() {
 function gradeColor(g) { const p = g * 100; if (p < -1.5) return 'rgba(61,123,182,.85)'; if (p < 2) return 'rgba(76,124,85,.85)'; if (p < 5) return 'rgba(214,160,40,.88)'; if (p < 8) return 'rgba(214,110,40,.9)'; return 'rgba(195,50,59,.92)'; }
 // A race is ridden to its finish once: its kilometres, the bar under them and its strip are told against its whole way.
 // Past its line its rider rides on round the lap, as in any other ride (the maintainer, 2026-12-31: the kilometres stood
-// still there, and the ride read as over)
-const raceOnce = () => rideMode === 'race' && !world.endless, toFinish = () => raceOnce() && me.finishT == null;
+// still there, and the ride read as over). Which of the two is told by the rider in view: one of the race watched past
+// the line, from a race still on, has a lap's strip (js/watch.js)
+const raceOnce = () => rideMode === 'race' && !world.endless;
+const toFinish = () => { const w = Watch.who; return raceOnce() && (w && groupRide && w.gid === groupRide.gid ? w.s < world.FIN : me.finishT == null); };
 const shownM = () => (raceOnce() && !toFinish() ? world.T.L : world.FIN - world.S0);
-let profBase = null, profScale = null;
+let profBase = null, profScale = null, profM = null; // the strip as drawn: its picture, its heights, the metres it shows
 function drawProfileBase() {
   const cv = $('#profile'); if (!cv || !world) return;
   const dpr = Math.min(window.devicePixelRatio || 1, 2), w = cv.clientWidth || 300, h = cv.clientHeight || 60;
   cv.width = w * dpr; cv.height = h * dpr; profBase = document.createElement('canvas'); profBase.width = cv.width; profBase.height = cv.height;
-  const g = profBase.getContext('2d'), T = world.T, a = world.S0, b = a + shownM(), o = {};
+  const g = profBase.getContext('2d'), T = world.T, a = world.S0, b = a + (profM = shownM()), o = {};
   let mn = 1e9, mx = -1e9; const ys = [];
   for (let i = 0; i <= 200; i++) { const y = sampleAt(T, a + (b - a) * i / 200, o).y; ys.push(y); mn = Math.min(mn, y); mx = Math.max(mx, y); }
   const rng2 = Math.max(30, mx - mn); profScale = { mn, rng: rng2 };
@@ -63,7 +65,9 @@ function drawProfileBase() {
   g.fillStyle = 'rgba(243,246,249,.7)'; g.font = (11 * dpr) + 'px Golos Text, sans-serif'; g.fillText(Math.round(mx) + ' ' + t('u.m'), 6 * dpr, 13 * dpr); g.fillText(Math.round(mn) + ' ' + t('u.m'), 6 * dpr, cv.height - 4 * dpr);
 }
 function drawProfile() {
-  const cv = $('#profile'); if (!profBase) return; const g = cv.getContext('2d'), dpr = cv.width / (cv.clientWidth || 1);
+  const cv = $('#profile'); if (!profBase) return;
+  if (profM !== shownM()) drawProfileBase(); // the line passed, or another rider in view
+  const g = cv.getContext('2d'), dpr = cv.width / (cv.clientWidth || 1);
   g.clearRect(0, 0, cv.width, cv.height); g.drawImage(profBase, 0, 0);
   // a race ridden to its finish once goes along it all; any other ride round its lap -- a ride together too, a race
   // with no finish whose strip is one lap: from the second its marks stood at the strip's end (review)
