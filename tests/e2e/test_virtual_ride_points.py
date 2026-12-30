@@ -91,9 +91,10 @@ def test_a_ride_starts_at_the_sight_chosen(page: Page, live_server):
 def test_on_a_phone_and_an_upright_tablet_the_lists_of_sights_stand_under_their_labels_as_wide_as_their_card(
     page: Page, live_server, width
 ):
-    """In a field's 170 px nearly every sight's name was cut, its kilometres with it. 960 px: past the widest phone on
+    """In a field's 170 px nearly every sight's name was cut, its kilometres with it. 960 px: past the widest iPhone on
     its side, 956 px, whose screen's safe areas leave the card some 830, and the site's frame, 936 px, in a window
-    under 1200. A kilometre's field, as any other, stays there beside the choice before it."""
+    under 1200; a longer phone on its side and a 13-inch tablet upright have the wide page's rows. A kilometre's
+    field, as any other, stays there beside the choice before it."""
     page.set_viewport_size({"width": width, "height": 800})
     _trainer_in_its_menu(page, live_server, lang="ru")
     _choose(page, "medeu", start="point", at="point")
