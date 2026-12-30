@@ -87,11 +87,13 @@ def test_a_ride_starts_at_the_sight_chosen(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
-@pytest.mark.parametrize("width", [_PHONE_FRAME["width"], 900])
+@pytest.mark.parametrize("width", [_PHONE_FRAME["width"], 834, 960])
 def test_on_a_phone_and_an_upright_tablet_the_lists_of_sights_stand_under_their_labels_as_wide_as_their_card(
     page: Page, live_server, width
 ):
-    """In a field's 170 px nearly every sight's name was cut, its kilometres with it."""
+    """In a field's 170 px nearly every sight's name was cut, its kilometres with it. 960 px: past the widest phone on
+    its side, 956 px, whose screen's safe areas leave the card some 830, and the site's frame, 936 px, in a window
+    under 1200. A kilometre's field, as any other, stays there beside the choice before it."""
     page.set_viewport_size({"width": width, "height": 800})
     _trainer_in_its_menu(page, live_server, lang="ru")
     _choose(page, "medeu", start="point", at="point")
@@ -105,6 +107,10 @@ def test_on_a_phone_and_an_upright_tablet_the_lists_of_sights_stand_under_their_
             field,
         )
         assert at["list"] == pytest.approx(at["card"], abs=1) and at["list"] > 200 and at["below"] >= 0, at
+    _choose(page, "medeu", start="km", at="km")
+    for row in page.evaluate(_ROWS):
+        tops = [f["top"] for f in row["fields"]]
+        assert len(tops) == 2 and (width < 700 or tops[1] == pytest.approx(tops[0], abs=0.6)), row
 
 
 # the start's row and the finish's: the fields shown in each, where each begins and ends and the middle of its words
@@ -118,7 +124,7 @@ _ROWS = """() => ['startFrom', 'finishAt'].map(first => {
 
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("lang", ["ru", "kk", "en"])
-@pytest.mark.parametrize("width", [901, 1280])
+@pytest.mark.parametrize("width", [961, 1280])
 def test_the_start_s_fields_stand_on_one_line_and_so_do_the_finish_s(page: Page, live_server, width, lang):
     """(#815) A list of sights, its label over it, hung half a line under the choice beside it. Whatever is chosen, the
     words and the fields of a row are on one line, the second fields of both rows begin at one place, and no choice
@@ -143,9 +149,10 @@ def test_the_start_s_fields_stand_on_one_line_and_so_do_the_finish_s(page: Page,
 
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("lang", ["ru", "kk", "en"])
-@pytest.mark.parametrize("width", [900, 1101])
+@pytest.mark.parametrize("width", [834, 1101])
 def test_every_sight_s_name_fits_its_list_on_a_tablet_and_on_a_computer(page: Page, live_server, width, lang):
-    """1101 px: the ride's frame on the site in a window of 1200 px, 1116, less a scrollbar that takes room."""
+    """834 px: a tablet upright. 1101 px: the ride's frame on the site in a window of 1200 px, 1116, less a scrollbar
+    that takes room."""
     page.set_viewport_size({"width": width, "height": 900})
     _trainer_in_its_menu(page, live_server, lang=lang)
     cut = page.evaluate(  # each list against the width the browser itself gives it to hold its longest name
