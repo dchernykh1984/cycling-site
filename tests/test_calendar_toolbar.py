@@ -105,15 +105,15 @@ class MonthPickerTests(TestCase):
                 self.assertEqual(_json_script(html, "period-months")[0], [1, expected])
 
     def test_the_years_reach_back_to_the_oldest_event(self):
-        self._race(self.today - datetime.timedelta(days=365 * 6))
         oldest = self.today.year - 6
+        self._race(datetime.date(oldest, 7, 1))
         years = calendar_year_choices()
         self.assertEqual(years[0], oldest)
         self.assertEqual(years[-1], self.today.year)
         self.assertEqual(years, list(range(oldest, self.today.year + 1)))
 
     def test_the_years_reach_forward_to_the_furthest_event(self):
-        self._race(self.today + datetime.timedelta(days=365 * 2))
+        self._race(datetime.date(self.today.year + 2, 7, 1))
         self.assertEqual(calendar_year_choices()[-1], self.today.year + 2)
 
     def test_a_stage_race_ending_next_year_carries_its_year_in(self):
