@@ -67,7 +67,7 @@ button{cursor:pointer}
   #startPointField,#finishPointField{grid-template-columns:1fr;gap:4px}
 }
 @media not all and (max-width:900px){
-  .cols.start-at{grid-template-columns:280px minmax(0,1fr)}
+  .cols.start-at{grid-template-columns:274px minmax(0,1fr);column-gap:20px}
   .start-at .field ~ .field{grid-template-columns:130px minmax(0,1fr)}
   .start-at .field ~ .field input{max-width:170px}
 }
