@@ -99,6 +99,12 @@ class VirtualRide(models.Model):
     started_at = models.DateTimeField(null=True, blank=True)
     ridden_on = models.DateField(null=True, blank=True)
     work_kj = models.FloatField(null=True, blank=True)
+    # What a race's rider rode on after its line, cooling down: the seconds ridden, the metres and the climb, read off
+    # its track (trainer/cooldown.py). They count wherever a ride does -- the week, the totals, the files the services
+    # get -- but in the race's result, which the ride's own time and distance are (the maintainer, 2026-12-31).
+    cooldown_s = models.FloatField(default=0, db_default=0)
+    cooldown_m = models.FloatField(default=0, db_default=0)
+    cooldown_climb_m = models.FloatField(default=0, db_default=0)
 
     class Meta:
         ordering = ("-finished_at",)

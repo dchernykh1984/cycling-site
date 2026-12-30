@@ -36,6 +36,8 @@ SCALES = (10, 10**6, 10**6, 10, 10, 100, 1, 1, 1)
 # its teeth, the rear gear and its teeth, whole numbers, 0 where unknown. Kept apart from the nine, which a release
 # before reads alone as it always did
 GEAR_VALUES = 4
+# points are a second apart while the rider rides: a longer gap is a pause, which a ride's own time leaves out
+PAUSE_FROM_S = 3.0
 _PER_FOLDER = 1000  # rides a folder: none grows past what a listing reads at once
 
 

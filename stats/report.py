@@ -5,7 +5,7 @@ import datetime
 import re
 from collections import defaultdict
 
-from django.db.models import Count, Q, Sum
+from django.db.models import Count, F, Q, Sum
 from django.db.models.functions import TruncDate
 from django.utils import timezone
 
@@ -212,7 +212,7 @@ def _site(start, end) -> dict:
         records.counted_rides()
         .filter(finished_at__gte=first, finished_at__lt=after)
         .values("user")
-        .annotate(seconds=Sum("duration_s"), n=Count("pk"))
+        .annotate(seconds=Sum(F("duration_s") + F("cooldown_s")), n=Count("pk"))
         .order_by("-seconds", "user")[:TOP]
     )
     by_pk = User.objects.in_bulk([row["user"] for row in riders])

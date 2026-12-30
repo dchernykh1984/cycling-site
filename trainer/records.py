@@ -152,9 +152,13 @@ def route_bests(user) -> list[RouteBest]:
 
 
 def totals(user) -> dict:
-    """The counted rides' totals: a demo ride's kilometres were not ridden (the maintainer, 2026-12-09)."""
+    """The counted rides' totals, a race's cool-down in them: a demo ride's kilometres were not ridden (the maintainer,
+    2026-12-09)."""
     found = counted(user).aggregate(
-        rides=Count("id"), distance_m=Sum("distance_m"), elevation_m=Sum("elevation_gain_m"), time_s=Sum("duration_s")
+        rides=Count("id"),
+        distance_m=Sum(F("distance_m") + F("cooldown_m")),
+        elevation_m=Sum(F("elevation_gain_m") + F("cooldown_climb_m")),
+        time_s=Sum(F("duration_s") + F("cooldown_s")),
     )
     return {
         "rides": found["rides"] or 0,
@@ -324,10 +328,11 @@ def named(rides, query: str):
 
 
 def labelled(rides):
-    """``rides`` with the time and the kilometres a list of them shows."""
+    """``rides`` with the time and the kilometres a list of them shows, a race's cool-down apart from its result."""
     for ride in rides:
         ride.time_label = duration_label(ride.duration_s)
         ride.distance_km = round(ride.distance_m / 1000, 1)
+        ride.cooldown_km = round(ride.cooldown_m / 1000, 1)
         ride.start_km = round(ride.start_m / 1000, 1)
     return rides
 

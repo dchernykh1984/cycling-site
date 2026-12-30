@@ -1,0 +1,105 @@
+"""A race's cool-down (issue #810; the maintainer, 2026-12-31): what its rider rides on after its line counts wherever a
+ride does -- the week, the totals, the statistics, the file Strava and intervals.icu get -- but in the race's result."""
+
+import tempfile
+
+import pytest
+from django.test import TestCase, override_settings
+from django.urls import reverse
+from django.utils.formats import localize
+from django.utils.translation import gettext
+from django.utils.translation import override as translation_override
+
+from stats import report
+from tests.language_urls import in_language
+from tests.test_virtual_ride_api import API, MemberClientMixin, _ride, _user
+from tests.test_virtual_ride_hrv import _messages
+from trainer import cooldown, fit, tracks
+from trainer.models import VirtualRide
+from training import progress
+
+RACE_S, RACE_M, SPEED_MS = 900, 7200.0, 8.0
+
+
+def _track(cool_s: int = 0, pause_s: int = 0) -> list:
+    """A race of 15 minutes to its line at 7200 m, level at 200 W; then ``cool_s`` seconds more at the same speed and
+    100 W, a pause in their middle, each second 0.2 m up and the last ten down."""
+    points = [[i, 43.24, 76.92, 800.0, i * SPEED_MS, SPEED_MS, 200, 90, 150] for i in range(1, RACE_S + 1)]
+    for i in range(1, cool_s + 1):
+        at = RACE_S + i + (pause_s if i > cool_s // 2 else 0)
+        height = 800 + 0.2 * (i if i <= cool_s - 10 else 2 * (cool_s - 10) - i)
+        points.append([at, 43.24, 76.92, round(height, 1), RACE_M + i * SPEED_MS, SPEED_MS, 100, 80, 120])
+    return points
+
+
+def _race(cool_s: int = 0, pause_s: int = 0, **overrides) -> dict:
+    told = {"duration_s": RACE_S, "distance_m": RACE_M, "elevation_gain_m": 30, "avg_power_w": 200}
+    return _ride(**{**told, "track": _track(cool_s, pause_s), **overrides})
+
+
+class CoolDownTests(MemberClientMixin, TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        settings = override_settings(RIDE_TRACKS_DIR=folder.name)
+        settings.enable()
+        self.addCleanup(settings.disable)
+        self.user = _user("anna")
+        self.anna = self.member(self.user)
+
+    def save(self, **race) -> VirtualRide:
+        answer = self.post(self.anna, "/rides", _race(**race))
+        self.assertEqual(answer.status_code, 201, answer.content)
+        return VirtualRide.objects.get(pk=answer.json()["ride"]["id"])
+
+    def test_it_is_kept_beside_the_race_s_result_and_counts_in_the_week_the_totals_and_the_statistics(self):
+        ride = self.save(cool_s=600, pause_s=1200)  # ten minutes ridden, twenty more standing
+        self.assertEqual((ride.duration_s, ride.distance_m, ride.elevation_gain_m), (RACE_S, RACE_M, 30))
+        self.assertAlmostEqual(ride.cooldown_s, 600, delta=3)
+        self.assertAlmostEqual(ride.cooldown_m, 4800, delta=1)
+        self.assertAlmostEqual(ride.cooldown_climb_m, 118, delta=1)  # up 0.2 m a second but the last ten
+        listed = self.anna.get(f"{API}/rides").json()[0]
+        self.assertEqual((listed["duration_s"], listed["distance_m"]), (RACE_S, RACE_M))
+        for field in ("cooldown_s", "cooldown_m", "cooldown_climb_m"):
+            self.assertEqual(listed[field], getattr(ride, field), field)
+        totals = self.anna.get(f"{API}/records").json()
+        self.assertEqual((totals["rides"], totals["distance_km"], totals["elevation_m"]), (1, 12.0, 148))
+        self.assertAlmostEqual(totals["time_s"], 1500, delta=3)
+        (week,) = progress.weekly(self.user)
+        self.assertEqual((week["rides"], week["hours"], week["km"], week["climb_m"]), (1, 0.42, 12.0, 148))
+        (rider,) = report.build("week")["site"]["riders"]
+        self.assertAlmostEqual(rider["seconds"], 1500, delta=3)
+
+    def test_a_race_saved_at_its_line_a_ride_that_is_no_race_and_one_with_no_track_have_none(self):
+        for told in ({}, {"cool_s": 1}, {"cool_s": 600, "kind": "free"}, {"track": None}):
+            with self.subTest(told):
+                ride = self.save(**told)
+                self.assertEqual((ride.cooldown_s, ride.cooldown_m, ride.cooldown_climb_m), (0, 0, 0))
+
+    def test_its_kilometres_are_said_in_the_ride_s_row_in_every_language(self):
+        self.save(cool_s=600)
+        for language in ("ru", "kk", "en"):
+            page = self.anna.get(in_language(reverse("account_profile"), language)).content.decode()
+            with translation_override(language):
+                said = gettext("cool-down %(km)s km") % {"km": localize(4.8)}
+            self.assertIn(said, page, language)
+        VirtualRide.objects.all().delete()
+        self.save()
+        self.assertNotIn("cool-down", self.anna.get(in_language(reverse("account_profile"), "en")).content.decode())
+
+    def test_the_file_s_climb_and_average_power_are_the_whole_ride_s_as_its_time_and_distance(self):
+        ride = self.save(cool_s=600)
+        points = tracks.of(ride)[0]
+        session = dict(_messages(fit.activity(ride, points, [])))[fit.SESSION]
+        self.assertEqual((session[7], session[9]), ([1500 * 1000], [12000 * 100]))
+        self.assertEqual((session[20], session[22]), ([160], [148]))  # 900 s at 200 W, 600 s at 100 W
+        # a ride with none keeps its own
+        ride = self.save()
+        session = dict(_messages(fit.activity(ride, tracks.of(ride)[0], [])))[fit.SESSION]
+        self.assertEqual((session[20], session[22]), ([200], [30]))
+
+
+@pytest.mark.parametrize("left_m", [RACE_M + 10, RACE_M + 4000])
+def test_a_race_left_midway_has_no_cool_down(left_m: float):
+    """Its distance is where it was left, kept to ten metres: its track ends there."""
+    assert cooldown.ridden("race", left_m, _track(1))["cooldown_m"] == 0

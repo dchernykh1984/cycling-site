@@ -12,7 +12,7 @@ from playwright.sync_api import Page, expect
 from tests.e2e.test_virtual_ride import _trainer_in_its_menu
 from tests.e2e.test_virtual_ride_cooldown import _riding
 from tests.test_virtual_ride_hrv import _messages
-from trainer import fit
+from trainer import cooldown, fit
 from trainer.models import VirtualRide
 
 
@@ -338,6 +338,60 @@ def test_the_file_the_page_makes_of_a_ride_says_what_the_site_s_does(page: Page,
         told = {"points": track, "rr": rr, **own, "avgPower": 182, "gain": 71}
         written = page.evaluate("ride => [...rideFit(ride)]", told)
         assert _messages(bytes(written)) == _messages(fit.activity(ride, track, rr))
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_race_s_cool_down_stands_beside_its_result_and_goes_with_it_everywhere_else(page: Page, live_server):
+    """(#810; the maintainer, 2026-12-31) What is ridden on past a race's line counts wherever a ride does but in the
+    race's result: the results and the history name it, the totals have it in them, and the page's file says of the
+    whole ride what the site's does."""
+    _trainer_in_its_menu(page, live_server)
+    _riding(page, "race", "medeu", finish_m=2000)
+    got = page.evaluate(
+        """() => {
+            const ride = (to, P, speed) => {
+                const inp = { P, cad: 90, mode: 'power', hr: P, direct: true, wheelKmh: speed * 3.6 };
+                me.v = speed;
+                for (let i = 0; i < 200000 && me.stats.dist < to; i++) stepRide(1 / 60, inp, raceT);
+            };
+            let sent = null;
+            Records.synced = true; Records.data = Records.empty();
+            Site.post = (path, body) => { if (path === '/rides') sent = body; return new Promise(() => {}); };
+            raceT = 0;
+            ride(2001, 200, 8);  // over the line
+            const line = { over: !!me.cooling, time: me.finishT, gain: me.stats.gain };
+            ride(2800, 100, 10); // 800 m of its cool-down at half the power, uphill still
+            saveRace(); renderRecords();
+            return { line, sent, cool: world.result.ride.cool, totals: Records.data.totals,
+                told: $('#recHist li').textContent, word: t('role.cooldown'), km: fmt1(.8) + ' ' + t('u.km'),
+                file: [...rideFit({ ...rideFile, end: Date.parse(sent.finished_at) })] };
+        }"""
+    )
+    line, sent = got["line"], got["sent"]
+    # the race's result, as at its line
+    assert line["over"] and sent["distance_m"] == 2000 and sent["avg_power_w"] == 200, sent
+    assert sent["duration_s"] == pytest.approx(line["time"], abs=0.1)
+    assert sent["elevation_gain_m"] == pytest.approx(line["gain"], abs=1)
+    # its cool-down, as the site reads it off the ride's track and as the page does
+    cool = cooldown.ridden("race", sent["distance_m"], sent["track"])
+    assert cool["cooldown_m"] == pytest.approx(800, abs=15) and cool["cooldown_s"] == pytest.approx(80, abs=3), cool
+    assert cool["cooldown_climb_m"] > 20, cool
+    for key, field in (("time", "cooldown_s"), ("m", "cooldown_m"), ("gain", "cooldown_climb_m")):
+        assert got["cool"][key] == pytest.approx(cool[field], abs=0.1), (field, got["cool"], cool)
+    expect(page.locator("#resStats .stat", has_text=got["word"])).to_contain_text(got["km"])
+    assert f"{got['word']} {got['km']}" in got["told"], got["told"]
+    totals = got["totals"]
+    assert totals["dist"] == pytest.approx(2.8, abs=0.02), totals
+    assert totals["time"] == pytest.approx(sent["duration_s"] + cool["cooldown_s"], abs=0.2), totals
+    assert totals["gain"] == pytest.approx(sent["elevation_gain_m"] + cool["cooldown_climb_m"], abs=1), totals
+    # the page's file and the site's, message for message
+    kept = ("duration_s", "distance_m", "elevation_gain_m", "avg_power_w", "max_speed_kmh")
+    finished = datetime.datetime.fromisoformat(sent["finished_at"])
+    ride = VirtualRide(pk=1, finished_at=finished, **{field: sent[field] for field in kept}, **cool)
+    site = _messages(fit.activity(ride, sent["track"], []))
+    assert _messages(bytes(got["file"])) == site
+    session = dict(site)[fit.SESSION]
+    assert 160 < session[20][0] < 185, session  # 250 s at 200 W and 80 s at 100
 
 
 @pytest.mark.django_db(transaction=True)

@@ -179,8 +179,10 @@ function rideFit({ points, rr = [], end, seconds = 0, metres = 0, maxSpeed = 0, 
 // the ride whose results are open: what its file is made of (rideFit) and its route
 let rideFile = null;
 function rideFileOffer(ride) {
-  const points = !ride.demo && me && me.track && me.track.length > 1 ? trackToSave() : null;
-  rideFile = points && { points, rr: me.rr, end: Date.now(), seconds: ride.time, metres: ride.dist * 1000, maxSpeed: ride.maxSpeed, avgPower: ride.avgPower, gain: ride.gain, route: ride.route };
+  const points = !ride.demo && me && me.track && me.track.length > 1 ? trackToSave() : null, cool = ride.cool || { time: 0, gain: 0 };
+  // a race's average power and climb are the race's alone: the file's take in its cool-down, as its time does (fit.py)
+  const avgPower = points && cool.time ? Math.round(points.reduce((sum, p) => sum + p[6], 0) / points.length) : ride.avgPower;
+  rideFile = points && { points, rr: me.rr, end: Date.now(), seconds: ride.time, metres: ride.dist * 1000, maxSpeed: ride.maxSpeed, avgPower, gain: ride.gain + cool.gain, route: ride.route };
   for (const id of ['#resFile', '#btnRideFile']) $(id).classList.toggle('hidden', !points);
 }
 // the file's name, or a snapshot's of the ride: the route, when the ride began by the rider's own clock, and its tail
