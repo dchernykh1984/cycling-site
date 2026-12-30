@@ -398,7 +398,7 @@ def test_a_plate_by_the_road_is_told_as_the_rider_comes_to_it(page: Page, live_s
           return p.name;
         }"""
     )
-    expect(page.locator("#toast")).to_have_text(f"On the right as you ride: {name}", timeout=15000)
+    expect(page.locator("#toast")).to_have_text(f"Ahead on the right: {name}", timeout=15000)
     # on its board its words in two lines where long: never a line begun with a dash or ended on a little word
     lines = page.evaluate(
         """() => ["Don't pick the flowers, smell them!", 'A \u2014 b', world.fair.plates.map(p => p.name).join(' ')]

@@ -678,24 +678,29 @@ function turnPoints(T) {
   T.turns = found.filter(f => f.gap < 60).map(f => f.s);
   return T.turns;
 }
-// Where a rider is told of a sight beside the route: SIGHT_AHEAD_M before its nearest point, earlier the further it
-// stands off, so that it is ahead to one side and in view; and before a tunnel's cutting that would hide it then --
-// Nurly Tau was told of in the cutting by Al-Farabi's tunnel, its walls in the way
-const SIGHT_AHEAD_M = 220, SIGHT_CUE_SPAN_M = 60, SIGHT_OFF_AHEAD = 1.2;
+// Where a rider at v metres a second is told of a sight beside the route: SIGHT_LEAD_S of riding before its nearest point,
+// SIGHT_AHEAD_M at most -- told so far ahead on a climb, a sight came up to two minutes after its words (issue #805) --,
+// earlier the further it stands off, so that it is ahead to one side and in view; and before a tunnel's cutting that
+// would hide it then -- Nurly Tau was told of in the cutting by Al-Farabi's tunnel, its walls in the way
+const SIGHT_AHEAD_M = 220, SIGHT_LEAD_S = 25, SIGHT_OFF_AHEAD = 1.2;
 // a sight is "quiet" on every route of its map, or on those it names; the others near the road are the ones a ride, its
 // map and its route's list tell of
 const quietOn = (l, id) => l.quiet === true || (l.quiet || []).includes(id);
 const SIGHT_TOLD_M = 700, sightTold = (T, l) => l.dist <= SIGHT_TOLD_M && !quietOn(l, baseId(T.route));
-const sightAhead = l => Math.max(SIGHT_AHEAD_M, l.dist * SIGHT_OFF_AHEAD);
-// a loop's cue before its start line comes on the lap before -- unless its road is ridden there and back (sightPasses)
-function sightCue(T, l) {
-  if (l.cue != null) return l.cue;
-  let at = l.s - sightAhead(l);
-  const zones = typeof tunnelZones === 'function' && T.route.tunnels ? tunnelZones(T) : [];
-  for (const z of zones) if (at >= z.s0 - 20 && at <= z.s1 + 20) at = z.s0 - 40;
-  l.cue = !l.twoWay ? ((at % T.L) + T.L) % T.L : Math.max(0, at);
-  return l.cue;
+const sightAhead = (l, v = Infinity) => Math.max(Math.min(SIGHT_AHEAD_M, v * SIGHT_LEAD_S), l.dist * SIGHT_OFF_AHEAD);
+// the tunnel whose cutting a rider s metres along is in, on whichever lap, or within 20 m of
+function cuttingAt(T, s) {
+  if (!T.route.tunnels || typeof tunnelZones !== 'function') return undefined;
+  const at = ((s % T.L) + T.L) % T.L;
+  return tunnelZones(T).find(z => at >= z.s0 - 20 && at <= z.s1 + 20);
 }
+// a loop's cue before its start line comes on the lap before -- unless its road is ridden there and back (sightPasses)
+function sightCue(T, l, v) {
+  const at = l.s - sightAhead(l, v), cut = cuttingAt(T, at), cue = cut ? cut.s0 - 40 : at;
+  return !l.twoWay ? ((cue % T.L) + T.L) % T.L : Math.max(0, cue);
+}
+// from s metres along the ride: how far the sight's nearest point is, and which pass of it that will be, by laps
+function sightNext(T, l, s) { const left = (((l.s - s) % T.L) + T.L) % T.L; return { left, pass: Math.round((s + left - l.s) / T.L) }; }
 // A loop turned back at its start (Kyrbaltabay's): its way back passes the start line heading the other way before
 // that turn, and a race finishes there, as in life -- its last lap so many metres short of a whole one (race.js).
 // 0 for any other loop: one that passes its line once a lap. Its way back is looked for over the loop's last
