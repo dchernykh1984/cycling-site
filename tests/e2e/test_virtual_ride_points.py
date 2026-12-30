@@ -98,11 +98,13 @@ def test_on_a_phone_and_an_upright_tablet_the_lists_of_sights_stand_under_their_
     for field in ("#startPointField", "#finishPointField"):
         at = page.evaluate(
             """f => { const box = part => $(f + part).getBoundingClientRect();
-                const all = box(''), words = box(' label'), list = box(' select');
-                return { all: all.width, list: list.width, below: list.top - words.bottom }; }""",
+                const card = $(f).closest('.start-at').parentElement, inside = getComputedStyle(card);
+                const words = box(' label'), list = box(' select');
+                return { card: card.clientWidth - parseFloat(inside.paddingLeft) - parseFloat(inside.paddingRight),
+                         list: list.width, below: list.top - words.bottom }; }""",
             field,
         )
-        assert at["list"] == pytest.approx(at["all"], abs=1) and at["list"] > 200 and at["below"] >= 0, at
+        assert at["list"] == pytest.approx(at["card"], abs=1) and at["list"] > 200 and at["below"] >= 0, at
 
 
 # the start's row and the finish's: the fields shown in each, where each begins and ends and the middle of its words
