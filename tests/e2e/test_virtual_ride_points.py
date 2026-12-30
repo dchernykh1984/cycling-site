@@ -3,6 +3,7 @@ at a sight, a finish at its line, a kilometre or a sight -- a race there, a free
 ride or race together's checkpoints, a small arch over each, telling the rider their time and place there."""
 
 import importlib.util
+import itertools
 from pathlib import Path
 
 import pytest
@@ -86,10 +87,9 @@ def test_a_ride_starts_at_the_sight_chosen(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
-@pytest.mark.parametrize("width", [_PHONE_FRAME["width"], 1280])
-def test_the_lists_of_sights_stand_under_their_labels_as_wide_as_their_card(page: Page, live_server, width):
+def test_on_a_phone_the_lists_of_sights_stand_under_their_labels_as_wide_as_their_card(page: Page, live_server):
     """In a field's 170 px nearly every sight's name was cut, its kilometres with it."""
-    page.set_viewport_size({"width": width, "height": 800})
+    page.set_viewport_size(_PHONE_FRAME)
     _trainer_in_its_menu(page, live_server, lang="ru")
     _choose(page, "medeu", start="point", at="point")
     for field in ("#startPointField", "#finishPointField"):
@@ -100,6 +100,67 @@ def test_the_lists_of_sights_stand_under_their_labels_as_wide_as_their_card(page
             field,
         )
         assert at["list"] == pytest.approx(at["all"], abs=1) and at["list"] > 200 and at["below"] >= 0, at
+
+
+# the start's row and the finish's: the fields shown in each, where each begins and ends and the middle of its words
+_ROWS = """() => ['startFrom', 'finishAt'].map(first => {
+    const row = document.getElementById(first).closest('.start-at');
+    const fields = [...row.querySelectorAll('select, input')].filter(e => e.getClientRects().length).map(e => {
+        const c = e.getBoundingClientRect(), w = $(`label[for=${e.id}]`).getBoundingClientRect();
+        return { id: e.id, left: c.left, top: c.top, bottom: c.bottom, words: (w.top + w.bottom) / 2 }; });
+    return { tall: row.getBoundingClientRect().height, fields }; })"""
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["ru", "kk", "en"])
+@pytest.mark.parametrize("width", [821, 1280])
+def test_the_start_s_fields_stand_on_one_line_and_so_do_the_finish_s(page: Page, live_server, width, lang):
+    """(#815) A list of sights, its label over it, hung half a line under the choice beside it. Whatever is chosen, the
+    words and the fields of a row are on one line, the second fields of both rows begin at one place, and no choice
+    makes a row taller than another does."""
+    page.set_viewport_size({"width": width, "height": 900})
+    _trainer_in_its_menu(page, live_server, lang=lang)
+    tall: set[int] = set()
+    seconds: set[int] = set()
+    for start, finish in itertools.product(("begin", "km", "point"), ("end", "km", "point")):
+        _choose(page, "medeu", start=start, at=finish)
+        for row, chosen in zip(page.evaluate(_ROWS), (start, finish), strict=True):
+            fields = row["fields"]
+            assert len(fields) == (1 if chosen in ("begin", "end") else 2), row
+            for f in fields:
+                assert f["top"] == pytest.approx(fields[0]["top"], abs=0.6), row
+                assert f["bottom"] == pytest.approx(fields[0]["bottom"], abs=0.6), row
+                assert f["words"] == pytest.approx((f["top"] + f["bottom"]) / 2, abs=1.5), row
+            tall.add(round(row["tall"]))
+            seconds.update(round(f["left"]) for f in fields[1:])
+    assert len(tall) == 1 and len(seconds) == 1, (tall, seconds)
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["ru", "kk", "en"])
+def test_every_sight_s_name_fits_its_list_on_a_computer(page: Page, live_server, lang):
+    page.set_viewport_size({"width": 1280, "height": 900})
+    _trainer_in_its_menu(page, live_server, lang=lang)
+    cut = page.evaluate(
+        """async () => {
+            await document.fonts.ready;
+            const g = document.createElement('canvas').getContext('2d'), out = [];
+            for (const r of ROUTES.filter(r => (r.points || []).length)) {
+                pickRoute(r.id);
+                for (const [from, list] of [['#startFrom', '#startPoint'], ['#finishAt', '#finishPoint']]) {
+                    $(from).value = 'point'; $(from).dispatchEvent(new Event('change'));
+                    const sel = $(list), c = getComputedStyle(sel);
+                    // its arrow, 16 px, past the padding
+                    const room = sel.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) - 16;
+                    g.font = c.fontWeight + ' ' + c.fontSize + ' ' + c.fontFamily;
+                    out.push(...[...sel.options].filter(o => g.measureText(o.textContent).width > room)
+                        .map(o => [r.id, list, Math.round(room), o.textContent]));
+                }
+            }
+            return out;
+        }"""
+    )
+    assert cut == [], cut
 
 
 @pytest.mark.django_db(transaction=True)
