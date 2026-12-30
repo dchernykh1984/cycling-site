@@ -207,7 +207,9 @@ list groups riders by category with start numbers; the timing apps fetch the sam
   is for (issue #438; empty once that person is deleted), registered-by (who submitted it:
   the participant, their manager, or an organizer adding it by hand), names or relay
   member names/years/cities, birth date, gender, category, team, city, additional info, approved /
-  paid / rejected flags, rejection note and whether its rider has yet to read of the rejection, registration time.
+  paid / rejected flags, rejection note and whether its rider has yet to read of the rejection, whether its virtual
+  race was ridden in demo mode, kept here once the membership of that race is gone ([ratings](ratings.md)),
+  registration time.
 - **RegistrationCategory**: event, name, genders, birth-date range, laps, bib range, limit, order,
   soft delete.
 - **Team**: shared names, restored rather than duplicated (case-insensitive).
