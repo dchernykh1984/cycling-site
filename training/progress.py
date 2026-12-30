@@ -49,6 +49,14 @@ def _age(user, day: datetime.date) -> int | None:
     return day.year - born.year - ((day.month, day.day) < (born.month, born.day)) if born else None
 
 
+def _volume(ride: VirtualRide | ServiceRide) -> tuple[float, float, float]:
+    """A ride's seconds, metres and climb, a race's cool-down in them (the maintainer, 2026-12-31)."""
+    if isinstance(ride, VirtualRide):
+        climb = ride.elevation_gain_m + ride.cooldown_climb_m
+        return ride.duration_s + ride.cooldown_s, ride.distance_m + ride.cooldown_m, climb
+    return ride.duration_s, ride.distance_m, ride.climb_m
+
+
 def kcal(ride: VirtualRide | ServiceRide, user, weights: _Weights) -> tuple[int | None, bool]:
     """A ride's kilocalories and whether they are an estimate (FR-712-071)."""
     day = day_of(ride)
@@ -62,7 +70,7 @@ def kcal(ride: VirtualRide | ServiceRide, user, weights: _Weights) -> tuple[int 
         work = ride.work_kj if ride.measured_power else None
         measured, source, hr = ride.measured_power, ride.calories, ride.avg_hr
     return calories(
-        work_kj=work, measured=measured, source_kcal=source, avg_hr=hr, minutes=ride.duration_s / 60,
+        work_kj=work, measured=measured, source_kcal=source, avg_hr=hr, minutes=_volume(ride)[0] / 60,
         age=_age(user, day), male=_MALE.get(user.gender), weight_kg=weights.on(day),
     )  # fmt: skip
 
@@ -78,11 +86,11 @@ def weekly(user) -> list[dict]:
             monday, {"week": monday, "rides": 0, "hours": 0.0, "km": 0.0, "climb_m": 0.0, "kcal": 0, "estimate": False}
         )
         found, estimate = kcal(ride, user, weights)
-        climb = ride.elevation_gain_m if isinstance(ride, VirtualRide) else ride.climb_m
+        seconds, metres, climb = _volume(ride)
         week["rides"] += 1
-        week["hours"] += ride.duration_s / 3600
-        week["km"] += (ride.distance_m or 0) / 1000
-        week["climb_m"] += climb or 0
+        week["hours"] += seconds / 3600
+        week["km"] += metres / 1000
+        week["climb_m"] += climb
         week["kcal"] += found or 0
         week["estimate"] = week["estimate"] or estimate
     for week in weeks.values():

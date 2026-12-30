@@ -274,8 +274,8 @@ function finishRace() {
 }
 // the race over at its line and its rider cooling down: what the screen and the pause say, the strip a lap from here on
 function coolDownOn() { me.cooling = true; $('#pauseHint').textContent = t('pause.cool'); notLeaving(); drawProfileBase(); }
-// The race's result as it stands at its line (me.finishT): the ride to keep, the list and the rider's place in it, the
-// figures shown, and how much of the power log is the race's
+// The race's result as it stands at its line (me.finishT): the ride to keep, the list and the rider's place in it and the
+// figures shown
 function raceResult() {
   const t = me.finishT, st = me.stats, distKm = (world.endless ? st.dist : world.FIN - world.S0) / 1000;
   const list = raceList(), place = placeOf(list);
@@ -285,9 +285,14 @@ function raceResult() {
   const sx = [[fmtTime(t), tr('res.time')], [fmt1(distKm / (t / 3600)), tr('res.avgKmh')], [avgP + ' ' + tr('u.w'), st.real ? tr('res.avgPower') : tr('res.avgPowerEst')], [st.nCad ? Math.round(st.sumCad / st.nCad) : '—', tr('res.avgCad')], [fmt1(st.maxV * 3.6), tr('res.maxKmh')], [Math.round(st.gain) + ' ' + tr('u.m'), tr('rec.gain')]];
   if (st.nHR) sx.push([Math.round(st.sumHR / st.nHR) + ' / ' + st.maxHR, tr('res.hr')]);
   fairyFigures(world, sx); // a kids' map's stars taken on the ride
-  // its peaks and top pulse the race's too: saved with its cool-down, they took the cool-down's (review, 2026-12-05)
-  ride.maxHR = st.maxHR || null;
-  return { ride, list, place, sx, logAtLine: (me.powerLog || []).length };
+  return { ride, list, place, sx };
+}
+// The race's ride as it is kept, its rider cooling down till now: its time, distance, climb, averages and place the
+// race's, as at its line; its tops and its power peaks the whole ride's, and what was ridden on after the line beside
+// them -- a cool-down counts everywhere but in the race's result (the maintainer, 2026-12-31)
+function raceRide() {
+  const st = me.stats, ride = world.result.ride, track = ride.demo ? [] : trackToSave(); // a demo ride's is not kept
+  return Object.assign(ride, { maxSpeed: Math.round(st.maxV * 36) / 10, maxHR: st.maxHR || null, cool: coolDownOf(track, ride.dist * 1000) });
 }
 // The ride as it stands, whatever its kind (`more`: what is the kind's own): what ending it by hand keeps, and what a
 // guest's pause copies (js/guest.js)
@@ -346,12 +351,12 @@ function drawResults(list) {
 // with the track ridden till now, a cool-down's too -- and its results shown, at once or `wait` ms later
 function saveRace(wait = 0) {
   // its list as at its line -- the others may have saved and left since --, who is still on the way as now
-  const { ride, sx, logAtLine } = world.result, t = ride.time;
+  const ride = raceRide(), t = ride.time, sx = [...world.result.sx, ...(coolKm(ride) ? [[coolKm(ride), tr('role.cooldown')]] : [])];
   me.cooling = false; phase = 'done'; world.coolSayAt = 0; $('#coolBanner').classList.add('hidden'); // saved from the pause too
   // its time on its route as it stands now: a lap of its cool-down counts as any lap ridden (the maintainer, 2026-12-14)
   ride.routeTime = routeTimeOf(t); ride.routeLaps = routeLapsOf();
   if ($('#toast').textContent === tr('race.coolDown')) { toastT = 0; $('#toast').classList.remove('show'); } // reminded of nothing now
-  const rec = Records.add(ride, (me.powerLog || []).slice(0, logAtLine)), pb = rec.prev && rec.prev.time;
+  const rec = Records.add(ride, me.powerLog || []), pb = rec.prev && rec.prev.time;
   world.result.best = pb && t >= pb ? pb : null;
   $('#resRec').innerHTML = rec.news.length ? '<b>' + tr('res.newRecords') + '</b><ul>' + rec.news.map(n => '<li>' + n + '</li>').join('') + '</ul>' : '';
   $('#resRec').classList.toggle('hidden', !rec.news.length);

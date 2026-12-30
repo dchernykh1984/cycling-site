@@ -164,6 +164,10 @@ def activity(ride: VirtualRide, points: list, rr_ms: list[int]) -> bytes:
     # a kilojoule of work on the pedals is about a kilocalorie burnt
     calories = _bounded(sum(p[6] for p in points) / 1000, UINT16)
     top_speed = _bounded(ride.max_speed_kmh / 3.6 * 1000, UINT16)
+    # the ride's average power and climb are its race's alone: the file's take in its cool-down, as its time does
+    power, climb = ride.avg_power_w, ride.elevation_gain_m + ride.cooldown_climb_m
+    if ride.cooldown_s and points:
+        power = sum(p[6] for p in points) / len(points)
     pulses = [p[8] for p in points if p[8]]
     summary = [
         (253, UINT32, end),
@@ -189,8 +193,8 @@ def activity(ride: VirtualRide, points: list, rr_ms: list[int]) -> bytes:
             (15, UINT16, top_speed),
             (16, UINT8, _bounded(sum(pulses) / len(pulses), UINT8) if pulses else None),
             (17, UINT8, _bounded(max(pulses), UINT8) if pulses else None),
-            (20, UINT16, _bounded(ride.avg_power_w, UINT16) if ride.avg_power_w else None),
-            (22, UINT16, _bounded(ride.elevation_gain_m, UINT16)),
+            (20, UINT16, _bounded(power, UINT16) if power else None),
+            (22, UINT16, _bounded(climb, UINT16)),
             (25, UINT16, 0),
             (26, UINT16, 1),
         ],

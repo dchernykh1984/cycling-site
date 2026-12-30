@@ -55,7 +55,7 @@ class TrackFileTests(TestCase):
 class FitGearChangeTests(TestCase):
     ride = SimpleNamespace(
         pk=7, finished_at=datetime(2026, 12, 11, 13, 0, tzinfo=UTC), duration_s=5.0, distance_m=40.0,
-        avg_power_w=201, elevation_gain_m=2, max_speed_kmh=30,
+        avg_power_w=201, elevation_gain_m=2, max_speed_kmh=30, cooldown_s=0, cooldown_climb_m=0,
     )  # fmt: skip
 
     def test_each_shift_is_a_marker_of_its_derailleur_carrying_the_gear_after_it(self):

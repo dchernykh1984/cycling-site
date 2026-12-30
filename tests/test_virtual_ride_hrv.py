@@ -47,7 +47,7 @@ class FitFileTests(TestCase):
     def test_a_ride_s_fit_file_carries_its_points_and_its_rr_intervals_five_a_message(self):
         ride = SimpleNamespace(
             pk=7, finished_at=datetime(2026, 11, 28, 13, 0, tzinfo=UTC), duration_s=3.0, distance_m=16.0,
-            avg_power_w=201, elevation_gain_m=2, max_speed_kmh=30,
+            avg_power_w=201, elevation_gain_m=2, max_speed_kmh=30, cooldown_s=0, cooldown_climb_m=0,
         )  # fmt: skip
         messages = _messages(fit.activity(ride, _track(), RR))
         kinds = [number for number, _ in messages]

@@ -37,6 +37,7 @@ from calendar_app.models import Competition
 from calendar_app.visibility import can_delete, can_see
 from trainer import (
     app_tokens,
+    cooldown,
     discord,
     intervals,
     limits,
@@ -357,6 +358,11 @@ class RideOut(Schema):
     # whether its file can be had (GET /rides/{id}/file): its track kept, and not ridden in demo mode
     # (VirtualRide.has_file)
     has_file: bool = False
+    # a race's cool-down, ridden on after its line: beside its time, distance and climb, which are the race's result
+    # (VirtualRide.cooldown_s)
+    cooldown_s: float = 0
+    cooldown_m: float = 0
+    cooldown_climb_m: float = 0
 
     @staticmethod
     def resolve_group_kind(ride: VirtualRide):
@@ -1364,6 +1370,7 @@ def save_ride(request, payload: RideIn):
     data["started_at"] = saving.started_at(data["finished_at"], track, data["duration_s"])
     data["ridden_on"] = saving.ridden_on(data["ridden_on"], data["started_at"])
     data.update(saving.track_sums(track))
+    data.update(cooldown.ridden(data["kind"], data["distance_m"], track))
     group = None
     test_rule = ""
     if group_id is not None:

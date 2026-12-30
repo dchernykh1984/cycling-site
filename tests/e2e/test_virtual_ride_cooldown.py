@@ -124,25 +124,28 @@ _CATCH_SAVE = """() => { Records.synced = true; globalThis.sent = null;
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_race_s_peaks_and_top_pulse_are_the_race_s_not_its_cool_down_s(page: Page, live_server):
-    """Saved with its cool-down, a race took its power peaks and its top pulse from the cool-down too -- a 20-minute
-    peak from a 15-minute race (review, 2026-12-05); its track runs on through the cool-down."""
+def test_a_race_s_power_peaks_and_top_pulse_are_the_whole_ride_s_its_cool_down_s_too(page: Page, live_server):
+    """(#810; the maintainer, 2026-12-31) A cool-down counts everywhere but in the race's result: a sprint in it is a
+    peak as in any other ride. Its time, its distance and its average power stay the race's."""
     _trainer_in_its_menu(page, live_server)
     _riding(page, "race", "center")
-    page.evaluate("() => { me.powerLog = Array(60).fill(200); me.stats.maxHR = 150; }")  # the race
+    page.evaluate("() => { me.stats.maxHR = 150; }")
     assert page.evaluate(_OVER)[:3] == ["race", True, True]
-    page.evaluate(
-        "() => { for (let i = 0; i < 60; i++) me.powerLog.push(400); me.stats.maxHR = 180; }"
-    )  # cool-down, harder
+    race = page.evaluate(
+        "() => { const r = world.result.ride; return [r.time, Math.round(r.dist * 1000), r.avgPower]; }"
+    )
     page.evaluate(_CATCH_SAVE)
     page.click("#btnPause")
+    # a minute of the race at 200 W, a minute after its line at 400
+    page.evaluate("() => { me.powerLog = [...Array(60).fill(200), ...Array(60).fill(400)]; me.stats.maxHR = 180; }")
     page.click("#btnFinish")
+    assert page.evaluate("[sent.duration_s, sent.distance_m, sent.avg_power_w]") == race
     sent = page.evaluate("[sent.peak_5s_w, sent.peak_1m_w, sent.max_hr_bpm]")
-    assert sent == [200, 200, 150], sent
+    assert sent == [400, 400, 180], sent
     # every peak the site keeps goes, a sprint's to the hour's (the maintainer, 2026-12-18; 4 and 15 min, 2026-12-19):
-    # longer than the race, none
+    # longer than the ride, none
     peaks = page.evaluate("Object.keys(sent).filter(k => k.startsWith('peak_')).map(k => [k, sent[k]])")
-    assert len(peaks) == 14 and dict(peaks)["peak_30s_w"] == 200 and dict(peaks)["peak_2m_w"] is None, peaks
+    assert len(peaks) == 14 and dict(peaks)["peak_30s_w"] == 400 and dict(peaks)["peak_2m_w"] == 300, peaks
     assert dict(peaks)["peak_4m_w"] is None and dict(peaks)["peak_15m_w"] is None, peaks
 
 

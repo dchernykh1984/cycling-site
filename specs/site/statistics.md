@@ -43,8 +43,8 @@ with no third party, and keeps only daily sums.
    - **On the site**: members, new and all; members who signed in; Strava connected, new and all;
      registrations for events; events added and approved; events waiting for review now; virtual
      rides finished; the newest 20 members who signed up, with the date; and the 20 members who rode the
-     virtual ride the longest, their rides' time summed -- hours and minutes, a month's past a day -- and
-     how many they rode, the longest first, a demo ride's time not counted, as nowhere else on the site
+     virtual ride the longest, their rides' time summed, a race's cool-down in it -- hours and minutes, a
+     month's past a day -- and how many they rode, the longest first, a demo ride's time not counted, as nowhere else on the site
      (the maintainer, 2026-12-21; `site.riders` over the API, in seconds) -- the "Virtual rides" tile
      counts every ride finished, a demo one too, as it did before;
    - **Server**, as it is now whatever the period: the disk the site keeps its files on, the memory

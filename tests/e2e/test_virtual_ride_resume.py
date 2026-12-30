@@ -116,7 +116,7 @@ _OVER_AND_BACK = """kept => {
                  real: true, demoT: 0 },
         track: [], powerLog: [200, 210], rr: [], finishT: 140.5,
         result: { ride: { id: 'r', date: 1, route: 'center', time: 140.5, dist: 1, avgSpeed: 25.6, avgPower: 205 },
-                  list: [{ name: 'You', t: 140.5, me: true }], place: 1, sx: [], logAtLine: 2 } }));
+                  list: [{ name: 'You', t: 140.5, me: true }], place: 1, sx: [] } }));
 }"""
 
 

@@ -25,13 +25,10 @@ from django.core.management.base import BaseCommand, CommandError
 
 from trainer import records, tracks
 from trainer.models import VirtualRide
+from trainer.tracks import PAUSE_FROM_S
 
 # a track's point: seconds from the ride's start, pauses kept (js/ride.js trackPoint) ... metres ridden
 T_S, DISTANCE_M = 0, 4
-# points are a second apart while the rider rides: a longer gap is a pause, which a ride's own time leaves out
-PAUSE_FROM_S = 3.0
-
-
 SAME_LAP_S = 2.0
 # a track whose first point is within this of its ride's start begins there: the page writes it a second in, a few
 # metres on

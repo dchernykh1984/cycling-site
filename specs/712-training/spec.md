@@ -429,7 +429,7 @@ gone from the ride; the bike's gears stay in its settings.
 
 - **FR-712-070**: Progress shows the estimated FTP in watts and in watts per kilogram (by the weight logged at each
   date), the accepted FTP, the threshold heart rate, the weight, and the weekly volume: hours, kilometres,
-  kilocalories, climb.
+  kilocalories, climb -- a race's cool-down, ridden on after its line, in them (the maintainer, 2026-12-31).
 - **FR-712-071**: Calories, the first that applies: the work on the pedals (1 kJ as 1 kcal) where power was measured;
   a site ride's work on its estimated power, marked as an estimate (the number the site already sends to Strava and
   intervals.icu with the ride, `js/strava.js`); a service ride's own count; heart rate, age, sex and weight (Keytel),

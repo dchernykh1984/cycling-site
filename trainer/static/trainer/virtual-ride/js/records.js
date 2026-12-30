@@ -189,7 +189,7 @@ const Records = {
       finish_m: ride.finishM == null ? null : Math.round(ride.finishM),
       // the workout ridden, and the rider's own day of the ride's start (Training, FR-712-032, FR-712-013)
       ...(ride.kind === 'plan' && Work.from ? Work.from : {}),
-      ridden_on: localDay(new Date((window.desktop ? fairySiteNow() : Date.now()) - ride.time * 1000)),
+      ridden_on: localDay(new Date((window.desktop ? fairySiteNow() : Date.now()) - (raceT + pausedT) * 1000)),
       // its own id and the moment it finished: the desktop app keeps the ride as a file first, the web page in the
       // browser (Unsent), and either sends it when it can, never twice (issue #730)
       client_id: me.rideId || crypto.randomUUID(), finished_at: new Date(fairySiteNow()).toISOString()
@@ -378,7 +378,10 @@ const Records = {
 };
 // a demo ride's kilometres were not ridden: listed, never counted in the totals, as the site counts a member's
 // (trainer/records.py; the maintainer, 2026-12-09)
-function countRide(T, ride) { if (!ride.demo) { T.rides++; T.dist += ride.dist; T.gain += ride.gain; T.time += ride.time; } }
+function countRide(T, ride) {
+  const cool = ride.cool || { time: 0, m: 0, gain: 0 }; // a race's, in the totals as on the site
+  if (!ride.demo) { T.rides++; T.dist += ride.dist + cool.m / 1000; T.gain += ride.gain + cool.gain; T.time += ride.time + cool.time; }
+}
 // what a group ride was, as its card named it: a ride or a workout together, a time trial or a group race
 const heldOf = (kind, mode) => !kind ? undefined : kind === 'ride' || kind === 'plan' ? kind : mode === 'itt' ? 'itt' : 'group';
 // what a ride was, before its route in the history: a workout, a free ride, its group's kind; a race alone says nothing
@@ -387,8 +390,10 @@ const histKind = h => h.held === 'plan' ? t('hist.groupPlan') : h.kind === 'plan
 const routeName = id => (ROUTES.find(r => r.id === id) || { name: id }).name;
 // a group race in the language of the page when the page knows its route, else as its host named it
 const routeTitle = g => ROUTES.some(r => r.id === g.route) ? routeName(g.route) : (g.route_name || g.route);
+// a race's cool-down in kilometres, or nothing for a ride with none
+const coolKm = h => (h.cool && Math.round(h.cool.m / 100) ? fmt1(h.cool.m / 1000) + ' ' + t('u.km') : '');
 // a ride's line in a list of them: its day, what and where it was, its time, speed and power
-const rideLine = h => '<li><span>' + fmtDate(h.date) + '</span><span>' + histKind(h) + routeName(h.route) + (h.of > 1 ? t('hist.place', { p: h.place, n: h.of }) : '') + (h.demo ? t('rec.demo') : '') + (h.wind ? t('wind.mark') : '') + (h.startM ? ', ' + t('sum.startKm', { km: kmWords(h.startM) }) : '') + (h.finishM != null ? ', ' + t('sum.finishKm', { km: kmWords(h.finishM) }) : '') + (h.waiting ? t('hist.waiting') : '') + (h.refused ? t('hist.refused', { why: escapeHTML(h.refused) }) : '') + '</span><span>' + fmtTime(h.time) + '<small>' + fmt1(h.avgSpeed) + ' ' + t('u.kmh') + ', ' + h.avgPower + ' ' + t('u.w') + '</small></span></li>';
+const rideLine = h => '<li><span>' + fmtDate(h.date) + '</span><span>' + histKind(h) + routeName(h.route) + (h.of > 1 ? t('hist.place', { p: h.place, n: h.of }) : '') + (h.demo ? t('rec.demo') : '') + (h.wind ? t('wind.mark') : '') + (h.startM ? ', ' + t('sum.startKm', { km: kmWords(h.startM) }) : '') + (h.finishM != null ? ', ' + t('sum.finishKm', { km: kmWords(h.finishM) }) : '') + (coolKm(h) ? ', ' + t('role.cooldown') + ' ' + coolKm(h) : '') + (h.waiting ? t('hist.waiting') : '') + (h.refused ? t('hist.refused', { why: escapeHTML(h.refused) }) : '') + '</span><span>' + fmtTime(h.time) + '<small>' + fmt1(h.avgSpeed) + ' ' + t('u.kmh') + ', ' + h.avgPower + ' ' + t('u.w') + '</small></span></li>';
 function renderRecords() {
   const D = Records.data, T = D.totals;
   $('#recSync').textContent = Records.synced ? t('records.synced') : (Guest.here() ? Guest.notIn() + t('records.guest') : t('records.local')) + ' ' + Site.guestWords(t('records.signIn'));

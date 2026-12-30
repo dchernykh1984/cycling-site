@@ -71,6 +71,17 @@ function trackToSave() {
   const close = [now, end[1], end[2], end[3], end[4], 0, 0, 0, end[8], ...end.slice(9)];
   return tr.length < MAX_TRACK ? tr.concat([close]) : tr.slice(0, -1).concat([close]);
 }
+// A race's cool-down off its track, as the site reads it (trainer/cooldown.py): what was ridden on after the line, raceM
+// metres from its start -- seconds, metres and climb. A race's distance is kept to ten metres, so the track is past the
+// line LINE_SLACK_M on; of a pause, a gap longer than PAUSE_FROM_S, one second was ridden
+const LINE_SLACK_M = 10, PAUSE_FROM_S = 3;
+function coolDownOf(track, raceM) {
+  const after = track.filter(p => p[4] > raceM + LINE_SLACK_M), cool = { time: 0, m: 0, gain: 0 };
+  if (!after.length) return cool;
+  after.slice(1).forEach((p, i) => { const gap = p[0] - after[i][0]; cool.time += gap > PAUSE_FROM_S ? 1 : gap; cool.gain += Math.max(0, p[3] - after[i][3]); });
+  cool.m = after[after.length - 1][4] - raceM;
+  return cool;
+}
 // Every point with the gear once one has it, the site taking a track's points all of one kind: those before the shifter
 // told it with the gear unknown
 function withGears(tr) { return tr.some(p => p.length > 9) ? tr.map(p => (p.length > 9 ? p : p.concat([0, 0, 0, 0]))) : tr; }

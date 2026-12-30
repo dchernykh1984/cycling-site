@@ -40,9 +40,7 @@ const Guest = {
   // from its copy or ended meanwhile
   pressed(ids) { this.goes = { ids: [...ids, ...this.underWay()], at: Date.now() }; this.copy(); },
   asItStands() {
-    const log = me.powerLog || [];
-    if (me.cooling) return Records.bodyOf(world.result.ride, bestPeaks(log.slice(0, world.result.logAtLine)));
-    return Records.bodyOf(rideMode === 'race' ? raceLeft() : rideNow({ kind: rideMode }), bestPeaks(log));
+    return Records.bodyOf(me.cooling ? raceRide() : rideMode === 'race' ? raceLeft() : rideNow({ kind: rideMode }), bestPeaks(me.powerLog || []));
   },
   // The tab's own memory, gone with the tab, takes a copy of what the page holds, a ride under way as it stands too: a
   // phone may put away a page out of sight, and a browser with no tabs opens the sign-in over it
