@@ -87,9 +87,12 @@ def test_a_ride_starts_at_the_sight_chosen(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
-def test_on_a_phone_the_lists_of_sights_stand_under_their_labels_as_wide_as_their_card(page: Page, live_server):
+@pytest.mark.parametrize("width", [_PHONE_FRAME["width"], 900])
+def test_on_a_phone_and_an_upright_tablet_the_lists_of_sights_stand_under_their_labels_as_wide_as_their_card(
+    page: Page, live_server, width
+):
     """In a field's 170 px nearly every sight's name was cut, its kilometres with it."""
-    page.set_viewport_size(_PHONE_FRAME)
+    page.set_viewport_size({"width": width, "height": 800})
     _trainer_in_its_menu(page, live_server, lang="ru")
     _choose(page, "medeu", start="point", at="point")
     for field in ("#startPointField", "#finishPointField"):
@@ -113,7 +116,7 @@ _ROWS = """() => ['startFrom', 'finishAt'].map(first => {
 
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("lang", ["ru", "kk", "en"])
-@pytest.mark.parametrize("width", [821, 1280])
+@pytest.mark.parametrize("width", [901, 1280])
 def test_the_start_s_fields_stand_on_one_line_and_so_do_the_finish_s(page: Page, live_server, width, lang):
     """(#815) A list of sights, its label over it, hung half a line under the choice beside it. Whatever is chosen, the
     words and the fields of a row are on one line, the second fields of both rows begin at one place, and no choice
