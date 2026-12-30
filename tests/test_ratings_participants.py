@@ -243,6 +243,18 @@ class WhatCountsTest(_World):
         finishers = results.collect(TODAY)[0][0].race.finishers
         self.assertEqual([(f.person, f.place) for f in finishers], [(f"u{bob.pk}", 1), (f"u{cid.pk}", 2)])
 
+    def test_a_race_deleted_for_good_and_held_again_counts_as_it_was_ridden_anew(self):
+        """No page takes the entry's own mark off: it kept a race ridden with a power meter out for good (review)."""
+        (ann, bob, cid), _rides = self._virtual_race_with_a_demo_rider()
+        entry = GroupRideMember.objects.get(user=ann).registration
+        GroupRide.objects.get().delete()
+        again = GroupRide.objects.create(
+            route="center", host=cid, competition=entry.competition, start_at=timezone.now()
+        )
+        GroupRideMember.objects.create(group=again, user=ann, registration=entry)
+        places = [(f.person, f.place) for f in results.collect(TODAY)[0][0].race.finishers]
+        self.assertEqual(places, [(f"u{ann.pk}", 1), (f"u{bob.pk}", 2), (f"u{cid.pk}", 3)])
+
     def test_a_person_without_an_account_and_an_entry_made_in_another_name(self):
         event = self._event()
         parent = self._rider("Ann Bell")
