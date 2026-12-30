@@ -218,7 +218,8 @@ once; confirming the address unlocks everything that writes.
    (the maintainer, 2026-12-14) --, peak power over 5, 10 and 30 s, 1, 2, 3, 4, 5, 8, 10, 15, 20,
    30 and 60 min (the maintainer, 2026-12-18: the lengths interval sessions are made of; 4 and 15 min, 2026-12-19;
    rides saved before them given theirs from their tracks by `manage.py peaks_from_tracks`), a race's cool-down in them
-   as in the totals (the maintainer, 2026-12-31) are. No top speed is
+   as in the totals (the maintainer, 2026-12-31; the races saved before given theirs by `manage.py
+   cooldowns_from_tracks`) are. No top speed is
    shown, which a second of a steep descent makes and says nothing of the rider (the maintainer, 2026-12-13; the ride
    page's own records keep it). The latest rides are each named by what it was -- a race, a workout, a free ride, or its group's kind: a ride
    together, a group race, a time trial, an event's race with the event's title in quotes; demo rides are listed

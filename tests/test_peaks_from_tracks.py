@@ -57,24 +57,14 @@ class CommandTests(TestCase):
         self.assertIsNone(ride.peak_20m_w)  # longer than the ride
         self.assertEqual(records.summary(self.user)["peaks"]["peak_30s_w"], 600)
 
-    def test_a_races_peaks_leave_out_its_cool_down_as_its_page_does(self):
-        # fifteen minutes raced at 250 W to the line at 7200 m, then the cool-down a race's track runs on through: a
-        # 10 s sprint at 700 W; a point a little more than a second, as the page writes them -- fewer than its seconds
-        ride = self.ride(
-            [250] * 885 + [700] * 10 + [120] * 300, step_s=1.017, kind="race", duration_s=900, distance_m=7200
-        )
+    def test_a_races_peaks_take_in_its_cool_down_as_its_page_does(self):
+        # fifteen minutes raced at 250 W to the line at 7200 m, then the cool-down a race's track runs on through, a
+        # 10 s sprint at 700 W in it: it counts everywhere but in the race's result (the maintainer, 2026-12-31)
+        ride = self.ride([250] * 900 + [700] * 10 + [120] * 300, kind="race", duration_s=900, distance_m=7200)
         self.run_it()
         ride.refresh_from_db()
-        self.assertEqual((ride.peak_10s_w, ride.peak_30s_w, ride.peak_10m_w), (250, 250, 250))
-        self.assertIsNone(ride.peak_20m_w)  # no 20 minutes raced
-
-    def test_a_race_saved_where_it_stood_short_of_its_distance_is_read_whole(self):
-        # a ride together or a race left midway: its distance is where it stood, rounded to ten metres, and its last
-        # point up to a second short of it -- no cool-down in its track, every second of it its own (review)
-        ride = self.ride([300] * 120, kind="race", duration_s=120, distance_m=120 * 8.0 + 12)
-        self.run_it()
-        ride.refresh_from_db()
-        self.assertEqual((ride.peak_10s_w, ride.peak_2m_w), (300, 300))
+        self.assertEqual((ride.peak_10s_w, ride.peak_30s_w, ride.peak_10m_w), (700, 400, 258))
+        self.assertEqual(ride.peak_20m_w, round((250 * 900 + 700 * 10 + 120 * 290) / 1200))
 
     def test_a_dry_run_writes_nothing_and_a_demo_ride_is_left_alone(self):
         ride = self.ride([300] * 60)
