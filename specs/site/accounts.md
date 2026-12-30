@@ -616,9 +616,10 @@ an account of their own, or to another mentor, staying without one (8 and 9 belo
     the people without an account the member added; the entries for races to come, theirs and those people's; the
     upload tokens of their events, each given a new one for the admins to see ([events](events.md), the maintainer,
     2026-12-30); and the picture one of the team put up in the admin.
-  - Stays, tied to nobody: entries for past races with the details they were made with, and their published results;
-    events, published or not, news and articles, only admins' to change from then on; the log of changes; what else a
-    member made for others (`STAYS` in `tests/test_account_deletion.py`).
+  - Stays, tied to nobody: entries for past races with the details they were made with, the mark of a virtual one
+    ridden in demo mode among them ([ratings](ratings.md)), and their published results; events, published or not,
+    news and articles, only admins' to change from then on; the log of changes; what else a member made for others
+    (`STAYS` in `tests/test_account_deletion.py`).
   - Wrong passwords are held to the sign-in's own limit. The last owner who can sign in is refused: nobody would be
     left to run the site.
   - The privacy policy and the terms say so in the reader's language ([site shell](site-shell.md), FR-SHL-002): a new
