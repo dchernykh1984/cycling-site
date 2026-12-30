@@ -8,7 +8,7 @@ import pytest
 from playwright.sync_api import Page, expect
 
 from tests import trainer_page
-from tests.e2e.test_virtual_ride import _FRAMES, _ride_alone, _trainer_in_its_menu, came_to_its_menu
+from tests.e2e.test_virtual_ride import _ride_alone, _trainer_in_its_menu
 
 _FILES = trainer_page.PAGE.parent / "virtual-ride"
 
@@ -595,12 +595,7 @@ def test_a_trainer_that_refuses_to_hold_a_power_is_ridden_by_the_grade(page: Pag
 
 def _menu_in_kazakh(page: Page, live_server, size) -> None:
     page.set_viewport_size({"width": size[0], "height": size[1]})
-    page.add_init_script(_FRAMES)
-    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=kk")  # the longest words
-    # the page's own reads of its workout lists answered first: one answering late redrew the plan this sets (review)
-    page.wait_for_load_state("networkidle")
-    page.evaluate("() => { asleepS = Infinity; drawFrame(16); }")  # the page's clock is the test's
-    came_to_its_menu(page)
+    _trainer_in_its_menu(page, live_server, "kk")  # the longest words
     page.evaluate(
         """() => {
             Records.me = { authenticated: true, intervals_connected: true };
