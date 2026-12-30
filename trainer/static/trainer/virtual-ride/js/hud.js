@@ -42,12 +42,17 @@ function showCount() {
   el.textContent = long ? fmtCountdown(n) : n > 0 ? n : t('count.go');
 }
 function gradeColor(g) { const p = g * 100; if (p < -1.5) return 'rgba(61,123,182,.85)'; if (p < 2) return 'rgba(76,124,85,.85)'; if (p < 5) return 'rgba(214,160,40,.88)'; if (p < 8) return 'rgba(214,110,40,.9)'; return 'rgba(195,50,59,.92)'; }
+// A race is ridden to its finish once: its kilometres, the bar under them and its strip are told against its whole way.
+// Past its line its rider rides on round the lap, as in any other ride (the maintainer, 2026-12-31: the kilometres stood
+// still there, and the ride read as over)
+const raceOnce = () => rideMode === 'race' && !world.endless, toFinish = () => raceOnce() && me.finishT == null;
+const shownM = () => (raceOnce() && !toFinish() ? world.T.L : world.FIN - world.S0);
 let profBase = null, profScale = null;
 function drawProfileBase() {
   const cv = $('#profile'); if (!cv || !world) return;
   const dpr = Math.min(window.devicePixelRatio || 1, 2), w = cv.clientWidth || 300, h = cv.clientHeight || 60;
   cv.width = w * dpr; cv.height = h * dpr; profBase = document.createElement('canvas'); profBase.width = cv.width; profBase.height = cv.height;
-  const g = profBase.getContext('2d'), T = world.T, a = world.S0, b = world.FIN, o = {};
+  const g = profBase.getContext('2d'), T = world.T, a = world.S0, b = a + shownM(), o = {};
   let mn = 1e9, mx = -1e9; const ys = [];
   for (let i = 0; i <= 200; i++) { const y = sampleAt(T, a + (b - a) * i / 200, o).y; ys.push(y); mn = Math.min(mn, y); mx = Math.max(mx, y); }
   const rng2 = Math.max(30, mx - mn); profScale = { mn, rng: rng2 };
@@ -62,7 +67,7 @@ function drawProfile() {
   g.clearRect(0, 0, cv.width, cv.height); g.drawImage(profBase, 0, 0);
   // a race ridden to its finish once goes along it all; any other ride round its lap -- a ride together too, a race
   // with no finish whose strip is one lap: from the second its marks stood at the strip's end (review)
-  const span = world.FIN - world.S0, pr = profScale, o = {}, once = rideMode === 'race' && !world.endless;
+  const span = shownM(), pr = profScale, o = {}, once = toFinish();
   const mark = (R, c, r) => { const rel = R.s - world.S0, f = !once ? (((rel % span) + span) % span) / span : clamp(rel / span, 0, 1), y = sampleAt(world.T, R.s, o).y; const X = f * cv.width, Y = cv.height - 6 * dpr - (y - pr.mn) / pr.rng * (cv.height - 14 * dpr); g.fillStyle = c; g.beginPath(); g.arc(X, Y, r * dpr, 0, 7); g.fill(); };
   bots.forEach(b => mark(b, '#' + b.color.toString(16).padStart(6, '0'), 3));
   mark(me, '#ffffff', 6); mark(me, '#C3323B', 4);
@@ -132,16 +137,17 @@ function timeSaid(s) { const b = $('#vTime'); b.textContent = s != null ? fmtTim
 // its device. Their distance: of a ride or race of the watcher's, counted as the watcher's is, its laps or its whole
 // (js/ride.js); another's from their own start as their page counts it -- an older page's, their place on the lap
 function watchedHUD(inp) {
-  const b = Watch.who, h = b.hud || {}, T = world.T, span = world.FIN - world.S0, once = rideMode === 'race' && !world.endless;
+  const b = Watch.who, h = b.hud || {}, T = world.T, span = world.FIN - world.S0;
   const shared = !!groupRide && b.gid === groupRide.gid, lapAt = ((b.s % T.L) + T.L) % T.L;
   const from = shared ? Math.max(0, b.s - world.S0) : b.riddenM != null ? b.riddenM : lapAt;
+  const once = shared && raceOnce(), home = once && from >= span; // past the race's line they ride on, as one's own does
   $('#vSpeed').textContent = Math.round(b.v * 3.6); $('#uSpeed').textContent = t('u.kmh');
-  $('#vDist').textContent = fmt1((shared && once ? Math.min(from, span) : from) / 1000);
-  $('#uDist').textContent = !shared ? t('u.km') : once ? t('hud.ofKm', { total: fmt1(span / 1000) }) : t('hud.lapKm', { lap: Math.floor(from / span) + 1 });
+  $('#vDist').textContent = fmt1(from / 1000);
+  $('#uDist').textContent = !shared || home ? t('u.km') : once ? t('hud.ofKm', { total: fmt1(span / 1000) }) : t('hud.lapKm', { lap: Math.floor(from / span) + 1 });
   $('#vGain').textContent = h.gain_m != null ? Math.round(h.gain_m) : '—';
   timeSaid(h.ride_s);
   const going = !!h.plan && !h.plan.over; // a workout under way: its share ridden, its step's figures
-  const prog = going ? h.plan.progress : shared ? (once ? from / span : (from % span) / span) : lapAt / T.L;
+  const prog = going ? h.plan.progress : home ? (from % T.L) / T.L : once ? from / span : shared ? (from % span) / span : lapAt / T.L;
   $('#vProg').style.width = clamp(prog * 100, 0, 100).toFixed(1) + '%';
   // a finished rider rides on at no power the table names; their figures as their page sends them, a dash for a
   // cadence it reads none of
@@ -251,8 +257,7 @@ function updateHUD(inp, grade) {
   // return, it stood on through a watching the site answered again)
   $('#noSiteBanner').classList.toggle('hidden', !(typeof mpNoSite === 'function' && mpNoSite()));
   if (Watch.who) { watchedHUD(inp); return; }
-  const spd = me.v * 3.6, st = me.stats, span = world.FIN - world.S0, done = clamp(me.s - world.S0, 0, span);
-  const once = rideMode === 'race' && !world.endless; // a race, ridden to its finish once
+  const spd = me.v * 3.6, st = me.stats, span = shownM(), done = clamp(me.s - world.S0, 0, span), once = toFinish();
   $('#coolBanner').classList.toggle('hidden', !me.cooling); // a race over: its rider cools down
   // ...reminded to, once the race's finish and its result have been said (finishRace)
   if (me.cooling && world.coolSayAt && clockT >= world.coolSayAt) { world.coolSayAt = 0; toast(t('race.coolDown'), COOL_SAID_S); }
@@ -261,7 +266,7 @@ function updateHUD(inp, grade) {
   $('#vSpeed').textContent = Math.round(Shown.of('speed', 'speed', spd)); // as the member chose to see the speed (Readings)
   $('#uSpeed').textContent = inp.direct ? t('u.kmh') + ', ' + gearLabel(gearF, gearR) : t('u.kmh');
   if (once) { $('#vDist').textContent = fmt1(done / 1000); $('#uDist').textContent = t('hud.ofKm', { total: fmt1(span / 1000) }); }
-  else { $('#vDist').textContent = fmt1(st.dist / 1000); $('#uDist').textContent = t('hud.lapKm', { lap: me.lap + 1 }); }
+  else { $('#vDist').textContent = fmt1(st.dist / 1000); $('#uDist').textContent = raceOnce() ? t('u.km') : t('hud.lapKm', { lap: me.lap + 1 }); } // a race's laps end at its line
   $('#vGain').textContent = Math.round(st.gain || 0);
   timeSaid(raceT);
   const prog = rideMode === 'plan' && Work.active ? Work.progress() : once ? done / span : (st.dist % span) / span;

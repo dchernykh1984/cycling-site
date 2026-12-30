@@ -272,8 +272,8 @@ function finishRace() {
   sightSaidTo = Math.max(sightSaidTo, clockT + RACE_OVER_S + COOL_SAID_S); // the sights wait for these two
   world.coolSayAt = clockT + RACE_OVER_S; // then the reminder, on the ride's clock (updateHUD)
 }
-// the race over at its line and its rider cooling down: what the screen and the pause say
-function coolDownOn() { me.cooling = true; $('#pauseHint').textContent = t('pause.cool'); notLeaving(); }
+// the race over at its line and its rider cooling down: what the screen and the pause say, the strip a lap from here on
+function coolDownOn() { me.cooling = true; $('#pauseHint').textContent = t('pause.cool'); notLeaving(); drawProfileBase(); }
 // The race's result as it stands at its line (me.finishT): the ride to keep, the list and the rider's place in it, the
 // figures shown, and how much of the power log is the race's
 function raceResult() {

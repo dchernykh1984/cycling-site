@@ -8,17 +8,18 @@ from playwright.sync_api import Page, expect
 from tests.e2e.test_virtual_ride import _trainer_in_its_menu
 
 # a ride or a race gathered on the page, its start a moment away
-_GATHERED = """([kind, route, event]) => {
+_GATHERED = """([kind, route, event, finishM]) => {
     const at = Date.now() + 500;
     groupRide = { gid: 9, startAt: at, raceAt: at, wind: null, kind,
+        ...(finishM ? { startM: 0, finishM, controls: [] } : {}),
         race: event ? { event: { id: 3, title: { ru: 'Kubok', kk: 'Kubok', en: 'Cup' }, url: '/ru/calendar/3/' },
             mode: 'group', draftBetween: true, me: null } : null };
     routeSel = route; startRace();
 }"""
 
 
-def _riding(page: Page, kind: str, route: str, event: bool = False):
-    page.evaluate(_GATHERED, [kind, route, event])
+def _riding(page: Page, kind: str, route: str, event: bool = False, finish_m: int | None = None):
+    page.evaluate(_GATHERED, [kind, route, event, finish_m])
     page.wait_for_function("phase === 'countdown'", polling=100)
     # five minutes in: a ride or race together's time is the real time from its start (js/loop.js), so the start then
     page.evaluate("() => { phase = 'race'; cdT = -1; raceT = 300; groupRide.startAt = Date.now() - 300e3; me.v = 10; }")
@@ -143,6 +144,60 @@ def test_a_race_s_peaks_and_top_pulse_are_the_race_s_not_its_cool_down_s(page: P
     peaks = page.evaluate("Object.keys(sent).filter(k => k.startsWith('peak_')).map(k => [k, sent[k]])")
     assert len(peaks) == 14 and dict(peaks)["peak_30s_w"] == 200 and dict(peaks)["peak_2m_w"] is None, peaks
     assert dict(peaks)["peak_4m_w"] is None and dict(peaks)["peak_15m_w"] is None, peaks
+
+
+# the top plate as it is read, 0..1 of its bar, where the last mark drawn on the strip stands, 0..1 of it -- the rider's
+# own --, and the metres ridden
+_ON_SCREEN = """() => {
+    const proto = CanvasRenderingContext2D.prototype, arc = proto.arc; let mark = null;
+    proto.arc = function (x, ...rest) { mark = x / this.canvas.width; return arc.call(this, x, ...rest); };
+    try { drawFrame(200); drawProfile(); } finally { proto.arc = arc; }
+    return { km: $('#vDist').textContent, of: $('#uDist').textContent, bar: parseFloat($('#vProg').style.width) / 100,
+        mark, m: me.stats.dist }; }"""
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("finish_m", [None, 2000])
+def test_past_a_race_s_line_the_kilometres_the_bar_and_the_strip_go_on(page: Page, live_server, finish_m):
+    """(#810) They stood at the finish through all the cool-down, as if the ride were over: from the line on they are
+    the ride's own, the bar and the strip a lap's -- a race with a finish of its own ran along its own stretch alone."""
+    _trainer_in_its_menu(page, live_server)
+    _riding(page, "race", "center", finish_m=finish_m)
+    race, lap = page.evaluate("[world.FIN - world.S0, world.T.L]")
+    assert race == pytest.approx(finish_m or lap, abs=1)
+    at = "m => { me.s = world.S0 + m; me.stats.dist = m; }"
+    page.evaluate(at, race / 2)
+    before = page.evaluate(_ON_SCREEN)
+    told = "([m, all]) => [fmt1(m / 1000), all ? t('hud.ofKm', { total: fmt1(all / 1000) }) : t('u.km')]"
+    assert [before["km"], before["of"]] == page.evaluate(told, [before["m"], race]), before
+    assert before["bar"] == pytest.approx(0.5, abs=0.01) and before["mark"] == pytest.approx(0.5, abs=0.01), before
+    page.evaluate(_OVER)
+    for on in (500, 900, lap + 700):  # metres past the line, more than a lap of them too
+        page.evaluate(at, race + on)
+        after = page.evaluate(_ON_SCREEN)
+        assert after["m"] == pytest.approx(race + on, abs=5) and after["m"] >= race + on, (on, after)
+        assert [after["km"], after["of"]] == page.evaluate(told, [after["m"], None]), after
+        round_it = after["m"] % lap / lap
+        assert after["bar"] == pytest.approx(round_it, abs=0.01), (on, after)
+        assert after["mark"] == pytest.approx(round_it, abs=0.01), (on, after)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_watched_rider_past_the_race_s_line_rides_on_in_their_kilometres(page: Page, live_server):
+    """(#810) As the rider's own do: the race's whole way was the most that was told of them."""
+    page.set_viewport_size({"width": 1280, "height": 800})
+    _trainer_in_its_menu(page, live_server)
+    _riding(page, "race", "center")
+    page.evaluate(_ANOTHER, [page.evaluate("world.FIN") + 500, 280])
+    page.evaluate("() => { MP.riders[0].watchable = true; mpSyncRemotes(); drawFrame(100); }")
+    page.locator("#boardList button.row").click()
+    page.evaluate("drawFrame(100)")
+    assert page.evaluate("Watch.who && Watch.who.uid") == 2
+    shown = page.evaluate(_ON_SCREEN)
+    ridden, lap = page.evaluate("[Watch.who.s - world.S0, world.T.L]")
+    assert ridden > lap + 499
+    assert [shown["km"], shown["of"]] == page.evaluate("m => [fmt1(m / 1000), t('u.km')]", ridden), (shown, ridden)
+    assert shown["bar"] == pytest.approx(ridden % lap / lap, abs=0.01), shown
 
 
 @pytest.mark.django_db(transaction=True)
