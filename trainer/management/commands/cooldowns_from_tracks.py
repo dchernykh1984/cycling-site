@@ -3,6 +3,9 @@ has it -- and their tops the whole ride's, as its page sends them now: the power
 pulse, each where the cool-down's was the higher. Run after the deploy that brings the cool-down's columns; run again,
 it finds nothing more. A ride in demo mode keeps no track to read.
 
+shortcut: a race an older page or app sends after the deploy gets its cool-down as it is saved, its tops the race's
+alone, and is passed over here; read them at the save if such pages turn out to live on.
+
     manage.py cooldowns_from_tracks [--dry-run]
 """
 
