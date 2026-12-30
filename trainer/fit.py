@@ -9,6 +9,7 @@ them, the RR intervals, a timer stop, the lap, the session and the activity. Onl
 The page writes the same file itself for a ride it has just ended (``js/strava.js`` rideFit): a change here goes there.
 """
 
+import math
 import struct
 from datetime import UTC, datetime, timedelta
 
@@ -83,8 +84,8 @@ def _stamp(moment: datetime) -> int:
 
 
 def _bounded(value: float, kind: tuple) -> int | None:
-    """A value as its field holds it, or none when it does not fit."""
-    number = round(value)
+    """A value as its field holds it, or none when it does not fit; a half goes up, as the page's Math.round has it."""
+    number = math.floor(value + 0.5)
     limit = {"B": 0xFE, "H": 0xFFFE, "I": 0xFFFFFFFE}.get(kind[1])
     return number if limit is None or 0 <= number <= limit else None
 

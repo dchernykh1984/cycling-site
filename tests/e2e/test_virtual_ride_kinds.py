@@ -320,7 +320,7 @@ def test_the_file_the_page_makes_of_a_ride_says_what_the_site_s_does(page: Page,
     unknown, small, big = [0, 0, 0, 0], [1, 34, 0, 0], [2, 50, 6, 18]  # a gear: not told, its front alone, told
     points = [
         [0, 43.2402, 76.929, 832, 0, 0, 0, 0, 0, *unknown],
-        [1.2, 43.2403, 76.9291, 832.2, 8.4, 8.25, 201, 88, 0, *small],
+        [1.2, 43.2403, 76.9291, 948.9, 8.4, 8.25, 201, 88, 0, *small],  # 7244.5 fifths of a metre over -500: a half
         [2.1, -43.2404, -76.9292, 832.4, 16.9, 8.51, 1204, 91, 141, *big],
         [3.1, 43.2405, 76.9293, 2901.8, 25.3, 8.4, 233, 0, 152, *[2, 50, 7, 16]],  # the cranks still, a sprocket down
         [24.1, 43.2406, 76.9294, -12.2, 4025.3, 0, 0, 0, 152, *unknown],  # twenty seconds paused
