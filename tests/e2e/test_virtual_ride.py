@@ -2193,9 +2193,15 @@ def _trainer_in_its_menu(page: Page, live_server, lang: str = "en", query: str =
     page.evaluate("() => { asleepS = Infinity; drawFrame(16); }")
     came_to_its_menu(page)
     # the lobby's own start over -- the site asked who rides, the lobby set by it (mpInit) --: a test setting the lobby
-    # itself first had it set again under its press, which then pressed nothing (CI, webkit on a phone, 2026-12-08)
+    # itself first had it set again under its press, which then pressed nothing (CI, webkit on a phone, 2026-12-08);
+    # and its lists of workouts answered (loadPlanLists): late, they let go the workout a test had set itself, and it
+    # rode without one (CI, a phone's Chromium, 2026-12-30)
     try:
-        page.wait_for_function("MP.status !== 'connecting'", polling=50, timeout=10000)
+        page.wait_for_function(
+            "MP.status !== 'connecting' && (!Records.me || [Train.ready, Train.list, Icu.list].every(Boolean))",
+            polling=50,
+            timeout=10000,
+        )
     except PlaywrightTimeoutError:
         pass
 
