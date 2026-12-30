@@ -1085,8 +1085,8 @@ A route's points are the sights it passes (the maintainer, 2026-11-30; the maps'
 and back once each way, "there" and "back"; `tests/e2e/test_virtual_ride_points.py` finds them where the maps keep
 them). Their names want more than a field's 170 px: on a phone and an upright tablet, to 900 px, their lists stand under
 their labels as wide as their card; on a wider page a list, or a kilometre's field, stands on one line with the choice
-of the start or of the finish before it, the two rows lined up, whatever is chosen (issue #815), and on a computer
-no name is cut.
+of the start or of the finish before it, the two rows lined up, whatever is chosen (issue #815), and in a window of
+1200 px and more no name is cut.
 A sight marked `"point": false` is drawn and told of but is no point (the mobile phone mast by Kyrbaltabay's
 line); one with `"routes"` is a sight of those routes alone, and one with `"way": "there"` a point of its first pass
 alone: the Al-Farabi sprint, a route of its own until the maintainer took it off (2026-12-05), is two of Granfondo

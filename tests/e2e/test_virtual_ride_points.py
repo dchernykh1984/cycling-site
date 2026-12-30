@@ -141,23 +141,24 @@ def test_the_start_s_fields_stand_on_one_line_and_so_do_the_finish_s(page: Page,
 
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("lang", ["ru", "kk", "en"])
-def test_every_sight_s_name_fits_its_list_on_a_computer(page: Page, live_server, lang):
-    page.set_viewport_size({"width": 1280, "height": 900})
+@pytest.mark.parametrize("width", [900, 1101])
+def test_every_sight_s_name_fits_its_list_on_a_tablet_and_on_a_computer(page: Page, live_server, width, lang):
+    """1101 px: the ride's frame on the site in a window of 1200 px, 1116, less a scrollbar that takes room."""
+    page.set_viewport_size({"width": width, "height": 900})
     _trainer_in_its_menu(page, live_server, lang=lang)
-    cut = page.evaluate(
+    cut = page.evaluate(  # each list against the width the browser itself gives it to hold its longest name
         """async () => {
             await document.fonts.ready;
-            const g = document.createElement('canvas').getContext('2d'), out = [];
+            const out = [];
             for (const r of ROUTES.filter(r => (r.points || []).length)) {
                 pickRoute(r.id);
                 for (const [from, list] of [['#startFrom', '#startPoint'], ['#finishAt', '#finishPoint']]) {
                     $(from).value = 'point'; $(from).dispatchEvent(new Event('change'));
-                    const sel = $(list), c = getComputedStyle(sel);
-                    // its arrow, 16 px, past the padding
-                    const room = sel.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) - 16;
-                    g.font = c.fontWeight + ' ' + c.fontSize + ' ' + c.fontFamily;
-                    out.push(...[...sel.options].filter(o => g.measureText(o.textContent).width > room)
-                        .map(o => [r.id, list, Math.round(room), o.textContent]));
+                    const sel = $(list), has = sel.getBoundingClientRect().width;
+                    sel.style.width = 'max-content';
+                    const wants = sel.getBoundingClientRect().width;
+                    sel.style.width = '';
+                    if (wants > has) out.push([r.id, list, has, wants]);
                 }
             }
             return out;
