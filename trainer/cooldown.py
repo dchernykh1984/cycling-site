@@ -16,9 +16,14 @@ T_S, HEIGHT_M, DISTANCE_M = 0, 3, 4
 LINE_SLACK_M = 10.0
 
 
+def after_line(distance_m: float, points: list | None) -> list:
+    """The track's points past the line of a race so long: its last ones."""
+    return [p for p in points or [] if p[DISTANCE_M] > distance_m + LINE_SLACK_M]
+
+
 def ridden(kind: str, distance_m: float, points: list | None) -> dict[str, float]:
     """The cool-down as the ride's fields keep it; none in a ride that is no race, or that has no track."""
-    after = [p for p in points or [] if p[DISTANCE_M] > distance_m + LINE_SLACK_M]
+    after = after_line(distance_m, points)
     if kind != VirtualRide.Kind.RACE or not after:
         return {"cooldown_s": 0.0, "cooldown_m": 0.0, "cooldown_climb_m": 0.0}
     steps = list(pairwise(after))
