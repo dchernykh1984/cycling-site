@@ -108,7 +108,8 @@ more. It is kept for each rating group of disciplines, and listed by sex, age gr
    rider saved their ride of it in demo mode, its power set by hand -- the others move up, their places too, as if
    it never raced; the race's membership keeps the mark, so a deleted ride changes nothing (the maintainer,
    2026-12-18; `ratings/results.py`), and the entry takes it on when the rider's account, or the race for good, is
-   deleted (2026-12-30; `trainer/pairs.py`). Categories of the entries riding different
+   deleted (2026-12-30; `trainer/pairs.py`), asked while it is in no other race of that event: one held again counts as
+   it was ridden anew. Categories of the entries riding different
    numbers of laps (`RegistrationCategory.laps`) are different races; the entries of a category that tells none
    are then one more race together, and a row without an entry holds a place in none of them.
 3. **Given** a race, **Then** it rates in the group of its kind of event when one rates on its own (a virtual

@@ -384,12 +384,14 @@ def _entries(competitions: set[int]) -> dict[int, dict[str, Any]]:
 def _demo(entries: dict[int, dict[str, Any]]) -> set[int]:
     """The entries whose virtual race of an event was ridden in demo mode, its power set by hand: their rows count for
     nothing. The race's membership keeps the mark, where deleting the ride leaves it; a ride saved before the mark was
-    kept tells it too; the entry has it once the membership is gone, with the rider's account or the race.
+    kept tells it too; the entry has it once the membership is gone, with the rider's account or the race, and is asked
+    only while none is left: a race held again counts as it was ridden anew (review).
     shortcut: a rider who never saved their ride still counts; a page that sent its crossings marked would close
     that."""
-    members = GroupRideMember.objects.filter(RODE_DEMO, group__competition_id__in=entries, registration__isnull=False)
+    members = GroupRideMember.objects.filter(group__competition_id__in=entries, registration__isnull=False)
     left = {entry.pk for of_event in entries.values() for entry in of_event.values() if entry.rode_demo}
-    return left.union(members.values_list("registration_id", flat=True))
+    left -= set(members.filter(registration_id__in=left).values_list("registration_id", flat=True))
+    return left.union(members.filter(RODE_DEMO).values_list("registration_id", flat=True))
 
 
 def _without(
