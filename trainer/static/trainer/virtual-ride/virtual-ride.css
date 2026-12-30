@@ -59,14 +59,14 @@ button{cursor:pointer}
 .route b{overflow-wrap:anywhere}
 .field{display:grid;grid-template-columns:1fr minmax(0,170px);align-items:center;gap:10px;margin:10px 0;font-size:14px}
 .field label{color:var(--muted)}
-/* a place's name wants more than the 170 px: its list stands whole under its label on a phone and an upright tablet. On
-   a wider page it, and a kilometre's field, stand on one line with the choice before them, and the rows of the start and
-   of the finish line up (#815): under its own label the list hung half a line lower than its neighbour */
-@media (max-width:900px){
-  .cols.start-at{grid-template-columns:1fr}
-  #startPointField,#finishPointField{grid-template-columns:1fr;gap:4px}
+/* a place's name wants more than the 170 px. To 960 px -- a phone, on its side too, less its screen's safe areas, a tablet
+   upright, the site's frame in a window under 1200 px -- its list takes a line of its own under its label, as wide as
+   its card. On a wider page it, and a kilometre's field, stand on one line with the choice before them, and the rows of
+   the start and of the finish line up (#815): beside that choice, under its own label, the list hung half a line lower */
+@media (max-width:960px){
+  #startPointField,#finishPointField{grid-column:1/-1;grid-template-columns:1fr;gap:4px}
 }
-@media not all and (max-width:900px){
+@media not all and (max-width:960px){
   .cols.start-at{grid-template-columns:274px minmax(0,1fr);column-gap:20px}
   .start-at .field ~ .field{grid-template-columns:130px minmax(0,1fr)}
   .start-at .field ~ .field input{max-width:170px}
