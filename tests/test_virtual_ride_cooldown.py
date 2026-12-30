@@ -1,9 +1,11 @@
 """A race's cool-down (issue #810; the maintainer, 2026-12-31): what its rider rides on after its line counts wherever a
 ride does -- the week, the totals, the statistics, the file Strava and intervals.icu get -- but in the race's result."""
 
+import io
 import tempfile
 
 import pytest
+from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils.formats import localize
@@ -97,6 +99,34 @@ class CoolDownTests(MemberClientMixin, TestCase):
         ride = self.save()
         session = dict(_messages(fit.activity(ride, tracks.of(ride)[0], [])))[fit.SESSION]
         self.assertEqual((session[20], session[22]), ([200], [30]))
+
+    def test_the_races_saved_before_are_given_theirs_and_the_tops_of_the_whole_ride(self):
+        older = self.save(cool_s=600)
+        kept = {field: getattr(older, field) for field in ("cooldown_s", "cooldown_m", "cooldown_climb_m")}
+        track = _track(600)
+        for point in track[1000:1010]:
+            point[5:9] = [15.0, 700, 100, 180]  # a sprint in it
+        tracks.write(older.pk, track, [])
+        VirtualRide.objects.filter(pk=older.pk).update(**dict.fromkeys(kept, 0), peak_5s_w=600, peak_1m_w=300)
+        plain = self.save()
+        said = io.StringIO()
+        call_command("cooldowns_from_tracks", "--dry-run", stdout=said)
+        older.refresh_from_db()
+        self.assertEqual(older.cooldown_m, 0)
+        call_command("cooldowns_from_tracks", stdout=said)
+        older.refresh_from_db()
+        plain.refresh_from_db()
+        self.assertEqual({field: getattr(older, field) for field in kept}, kept)
+        self.assertEqual((older.duration_s, older.distance_m), (RACE_S, RACE_M))  # the race's result as it was
+        self.assertEqual(
+            (older.peak_5s_w, older.peak_1m_w, older.max_speed_kmh, older.max_hr_bpm), (700, 300, 54.0, 180)
+        )
+        self.assertEqual(plain.cooldown_m, 0)
+        self.assertIn(f"ride {older.pk}: cooldown_s=", said.getvalue())
+        self.assertNotIn(f"ride {plain.pk}:", said.getvalue())
+        again = io.StringIO()
+        call_command("cooldowns_from_tracks", stdout=again)
+        self.assertEqual(again.getvalue(), "0 race(s) given their cool-down\n")
 
 
 @pytest.mark.parametrize("left_m", [RACE_M + 10, RACE_M + 4000])
