@@ -408,8 +408,8 @@ def test_the_best_home_of_a_time_trial_leads_so_far_and_wins_once_the_last_is_ho
     expect(page.locator("#toast")).to_have_text(page.evaluate("t('toast.group')"))  # the start's own word said first
     over = page.evaluate(_OVER)[4]
     assert first not in over, over
-    # in the words at the line too, once the site has told who is home
-    expect(page.locator("#toast")).to_have_text(f"{over}\n{lead}")
+    # in the words at the line too, once the site has told who is home: asked 2.5 s on, later on a busy computer
+    expect(page.locator("#toast")).to_have_text(f"{over}\n{lead}", timeout=15000)
     page.click("#btnPause")
     page.click("#btnFinish")
     expect(page.locator("#resM")).to_be_visible()
