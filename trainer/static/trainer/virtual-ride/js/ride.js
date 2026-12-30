@@ -79,6 +79,7 @@ function coolDownOf(track, raceM) {
   const after = track.filter(p => p[4] > raceM + LINE_SLACK_M), cool = { time: 0, m: 0, gain: 0 };
   if (!after.length) return cool;
   after.slice(1).forEach((p, i) => { const gap = p[0] - after[i][0]; cool.time += gap > PAUSE_FROM_S ? 1 : gap; cool.gain += Math.max(0, p[3] - after[i][3]); });
+  cool.gain = Math.round(cool.gain * 10) / 10; // to the tenth the heights are kept to, as the site's: summed, 25.5 m came out 25.4999
   cool.m = after[after.length - 1][4] - raceM;
   return cool;
 }

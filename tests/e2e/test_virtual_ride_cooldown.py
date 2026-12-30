@@ -6,6 +6,7 @@ import pytest
 from playwright.sync_api import Page, expect
 
 from tests.e2e.test_virtual_ride import _trainer_in_its_menu
+from trainer import cooldown
 
 # a ride or a race gathered on the page, its start a moment away
 _GATHERED = """([kind, route, event, finishM]) => {
@@ -147,6 +148,17 @@ def test_a_race_s_power_peaks_and_top_pulse_are_the_whole_ride_s_its_cool_down_s
     peaks = page.evaluate("Object.keys(sent).filter(k => k.startsWith('peak_')).map(k => [k, sent[k]])")
     assert len(peaks) == 14 and dict(peaks)["peak_30s_w"] == 400 and dict(peaks)["peak_2m_w"] == 300, peaks
     assert dict(peaks)["peak_4m_w"] is None and dict(peaks)["peak_15m_w"] is None, peaks
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_cool_down_s_climb_is_one_number_on_the_page_and_on_the_site(page: Page, live_server):
+    """(#810 review) Summed step by step, 25.5 m came out a hair under their half on the page, and the whole climb in
+    its file a metre short of the site's."""
+    _trainer_in_its_menu(page, live_server)
+    track = [[i, 43.2, 76.9, round(1000 + 0.3 * i, 1), 7200 + 8 * i, 8, 100, 80, 120] for i in range(2, 88)]
+    site = cooldown.ridden("race", 7200, track)
+    assert site["cooldown_climb_m"] == 25.5
+    assert page.evaluate("track => coolDownOf(track, 7200).gain", track) == 25.5
 
 
 # the top plate as it is read, 0..1 of its bar, where the last mark drawn on the strip stands, 0..1 of it -- the rider's
