@@ -6,6 +6,8 @@ it finds nothing more. A ride in demo mode keeps no track to read.
     manage.py cooldowns_from_tracks [--dry-run]
 """
 
+from itertools import pairwise
+
 from django.core.management.base import BaseCommand
 
 from trainer import cooldown, records, tracks
@@ -17,13 +19,24 @@ from .peaks_from_tracks import POWER_W, best_average
 SPEED_MS, HR_BPM = 5, 8
 
 
-def tops(points: list) -> dict[str, float | None]:
-    """The fields of a ride that keep a most of it, over all its track."""
+def tops(points: list, line: int) -> dict[str, float | None]:
+    """The fields of a ride that keep a most of it, as its cool-down has them, the track's points from ``line`` on: its
+    top speed and pulse, and the best average power of the seconds running that end in it, those before the line among
+    them. None of them runs over a stop: a browser that froze in the race counted noughts there (js/loop.js standStill),
+    a pause nothing, and a track does not tell the one from the other."""
     watts = [point[POWER_W] for point in points]
+    stops = [
+        i for i, (a, b) in enumerate(pairwise(points), 1) if b[cooldown.T_S] - a[cooldown.T_S] > tracks.PAUSE_FROM_S
+    ]
+    ridden = [(start, end) for start, end in pairwise([0, *stops, len(points)]) if end > line]
+
+    def peak(seconds: int) -> int:
+        return max(best_average(watts[max(a, line - seconds + 1) : b], seconds) or 0 for a, b in ridden)
+
     return {
-        **{records.peak_field(seconds): best_average(watts, seconds) for seconds in records.PEAK_SECONDS},
-        "max_speed_kmh": round(max(point[SPEED_MS] for point in points) * 3.6, 1),
-        "max_hr_bpm": max(point[HR_BPM] for point in points),
+        **{records.peak_field(seconds): peak(seconds) for seconds in records.PEAK_SECONDS},
+        "max_speed_kmh": round(max(point[SPEED_MS] for point in points[line:]) * 3.6, 1),
+        "max_hr_bpm": max(point[HR_BPM] for point in points[line:]),
     }
 
 
@@ -46,12 +59,12 @@ class Command(BaseCommand):
             if read is None:
                 self.stdout.write(f"ride {ride.pk}: its track file cannot be read")
                 continue
-            found: dict[str, float | None] = {**cooldown.ridden(ride.kind, ride.distance_m, read[0])}
+            points = read[0]
+            found: dict[str, float | None] = {**cooldown.ridden(ride.kind, ride.distance_m, points)}
             if not found["cooldown_m"]:
                 continue
-            found.update(
-                {field: top for field, top in tops(read[0]).items() if top and top > (getattr(ride, field) or 0)}
-            )
+            most = tops(points, len(points) - len(cooldown.after_line(ride.distance_m, points)))
+            found.update({field: top for field, top in most.items() if top and top > (getattr(ride, field) or 0)})
             given += 1
             self.stdout.write(f"ride {ride.pk}: " + ", ".join(f"{field}={value}" for field, value in found.items()))
             if not dry_run:

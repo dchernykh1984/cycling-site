@@ -128,6 +128,20 @@ class CoolDownTests(MemberClientMixin, TestCase):
         call_command("cooldowns_from_tracks", stdout=again)
         self.assertEqual(again.getvalue(), "0 race(s) given their cool-down\n")
 
+    def test_a_browser_that_froze_in_a_race_saved_before_adds_nothing_to_its_peaks(self):
+        """Its page counted the frozen seconds as nought, and the track has no points for them: read straight across,
+        its best fifteen minutes went up from 133 W to 200."""
+        frozen = _track(60)
+        for point in frozen[600:]:
+            point[0] += 300  # the lid closed for five minutes after ten
+        older = self.save(track=frozen, duration_s=RACE_S + 300)
+        page = {"peak_5m_w": 200, "peak_10m_w": 200, "peak_15m_w": 133, "peak_1m_w": 200, "peak_5s_w": 200}
+        VirtualRide.objects.filter(pk=older.pk).update(cooldown_s=0, cooldown_m=0, cooldown_climb_m=0, **page)
+        call_command("cooldowns_from_tracks", stdout=io.StringIO())
+        older.refresh_from_db()
+        self.assertEqual(older.cooldown_m, 480)
+        self.assertEqual({field: getattr(older, field) for field in page}, page)
+
 
 @pytest.mark.parametrize("left_m", [RACE_M + 10, RACE_M + 4000])
 def test_a_race_left_midway_has_no_cool_down(left_m: float):
