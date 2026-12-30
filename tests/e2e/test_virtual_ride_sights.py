@@ -242,8 +242,8 @@ def test_a_quiet_sight_is_drawn_and_told_nobody_of(page: Page, live_server):
                 own.quiet = quiet; lms.forEach(l => {{ if (l.lat === lm.lat && l.lon === lm.lon) l.quiet = quiet; }});
                 const told = new Set(); let marks = 0;
                 g.fillRect = (...a) => {{ marks++; fill.apply(g, a); }}; drawMini(); g.fillRect = fill;
-                rideHooks.sight = l => told.add(l.name); lms.forEach(l => {{ l.done = false; }});
-                for (let s = 0; s < T.L; s += 20) {{ me.s = s; stepRide(1 / 60, {_STILL}, 0); }}
+                rideHooks.sight = l => told.add(l.name); lms.forEach(l => {{ l.toldPass = null; }});
+                for (let s = 0; s < T.L; s += 20) {{ me.s = s; me.v = 8; stepRide(1 / 60, {_STILL}, 0); }}
                 rideHooks.sight = sight; renderMenu();
                 const card = document.querySelector('#routes .route[aria-pressed=true]');
                 return [card.textContent.includes(lm.name), told.has(lm.name), marks];

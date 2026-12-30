@@ -18,6 +18,19 @@ let rideWind = null; // the wind of the ride under way, { ms, from }: a group ra
 // what the page does when something happens in the ride: go, lap, sight, finish, planStep, planSoon, planDone
 const rideHooks = {};
 function rideEvent(type, ...args) { const f = rideHooks[type]; if (f) f(...args); }
+// a ride begun s metres along: a sight it would have told of before s is passed over there, its rider by it already, and
+// told a lap on
+function sightsFrom(T, s) { for (const l of world.lms) { const { left, pass } = sightNext(T, l, s); l.toldPass = left <= sightAhead(l) ? pass : null; } }
+// The sights the rider comes up to, each told of once a pass, as far ahead as their speed asks (sightCue); one whose turn
+// comes in a cutting, as the rider speeds up there, waits for the open road
+function tellSights(T) {
+  for (const l of world.lms) {
+    if (!sightTold(T, l)) continue;
+    const { left, pass } = sightNext(T, l, me.s), lead = (((l.s - sightCue(T, l, me.v)) % T.L) + T.L) % T.L;
+    if (l.toldPass === pass || !left || left > lead || cuttingAt(T, me.s)) continue;
+    l.toldPass = pass; rideEvent('sight', l);
+  }
+}
 // rho and draft are the air a rider is in: sea level and no wake until the ride's step sets them (airAround)
 function newRider(name, color, mass, s, lane) { return { name, color, mass, v: 0, s, lane, CdA: PHYS.CdA, rho: airDensity(0), draft: 0, phase: Math.random() * 6, finishT: null, P: 0 }; }
 // The bikes as drawn (js/riders.js) are 1.71 m from tyre to tyre: two riders' points that far apart leave no gap
@@ -329,14 +342,14 @@ function stepRide(dt, inp, t, left = 0) {
         // тренировка по плану: маршрут крутится кругами, финиш — когда закончится последний шаг; a free ride and a ride
         // together lap it as long as their riders like
         const lap = Math.floor(me.stats.dist / (world.FIN - world.S0));
-        if (lap > me.lap) { me.lap = lap; world.lms.forEach(l => { l.done = false; }); rideEvent('lap', lap + 1); }
+        if (lap > me.lap) { me.lap = lap; rideEvent('lap', lap + 1); }
         if (rideMode === 'plan' && Work.active && Work.update(dt, inp.cad, inp.mode, inp.P, !!inp.gear, me.s - s0)) rideEvent('planDone');
       } else if (me.finishT == null && me.s >= world.FIN) { me.finishT = kept10(raceT); me.crossedT = raceT; rideEvent('finish'); }
       else if (me.finishT == null && world.FIN - world.S0 > T.L * 1.5) { // a race of several laps: each one said, at its line
         const lap = Math.floor((me.s - world.S0 + (world.finBack || 0)) / T.L);
-        if (lap > me.lap) { me.lap = lap; world.lms.forEach(l => { l.done = false; }); rideEvent('lap', lap + 1); }
+        if (lap > me.lap) { me.lap = lap; rideEvent('lap', lap + 1); }
       }
-      world.lms.forEach(l => { if (l.done || !sightTold(T, l)) return; const past = (((me.s - sightCue(T, l)) % T.L) + T.L) % T.L; if (past >= 0 && past < SIGHT_CUE_SPAN_M) { l.done = true; rideEvent('sight', l); } });
+      tellSights(T);
     } else { me.s += stepRider(me, 60, grade, dt); }
   }
   bots.forEach(b => {

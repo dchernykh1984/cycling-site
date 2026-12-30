@@ -87,6 +87,29 @@ def test_a_ride_starts_at_the_sight_chosen(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_ride_begun_right_before_a_sight_tells_of_it_a_lap_on(page: Page, live_server):
+    """Its rider is by it at the start: told of then, it took the place of the start's own words. A second ride on the
+    same route tells of what the first one told of too."""
+    _trainer_in_its_menu(page, live_server)
+    hotel = _point(page, "center", "hotel-kazakhstan")
+    _choose(page, "center", start="km", start_km=str((hotel - 100) / 1000))
+    for _ in range(2):
+        _ride(page, "free")
+        first, later = page.evaluate(
+            """() => { const told = [], was = rideHooks.sight; rideHooks.sight = l => told.push(l.id);
+                try {
+                    phase = 'race'; cdT = -1; me.v = 8;
+                    for (let m = 0; m <= 100; m += 5) { me.s = world.S0 + m; tellSights(world.T); }
+                    const first = told.splice(0);
+                    for (let m = -90; m <= 100; m += 5) { me.s = world.S0 + world.T.L + m; tellSights(world.T); }
+                    return [first, told];
+                } finally { rideHooks.sight = was; } }"""
+        )
+        assert "hotel-kazakhstan" not in first and later.count("hotel-kazakhstan") == 1, (first, later)
+        page.evaluate("startMenu()")
+
+
+@pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("width", [_PHONE_FRAME["width"], 834, 960])
 def test_on_a_phone_and_an_upright_tablet_the_lists_of_sights_stand_under_their_labels_as_wide_as_their_card(
     page: Page, live_server, width
@@ -537,11 +560,11 @@ def test_a_road_ridden_there_and_back_tells_its_sights_both_ways_each_on_its_sid
             return said; }"""
     )
     assert told == [
-        "On the left as you ride: Alpen Rose hotel",
+        "Ahead on the left: Alpen Rose hotel",
         "Ahead: the border guards' checkpoint",
         "Ahead: the U-turn by the Cosmostation",
         "Ahead: the border guards' checkpoint",
-        "On the right as you ride: Alpen Rose hotel",
+        "Ahead on the right: Alpen Rose hotel",
     ], told
 
 

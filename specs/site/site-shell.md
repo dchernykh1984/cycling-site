@@ -1297,15 +1297,17 @@ on the road --, and a bunch spreads from it towards the road's middle, the camer
 (`tests/e2e/test_virtual_ride_surroundings.py`). On a map whose
 traffic keeps left (its `"drive": "left"`: Cyprus; the maintainer, 2026-12-26) all of it is the other way round: the
 riders on the left half, out and back alike, a turn on the road bearing left into its circle and round it to the right. A sight
-shows on a route within its own reach, else 14 km for one seen from afar, else 1.3 km, and a rider is told of it
-220 m before its nearest point, "on the left as you ride" or the right: the side it stands on as the road comes to it,
-on a hairpin the side it is on past the bend (the Alpen Rose, on the left of the climb to the Cosmostation) -- on a
-road ridden there and back, each way, the way back at the route's "back" point (the maintainer, 2026-12-03), one
-nearer the start than it is told ahead on the way back alone (the Cosmostation's Flow Park); one marked as on the
-mountains' side ("told": "mountains") told so where the road runs across their way, as Granfondo's Flow Park --,
-earlier the further it stands off, and before a tunnel's cutting that would hide it; sights told together are said
-one after another, after a lap's number, none once the ride is over; a Ferris wheel's rim is as thick as a rider sees it from the route, thicker the further it stands off (Kok-Tobe's
-from Granfondo); a building OpenStreetMap
+shows on a route within its own reach, else 14 km for one seen from afar, else 1.3 km, and a rider is told of it some 25
+seconds of riding before its nearest point, 220 m at most -- 220 m at any speed, a climb's came up a minute or two after
+its words (issue #805) --, "ahead on the left" or the right: the side it stands on as the road comes to it, on a hairpin
+the side it is on past the bend (the Alpen Rose, on the left of the climb to the Cosmostation) -- on a road ridden there
+and back, each way, the way back at the route's "back" point (the maintainer, 2026-12-03), one nearer the start than it
+is told ahead on the way back alone (the Cosmostation's Flow Park), on a ring a lap on; one marked as on the mountains'
+side ("told": "mountains") told so where the road runs across their way, as Granfondo's Flow Park --, 1.2 times as far
+ahead as it stands off the road where that is more, so that it is in view, and before a tunnel's cutting that would hide
+it; sights told together are said one after another, after a lap's number, none once the ride is over; a Ferris wheel's
+rim is as thick as a rider sees it from the route, thicker the further it stands off (Kok-Tobe's from Granfondo); a
+building OpenStreetMap
 outlines may be one, drawn to its outline and height with its name lit on its roof (the Royal Tulip hotel by
 Medeu's way). Tests:
 `tests/test_virtual_ride_maps.py`, `tests/e2e/test_virtual_ride.py`, `tests/e2e/test_virtual_ride_surroundings.py`,

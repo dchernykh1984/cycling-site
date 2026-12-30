@@ -179,7 +179,7 @@ function startRace() {
     world.finBack = world.finishM == null ? lineBack(world.T, world.S0) : 0; placeArches(world);
     Segs.prepare(world); // the member's Strava segments on this route, read while the countdown runs
     segSayMissing();
-    world.lms.forEach(l => { l.done = false; });
+    sightsFrom(world.T, world.S0);
     me = startRider(newRider(t('you'), ownColour(), settings.mass, world.S0, keepLane(route.width)));
     // the rider's place in the order the ride's riders came in: their row on its start's grid (js/pack.js)
     // one not in the list the page had -- come after it -- stands at the back, as the others' pages put them

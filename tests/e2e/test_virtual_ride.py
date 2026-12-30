@@ -579,24 +579,75 @@ def test_a_sight_on_a_road_ridden_both_ways_is_told_on_the_side_it_is_passed(pag
     )
     # Granfondo passes it near its far turn, past half its lap; the Cosmostation's way back is its lap's second half
     assert told == [["granfondo", [["mountains", True]]], ["kosmostantsiya", [["right", True]]]], told
-    assert page.evaluate("t('sight.mountains', { name: 'Flow Park' })") == "On the mountains' side: Flow Park"
+    assert page.evaluate("t('sight.mountains', { name: 'Flow Park' })") == "Ahead, on the mountains' side: Flow Park"
 
 
 @pytest.mark.django_db(transaction=True)
 def test_a_sight_is_told_of_where_it_is_in_view_and_not_in_a_tunnel_s_cutting(page: Page, live_server):
     """Nurly Tau was told of on the Central loop and Granfondo while their riders were down Al-Farabi's tunnel,
-    whose walls hid it: a sight is told of before such a cutting, ahead of it to one side."""
+    whose walls hid it: a sight is told of before such a cutting, ahead of it to one side, however slowly it is come
+    to."""
     page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildCourse === 'function'")
     seen = page.evaluate(
-        """() => ['center', 'granfondo'].map(id => {
+        """() => ['center', 'granfondo'].flatMap(id => {
             const c = buildCourse(ROUTES.find(r => r.id === id)), T = c.T, l = c.lms.find(x => x.type === 'towers');
-            const cue = sightCue(T, l), cut = tunnelZones(T).some(z => cue >= z.s0 - 20 && cue <= z.s1 + 20);
-            return [id, Math.round(l.s - cue), cut];
+            return [2, 5, 12].map(v => {
+                const cue = sightCue(T, l, v); return [id, v, Math.round(l.s - cue), !!cuttingAt(T, cue)]; });
         })"""
     )
     # out of every cutting, and at least the usual way before its nearest point
-    assert all(not cut and before >= 220 for _id, before, cut in seen), seen
+    assert all(not cut and before >= 220 for _id, _v, before, cut in seen), seen
+
+
+# Two laps ridden at a speed told by its metres, `slow` and `fast` by turns: what is wrong with where each sight is told
+# of, and [speed, how far off the road, metres ahead] of every one told by the rule alone
+_TOLD = """([ids, speeds]) => {
+  const was = [world, me, rideHooks.sight], STEP = 4, wrong = [], leads = [];
+  try {
+    for (const id of ids) for (const [slow, fast, every] of speeds) {
+      const c = buildCourse(ROUTES.find(r => r.id === id)), T = c.T, told = new Map(c.lms.map(l => [l, []]));
+      world = c; me = { s: c.S0, v: 0 }; sightsFrom(T, c.S0);
+      rideHooks.sight = l => told.get(l).push([me.s, me.v]);
+      const end = c.S0 + 2 * T.L;
+      for (; me.s < end; me.s += STEP) { me.v = Math.floor(me.s / every) % 2 ? fast : slow; tellSights(T); }
+      for (const [l, all] of told) {
+        const say = what => wrong.push([id, slow, fast, l.name, Math.round(l.s), what]);
+        if (!sightTold(T, l)) { if (all.length) say('told though quiet'); continue; }
+        for (const at of [l.s, l.s + T.L]) {
+          if (at > end) continue;
+          const its = all.filter(([s]) => s < at && s > at - T.L * .6);
+          if (at - c.S0 <= sightAhead(l)) { if (its.length) say('told though the ride starts by it'); continue; }
+          if (its.length !== 1) { say(`told ${its.length} times`); continue; }
+          const [[s, v]] = its, left = at - s, rule = Math.max(Math.min(220, 25 * v), l.dist * 1.2);
+          const cut = cuttingAt(T, at - rule);  // it would be told in this cutting: it is right before it
+          if (cuttingAt(T, s)) say('told in a cutting');
+          if (cut && left > rule) { if (cuttingAt(T, s + 20 + 2 * STEP) !== cut) say(`told ${left} m off`); continue; }
+          // the speed at once another, it is told of as soon as the new one asks
+          if (left > rule + 1 || (slow === fast && left < rule - STEP)) say(`told ${left} m ahead, not ${rule}`);
+          leads.push([v, l.dist, left]);
+        }
+      }
+    }
+  } finally { [world, me, rideHooks.sight] = was; }
+  return { wrong, leads };
+}"""
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_sight_is_told_of_some_25_seconds_ahead_once_each_time_it_is_passed(page: Page, live_server):
+    """(issue #805) Told of 220 m before it at any speed, a sight of the climb to the Big Almaty Lake came up a minute
+    or two after its words: the slower the ride, the nearer it is told of -- 25 seconds of riding before it, 220 m at
+    most --, but one that stands off the road early enough to be in view, 1.2 times as far ahead as it stands off.
+    Once a pass, whatever the speed does meanwhile; a lap on, for one the ride starts by."""
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
+    page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildCourse === 'function'")
+    ids = ["center", "granfondo", "kosmostantsiya", "ushkonyr", "small-ring", "polis-reverse"]
+    # at a climb's pace, on the flat and down a hill, and at a speed that changes every so many metres
+    got = page.evaluate(_TOLD, [ids, [[2, 2, 1], [6, 6, 1], [14, 14, 1], [2, 14, 70], [14, 3, 150]]])
+    assert got["wrong"] == [], got["wrong"][:12]
+    by_the_road = [left / v for v, dist, left in got["leads"] if v == 2 and dist < 30]
+    assert len(by_the_road) > 60 and max(by_the_road) <= 25, (len(by_the_road), max(by_the_road))
 
 
 @pytest.mark.django_db(transaction=True)
