@@ -251,6 +251,7 @@ _TODAY = datetime.date(2026, 12, 31)  # the clock is stopped at it: "30 December
         ("{} in 3 days", {"said": "in 3 days", "date": "2027-01-03"}, "2027-01-03"),
         ("{} in 2 weeks", {"said": "in 2 weeks", "date": "2027-01-14"}, "2027-01-14"),
         ("{} in 2 weeks on Saturday", {"said": "in 2 weeks on Saturday", "date": "2027-01-16"}, "2027-01-16"),
+        ("{} in 2 weeks on Wednesday", {"said": "in 2 weeks on Wednesday", "date": "2027-01-13"}, "2027-01-13"),
         ("{} in 13 months", {"said": "in 13 months", "date": "2028-01-31"}, "2028-01-31"),
         ("{}", {"said": "tomorrow", "date": "2027-01-01"}, None),  # not their words
         ("{} mondays", {"said": "monday", "date": "2027-01-04"}, None),
@@ -262,7 +263,7 @@ _TODAY = datetime.date(2026, 12, 31)  # the clock is stopped at it: "30 December
         ("{} 30 December", {"said": "30 December", "date": "2026-12-03"}, None),  # misread
         ("{} 30 December 2026", {"said": "30 December 2026", "date": "2027-12-30"}, None),
         ("{} in 3 days", {"said": "in 3 days", "date": "2027-01-04"}, None),
-        ("{} in 2 weeks", {"said": "in 2 weeks", "date": "2027-01-13"}, None),
+        ("{} in 3 weeks", {"said": "in 3 weeks", "date": "2027-01-14"}, None),
         ("{} in 2 months", {"said": "in 2 months", "date": "2027-01-31"}, None),
         ("{} tomorrow", {"said": "tomorrow", "date": "2027-13-45"}, None),  # no day at all
         ("{} tomorrow", {"said": "tomorrow", "date": 20270101}, None),
