@@ -63,10 +63,10 @@ const KIT_SCALE = 2; // the kit's pictures as fine as kits.js paints them
 // for the three held the air over two of them (the maintainer, 2026-12-15). One who chose none -- every other rider of
 // a ride, whose bike the page does not say -- rides the road bike.
 // The third: how far its tyres stand taller than the road bike's, metres -- the bike and its rider lifted by as much,
-// or a fat tyre ran sunk in the road (scripts/virtual_ride/build_bike.py KINDS: a tenth of the wheel by its tyre's share).
+// or a fat tyre ran sunk in the road (scripts/virtual_ride/build_bike.py KINDS).
 export const BIKES = {
-  road: ['bike', 'drops-high', 0], aero: ['bike_aero', 'drops', 0], tt: ['bike_tt', 'aero', 0], gravel: ['bike_gravel', 'drops-high', 0.0085],
-  hybrid: ['bike_hybrid', 'flat', 0.005], mtb: ['bike_mtb', 'flat-mtb', 0.024], fs: ['bike_fs', 'flat-fs', 0.027],
+  road: ['bike', 'drops-high', 0], aero: ['bike_aero', 'drops', 0], tt: ['bike_tt', 'aero', 0], gravel: ['bike_gravel', 'drops-high', 0.005],
+  hybrid: ['bike_hybrid', 'flat', 0.005], mtb: ['bike_mtb', 'flat-mtb', 0.01], fs: ['bike_fs', 'flat-fs', 0.012],
 };
 export const looksOf = kind => BIKES[kind] || BIKES.road;
 // The bars before the eyes in first person (the maintainer, 2026-12-14): the chosen bike's own -- a drop bar, a time

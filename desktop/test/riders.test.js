@@ -142,8 +142,8 @@ test('a rider rides the bike of the kind chosen, seated for it; one whose kind i
   assert.deepEqual(looksOf('tt'), ['bike_tt', 'aero', 0]);
   assert.deepEqual(looksOf('mtb').slice(0, 2), ['bike_mtb', 'flat-mtb']);
   assert.deepEqual(looksOf(), ['bike', 'drops-high', 0]);
-  // a fat tyre stands taller: its bike lifted by a few centimetres, a road bike's by none
-  assert.ok(looksOf('mtb')[2] > 0.015 && looksOf('mtb')[2] < 0.04 && looksOf('fs')[2] >= looksOf('mtb')[2]);
+  // a fat tyre stands taller, its bike lifted by as much (bikes.test.js measures by how much), a road bike's by none
+  assert.ok(looksOf('fs')[2] >= looksOf('mtb')[2] && looksOf('mtb')[2] > looksOf('gravel')[2]);
   assert.deepEqual(looksOf('a kind to come'), looksOf('road'));
   assert.equal(figureFile(true, 'drops'), 'rider_f');
   assert.equal(figureFile(false, 'flat'), 'rider_m_flat');
