@@ -82,6 +82,13 @@ way only is seen from behind there.
   fences (OSM `railway`, `power=line`, `barrier`).
 - **What marks the road.** Signals at junctions, bus stops, kilometre posts; on a circuit its kerbs,
   painted run-offs, gravel, rails, catch fences, stands and pits (`js/racetrack.js`; "A circuit" below).
+- **A sign in three languages.** A board by the road -- a hotel's or a river's name, a warning, a welcome, a signpost,
+  a canopy -- gets its words in ru, kk and en (`text`, `sign`, `words`) as it is added, even where the film, a photo or
+  the map shows it in one language alone, and is drawn in the page's (the maintainer, 2026-12-31, #804: the Alpen Rose's
+  was in English for everyone). Look the name up in the other two first -- photos, the place's own page, OpenStreetMap's
+  `name:*` --, then translate it. Not a banner's or a logo's: a logo stands as the place writes it, one string, listed in
+  `LOGOS` (`tests/trainer_page.py`). `test_a_word_written_in_the_world_is_in_every_language` holds the maps' data,
+  `test_every_word_painted_in_the_world_is_in_the_page_s_language` what is drawn.
 - **A point at the far turn.** A road ridden there and back has a point a ride can finish or be timed at
   where it turns: a sight within 100 m of the turn, else a sign of the route's own (`"type": "sign"`,
   `"routes": [its id]`, the text `{ru, kk, en}` "U-turn") on the rider's side of the way there, 15 m before it.
