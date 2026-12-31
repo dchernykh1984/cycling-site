@@ -135,6 +135,8 @@
       var one = {};
       one[key] = event.target.open;
       if (one[key] !== D.folds[key]) like({ folds: one });
+    }, keydown: function (event) { // held down on a button gone from here, Enter folded and unfolded this on and on (review)
+      if (event.repeat && event.key === 'Enter' && event.target === head) event.preventDefault();
     } } }, [head, inside]);
   }
   function fold(key, words, inside) { return folds(key, null, el('summary', { text: words }), inside); }
@@ -1204,8 +1206,10 @@
       }; }
       return api('/rides/' + ride.source + '/' + ride.id + '/power', { method: 'PUT', body: { counts: !ride.power_counts } }).then(function () {
         return renew(next('button'), next('.training-ride-name'));
-      }).then(function () { // greyed a moment more: a double press's second is meant for the ride that stood here before
-        main.querySelectorAll('.training-ride button').forEach(function (one) { waits(one, new Promise(function (done) { setTimeout(done, TWICE_MS); })); });
+      }).then(function () { // a moment more they take no press: a double one's second is meant for what stood here before
+        var now = main.querySelector('.training-data');
+        now.style.pointerEvents = 'none';
+        setTimeout(function () { now.style.pointerEvents = ''; }, TWICE_MS);
       }).catch(failed);
     }
     function same(a, b) { return a && b && a.at === b.at && a.year === b.year && a.seconds === b.seconds; }

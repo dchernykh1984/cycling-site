@@ -17,9 +17,11 @@ from trainer.records import PEAK_FIELDS
 from training.models import FtpValue, ServiceRide, ThresholdHr, WeightEntry
 
 _TOP = "e => e.getBoundingClientRect().top"
-# the second press of a double one: on the button that has come in the pressed one's place, as soon as it is there
-_TWICE = """which => new MutationObserver(() => setTimeout(() => { const next = document.querySelector(which);
-    if (next) next.click(); })).observe(document.getElementById('training-main'), { childList: true })"""
+# the second press of a double one: where the first was, as soon as what came of that one is there
+_TWICE = """() => { let at;
+    addEventListener('click', e => { if (e.isTrusted && e.detail) at = [e.clientX, e.clientY]; }, true);
+    new MutationObserver(() => setTimeout(() => { if (at) document.elementFromPoint(...at).click(); }))
+        .observe(document.getElementById('training-main'), { childList: true }); }"""
 _LEFT_OUT = '[data-fold="uncounted"]'
 
 
@@ -39,6 +41,12 @@ def _ride(member, ago, watts, **more):  # noqa: F811
 
 def _best(page: Page):
     return page.locator("table .training-power").first
+
+
+def _pressable(page: Page):
+    """Not in the moment after a ride was left out or given back: a click that waits for its end scrolls the page, in
+    WebKit."""
+    expect(page.locator(".training-data")).to_have_css("pointer-events", "auto")
 
 
 def _choose(page: Page, period: str):
@@ -268,9 +276,9 @@ def test_a_mistaken_power_leaves_the_records_and_comes_back(page: Page, live_ser
     _nothing_off_the_edge(page)
     leave, name = card.get_by_role("button", name="Do not count its power"), card.locator(".training-ride-name")
     before = leave.evaluate(_TOP)
-    page.evaluate(_TWICE, ".training-looked button")
+    page.evaluate(_TWICE)
     for watts in (1500, 640):
-        expect(leave).to_be_enabled()  # a click that waits for it scrolls the page meanwhile, in WebKit
+        _pressable(page)
         leave.click()
         expect(name).to_contain_text(f"Ride of {watts} W")
         expect(name).to_be_focused()  # read out, and no key held down goes on to the next ride's button
@@ -291,7 +299,7 @@ def test_a_mistaken_power_leaves_the_records_and_comes_back(page: Page, live_ser
     expect(listed.first).to_be_visible()
     power.click()
     expect(name).to_contain_text("Ride of 640 W")
-    page.evaluate(_TWICE, f"{_LEFT_OUT} button")
+    page.evaluate(_TWICE)
     for left, watts in ((1, 1500), (0, 1900)):  # and back: the ride of the power pressed is always the one it is set on
         listed.filter(has_text=f"Ride of {watts} W").get_by_role("button", name="Count its power again").click()
         expect(listed).to_have_count(left)
@@ -313,7 +321,7 @@ def test_a_ride_given_back_from_the_list_leaves_the_next_one_in_its_place(page: 
     listed = names.all_inner_texts()
     assert len(listed) == 5
     for k in (3, 3, 0):  # the last but one, the last, the first
-        expect(back.nth(k)).to_be_enabled()  # a click that waits for it scrolls the page meanwhile, in WebKit
+        _pressable(page)
         page.evaluate("scrollTo(0, document.documentElement.scrollHeight)")
         page.evaluate(_FRAME)
         back.nth(k).click()
@@ -365,31 +373,48 @@ def test_a_year_s_next_ride_stands_in_the_place_of_the_one_left_out(page: Page, 
 
 
 @pytest.mark.django_db(transaction=True)
-def test_the_only_ride_of_a_period_left_out_is_still_there_to_be_given_back(page: Page, live_server, member):  # noqa: F811
-    """No power is left to stand its card under: the list at the end has it, and a keyboard goes on from there."""
+@pytest.mark.parametrize("held", [False, True])
+def test_the_only_ride_of_a_period_left_out_is_still_there_to_be_given_back(page: Page, live_server, member, held):  # noqa: F811
+    """No power is left to stand its card under: the list at the end has it, and a keyboard goes on from there. Nothing
+    more of the press folds the header now in the button's place, to be kept so: a double click's second did, and a key
+    held down (review)."""
     ride = ServiceRide.objects.create(
         user=member, service="intervals", external_id="i5", ridden_on=_day(5), measured_power=True, elapsed_s=3700,
         started_at=timezone.now() - datetime.timedelta(days=5), duration_s=3600, distance_m=40000, climb_m=0,
         **dict.fromkeys(PEAK_FIELDS, 1900),
     )  # fmt: skip
     _open(page, live_server, member, "records/")
+    page.evaluate(_TWICE)
     _best(page).click()
     expect(page.locator(".training-looked")).to_contain_text("A ride from intervals.icu")
-    page.get_by_role("button", name="Do not count its power").press("Enter")
-    expect(page.locator("table .training-power")).to_have_count(0)
-    head = page.locator(f"{_LEFT_OUT} > summary")
-    expect(head).to_be_focused()
-    expect(head).to_be_in_viewport()
-    ride.refresh_from_db()
+    left, curves = page.locator(_LEFT_OUT), page.locator('[data-fold="curves"]')
+
+    def press(name, gone_to):
+        button, head = page.get_by_role("button", name=name), gone_to.locator("> summary")
+        if held:
+            button.focus()
+            page.keyboard.down("Enter")
+        else:
+            button.click()
+        expect(head).to_be_focused()
+        expect(head).to_be_in_viewport()
+        if held:
+            for _ in range(3):
+                page.keyboard.down("Enter")  # held, it comes again and again
+            page.keyboard.up("Enter")
+        page.evaluate(_FRAME)
+        ride.refresh_from_db()
+
+    press("Do not count its power", left)
     assert ride.power_counts is False
+    expect(page.locator("table .training-power")).to_have_count(0)
+    expect(left).to_have_js_property("open", False)
     page.keyboard.press("Enter")
-    back = page.get_by_role("button", name="Count its power again")
-    expect(back).to_be_enabled()
-    back.press("Enter")
-    expect(head).to_have_count(0)
-    expect(page.locator('[data-fold="curves"] > summary')).to_be_focused()  # the list gone, the curves over it
-    ride.refresh_from_db()
+    press("Count its power again", curves)  # the list gone, the curves over it
     assert ride.power_counts is True
+    expect(left).to_have_count(0)
+    expect(curves).to_have_js_property("open", True)
+    assert User.objects.get(pk=member.pk).training_display["folds"] == {"uncounted": True}
 
 
 @pytest.mark.django_db(transaction=True)
