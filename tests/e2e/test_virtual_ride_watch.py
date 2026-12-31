@@ -275,6 +275,26 @@ def test_the_member_s_own_lap_is_not_said_over_another_s_ride(page: Page, live_s
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_sight_by_the_member_s_own_road_waits_for_them_to_look_at_it_again(page: Page, live_server):
+    """Its words' turn come while another's ride was on the screen, a sight was told of over that ride (review of
+    #820): it waits, and one still ahead is said to the member back at their own ride, one passed meanwhile is not."""
+    _riding_beside_them(page, live_server)
+    page.evaluate(
+        """() => { world.lms = []; toast('', 0.01);
+            rideHooks.sight({ name: 'Passed', side: 'right', s: me.s + 3 });
+            rideHooks.sight({ name: 'Tower', side: 'right', s: me.s + 400 }); sightSaidTo = clockT + 1; }"""
+    )
+    page.locator("#boardList button.row").click()
+    page.evaluate("() => { me.v = 8; for (let i = 0; i < 10; i++) { takeTime(200); rideStep(performance.now()); } }")
+    assert page.evaluate("$('#toast').textContent") not in page.evaluate(
+        "['Passed', 'Tower'].map(name => t('sight.right', { name }))"
+    )
+    page.locator("#watchBack").click()
+    page.evaluate("drawFrame(200)")
+    assert page.evaluate("$('#toast').textContent") == page.evaluate("t('sight.right', { name: 'Tower' })")
+
+
+@pytest.mark.django_db(transaction=True)
 def test_the_eye_is_said_in_words_over_the_table(page: Page, live_server):
     """Review of #715, cycle 1: the interface's rule 8 -- an icon never carries its meaning alone."""
     _riding_beside_them(page, live_server)

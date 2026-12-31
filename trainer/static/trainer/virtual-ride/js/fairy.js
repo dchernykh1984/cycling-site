@@ -1162,7 +1162,7 @@ function fairyRidden(w, from, to) {
   if (!(to > from)) return;
   // counted as ever, heard unless another's ride is on the screen: its rider's stars are heard there (fairyTick)
   if (st) st.list.forEach(p => { if (passes(p.s)) { fair.starsGot++; if (!Watch.who) soundEvent('star'); } });
-  fair.plates.forEach(p => { if (passes(p.s - FAIRY_PLATE_SAID_M)) rideHooks.sight({ name: p.name, side: p.side, said: p.side }); });
+  fair.plates.forEach(p => { if (passes(p.s - FAIRY_PLATE_SAID_M)) rideEvent('sight', { name: p.name, side: p.side, said: p.side, s: p.s }); });
 }
 // Where an animal stands at (x, z): on the ground as drawn, or a road's bank -- and on the road or its shoulder, one
 // crossing it, on their surface: the land lies 1.2 m under them

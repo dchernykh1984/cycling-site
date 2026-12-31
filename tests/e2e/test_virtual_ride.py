@@ -628,11 +628,9 @@ _TOLD = """([ids, speeds, inCut]) => {
           const cut = cuttingAt(T, at - rule);  // it would be told in this cutting: it is right before it
           if (cuttingAt(T, s)) say('told in a cutting');
           if (cut && left > rule) { if (cuttingAt(T, s + 20 + 2 * STEP) !== cut) say(`told ${left} m off`); continue; }
-          if (c.FIN > s && c.FIN - s < v * 4.5) say("told as the lap's number comes");
-          // begun past its place it is told of at once, or out of the cutting; at a line, past it; the speed at once
-          // another, as soon as the new one asks
-          const late = at - rule <= S0 || (at - rule < c.FIN && s >= c.FIN && s < c.FIN + STEP)
-            || (inCut && cuttingAt(T, s - STEP) === cuttingAt(T, S0));
+          // begun past its place it is told of at once, or out of the cutting; the speed at once another, as soon as
+          // the new one asks
+          const late = at - rule <= S0 || (inCut && cuttingAt(T, s - STEP) === cuttingAt(T, S0));
           if (left > rule + 1 || (slow === fast && !late && left < rule - STEP))
             say(`told ${left} m ahead, not ${rule}`);
           leads.push([v, l.dist, left]);
@@ -650,7 +648,7 @@ def test_a_sight_is_told_of_some_25_seconds_ahead_once_each_time_it_is_passed(pa
     or two after its words: the slower the ride, the nearer it is told of -- 25 seconds of riding before it, 220 m at
     most --, but one that stands off the road early enough to be in view, 1.2 times as far ahead as it stands off.
     Once a pass, whatever the speed does meanwhile; a lap on, for one the ride starts by; never in a tunnel's cutting,
-    where the ride may begin, nor right before a lap's line, whose number took the place of its words (review)."""
+    where the ride may begin."""
     page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildCourse === 'function'")
     ids = ["center", "granfondo", "kosmostantsiya", "ushkonyr", "small-ring", "polis-reverse"]

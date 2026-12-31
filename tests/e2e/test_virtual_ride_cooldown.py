@@ -42,7 +42,8 @@ def test_a_ride_together_on_a_loop_laps_on_until_its_rider_ends_it(page: Page, l
     assert after == ["race", None, False, 2, 0, [2, 3]], after
     # the lap's number stays on the screen though a sight by the line comes up as it is said
     said = page.evaluate(
-        "() => { rideHooks.lap(4); rideHooks.sight({ name: 'Tower', side: 'right' }); return $('#toast').textContent; }"
+        """() => { rideHooks.lap(4); rideHooks.sight({ name: 'Tower', side: 'right', s: me.s + 200 });
+            drawFrame(200); return $('#toast').textContent; }"""
     )
     assert said == page.evaluate("t('hud.lapToast', { n: 4 })"), said
     expect(page.locator("#resM")).to_be_hidden()
@@ -107,18 +108,32 @@ def test_a_race_on_a_loop_says_its_finish_and_is_saved_from_the_pause_with_its_c
 
 @pytest.mark.django_db(transaction=True)
 def test_a_reminder_to_cool_down_said_late_is_read_before_a_sight(page: Page, live_server):
-    """Said once its rider is back from watching another, it stood 1.7 s of its 6: the next sight took its place
-    (review)."""
+    """Said once its rider is back from watching another, it stood 1.7 s of its 6: the next sight took its place, and
+    3.8 s with the sight come up to before it was said (review)."""
     _trainer_in_its_menu(page, live_server)
     _riding(page, "race", "center")
     page.evaluate(_OVER)
+    # the old TV tower come up to right past the line; another rider watched for 8.4 s from there, the clock going on
     said = page.evaluate(
-        """() => { clockT += 20; drawFrame(200);  // another rider watched meanwhile, the clock going on
-            const late = document.querySelector('#toast').textContent;
-            rideHooks.sight({ name: 'Tower', side: 'right' });
-            return [late, document.querySelector('#toast').textContent]; }"""
+        """() => { const step = () => { takeTime(200); rideStep(performance.now()); updateHUD(readInput(), 0); };
+            const after = s => { for (let i = 0; i < s * 5; i++) step(); return $('#toast').textContent; };
+            clockT += 8.4; return [after(.2), after(5.4), after(1)]; }"""
     )
-    assert said == [page.evaluate("t('race.coolDown')")] * 2, said
+    reminder = page.evaluate("t('race.coolDown')")
+    assert said == [reminder, reminder, "Ahead on the right: old TV tower"], said
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_sight_still_waiting_its_turn_is_not_said_over_the_results(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    _riding(page, "race", "center")
+    page.evaluate(_OVER)  # the old TV tower come up to right past the line, waiting for the race's last words
+    assert page.evaluate("sightsDue.length") == 1
+    page.click("#btnPause")
+    page.click("#btnFinish")
+    expect(page.locator("#resM")).to_be_visible()
+    page.evaluate("() => { for (let i = 0; i < 100; i++) { takeTime(200); rideStep(performance.now()); } }")
+    assert "TV tower" not in page.evaluate("$('#toast').textContent")
 
 
 @pytest.mark.django_db(transaction=True)

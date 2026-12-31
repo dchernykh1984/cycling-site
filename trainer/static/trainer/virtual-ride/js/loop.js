@@ -11,8 +11,8 @@ let lastWall = Date.now(), asleepS = 60;
 // how long a lap's number is said, and until when it last was -- longer under a lap's result
 const LAP_SAID_S = 2.5;
 let lapSaidTo = -Infinity;
-// when the sight said last is over
-let sightSaidTo = -Infinity;
+// when the sight said last is over, and those whose words still wait their turn (saySights), each with its pass
+let sightSaidTo = -Infinity, sightsDue = [];
 // how long the words of a browser that froze are said, and until when they last were
 const FROZEN_SAID_S = 6;
 let frozenSaidTo = -Infinity;
@@ -28,18 +28,8 @@ Object.assign(rideHooks, {
     lapSaidTo = clockT + (along ? SEG_SAID_S : LAP_SAID_S);
     toast(along ? el.textContent + '\n' + said : said, along ? SEG_SAID_S : LAP_SAID_S);
   },
-  // a sight is said once the lap's number, the sight before it and a frozen browser's words have been: said at once, it
-  // took their place before anyone read them (two by Al-Farabi's tunnel, told together before its cutting)
-  sight: l => {
-    if (Watch.who) return; // what stands beside the watcher's own road, another's on the screen (js/watch.js)
-    const name = l.name, text = l.said === 'ahead' ? t('sight.ahead', { name }) : l.said === 'mountains' ? t('sight.mountains', { name })
-      : l.side === 'right' ? t('sight.right', { name }) : t('sight.left', { name });
-    const at = Math.max(clockT, lapSaidTo, sightSaidTo, frozenSaidTo), froze = frozenSaidTo, said = () => toast(text, SIGHT_SAID_S);
-    sightSaidTo = at + SIGHT_SAID_S;
-    // one still waiting when the ride ends is not said over its results; when the browser froze meanwhile, it waits anew
-    const turn = () => { if (phase !== 'race') return; if (froze === frozenSaidTo) said(); else rideHooks.sight(l); };
-    if (at > clockT) setTimeout(turn, (at - clockT) * 1000); else said();
-  },
+  // a sight, or a kids' map's plate, come up to: s metres along the lap
+  sight: l => { sightsDue.push({ l, pass: sightNext(world.T, l, me.s).pass }); },
   finish: () => finishRace(),
   crossing: (point, last, ago) => mpCrossing(point, last, ago),
   control: (i, s, ago) => controlPassed(i, s, ago),
@@ -50,6 +40,27 @@ Object.assign(rideHooks, {
   planCue: text => toast(text, 6),
   planDone: () => planOver()
 });
+// what a sight is told of with: where it stands, as the rider comes to it
+function sightWords(l) {
+  const name = l.name;
+  return l.said === 'ahead' ? t('sight.ahead', { name }) : l.said === 'mountains' ? t('sight.mountains', { name })
+    : l.side === 'right' ? t('sight.right', { name }) : t('sight.left', { name });
+}
+// The sights come up to, said one at a time, and only while their words can stand to their end: after a lap's number, the
+// sight before, a frozen browser's words and a race's last ones, never right before a line, whose own words would take
+// their place. Asked at every step, by the ride's clock: by a timer's, words said late were cut by a sight put off till
+// before they came (review). One passed meanwhile is told a lap on; none is said over another's ride (js/watch.js), a
+// pause or the results
+function saySights() {
+  if (phase !== 'race') sightsDue = [];
+  sightsDue = sightsDue.filter(due => sightNext(world.T, due.l, me.s).pass === due.pass);
+  if (!sightsDue.length || Watch.who || clockT < Math.max(lapSaidTo, sightSaidTo, frozenSaidTo)) return;
+  // a race's finish, and the line a race of several laps says each of them at
+  const lines = [world.FIN, world.S0 - (world.finBack || 0)].map(s => sightNext(world.T, { s }, me.s).left);
+  if (Math.min(...lines) < me.v * SIGHT_SAID_S) return;
+  toast(sightWords(sightsDue.shift().l), SIGHT_SAID_S);
+  sightSaidTo = clockT + SIGHT_SAID_S;
+}
 // The ride's own step, seen or not (tmp/tasks.txt task 2: another app over the screen stopped the ride, its rider 30 s
 // behind the group): its devices read, its road and time ridden, its trainer told the road, its track written. A frame
 // takes it before drawing; a hidden page's ticks take it alone (hiddenTicks). Answers what the drawing needs, or null.
@@ -76,7 +87,7 @@ function rideStep(now) {
   // zeros beside the step's last average). Only the demo, which rides by itself, stands with the ride
   const read = readInput(), still = { P: 0, cad: 0, mode: 'demo' };
   const inp = frozen ? still : read, shown = frozen && read.mode !== 'demo' ? read : inp;
-  if (!frozen) { advanceRide(dt, inp, clockT); showCount(); }
+  if (!frozen) { advanceRide(dt, inp, clockT); showCount(); saySights(); }
   // the strap's RR intervals since the last step, kept once: kept in each of its 50 ms steps, a hidden page's every tick
   // wrote them two or three times; and a pause's too -- its track keeps the pause, and the beats laid end to end in the
   // FIT file came short of it after one (review, 2026-12-05)
