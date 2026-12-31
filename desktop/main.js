@@ -663,7 +663,7 @@ ipcMain.handle('desktop:keep-ride', async (event, body) => {
 });
 // the rides still on this computer for the page's history (FR-DSK-021): waiting to be sent, or refused with the site's
 // reason -- their fields the history shows, as the site's rides carry them
-const HISTORY_FIELDS = ['client_id', 'finished_at', 'route', 'kind', 'duration_s', 'avg_speed_kmh', 'avg_power_w', 'place', 'field_size', 'power_source', 'wind_ms', 'wind_from_deg', 'start_m', 'finish_m', 'refused'];
+const HISTORY_FIELDS = ['client_id', 'finished_at', 'route', 'kind', 'duration_s', 'avg_speed_kmh', 'avg_power_w', 'place', 'field_size', 'power_source', 'wind_ms', 'wind_from_deg', 'start_m', 'finish_m', 'cooldown_m', 'refused'];
 const slim = body => Object.fromEntries(HISTORY_FIELDS.filter(k => body[k] !== undefined).map(k => [k, body[k]]));
 ipcMain.handle('desktop:waiting-rides', event => {
   const owner = ownerOf(event);

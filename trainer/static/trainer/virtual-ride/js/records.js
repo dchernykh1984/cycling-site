@@ -19,7 +19,7 @@ const UNSENT_KEY = uid => STORE_PREFIX + 'unsent:' + uid + ':', REFUSED_KEY = ui
 // a ride the site refused once it was kept: its history line kept, with the site's reason, as the desktop app lists
 // its own -- the last REFUSED_KEPT, the fields a line shows (site-records.js historyEntry), no track (review, cycle 1)
 const REFUSED_KEPT = 10, REFUSED_FIELDS = ['client_id', 'finished_at', 'route', 'kind', 'duration_s', 'avg_speed_kmh', 'avg_power_w',
-  'place', 'field_size', 'power_source', 'wind_ms', 'wind_from_deg', 'start_m', 'finish_m'];
+  'place', 'field_size', 'power_source', 'wind_ms', 'wind_from_deg', 'start_m', 'finish_m', 'cooldown_m'];
 const Unsent = {
   // the member's kept rides, the earliest finished first
   all(uid) {
@@ -187,6 +187,7 @@ const Records = {
       wind_ms: ride.wind ? ride.wind.ms : 0, wind_from_deg: ride.wind ? ride.wind.from : 0,
       start_m: Math.round(ride.startM || 0), route_time_s: ride.routeTime, route_laps: ride.routeLaps || 0, // null: none, the page's word; undefined, left out: no word (js/ride.js routeTimeOf)
       finish_m: ride.finishM == null ? null : Math.round(ride.finishM),
+      cooldown_m: ride.cool ? ride.cool.m : 0, // for its line here till the site has it (historyEntry): the site reads its own off the track
       // the workout ridden, and the rider's own day of the ride's start (Training, FR-712-032, FR-712-013)
       ...(ride.kind === 'plan' && Work.from ? Work.from : {}),
       ridden_on: localDay(new Date((window.desktop ? fairySiteNow() : Date.now()) - (raceT + pausedT) * 1000)),

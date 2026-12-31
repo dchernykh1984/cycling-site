@@ -379,7 +379,15 @@ def test_a_race_s_cool_down_stands_beside_its_result_and_goes_with_it_everywhere
     for key, field in (("time", "cooldown_s"), ("m", "cooldown_m"), ("gain", "cooldown_climb_m")):
         assert got["cool"][key] == pytest.approx(cool[field], abs=0.1), (field, got["cool"], cool)
     expect(page.locator("#resStats .stat", has_text=got["word"])).to_contain_text(got["km"])
-    assert f"{got['word']} {got['km']}" in got["told"], got["told"]
+    named = f"{got['word']} {got['km']}"
+    assert named in got["told"], got["told"]
+    # so does its line while the site has not got it: waiting to be sent, and refused, with the fields kept of one
+    lines = page.evaluate(
+        """ride => { Unsent.refuse(5, ride, 'why');
+            return [ride, Unsent.refused(5)[0]].map(historyEntry).map(rideLine); }""",
+        sent,
+    )
+    assert all(named in line for line in lines), lines
     totals = got["totals"]
     assert totals["dist"] == pytest.approx(2.8, abs=0.02), totals
     assert totals["time"] == pytest.approx(sent["duration_s"] + cool["cooldown_s"], abs=0.2), totals
