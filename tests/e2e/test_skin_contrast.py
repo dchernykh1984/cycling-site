@@ -20,6 +20,8 @@ CHECKS = [
     ("/ru/news/", "brand", "nav .navbar-brand", ("rest", "hover")),
     ("/ru/news/", "navbar link", "nav .nav-link", ("rest", "hover", "focus")),
     ("/ru/news/", "share button", "main .share-btn", ("rest", "hover", "focus")),
+    # one of the site's many grey outline buttons: at rest light keeps them as Lux draws them, 2.86:1
+    ("/ru/news/", "language button", "nav button[lang]", ("hover", "focus")),
     ("/ru/news/", "hint", "main .alert", ("rest",)),
     ("/ru/news/", "hint button", "main .alert .btn", ("rest", "hover", "focus")),
     ("/ru/news/", "footer", "footer", ("rest",)),
