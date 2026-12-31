@@ -235,15 +235,21 @@ def test_a_table_opened_or_folded_is_so_on_the_next_visit(page: Page, live_serve
     expect(volume).not_to_have_attribute("open", "")
 
 
-# every word the surface draws, with its place: what is drawn since the canvas was last cleared
-_WORDS = """() => { window.words = []; const draw = CanvasRenderingContext2D.prototype.fillText;
+# every word the surface draws, with its place and whether an outline parts it from what it lies on: what is drawn since
+# the canvas was last cleared
+_WORDS = """() => { window.words = []; let outlined = ''; const draw = CanvasRenderingContext2D.prototype.fillText;
+    const line = CanvasRenderingContext2D.prototype.strokeText;
+    CanvasRenderingContext2D.prototype.strokeText = function (text, x, y) {
+        outlined = this.lineWidth >= 3 && this.strokeStyle !== this.fillStyle ? [text, x, y].join() : '';
+        return line.apply(this, arguments); };
     const wide = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, 'width');
     Object.defineProperty(HTMLCanvasElement.prototype, 'width', { get: wide.get, set(value) {
         if (this.classList.contains('training-3d')) window.words = [];
         wide.set.call(this, value); } });
     CanvasRenderingContext2D.prototype.fillText = function (text, x, y) {
         const wide = this.measureText(text).width;
-        if (this.canvas.classList.contains('training-3d')) window.words.push([text, x, y, wide]);
+        const parted = outlined === [text, x, y].join();
+        if (this.canvas.classList.contains('training-3d')) window.words.push([text, x, y, wide, parted]);
         return draw.apply(this, arguments); }; }"""
 _FRAME = "() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))"
 
@@ -269,9 +275,10 @@ def test_the_surface_s_words_are_whole_and_apart_from_every_side(page: Page, liv
             page.evaluate(_FRAME)
             words = page.evaluate("window.words")
             assert years <= {word[0] for word in words}, words
-            for k, (text, x, y, wide) in enumerate(words):
+            for k, (text, x, y, wide, outlined) in enumerate(words):
+                assert outlined, text  # read over a corner of the surface as well
                 assert x >= 0 and x + wide <= size[0] and 6 <= y <= size[1] - 6, (text, x, y, size)
-                for other, x2, y2, wide2 in words[:k]:
+                for other, x2, y2, wide2, _outlined in words[:k]:
                     assert x >= x2 + wide2 or x2 >= x + wide or abs(y - y2) >= 12, (text, other)
             left.click()
         down.click()

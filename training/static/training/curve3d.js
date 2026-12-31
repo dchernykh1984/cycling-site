@@ -107,15 +107,17 @@ window.curveSurface = function (of) {
       if (j + 1 < m) strip(k, next);
     }
     // the words: the lengths and the years along the floor's near edges, the watts up the left end of the walls; one that
-    // would lie on another is left out, the first and the last of either row the last to be
+    // would lie on another is left out, the first and the last of either row the last to be. Each in an outline of the page's
+    // colour: from some sides a corner of the surface lies under them
     ctx.font = '12px ' + style.fontFamily;
-    ctx.fillStyle = ink;
+    ctx.fillStyle = ink; ctx.strokeStyle = paper; ctx.lineWidth = 4; ctx.lineJoin = 'round';
     ctx.textBaseline = 'middle';
     var put = [], rows = [];
     function word(text, p, dx, dy) { // beyond ``p`` in the direction given, whole inside the canvas
       var long = ctx.measureText(text).width, x = Math.min(wide - long - 2, Math.max(2, p[0] + dx * 8 + (dx - 1) / 2 * long)), y = p[1] + dy * 12;
       if (put.some(function (one) { return x < one[0] + one[2] + 6 && one[0] < x + long + 6 && Math.abs(y - one[1]) < 14; })) return false;
       put.push([x, y, long]);
+      ctx.strokeText(text, x, y);
       ctx.fillText(text, x, y);
       return true;
     }
