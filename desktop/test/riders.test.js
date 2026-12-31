@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import * as THREE from '../../trainer/static/trainer/vendor/three/0.187.0/three.module.min.js';
 
 import { GRIPS, armWay, handFrame, handPieces, unit } from '../page/hands.js';
-import { BACK_BONES, BARS, BARS_NEAR, BARS_TILT, BAR_R, BIKES, COMPUTER_UP_M, BIKE_PARTS, LIMB_TURN, OWN_SEAT, SADDLE, beforeEyes, bothHands, clampOf, crankAt, figureFile, gripOn, looksOf, makeMount, paints, surfaceOf, turnOf, turned } from '../page/riders.js';
+import { BACK_BONES, BACK_M, BARS, BARS_NEAR, BARS_TILT, BAR_R, BIKES, COMPUTER_UP_M, BIKE_PARTS, JERSEY_M, LIMB_TURN, OWN_SEAT, RIGHT, SADDLE, acrossBack, beforeEyes, bothHands, clampOf, crankAt, figureFile, gripOn, looksOf, makeMount, paints, rightApart, surfaceOf, turnOf, turned } from '../page/riders.js';
 
 // a model's own list of what it holds: the JSON at the head of its file
 const holds = file => {
@@ -91,6 +91,51 @@ test('a rider\'s colours dress the model as they dress the page\'s figure', () =
   assert.equal(kit.rim, 0x333333); // the rims in the kit's colour, the spokes and cranks metal
   assert.equal(kit.metal, 0xb9bec4);
   assert.equal(kit.hair, 0x101010);
+  // a right leg and a right sleeve apart are the left ones' like, but the leg of a kit with a word on that one alone
+  for (const worn of [plain, kit]) assert.deepEqual([worn[RIGHT.sleeve], worn[RIGHT.thigh]], [worn.sleeve, worn.thigh]);
+  const word = paints({ a: 1, bib: 0x222222, rightLegWord: 'Almaty' });
+  assert.deepEqual([word.thigh, word[RIGHT.thigh]], [0x222222, 'legTex']);
+});
+
+// every figure's file, and the mesh of it in one material, as the file has it
+const FIGURES = [...new Set(Object.values(BIKES).flatMap(([, seat]) => [figureFile(false, seat), figureFile(true, seat)]))];
+const partOf = async (file, name) => { let part = null; (await load(file)).scene.traverse(o => { if (o.isMesh && o.material.name === name) part = o.geometry; }); return part; };
+
+test('a right leg and a right sleeve are cut off a figure whole, and nothing in the place of the leg\'s word or the arm\'s flag is left behind or drawn wide over the saddle (Almaty\'s team, 2027-01-01)', async () => {
+  // where they are drawn, in points of the 128 x 128 picture (js/riders.js legTex, sleeveTex): from, to across, from, to down
+  for (const file of FIGURES) for (const [name, [x0, x1, y0, y1]] of [['thigh', [86, 106, 30, 90]], ['sleeve', [74, 118, 42, 68]]]) {
+    const { attributes: { position, uv }, index } = await partOf(file, name), [rest, right] = rightApart(index.array, i => position.getX(i));
+    assert.equal(rest.length + right.length, index.count, `${file} ${name}: every triangle in one of the two`);
+    assert.ok(right.every(i => position.getX(i) < 0), `${file} ${name}: the right one's all on its side`);
+    const shows = corners => {
+      const u = corners.map(i => (uv.getX(i) + LIMB_TURN) * 128), v = corners.map(i => uv.getY(i) * 128), wide = Math.max(...u) - Math.min(...u);
+      return Math.max(...v) > y0 && Math.min(...v) < y1 && [-128, 0, 128].some(turn => Math.max(...u) + turn > x0 && Math.min(...u) + turn < x1) ? [wide] : [];
+    };
+    const triangles = list => list.flatMap((_, k) => (k % 3 ? [] : [list.slice(k, k + 3)])), drawn = triangles(right).flatMap(shows);
+    assert.ok(drawn.length > 20 && Math.max(...drawn) < 32, `${file} ${name}: ${drawn.length} triangles show it, the widest ${Math.max(...drawn).toFixed()} points`);
+    // the rest of that side's: the strip between the legs, seen over the saddle, plain in the left one's picture
+    assert.ok(triangles(rest).every(t => t.reduce((sum, i) => sum + position.getX(i), 0) / 3 > -0.06), `${file} ${name}: no triangle of the right one left behind`);
+  }
+});
+
+test('a back laid true has its picture by the metres across it, its spine kept, its sides as the file has them, and folds nowhere under what is drawn (Almaty\'s team, 2027-01-01)', async () => {
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} for ${b}`);
+  for (const turn of [-1, 0, 1]) { // a point past the picture's seam keeps its turn round the body
+    near(acrossBack(0.5 + turn, 0), 0.5 + turn);
+    near(acrossBack(0.47 + turn, 0.045), 0.5 - 0.045 / JERSEY_M + turn); // squeezed toward the spine in the file
+    near(acrossBack(0.53 + turn, -BACK_M[0]), 0.5 + BACK_M[0] / JERSEY_M + turn);
+    near(acrossBack(0.38 + turn, BACK_M[1]), 0.38 + turn);
+  }
+  for (const file of FIGURES) {
+    const { attributes: { position, normal, uv }, index } = await partOf(file, 'jersey');
+    const now = i => (normal.getZ(i) < 0 ? acrossBack(uv.getX(i), position.getX(i)) : uv.getX(i)), down = i => uv.getY(i) * 256;
+    let folded = 0;
+    for (let k = 0; k < index.count; k += 3) {
+      const [a, b, c] = [0, 1, 2].map(j => index.getX(k + j)), area = u => (u(b) - u(a)) * (down(c) - down(a)) - (u(c) - u(a)) * (down(b) - down(a));
+      if (Math.max(down(a), down(b), down(c)) > 16 && area(now) * area(i => uv.getX(i)) < 0) folded++; // the collar's own row is plain
+    }
+    assert.equal(folded, 0, `${file}: triangles folded over`);
+  }
 });
 
 test('a rider rides the bike of the kind chosen, seated for it; one whose kind is not said, the road bike in its drops', () => {
