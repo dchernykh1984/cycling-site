@@ -40,6 +40,9 @@
     return C.date_words.year_first ? parts[0] + ' ' + text : text + ' ' + parts[0];
   }
   function inFigures(day) { return day.split('-').reverse().join('.'); }
+  // Chrome has no Kazakh numbers and would write them the English way
+  var NUMBERS = document.documentElement.lang.slice(0, 2) === 'en' ? 'en' : 'ru';
+  function figure(n) { return n.toLocaleString(NUMBERS, { useGrouping: false, maximumFractionDigits: 2 }); }
   function atTime(iso) { var at = new Date(iso); return inFigures(dayOf(at)) + ', ' + at.toTimeString().slice(0, 5); } // on the reader's clock
   function csrf() { return (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || ''; }
   // a call of /api/v1/training/, as the member a coach reads for; an answer that is not ok throws its detail
@@ -198,7 +201,7 @@
   function powerWords(ends, joint) {
     function span(of) { var a = of(ends[0]), b = of(ends[1]); return a === b ? a : a + joint + b; }
     if (!C.ftp && inShare(ends[0]) !== inShare(ends[1])) return ends.map(function (end) { return powerWords([end, end], ''); }).join(joint);
-    var share = ends.every(inShare) ? say('of_ftp', { share: span(function (end) { return Math.round(end.pct); }) + '%' }) : '';
+    var share = ends.every(inShare) ? say('of_ftp', { share: span(function (end) { return figure(end.pct); }) + '%' }) : '';
     if (share && !C.ftp) return share;
     return span(wattsOf) + ' ' + say('w') + (share ? ' (' + share + ')' : '');
   }
@@ -230,9 +233,9 @@
     }
     var total = rows.reduce(function (sum, step) { return sum + lasts(step); }, 0);
     var timed = clock(rows.reduce(function (sum, step) { return sum + (step.min || 0) * 60; }, 0)) + (rows.every(function (step) { return step.min; }) ? '' : '+');
-    var all = [].concat.apply([], rows.map(heights).filter(Boolean)).map(Math.round), low = Math.min.apply(null, all), high = Math.max.apply(null, all);
+    var all = [].concat.apply([], rows.map(heights).filter(Boolean)), low = Math.min.apply(null, all), high = Math.max.apply(null, all);
     if (!all.length) return el('p', { class: 'text-body-secondary mb-2', text: say('look_time', { time: timed }) });
-    var range = low === high ? high : low + '\u2013' + high;
+    var range = low === high ? figure(high) : figure(low) + '\u2013' + figure(high);
     var words = say(powered ? 'look_power' : 'look_cadence', { time: timed,
       range: shares ? say('of_ftp', { share: range + '%' }) : range + ' ' + say(powered ? 'w' : 'rpm') });
     function shape(name, attrs) {
