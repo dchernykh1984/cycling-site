@@ -188,6 +188,29 @@ def test_a_weight_being_typed_stays_as_the_week_s_rides_come(page: Page, live_se
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_history_goes_on_being_read_as_another_period_is_chosen(page: Page, live_server, member):  # noqa: F811
+    """Its button and its lines were drawn anew with the numbers: the years read so far were gone from the page, and
+    pressed again it was refused, that year having been asked for a moment before."""
+    _connected(member)
+    years: list = []
+    page.route("**/training/sync/week*", lambda route: route.fulfill(json={"came": 0, "already": 0, "failed": []}))
+    page.route("**/training/sync/year/*", lambda route: years.append(route))
+    _open(page, live_server, member, "progress/")
+    go = page.get_by_role("button", name="Fetch the whole history")
+    lines = go.locator("xpath=following-sibling::div/div")
+    with page.expect_request("**/training/sync/year/*"):
+        go.click()
+    _choose(page, "year")
+    expect(go).to_be_disabled()  # still at it
+    years.pop().fulfill(json={"came": 1, "already": 0, "failed": [], "older": False})
+    expect(lines.last).to_have_text("The whole history is here.")
+    _choose(page, "all")
+    expect(lines).to_have_count(2)
+    expect(go).to_be_enabled()
+    page.unroute_all()
+
+
+@pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("width", [360, 1280])
 def test_a_mistaken_power_leaves_the_records_and_comes_back(page: Page, live_server, member, width):  # noqa: F811
     wrong = _ride(member, 5, 1900, elevation_gain_m=321)
