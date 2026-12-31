@@ -6,7 +6,7 @@ import re
 
 import pytest
 from django.utils import timezone
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Page, Route, expect
 
 from accounts.models import User
 from tests.e2e.conftest import inject_session
@@ -14,7 +14,7 @@ from tests.e2e.test_training_page import _nothing_off_the_edge, _open, member  #
 from tests.test_virtual_ride_intervals import _connected
 from trainer.models import IntervalsUpload, StravaUpload, VirtualRide
 from trainer.records import PEAK_FIELDS
-from training.models import FtpValue, ServiceRide
+from training.models import FtpValue, ServiceRide, WeightEntry
 
 _TOP = "e => e.getBoundingClientRect().top"
 
@@ -134,6 +134,30 @@ def test_the_numbers_shown_are_of_the_period_named_whenever_an_answer_comes(page
     assert User.objects.get(pk=member.pk).training_display == {"period": "all"}
     _choose(page, "month")
     expect(page.get_by_role("alert")).to_have_count(0)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_press_that_failed_is_told_on_once_the_numbers_asked_for_before_it_have_come(page: Page, live_server, member):  # noqa: F811
+    WeightEntry.objects.create(user=member, day=_day(3), kg="71.5", where="training")
+    _open(page, live_server, member, "progress/")
+    page.get_by_text("Weight entries").click()
+    late: list[Route] = []
+    for held in ("**/training/weight/*", "**/training/progress?*"):
+        page.route(held, lambda route: late.append(route))
+    page.once("dialog", lambda dialog: dialog.accept())
+    with page.expect_request("**/training/weight/*"):
+        page.get_by_role("row").filter(has_text="71.5").get_by_role("button", name="Delete").click()
+    with page.expect_request("**/training/progress?*"):
+        page.get_by_label("Period").select_option("month")
+    told = page.get_by_role("alert")
+    late[0].abort()
+    expect(told).to_contain_text("no connection with the site")
+    late[1].continue_()
+    expect(page.locator(".training-data[inert]")).to_have_count(0)
+    expect(told).to_contain_text("no connection with the site")
+    page.unroute_all()
+    _choose(page, "year")
+    expect(told).to_have_count(0)
 
 
 @pytest.mark.django_db(transaction=True)

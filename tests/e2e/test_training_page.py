@@ -196,6 +196,28 @@ def test_a_save_without_the_site_or_the_sign_in_says_so_in_the_page_s_words(page
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_save_that_failed_is_told_on_once_the_list_it_did_not_wait_for_has_come(page: Page, live_server, member):
+    """The new workout's form stands there before the member's list is read (issue #813): as it came, the list took the
+    failure away, told for a blink. What comes of a later press takes it away, as before."""
+    lists, save, late = "**/training/workouts?today=*", "**/api/v1/training/workouts", list[Route]()
+    _open(page, live_server, member)
+    page.route(lists, lambda route: late.append(route))
+    page.route(save, lambda route: route.abort())
+    page.goto(f"{live_server.url}/en/training/")
+    editor, told = page.locator(".training-editor"), page.get_by_role("alert")
+    editor.locator("input").first.fill("Tempo")
+    editor.get_by_role("button", name="Save").click()
+    expect(told).to_contain_text("no connection with the site")
+    late.pop().continue_()
+    expect(page.locator(".training-to-list")).to_have_text("List of workouts: 0")
+    expect(told).to_contain_text("no connection with the site")
+    page.unroute_all()
+    editor.get_by_role("button", name="Save").click()
+    expect(page.locator(".list-group-item")).to_contain_text("Tempo")
+    expect(told).to_have_count(0)
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_save_the_site_did_is_not_told_as_lost_when_its_answer_is_cut_off(page: Page, live_server, member):
     """(review, 2026-12-25) Told "no connection, try again", its member pressed Save once more: two workouts."""
 
