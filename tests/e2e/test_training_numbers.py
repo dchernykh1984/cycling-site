@@ -96,7 +96,9 @@ def test_two_days_of_one_s_own_are_asked_for_once_both_are_there_in_their_order(
     expect(said).to_have_text("A period of your own needs its first and its last day")
     expect(_best(page)).to_have_text("700")  # those looked at stay
     assert [url for url in asked if "/training/records" in url] == []
-    since.fill(_day(300).isoformat())
+    # kept once the numbers have come: opened anew before that, the page has the days before
+    with page.expect_response(lambda answer: _day(300).isoformat() in (answer.request.post_data or "")):
+        since.fill(_day(300).isoformat())
     expect(_best(page)).to_have_text("800")
     expect(said).to_have_text("\u00a0", use_inner_text=True)
     _nothing_off_the_edge(page)
