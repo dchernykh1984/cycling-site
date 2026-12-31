@@ -8,8 +8,6 @@ import { makeScreen, secondLine } from './computer.js';
 import { GRIPS, cross, handFrame, makeHands, unit } from './hands.js';
 
 export const NEAR_M = 90;
-// a race's number: how far up the back from its small to the neck's foot, how far out of it
-const BIB_UP = 0.42, BIB_OUT = 0.1;
 // The page's turn of the cranks (poseRider: at 0 the right foot is at the top) as the share of the figure's one turn
 export const turnOf = phase => ((phase / (2 * Math.PI)) % 1 + 1) % 1;
 // the cranks' angle about the bike's axle for a phase: the model's stand with the right pedal forward, a quarter on
@@ -45,12 +43,12 @@ export function paints(ch) {
     frame: ch.bike, dark: 0x1c1f23, metal: 0xb9bec4, rim: ch.rim || 0xb9bec4, tyre: 0x151618,
     skin, jersey: 'jerseyTex', sleeve, [RIGHT.sleeve]: sleeve, forearm: ch.longSleeve ? top : skin, glove: 0x1c1f23,
     thigh: shorts, [RIGHT.thigh]: ch.rightLegWord ? 'legTex' : shorts, shin: ch.sock ? 'shinTex' : skin, shoe: ch.shoe,
-    helmet: ch.helmet, glass: ch.glass || 0x0d0f12, hair: ch.hairC || 0x3a2416,
+    helmet: ch.helmet, glass: ch.glass || 0x0d0f12, hair: ch.hairC || 0x3a2416, number: 0xfbfbf7,
   };
 }
 // what the code asks of the models by name (a model built anew with other names fails the test, not a ride): the
-// bike's parts that turn, the bones a race's number is hung between
-export const BIKE_PARTS = { crank: 'crank', pedals: ['pedalL', 'pedalR'], wheels: ['wheelRear', 'wheelFront'], seat: 'seat' }, BACK_BONES = ['lumbar1', 'neck1'];
+// bike's parts that turn, a figure's sheet for a race's number, laid on its back as it bends (build_rider.py number_on)
+export const BIKE_PARTS = { crank: 'crank', pedals: ['pedalL', 'pedalR'], wheels: ['wheelRear', 'wheelFront'], seat: 'seat' }, NUMBER = 'number';
 // a figure's file says how far up its tube the bike's saddle goes for its legs (build_rider.py: a longer post comes with it)
 export const SADDLE = 'saddle';
 export const LIMB_TURN = 0.5; // how far round a limb its picture is turned on the model (see dressed)
@@ -216,7 +214,7 @@ export function startRiders() {
     // a file of the models, fetched once: a figure's pictures are canvases on the page, their top at the top -- the
     // models' own layout is glTF's, upside down to that
     fetched = file => (asked[file] ||= loader.loadAsync(new URL(`./models/${file}.glb`, import.meta.url).href).then(got => {
-      if (file.startsWith('rider_')) got.scene.traverse(o => { if (o.isSkinnedMesh && o.geometry.attributes.uv) { const uv = o.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i)); } });
+      if (file.startsWith('rider_')) got.scene.traverse(o => { if (o.isMesh && o.geometry.attributes.uv) { const uv = o.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i)); } });
       models[file] = got;
     }));
     // the road bike and its riders first: every rider's until another kind's files have come
@@ -294,13 +292,9 @@ export function startRiders() {
     if (lift && seat) seat.position.add(lift.position);
     const mixer = new THREE.AnimationMixer(figure), clip = who.animations[0];
     mixer.clipAction(clip).play(); mixer.setTime(0); g.updateMatrixWorld(true);
-    // the small of the back, and the way out of it: where a race's number hangs (the torso keeps still as the legs turn)
-    const bones = {}; figure.traverse(o => { if (o.isBone) bones[o.name.replace(/_\d+$/, '')] = o; });
-    const low = bones[BACK_BONES[0]].getWorldPosition(new THREE.Vector3()), high = bones[BACK_BONES[1]].getWorldPosition(new THREE.Vector3());
-    const spine = high.clone().sub(low).normalize(), out = new THREE.Vector3(0, spine.z, -spine.y);
-    const named = name => bike.getObjectByName(name);
-    return { g, taller, mixer, made, figure, long: clip.duration, crank: named(BIKE_PARTS.crank), pedals: BIKE_PARTS.pedals.map(named).filter(Boolean), wheels: BIKE_PARTS.wheels.map(named).filter(Boolean),
-      back: { at: low.lerp(high, BIB_UP).addScaledVector(out, BIB_OUT), out }, plates: [] };
+    const named = name => bike.getObjectByName(name), number = figure.getObjectByName(NUMBER);
+    number.visible = false; // till a race gives one (setBib)
+    return { g, taller, mixer, made, figure, long: clip.duration, crank: named(BIKE_PARTS.crank), pedals: BIKE_PARTS.pedals.map(named).filter(Boolean), wheels: BIKE_PARTS.wheels.map(named).filter(Boolean), number };
   };
   // what a rider's model took of the graphics card, given back when the rider goes: its kit's pictures and colours,
   // its skeleton's own picture of bones (the shapes are every rider's, kept)
@@ -407,16 +401,15 @@ export function startRiders() {
     const rolled = wheelTurn(R, crank, s, WHEEL_M + m.taller); // js/riders.js: by the road under them
     m.wheels.forEach(w => { w.rotation.x = rolled; });
   };
-  // a race's number on the model's back as on the page's figure's: one plate with each of the two
+  // a race's number on the model's back as on the page's figure's: the page's plate with the page's figure, its picture on
+  // the model's own sheet
   const hang = R => {
-    const m = R.real, plate = R.bibPlate, own = plate.clone();
-    m.far.add(plate); // the page's, where the page put it: with the page's figure
-    own.position.copy(m.back.at); own.lookAt(m.back.at.clone().add(m.back.out));
-    m.g.add(own); m.plates.push(own);
+    R.real.far.add(R.bibPlate);
+    R.real.number.material = R.bibPlate.material; R.real.number.visible = true;
   };
   window.setBib = function (model, bib) {
     const m = model && model.real;
-    if (m) { m.plates.splice(0).forEach(p => p.parent && p.parent.remove(p)); if (model.bibPlate) model.g.add(model.bibPlate); } // the last one back where the page takes it from
+    if (m) { m.number.visible = false; if (model.bibPlate) model.g.add(model.bibPlate); } // the last one back where the page takes it from
     pageBib.call(this, model, bib);
     if (m && model.bibPlate) hang(model);
   };

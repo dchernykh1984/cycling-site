@@ -227,6 +227,16 @@ worked out anew every 40 m.
   how far they stray over a turn (`SEAT strays`, centimetres: 0.4 for the man, 0.6 for the woman) -- and each leg in one plane, the knee never thrown out
   (`KNEE_OUT`). Knees set wide made the figure wag its behind: look at a rebuilt figure from straight behind and
   straight in front at several moments of the turn, the man's and the woman's, before keeping it.
+- Its back is rounded a little, the small of it too (the maintainer, 2026-12-30, issue #803: "slightly hollow in the
+  small of the back, and it should round a little, as if hunched"). The figure stands with a hollow there, and leant by
+  the pelvis alone it kept it. `HUNCH` bends the spine's bones, `round_back` sets the pelvis back by as much, so the line
+  from the hips to the shoulders leans as each seat was agreed, and the head is held as before; the build prints that
+  lean (`TORSO up`): 26 degrees over the level for the man on a road bike, 23 for the woman. `smooth_belly` takes the
+  teeth out of the fold in front. A test measures the back's line of every figure. The page's own figure, on the web and
+  on low, has its trunk's tube bent by `BACK_ROUND_M` (`js/riders.js`). In the app a race's number is a sheet of the
+  figure's own, laid on the back as it bends, under the team's name (`number_on`; the app shows it in a race): a flat
+  plate stood 5 to 10 cm off the back or sank in it by its corners. A woman's hair is hung where the neck and the back
+  leave it room (`ponytail`): placed by the head alone it went through the neck and stood out on her chest.
 - Its shorts run across the cleft between its buttocks, as cycling shorts do (the maintainer, 2026-12-19: the halves
   stood too far apart): standing, before the seat, `bridge_cleft` draws the back's points between each height's two
   buttock tops out to the line between them (`CLEFT_*`; the build prints how many and how far), from 20 cm under the

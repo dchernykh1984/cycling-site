@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import * as THREE from '../../trainer/static/trainer/vendor/three/0.187.0/three.module.min.js';
 
 import { GRIPS, armWay, handFrame, handPieces, unit } from '../page/hands.js';
-import { BACK_BONES, BACK_M, BARS, BARS_NEAR, BARS_TILT, BAR_R, BIKES, COMPUTER_UP_M, BIKE_PARTS, JERSEY_M, LIMB_TURN, OWN_SEAT, RIGHT, SADDLE, acrossBack, beforeEyes, bothHands, clampOf, crankAt, figureFile, gripOn, looksOf, makeMount, paints, rightApart, surfaceOf, turnOf, turned } from '../page/riders.js';
+import { BACK_M, BARS, BARS_NEAR, BARS_TILT, BAR_R, BIKES, COMPUTER_UP_M, BIKE_PARTS, JERSEY_M, LIMB_TURN, NUMBER, OWN_SEAT, RIGHT, SADDLE, acrossBack, beforeEyes, bothHands, clampOf, crankAt, figureFile, gripOn, looksOf, makeMount, paints, rightApart, surfaceOf, turnOf, turned } from '../page/riders.js';
 
 // a model's own list of what it holds: the JSON at the head of its file
 const holds = file => {
@@ -24,8 +24,8 @@ test('the models the app carries hold what the code asks of them by name: the pa
     for (const m of bike.materials) assert.ok(dressed.includes(m.name), `${file}'s material ${m.name} has a colour`);
   }
   for (const file of [...seats].flatMap(seat => [figureFile(false, seat), figureFile(true, seat)])) {
-    const rider = holds(file), bones = rider.nodes.map(n => (n.name || '').replace(/_\d+$/, ''));
-    for (const bone of BACK_BONES) assert.ok(bones.includes(bone), `${file}'s ${bone}`);
+    const rider = holds(file);
+    assert.ok(rider.nodes.some(n => n.name === NUMBER), `${file}: its sheet for a race's number`);
     assert.equal(rider.animations.length, 1, `${file}: its one turn of the cranks`);
     assert.equal(rider.skins.length, 1);
     for (const m of rider.materials) assert.ok(dressed.includes(m.name), `${file}'s material ${m.name} has a colour`);
@@ -428,5 +428,67 @@ test('a rider\'s shorts are whole over the saddle, whatever the legs do: seen fr
       const deep = Math.max(...seen.map(row => Math.max(...row.map((z, k) => z - Math.max(Math.min(...row.slice(0, k + 1)), Math.min(...row.slice(k)))))));
       assert.ok(deep < 0.01, `${file} at ${share} of a turn: a slot ${(100 * deep).toFixed(1)} cm deep over its saddle`);
     }
+  }
+});
+
+// a figure as the app first draws it, on its bike: the triangles of its skin's parts as [a, b, c], each point carried by its
+// bones, and where a bone begins
+const posed = async (file, ...parts) => {
+  const who = await load(file), mixer = new THREE.AnimationMixer(who.scene), out = [], bones = {};
+  mixer.clipAction(who.animations[0]).play(); mixer.setTime(0); who.scene.updateMatrixWorld(true);
+  who.scene.traverse(o => {
+    if (o.isBone) bones[o.name.replace(/_\d+$/, '')] = o.getWorldPosition(new THREE.Vector3());
+    if (!o.isSkinnedMesh || !parts.includes(o.material.name)) return;
+    o.skeleton.update();
+    const { position: at } = o.geometry.attributes, p = Array.from({ length: at.count }, (_, i) => o.applyBoneTransform(i, new THREE.Vector3().fromBufferAttribute(at, i)).applyMatrix4(o.matrixWorld));
+    for (let i = 0; i < o.geometry.index.count; i += 3) out.push([0, 1, 2].map(k => p[o.geometry.index.getX(i + k)]));
+  });
+  return { scene: who.scene, triangles: out, bones };
+};
+
+test('a rider\'s back is rounded a little from the saddle to the neck and hollow nowhere, the small of it neither (the maintainer, 2026-12-30)', async () => {
+  for (const file of FIGURES) {
+    const { triangles, bones } = await posed(file, 'jersey', 'thigh', 'skin'), from = bones.thighL.clone().setX(0), up = bones.neck1.clone().setX(0).sub(from), long = up.length();
+    up.normalize();
+    const out = new THREE.Vector3(0, up.z, -up.y), outline = new Array(19).fill(-Infinity); // over the line from the hips to the neck, each twentieth of it
+    for (const t of triangles) {
+      const cut = [0, 1, 2].map(k => [t[k], t[(k + 1) % 3]]).filter(([a, b]) => a.x > 0 !== b.x > 0).map(([a, b]) => a.clone().lerp(b, a.x / (a.x - b.x)).sub(from)).map(p => [p.dot(up) / long * 20 - 1, p.dot(out)]);
+      if (cut.length < 2 || cut[0][0] === cut[1][0]) continue;
+      const [[a, high], [b, other]] = cut.sort((p, q) => p[0] - q[0]);
+      for (let k = Math.max(0, Math.ceil(a)); k <= Math.min(18, b); k++) outline[k] = Math.max(outline[k], high + (other - high) * (k - a) / (b - a));
+    }
+    // how far over the straight line from the outline's one end to its other
+    const over = outline.map((h, k) => 100 * (h - outline[0] - (outline[18] - outline[0]) * k / 18)).slice(1, -1);
+    assert.ok(Math.min(...over) > 0.2 && Math.max(...over) > 2 && Math.max(...over) < 6, `${file}: cm over the straight line, from the saddle up: ${over.map(v => v.toFixed(1)).join(' ')}`);
+  }
+});
+
+test('a woman\'s hair hangs behind her, over her back: tied for an upright head, it went through the neck and stood out on her chest (#803)', async () => {
+  for (const file of FIGURES.filter(name => name.startsWith('rider_f'))) {
+    const { scene, bones } = await posed(file), hair = new THREE.Box3().setFromObject(scene.getObjectByName('hair'));
+    assert.ok(hair.min.y > bones.neck1.y && hair.max.z < bones.head.z, `${file}: down to ${(100 * (hair.min.y - bones.neck1.y)).toFixed(1)} cm over the neck's foot, forward to ${(100 * (hair.max.z - bones.head.z)).toFixed(1)} cm before the head's joint`);
+  }
+});
+
+test('a race\'s number lies on the back as it bends, whole and the right way up, under the team\'s name: a flat plate stood off it, sank in it by its corners or was read upside down (#803)', async () => {
+  for (const file of FIGURES) {
+    const { scene, triangles } = await posed(file, 'jersey'), sheet = scene.getObjectByName(NUMBER), { position: at, uv } = sheet.geometry.attributes, { index } = sheet.geometry;
+    const p = Array.from({ length: at.count }, (_, i) => new THREE.Vector3().fromBufferAttribute(at, i).applyMatrix4(sheet.matrixWorld)), box = new THREE.Box3().setFromPoints(p).expandByScalar(0.03);
+    const back = triangles.filter(t => t.some(v => box.containsPoint(v))), ray = new THREE.Ray(), hit = new THREE.Vector3(), off = [];
+    for (let i = 0; i < index.count; i += 3) {
+      const [a, b, c] = [0, 1, 2].map(k => p[index.getX(i + k)]), out = b.clone().sub(a).cross(c.clone().sub(a)).normalize();
+      for (const [u, v] of [[0.33, 0.33], [0.1, 0.1], [0.8, 0.1], [0.1, 0.8], [0.5, 0.5], [0, 0.5], [0.5, 0]]) {
+        const from = a.clone().multiplyScalar(1 - u - v).addScaledVector(b, u).addScaledVector(c, v).addScaledVector(out, 0.05);
+        ray.set(from, out.clone().negate());
+        const near = Math.min(...back.map(t => (ray.intersectTriangle(...t, false, hit) ? hit.distanceTo(from) : Infinity)));
+        off.push(near - 0.05);
+      }
+    }
+    assert.ok(Math.min(...off) > 0.001 && Math.max(...off) < 0.015, `${file}: ${(1000 * Math.min(...off)).toFixed(1)} to ${(1000 * Math.max(...off)).toFixed(1)} mm off the back`);
+    // its picture's top (glTF's 0) nearer the head than its foot, its left toward the rider's left, as one behind reads it
+    const mean = pick => { const own = p.filter((_, i) => pick(uv.getX(i), uv.getY(i))); return own.reduce((sum, v) => sum.add(v), new THREE.Vector3()).divideScalar(own.length); };
+    const head = scene.getObjectByName('helmet').getWorldPosition(new THREE.Vector3());
+    assert.ok(mean((u, v) => v < 0.01).distanceTo(head) < mean((u, v) => v > 0.99).distanceTo(head) - 0.1, `${file}: its top toward the head`);
+    assert.ok(mean(u => u < 0.01).x > 0.08 && mean(u => u > 0.99).x < -0.08, `${file}: its left on the rider's left`);
   }
 });

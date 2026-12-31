@@ -504,7 +504,9 @@ opens on a list of the three and Guest, and each picks their own.
   strap, else the cadence from a sensor, else the ride's minutes -- the HUD's own numbers. A drop bar is drawn from 30 %
   of its model's mesh: at 4 % it was full of holes, the road seen through it (the maintainer, 2026-12-14). A figure
   pedals as a rider does: its seat still on the saddle -- the hips do not sway with the legs -- and each leg working in
-  one plane, the knee over the line from hip to pedal or a touch inside it, never thrown out to the side. Its shorts
+  one plane, the knee over the line from hip to pedal or a touch inside it, never thrown out to the side. Its back is
+  rounded a little from the saddle to the neck, hollow nowhere, whatever the seat (the maintainer, 2026-12-30, #803); a
+  race's number lies on it as it bends, under the team's name, read the right way up by the riders behind. Its shorts
   run across the cleft between its buttocks as cycling shorts do, not down into it (the maintainer, 2026-12-19: "the
   half-buttocks too far apart"), and are whole between the legs: seen from behind over the saddle, no slot and nothing
   seen through at any moment of the turn (the maintainer, 2026-12-24). Its bike's wheels turn true, in the bike's own

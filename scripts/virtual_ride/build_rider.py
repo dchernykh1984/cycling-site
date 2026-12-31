@@ -46,19 +46,21 @@ SEAT = ARGS[4] if len(ARGS) > 4 else "drops"
 # "drops-high", a road or gravel bike's: the torso as a rider on the hoods holds it, the arms turned down at the
 # shoulders to the drops -- the riders held the hoods while the eyes held the drops (the maintainer, 2026-12-15)
 # "grip": how the hand closes round that bar (desktop/page/hands.js GRIPS).
+# "ahead": how far before the saddle's middle the hips sit, metres -- a time trialist toward its nose: with the back
+# rounded (HUNCH) and the hips over the middle, the elbows did not reach the pads
 SEATS = {
-    "drops": {"hold": "drops", "lean": 0, "reach": 0.93, "hands": None, "pads": False, "grip": "drops"},
+    "drops": {"hold": "drops", "lean": 0, "reach": 0.955, "hands": None, "pads": False, "grip": "drops"},
     "drops-high": {
         "hold": "drops",
         "torso": "hoods",
         "lean": -9,
-        "reach": 0.95,
+        "reach": 0.99,
         "hands": None,
         "pads": False,
         "grip": "drops",
     },
     "flat": {"hold": "grip", "lean": -24, "reach": 0.93, "hands": "grip", "pads": False, "grip": "flat"},
-    "aero": {"hold": "tip", "lean": 14, "reach": 1.0, "hands": "tip", "pads": True, "grip": "aero"},
+    "aero": {"hold": "tip", "lean": 14, "reach": 1.0, "hands": "tip", "pads": True, "grip": "aero", "ahead": 0.04},
 }
 # a flat bar's seat on each flat-barred bike: their bars stand up to 3 cm apart in height and width, and a figure seated
 # on one held the air over another's grips (the maintainer, 2026-12-15) -- a figure for each, sat as "flat"
@@ -391,6 +393,39 @@ def dress(body, rig):  # noqa: C901 -- one pass over the faces, a branch for eac
     bm.free()
 
 
+def ponytail(body, tie, thick, long):
+    """hair tied under the helmet's back, hanging as straight down as the neck and the back under it let it: hung
+    forward, it went through the neck and stood out on the chest"""
+    skin = BVHTree.FromPolygons(
+        [Vector(p) for p in posed_points(body)], [tuple(f.vertices) for f in body.data.polygons]
+    )
+
+    def room(way):  # the least there is between it and the skin
+        least = math.inf
+        for share in (0.5, 0.7, 0.9):
+            p = tie + way * long * share
+            at, out, _, far = skin.find_nearest(p)
+            least = min(least, math.copysign(far, (p - at).dot(out)) - thick * math.sqrt(1 - (2 * share - 1) ** 2))
+        return least
+
+    ways = [Vector((0, math.sin(math.radians(lean)), -math.cos(math.radians(lean)))) for lean in range(0, 120, 2)]
+    way = next((way for way in ways if room(way) >= 0), max(ways, key=room))
+    print("HAIR", round(math.degrees(math.atan2(way.y, -way.z))), "degrees back from straight down, room", room(way))
+    bpy.ops.mesh.primitive_uv_sphere_add(
+        segments=10,
+        ring_count=8,
+        radius=1,
+        location=tie + way * long / 2,
+        rotation=way.to_track_quat("Z", "Y").to_euler(),
+    )
+    tail = bpy.context.active_object
+    tail.scale = (thick, thick, long / 2)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    tail.name = "hair"
+    tail.data.materials.append(flat("hair", (0.2, 0.12, 0.07), 0.8))
+    return tail
+
+
 def helmet_for(rig, body, hair):
     """a helmet, glasses and, where asked, a ponytail, parts that ride on the head: sized by the head as it is held"""
     groups = {g.index: g.name.rsplit("_", 1)[0] for g in body.vertex_groups}
@@ -487,18 +522,7 @@ def helmet_for(rig, body, hair):
     band.data.materials.append(flat("glass", (0.02, 0.02, 0.03), 0.2))
     made.append(band)
     if hair:
-        bpy.ops.mesh.primitive_cone_add(
-            vertices=10,
-            radius1=wide * 0.2,
-            radius2=wide * 0.06,
-            depth=high * 1.3,
-            location=mid + Vector((0, deep * 0.62, -high * 0.42)),
-            rotation=(math.radians(-22), 0, 0),
-        )
-        tail = bpy.context.active_object
-        tail.name = "hair"
-        tail.data.materials.append(flat("hair", (0.2, 0.12, 0.07), 0.8))
-        made.append(tail)
+        made.append(ponytail(body, mid + Vector((0, deep * 0.52, -high * 0.12)), wide * 0.15, high * 0.5))
     bone = rig.bones["head"]
     held = (
         rig.arm.matrix_world @ bone.matrix @ Matrix.Translation((0, bone.bone.length, 0))
@@ -675,6 +699,64 @@ def close_seat(body, rig, who):
     mesh.normals_split_custom_set_from_vertices(normals)
 
 
+# A race's number, laid on the back as it bends: a flat plate stood 5 to 10 cm off it, or its corners sank in it. As
+# wide and as high as the page's (js/riders.js setBib), its top NUMBER_DOWN of the way down the jersey's picture, under
+# the team's name there; NUMBER_PROUD_M off the jersey
+NUMBER_M, NUMBER_DOWN, NUMBER_PROUD_M, NUMBER_GRID = (0.24, 0.18), 85 / 256, 0.006, (13, 9)
+
+
+def number_on(body, rig):
+    """a race's number on the seated figure's back, its picture's top toward the head: the app shows it in a race"""
+    arm, rest, posed = rig.arm, world_points(body), posed_points(body)
+    body.data.calc_loop_triangles()
+    jersey = [tuple(t.vertices) for t in body.data.loop_triangles if t.material_index == PARTS.index("jersey")]
+    stood = BVHTree.FromPolygons([Vector(p) for p in rest], jersey)
+    hips, neck, over = (arm.matrix_world @ rig.bones[n].bone.head_local for n in ("thigh.L", "neck1", "neck2"))
+    middle, collar = (
+        (hips.x + (arm.matrix_world @ rig.bones["thigh.R"].bone.head_local).x) / 2,
+        neck.z + 0.25 * (over.z - neck.z),
+    )
+
+    def on_back(x, z):  # the back's place as it bends, for its place on the standing figure, seen from behind
+        at, _, i, _ = stood.ray_cast(Vector((middle + x, neck.y + 1, z)), Vector((0, -1, 0)))
+        if at is None:
+            return None  # past the side of the waist
+        a, b, c = corners = [Vector(posed[k]) for k in jersey[i]]
+        shares = poly_3d_calc([Vector(rest[k]) for k in jersey[i]], at)
+        out = (b - a).cross(c - a).normalized()
+        return sum((p * share for p, share in zip(corners, shares, strict=True)), Vector()) + out * NUMBER_PROUD_M
+
+    def way(line):  # how far along a line each of its points lies
+        return np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))])
+
+    (wide, high), (columns, rows) = NUMBER_M, NUMBER_GRID
+    heights = np.linspace(collar - NUMBER_DOWN * (collar - hips.z), hips.z + 0.1 * (neck.z - hips.z) + 0.01, 60)
+    spine = np.array([on_back(0, z) for z in heights])
+    half, points = np.linspace(0, wide / 2, columns // 2 + 1), []
+    for z in np.interp(np.linspace(0, high, rows), way(spine), heights):
+        sides = []
+        for side in (1, -1):  # from the spine out to the rider's left and right, by the way over the back
+            line = np.array([p for x in np.linspace(0, 0.14, 29) if (p := on_back(side * x, z)) is not None])
+            sides.append([[np.interp(to, way(line), line[:, k]) for k in range(3)] for to in half])
+        points += [*reversed(sides[0]), *sides[1][1:]]
+    mesh = bpy.data.meshes.new("number")
+    quads = [
+        (i, i + columns, i + columns + 1, i + 1)
+        for row in range(rows - 1)
+        for i in range(row * columns, (row + 1) * columns - 1)
+    ]
+    mesh.from_pydata(points, [], quads)
+    layer = mesh.uv_layers.new()
+    for loop in mesh.loops:
+        row, column = divmod(loop.vertex_index, columns)
+        layer.uv[loop.index].vector = (column / (columns - 1), 1 - row / (rows - 1))
+    mesh.shade_smooth()
+    mesh.materials.append(flat("number", (0.96, 0.96, 0.92)))
+    number = bpy.data.objects.new("number", mesh)
+    bpy.context.scene.collection.objects.link(number)
+    return number
+
+
 def saddle_lift(rig, who, bike):
     """how far up its tube the saddle goes for this figure's legs: at their furthest the ankle is STRETCH of the
     thigh and the shin away from the hip"""
@@ -691,6 +773,72 @@ def saddle_lift(rig, who, bike):
             high = mid
     print("LEGS thigh", round(thigh, 3), "shin", round(shin, 3), "saddle up", round(low, 3))
     return low
+
+
+# A rider's back is rounded a little on a bike, the small of it too: seated by the pelvis's lean alone the figure kept
+# the hollow it stands with (the maintainer, 2026-12-30, #803). How much further each bone of the spine bends for it,
+# degrees; the neck gives back what the shoulders lean by it, over two bones
+HUNCH = (("lumbar1", 10), ("lumbar2", 20), ("ribcage", 8))
+
+
+def torso_up(rig):
+    """how far over the level the line from the hips to the shoulders stands, degrees"""
+    hip, shoulder = rig.head("thigh.L"), rig.head("upperArm.L")
+    return math.degrees(math.atan2(shoulder.z - hip.z, hip.y - shoulder.y))
+
+
+def round_back(rig):
+    """bends the spine by HUNCH and sets the pelvis back by as much as keeps the shoulders on their line from the hips,
+    the head as it was held"""
+    was = torso_up(rig)
+    for bone, more in HUNCH:
+        rig.turn(bone, X, more)
+    back = was - torso_up(rig)
+    rig.turn("pelvis_torsoControl", X, -back)
+    for bone in ("neck1", "neck2"):
+        rig.turn(bone, X, (back - sum(more for _, more in HUNCH)) / 2)
+
+
+# The belly of a back so rounded folds: its skin goes over from the pelvis to the ribs within a few centimetres, and the
+# jersey's edge stood there in ragged teeth. Seated, its points from BELLY_UNDER_M over the hip joints to BELLY_OVER_M
+# over the ribs' foot, BELLY_BEFORE_M and more before the spine, are smoothed BELLY_ROUNDS times over, each time let out
+# again by a little more than it was drawn in: the teeth go, the belly stays as round as it is
+BELLY_UNDER_M, BELLY_OVER_M, BELLY_BEFORE_M, BELLY_ROUNDS = 0.02, 0.1, 0.03, 30
+
+
+def smooth_belly(body, rig):
+    """smooths the fold of the seated belly's skin"""
+    arm, rest, posed = rig.arm, world_points(body), posed_points(body)
+    stood = {n: arm.matrix_world @ rig.bones[n].bone.head_local for n in ("thigh.L", "lumbar2", "ribcage")}
+    low, high = stood["thigh.L"].z + BELLY_UNDER_M, stood["ribcage"].z + BELLY_OVER_M
+    belly = np.nonzero((rest[:, 2] > low) & (rest[:, 2] < high) & (rest[:, 1] < stood["lumbar2"].y - BELLY_BEFORE_M))[0]
+    place = {i: k for k, i in enumerate(belly)}
+    beside, round_it = np.zeros((len(belly), len(belly))), np.zeros((len(belly), 4))
+    for edge in body.data.edges:
+        for i, j in (edge.vertices, reversed(edge.vertices)):
+            if i in place and j in place:
+                beside[place[i], place[j]] = 1
+            elif i in place:
+                round_it[place[i]] += [*posed[j], 1]
+    count = beside.sum(axis=1, keepdims=True) + round_it[:, 3:]
+    skin = posed[belly]
+    for _ in range(BELLY_ROUNDS):
+        for step in (0.5, -0.53):
+            skin = skin + step * ((beside @ skin + round_it[:, :3]) / count - skin)
+    # each point's place as the figure stands, by the way its bones have carried it
+    ways = {
+        g.index: arm.matrix_world
+        @ arm.pose.bones[g.name].matrix
+        @ arm.pose.bones[g.name].bone.matrix_local.inverted()
+        @ arm.matrix_world.inverted()
+        for g in body.vertex_groups
+        if g.name in arm.pose.bones
+    }
+    into = body.matrix_world.inverted()
+    for i, to in zip(belly, skin, strict=True):
+        v = body.data.vertices[i]
+        way = sum(np.array(ways[g.group]) * g.weight for g in v.groups) / sum(g.weight for g in v.groups)
+        v.co = into @ Vector(np.linalg.solve(way, [*to, 1])[:3])
 
 
 def seat(rig, who, bike):
@@ -730,9 +878,10 @@ def seat(rig, who, bike):
     }
     print("MEASURES", {k: round(v, 3) for k, v in measures.items()})
     print("SHARES", {k: round(v / measures["tall"], 3) for k, v in measures.items()})
+    how = SEATS[SEAT]
+    bike["hips"] = bike["hips"] - Vector((0, how.get("ahead", 0), 0))
     bike["lift"] = bike["tube"] * saddle_lift(rig, who, bike)
     bike["hips"] = bike["hips"] + bike["lift"]
-    how = SEATS[SEAT]
     rig.turn("pelvis_torsoControl", X, who["lean"] + how["lean"])
     for bone, more in (("lumbar1", 7), ("lumbar2", 8), ("ribcage", 6)):
         rig.turn(bone, X, more)
@@ -743,6 +892,8 @@ def seat(rig, who, bike):
         arm.location = arm.location + (bike["hips"] - (rig.head("thigh.L") + rig.head("thigh.R")) / 2)
         rig.update()
 
+    sit()
+    round_back(rig)
     sit()
     # leant further, a little, while the arms, a little bent, do not reach where the torso leans to; the head held up
     # by as much
@@ -763,8 +914,7 @@ def seat(rig, who, bike):
         rig.turn("pelvis_torsoControl", X, 2)
         rig.turn("neck1", X, -2)
         sit()
-    hip, shoulder = rig.head("thigh.L"), rig.head("upperArm.L")
-    print("TORSO up", round(math.degrees(math.atan2(shoulder.z - hip.z, hip.y - shoulder.y)), 1), "degrees")
+    print("TORSO up", round(torso_up(rig), 1), "degrees")
     # each wrist where the glove closed round the bar has its cuff (right_grip), the left the right's mirror
     pieces, place, right, middle = right_grip(bike, how["grip"])
     wrists = {".R": right, ".L": Vector((2 * middle - right.x, right.y, right.z))}
@@ -1042,7 +1192,9 @@ def build(key, who):
     seat_pts = steady_hips(body, rig)
     close_seat(body, rig, who)
     seat(rig, who, bike)
+    smooth_belly(body, rig)
     extras = helmet_for(rig, body, who["hair"])
+    extras.append(number_on(body, rig))
     # the saddle's way up, for the app to move the bike's own seat by ("saddle"), and the post that much longer
     lift = bpy.data.objects.new("saddle", None)
     scene.collection.objects.link(lift)
