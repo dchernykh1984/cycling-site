@@ -470,15 +470,16 @@ gone from the ride; the bike's gears stay in its settings.
   rides from intervals.icu; a route's record the route ridden whole from its start. Of days chosen (FR-712-074) with
   nothing in them it says first that it is they that are empty.
 - **FR-712-074**: Progress and Records are of a period chosen over them, one for both (the maintainer, issue #813): the
-  last 7, 30, 90 or 365 days with today in them, since the start of the year, all time, or from one date to another;
-  the last 3 months at first. The records of the routes, the peak powers, the volume and the charts are of those days
-  alone; the curves show every year whatever the period (the maintainer, 2026-12-31), and the FTP the ride uses, the one
-  that waits and the threshold heart rate with its zones are as they are now. Another period reads the numbers alone
-  anew: its control stays where it is, the old numbers wait greyed, and where the new ones cannot be read the old ones
-  and their period stay. How the reader likes it shown is kept with their account and comes back on every visit, on
-  whatever they open it (`training/display.py`): the period with its two dates, the curves as lines or as a surface and
-  the side that is seen from, the years left off the lines, the tables folded or open. It is the reader's own: a
-  mentor's is the same over everyone they coach.
+  last 7, 30, 90 or 365 days with today in them, since the start of the year, all time, or from one date to another; the
+  last 3 months at first. The records of the routes, the peak powers, the volume and the charts are of those days alone;
+  the curves show every year whatever the period (the maintainer, 2026-12-31), and the FTP the ride uses, the one that
+  waits and the threshold heart rate with its zones are as they are now. Another period reads the numbers alone anew:
+  its control stays where it is, the old numbers wait greyed, and where the new ones cannot be read the old ones and
+  their period stay. A screen reader is told the days, not every number again; the week's rides that come meanwhile
+  (FR-712-060) are not drawn over a weight being typed, and the whole history goes on being read. How the reader likes
+  it shown is kept with their account and comes back on every visit, on whatever they open it (`training/display.py`):
+  the period with its two dates, the curves as lines or as a surface and the side that is seen from, the years left off
+  the lines, the tables folded or open. It is the reader's own: a mentor's is the same over everyone they coach.
 
 ### Records
 
@@ -501,10 +502,15 @@ gone from the ride; the bike's gears stay in its settings.
     estimates of the FTP and the threshold heart rate (`trainer.records.powered`, `training.ftp.standing`). Its time,
     kilometres, climb and calories stay in the volume, and its time on the route stays a record.
   - Every estimate of the 90 days its efforts count in is made anew, each against the FTP in use when it was made; one
-    that no other ride makes goes with it. A proposal made of it, or one no longer worth proposing, waits no more. An
-    FTP already accepted stays: a person chose it.
-  - The mark stays on a ride read again from its service, and goes over to the ride kept where the marked one turns out
-    to be its twin (FR-712-062).
+    that no other ride makes goes with it. A proposal made of it, or one no longer worth proposing, waits no more; the
+    one it had replaced is not offered again, a test's either: the estimate made anew is, where it is worth proposing.
+    An FTP already accepted stays: a person chose it.
+  - The mark is the ride's: every copy of it, the site's own and a service's (FR-712-062), has it and loses it with the
+    others, whichever came first, and it stays on a ride read again from its service. A copy that comes later feeds no
+    estimate and proposes nothing.
+  - A ride deleted while it is left out takes along what was made of its power: the estimates no other ride makes, its
+    test's result, its threshold heart rate. Its copy from a service, on its own from then on, stays left out, and the
+    test's result with it.
 
 ### API
 
