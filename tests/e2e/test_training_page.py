@@ -346,7 +346,8 @@ def test_workouts_unfold_in_their_places_any_number_of_them_at_once(page: Page, 
         FtpValue.objects.create(user=member, day=timezone.localdate(), watts=ftp, kind="accepted")
     ReadyWorkout.objects.all().delete()
     ready = [{"kind": "gear", "min": 90, "f": 1, "r": 3, "cad": 80}, {"kind": "free", "min": 5, "role": "cooldown"}]
-    ready[1]["cues"] = [{"at_s": 0, "text_ru": "Ru", "text_kk": "Kk", "text_en": "Easy now"}]
+    cue = {"at_s": 0, "text_ru": "Ru", "text_kk": "Kk", "text_en": "Easy now"}
+    ready[1]["cues"] = [cue, {"at_s": 60, "text_ru": "Po-russki"}]
     ReadyWorkout.objects.create(group="base", name="R", name_en="Pyramid", steps=ready)
     Workout.objects.create(owner=member, author=member, name="Mine", steps=_LOOKED_AT)
     free = [{"kind": "free", "min": 8, "role": "interval"}, {"kind": "free", "min": 60}]
@@ -375,7 +376,8 @@ def test_workouts_unfold_in_their_places_any_number_of_them_at_once(page: Page, 
     expect(test).to_contain_text("1:08:00 in all")
     assert test.locator(".training-steps").inner_text().split("\n") == ["Interval, 8:00, Free", "1:00:00, Free"]
     expect(pyramid.locator("figcaption")).to_have_text("Cadence by step: 80 rpm, 1:35:00 in all")
-    expect(pyramid.locator(".training-steps")).to_contain_text("Easy now")
+    said = pyramid.locator(".training-steps").inner_text().split("\n")
+    assert said[-2:] == ["Easy now", "1:00 Po-russki"]  # in the page's language, else in the first there is
     for fold in (mine, test, pyramid):
         expect(fold.locator(".training-steps").first).to_be_visible()
         assert fold.locator("summary").evaluate("e => e.getBoundingClientRect().height") >= 44
