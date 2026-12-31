@@ -302,6 +302,26 @@ def test_a_mistaken_power_leaves_the_records_and_comes_back(page: Page, live_ser
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_ride_given_back_from_the_list_leaves_the_next_one_in_its_place(page: Page, live_server, member):  # noqa: F811
+    """(review) The keyboard went to the first ride of the list, off the screen, whichever was given back."""
+    for ago in range(2, 7):
+        _ride(member, ago, 600 + ago, power_counts=False)
+    User.objects.filter(pk=member.pk).update(training_display={"folds": {"uncounted": True}})
+    _open(page, live_server, member, "records/")
+    names, back = (page.locator(f"{_LEFT_OUT} {what}") for what in (".training-ride-name", "button"))
+    listed = names.all_inner_texts()
+    assert len(listed) == 5
+    for k in (3, 3, 0):  # the last but one, the last, the first
+        expect(back.nth(k)).to_be_enabled()  # a click that waits for it scrolls the page meanwhile, in WebKit
+        back.nth(k).click()
+        listed.pop(k)
+        expect(names).to_have_text(listed)
+        going_on = names.nth(min(k, len(listed) - 1))
+        expect(going_on).to_be_focused()
+        expect(going_on).to_be_in_viewport()
+
+
+@pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("pressed", ["the table", "the lines", "the surface"])
 def test_a_year_s_next_ride_stands_in_the_place_of_the_one_left_out(page: Page, live_server, member, pressed):  # noqa: F811
     for ago, watts in ((800, 1900), (800, 700), (5, 900)):  # the year's next best, not the best of any other
