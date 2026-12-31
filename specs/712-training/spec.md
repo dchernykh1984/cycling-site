@@ -479,8 +479,8 @@ gone from the ride; the bike's gears stay in its settings.
   (FR-712-060) the numbers of whatever days are chosen wait for them, to be drawn once; the whole history goes on being
   read whatever is chosen. How the reader likes it shown is kept with their account and comes back on every visit, on
   whatever they open it (`training/display.py`): the period with its two dates, the curves as lines or as a surface and
-  the side that is seen from, the years left off the lines, the tables folded or open. It is the reader's own: a
-  mentor's is the same over everyone they coach.
+  the side that is seen from, the years left off the lines, what is folded and what is open, each fold by itself. It
+  is the reader's own: a mentor's is the same over everyone they coach.
 
 ### Records
 
@@ -500,7 +500,8 @@ gone from the ride; the bike's gears stay in its settings.
   peak powers, its pages at Strava and intervals.icu; and a button that counts its power no more. The next ride that
   counts is then shown there, of that length and period or year, its own button where the one pressed was: one after
   another they are left out with no page loaded anew (the maintainer, 2026-12-31). Records lists the rides left out so,
-  whatever the period, each with a button that counts its power again: then all is as it was.
+  whatever the period, folded until the list is opened, their count in its header (the maintainer, 2026-12-31), each with
+  a button that counts its power again: then all is as it was.
   - Its power leaves the peaks and the curves, the best average power of its route, the records said after a ride, the
     estimates of the FTP and the threshold heart rate (`trainer.records.powered`, `training.ftp.standing`). Its time,
     kilometres, climb and calories stay in the volume, and its time on the route stays a record.

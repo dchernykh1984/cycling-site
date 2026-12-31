@@ -26,11 +26,12 @@ def test_three_months_until_chosen_and_each_choice_kept_beside_the_others(client
     assert client.get(API, **headers).json() == display.DEFAULTS and display.DEFAULTS["period"] == "quarter"
     assert _patch(client, member, period="year").json()["period"] == "year"
     assert _patch(client, member, curves="surface", turn=40, tilt=60).status_code == 200
-    assert _patch(client, member, hidden_years=[2024], open_tables=["volume", "curves"]).status_code == 200
+    assert _patch(client, member, hidden_years=[2024], folds={"volume_table": False}).status_code == 200
+    assert _patch(client, member, folds={"uncounted": True}).status_code == 200  # another page's
     kept = client.get(API, **headers).json()
     assert kept == {
         **display.DEFAULTS, "period": "year", "curves": "surface", "turn": 40, "tilt": 60, "hidden_years": [2024],
-        "open_tables": ["volume", "curves"],
+        "folds": {**display.DEFAULTS["folds"], "volume_table": False, "uncounted": True},
     }  # fmt: skip
     assert display.kept(User.objects.get(pk=other.pk)) == display.DEFAULTS
 
@@ -75,8 +76,8 @@ def test_nonsense_is_refused(client):
     member = _member()
     for chosen in (
         {"period": "decade"}, {"period": None}, {"curves": "pie"}, {"turn": 360}, {"turn": -1}, {"tilt": 90},
-        {"tilt": 0}, {"hidden_years": [1]}, {"hidden_years": None}, {"open_tables": ["weekly"]}, {"since": "soon"},
-        {"hidden_years": [2020] * 101},
+        {"tilt": 0}, {"hidden_years": [1]}, {"hidden_years": None}, {"folds": {"weekly": True}}, {"since": "soon"},
+        {"hidden_years": [2020] * 101}, {"folds": {"ftp_table": "half"}}, {"folds": None},
     ):  # fmt: skip
         assert _patch(client, member, **chosen).status_code == 422, chosen
     assert display.kept(User.objects.get(pk=member.pk)) == display.DEFAULTS
