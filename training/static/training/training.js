@@ -566,15 +566,14 @@
     recount = function () { if (filling !== null) filled(); };
     date.addEventListener('input', function () { steady(date, recount); }); // another day typed: the line says the words' one no longer
     // the former steps stay a press away until an answer changes them again, whatever is said of the presses between
-    // (review). The press takes back what its own answer did and no more: ``day`` is the date that one set
-    function offerUndo(before, day) {
+    // (review). The press takes back what its own answer did and no more: ``did`` is the name and the date that one set
+    function offerUndo(before, did) {
       var as = JSON.stringify(tidy(draft.steps));
       clear(undo).appendChild(el('div', { class: 'mt-2' }, button(say('ask_undo'), function () {
         if (JSON.stringify(tidy(draft.steps)) !== as && !window.confirm(say('ask_undo_sure'))) return;
         draft.steps = before.steps;
-        if (given && draft.name === given) setName(before.name);
-        if (day && draft.date === day) setDate(before.date);
-        given = before.given;
+        if (did.name && draft.name === did.name) { setName(before.name); given = before.given; }
+        if (did.date && draft.date === did.date) setDate(before.date);
         drawSteps();
         clear(undo);
         tell('success', say('ask_undone'));
@@ -612,13 +611,14 @@
           mark(one.step.length > 1 ? step.steps[one.step[1]] : step, one.what);
         });
         // the name is the member's as soon as they type one, while the answer is awaited too
-        if (made.name && (!before.name.trim() || before.name === given)) setName(given = made.name);
+        var named = !before.name.trim() || before.name === given ? made.name : '';
+        if (named) setName(given = named);
         dated = made.date || '';
         if (dated) setDate(dated); // over one typed before, too: the words say it
         steady(held(), function () {
           drawSteps();
           filled();
-          if (changed) offerUndo(before, dated); // "put it back", say, changes nothing: the former steps stay a press away
+          if (changed) offerUndo(before, { name: named, date: dated }); // "put it back", say, changes nothing: the former steps stay a press away
         });
       }).catch(function (error) {
         // a refusal is the site's own whole sentence; a connection lost, a sign-in gone are said as everywhere here

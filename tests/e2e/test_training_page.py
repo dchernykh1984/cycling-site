@@ -1282,48 +1282,52 @@ def test_a_day_in_the_words_sets_the_date_and_the_line_says_which(page: Page, li
     assert Workout.objects.get(owner=member).date == typed
 
 
-# Each order of three acts in the editor of a workout saved with a date -- the words answered with other steps or the
-# same ones, with a day or without one, a date typed or cleared -- and then the button. ``held`` is what a person should
-# find: the button takes back what the last answer that changed the steps did, and nothing said or typed since
-_ORDERS = """async ([saved, one, other]) => {
+# Each order of three acts in the editor of a saved workout -- the words answered with other steps or the same ones,
+# with a date (or a name) or without one, that field typed over or cleared -- and then the button. ``held`` is what a
+# person should find: the button takes back what the last answer that changed the steps did, and nothing said or typed
+# since
+_ORDERS = """async ([what, saved, one, other]) => {
     const real = window.fetch, lists = {}, faults = [], editor = () => document.querySelector('.training-editor');
     const button = (where, name) => [...where.querySelectorAll('button')].find(b => b.textContent === name);
     let made; window.fetch = async (url, init) => new Response(!url.includes('from-words')
         ? lists[url] = lists[url] || await (await real(url, init)).text()
-        : JSON.stringify({ name: '', missing: [], date: made.day || null,
+        : JSON.stringify({ name: '', date: null, missing: [], ...(made.says && { [what]: made.says }),
             steps: made.steps ? [{ kind: 'power', min: made.steps, w: 200 }] : JSON.parse(init.body).steps }));
     const acts = [saved, one, ''].map(typed => ({ typed })), turn = () => new Promise(done => {
         const c = new MessageChannel(); c.port1.onmessage = done; c.port2.postMessage(0); });
-    for (const steps of [true, false]) for (const day of ['', one, other]) acts.push({ steps, day });
+    for (const steps of [true, false]) for (const says of ['', one, other]) acts.push({ steps, says });
     for (const first of acts) for (const second of acts) for (const third of acts) {
         while (!document.querySelector('.list-group-item')) await turn();
         button(document.querySelector('.list-group-item'), 'Edit').click();
-        const date = editor().querySelector('input[type=date]'), fill = button(editor(), 'Fill the steps in');
-        let n = 10, held = { steps: n, date: saved, line: '', back: null };
+        const field = editor().querySelector(what === 'date' ? 'input[type=date]' : 'input[required]');
+        const fill = button(editor(), 'Fill the steps in');
+        let n = 10, held = { steps: n, is: saved, given: '', line: '', back: null };
         editor().querySelector('textarea').value = 'words';
         const check = () => {
             const line = editor().querySelector('.training-ask [role=status]');
             const back = button(editor(), 'Put the steps back');
-            const seen = [editor().querySelector('fieldset input[type=text]').value, date.value,
+            const seen = [editor().querySelector('fieldset input[type=text]').value, field.value,
                 !!line && line.textContent.includes('The date is set'), !!back].join(' ');
-            const said = !!held.line && held.line === held.date;
-            const due = [`0:${held.steps}:00`, held.date, said, !!held.back].join(' ');
+            const said = what === 'date' && !!held.line && held.line === held.is;
+            const due = [`0:${held.steps}:00`, held.is, said, !!held.back].join(' ');
             if (seen !== due) faults.push(`${JSON.stringify([first, second, third])}: ${seen}, not ${due}`);
         };
         for (const act of [first, second, third]) {
             if ('typed' in act) {
-                date.value = held.date = act.typed; date.dispatchEvent(new Event('input', { bubbles: true }));
+                field.value = held.is = act.typed; field.dispatchEvent(new Event('input', { bubbles: true }));
             } else {
-                made = { day: act.day, steps: act.steps && ++n }; fill.click(); while (fill.disabled) await turn();
-                if (act.steps) held = { ...held, steps: n, back: { steps: held.steps, date: held.date, day: act.day } };
-                held.line = act.day; if (act.day) held.date = act.day;
+                made = { says: act.says, steps: act.steps && ++n }; fill.click(); while (fill.disabled) await turn();
+                const theirs = what === 'name' && held.is && held.is !== held.given; // a name they typed stays
+                const sets = theirs ? '' : act.says;
+                if (act.steps) held = { ...held, steps: n, back: { steps: held.steps, was: held.is, sets } };
+                held.line = act.says; if (sets) held.is = held.given = sets;
             }
             check();
         }
         if (held.back) {
             button(editor(), 'Put the steps back').click();
-            const { steps, date, day } = held.back;
-            held = { steps, date: day && held.date === day ? date : held.date, line: '', back: null }; check();
+            const { steps, was, sets } = held.back;
+            held = { steps, is: sets && held.is === sets ? was : held.is, line: '', back: null }; check();
         }
         button(editor(), 'Cancel').click();
     }
@@ -1331,16 +1335,19 @@ _ORDERS = """async ([saved, one, other]) => {
 }"""
 
 
+@pytest.mark.parametrize("what", ["date", "name"])
 @pytest.mark.django_db(transaction=True)
 def test_the_button_takes_back_what_its_own_answer_did_whatever_is_said_and_typed_after(
-    page: Page, live_server, member, model
+    page: Page, live_server, member, model, what
 ):
-    """(#794, review) The steps went back and the date did not, or a date typed was wiped, by what came between."""
+    """(#794, review) The steps went back and the date did not, or a date typed was wiped, by what came between; a name
+    said after was wiped with the one before it."""
     dates = [timezone.localdate() + datetime.timedelta(days) for days in (9, 1, 2)]
     workouts.create(member, member, name="Tempo", date=dates[0], steps=[{"kind": "power", "min": 10, "w": 200}])
+    values = ["Tempo", "Long", "Short"] if what == "name" else [date.isoformat() for date in dates]
     _open(page, live_server, member)
     expect(page.locator(".list-group-item")).to_be_visible()
-    orders, faults = page.evaluate(_ORDERS, [date.isoformat() for date in dates])
+    orders, faults = page.evaluate(_ORDERS, [what, *values])
     assert orders == 729 and faults == []
 
 
