@@ -37,3 +37,10 @@
     background-color: #5c636a;
     border-color: #5c636a;
 }
+
+/* Every other grey outline button under the pointer, in focus and when pressed: dark words on Lux's light grey in
+   place of its white ones (1.49:1; the maintainer's choice of 2026-12-31). As heavy as Lux's own rule and no heavier
+   (:where): what fills a chosen button over Lux's rule fills it over this one too. Only in this skin, as above. */
+:where(:root[data-skin="light"]) .btn-outline-secondary:not([disabled]):not(.disabled):is(:hover, :focus, :active) {
+    color: var(--bs-primary);
+}
