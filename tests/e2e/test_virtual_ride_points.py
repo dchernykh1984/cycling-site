@@ -110,6 +110,30 @@ def test_a_ride_begun_right_before_a_sight_tells_of_it_a_lap_on(page: Page, live
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_rider_back_in_a_race_right_before_a_sight_is_told_of_it_a_lap_on(page: Page, live_server):
+    """Told of on the way there already, it took the place of "Back at km 3.3: the clock ran on while you were away"
+    after 1.4 s of its 5 (review)."""
+    _trainer_in_its_menu(page, live_server)
+    hotel = _point(page, "center", "hotel-kazakhstan")
+    _choose(page, "center")
+    _ride(page, "race")
+    first, later = page.evaluate(
+        """hotel => { const told = [], was = rideHooks.sight; rideHooks.sight = l => told.push(l.id);
+            const ride = from => {
+                for (let m = 0; m <= 100; m += 5) { me.s = from + m; tellSights(world.T); }
+                return told.splice(0); };
+            try {
+                groupRide = { gid: 7 }; phase = 'race'; cdT = -1; me.v = 8;
+                const at = world.S0 + hotel - 90;
+                mpResume(at);
+                return [ride(at), ride(at + world.T.L)];
+            } finally { rideHooks.sight = was; groupRide = null; } }""",
+        hotel,
+    )
+    assert "hotel-kazakhstan" not in first and later.count("hotel-kazakhstan") == 1, (first, later)
+
+
+@pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("width", [_PHONE_FRAME["width"], 834, 960])
 def test_on_a_phone_and_an_upright_tablet_the_lists_of_sights_stand_under_their_labels_as_wide_as_their_card(
     page: Page, live_server, width
