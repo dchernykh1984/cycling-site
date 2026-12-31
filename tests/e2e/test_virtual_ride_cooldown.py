@@ -82,7 +82,7 @@ def test_a_race_on_a_loop_says_its_finish_and_is_saved_from_the_pause_with_its_c
     expect(page.locator("#toast")).to_have_text(page.evaluate("t('race.coolDown')"))
     # the rider rides on at their own power, finished once, saved not yet
     moved = page.evaluate(
-        """() => { const s = me.s, t = me.finishT; world.lms = []; // a sight told on the way takes the reminder's place
+        """() => { const s = me.s, t = me.finishT;
             for (let i = 0; i < 10; i++) drawFrame(200);
             me.s = world.FIN + world.T.L; drawFrame(200);
             return [me.s > s, me.finishT === t, Records.data.history.length, phase]; }"""
