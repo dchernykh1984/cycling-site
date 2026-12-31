@@ -18,6 +18,7 @@ from accounts.models import ManagedMember, User
 from assistant import llm
 from calendar_app.views import date_range_words
 from tests.e2e.conftest import inject_session
+from tests.e2e.contrast import drawn, ratio
 from trainer.models import VirtualRide
 from trainer.records import route_names_by_language
 from training import workouts
@@ -370,6 +371,9 @@ def test_workouts_unfold_in_their_places_any_number_of_them_at_once(page: Page, 
     # a bar a step with a power, the repeats laid out; with no FTP the watts have nothing to be measured against
     expect(mine.locator("polygon")).to_have_count(5 if ftp else 2)
     expect(mine.locator("polygon title").first).to_have_text(f"Warm-up, 10:00, {ramp}")
+    bar, picture = mine.locator("polygon").first, mine.locator("svg")
+    expect(bar).to_have_css("fill-opacity", "1")  # its colour stands out as it is, in every skin
+    assert ratio(drawn(picture, "colour:" + bar.evaluate("e => getComputedStyle(e).fill")), drawn(picture, "fill")) >= 3
     range_ = "100\u2013300 W" if ftp else "50\u201375% of FTP"
     expect(mine.locator("figcaption")).to_have_text(f"Power by step: {range_}, 15:45+ in all")
     expect(test.locator("polygon")).to_have_count(0)  # nothing to draw: its length and its steps
