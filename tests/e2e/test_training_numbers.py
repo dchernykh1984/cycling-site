@@ -534,6 +534,7 @@ def test_the_surface_s_words_are_whole_and_apart_from_every_side(page: Page, liv
     page.goto(f"{live_server.url}/{lang}/training/records/")
     canvas = page.locator("canvas.training-3d")
     canvas.wait_for()
+    page.wait_for_function("window.words && window.words.length")  # drawn: till then it is a canvas's own 300 px wide
     size = canvas.evaluate("c => [c.clientWidth, c.clientHeight, c.width / devicePixelRatio]")
     assert size[2] == pytest.approx(size[0], abs=1)  # its words are as large as its font says
     left, down = page.locator(".training-surface button").nth(0), page.locator(".training-surface button").nth(3)
