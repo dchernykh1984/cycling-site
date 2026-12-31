@@ -303,9 +303,10 @@ def test_a_mistaken_power_leaves_the_records_and_comes_back(page: Page, live_ser
 
 @pytest.mark.django_db(transaction=True)
 def test_a_ride_given_back_from_the_list_leaves_the_next_one_in_its_place(page: Page, live_server, member):  # noqa: F811
-    """(review) The keyboard went to the first ride of the list, off the screen, whichever was given back."""
-    for ago in range(2, 7):
-        _ride(member, ago, 600 + ago, power_counts=False)
+    """(review) The keyboard went to the first ride of the list, off the screen, whichever was given back; Safari, at
+    the end of a page grown shorter, past its end."""
+    for ago in range(2, 8):
+        _ride(member, ago, 600 + ago, power_counts=ago == 7)
     User.objects.filter(pk=member.pk).update(training_display={"folds": {"uncounted": True}})
     _open(page, live_server, member, "records/")
     names, back = (page.locator(f"{_LEFT_OUT} {what}") for what in (".training-ride-name", "button"))
@@ -313,12 +314,16 @@ def test_a_ride_given_back_from_the_list_leaves_the_next_one_in_its_place(page: 
     assert len(listed) == 5
     for k in (3, 3, 0):  # the last but one, the last, the first
         expect(back.nth(k)).to_be_enabled()  # a click that waits for it scrolls the page meanwhile, in WebKit
+        page.evaluate("scrollTo(0, document.documentElement.scrollHeight)")
+        page.evaluate(_FRAME)
         back.nth(k).click()
         listed.pop(k)
         expect(names).to_have_text(listed)
         going_on = names.nth(min(k, len(listed) - 1))
         expect(going_on).to_be_focused()
         expect(going_on).to_be_in_viewport()
+        page.evaluate(_FRAME)
+        assert page.evaluate("scrollY + innerHeight - document.documentElement.scrollHeight") <= 1
 
 
 @pytest.mark.django_db(transaction=True)
