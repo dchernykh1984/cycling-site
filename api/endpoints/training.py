@@ -527,6 +527,11 @@ class PlannedOut(Schema):
     workout_id: int | None  # the site's workout it is, sent from here or brought here
 
 
+class PlannedStepsOut(PlannedOut):
+    description: str
+    steps: list[dict[str, Any]]  # as the site would keep them: in shares of FTP, or in the workout's own watts
+
+
 def _intervals(call, *args):
     """A call through the member's own intervals.icu connection, its refusals as the API's answers."""
     try:
@@ -558,6 +563,18 @@ def sync_year(request, year: int = Path(..., ge=1990, le=2100), member: int | No
 @router.get("/intervals/workouts", response=list[PlannedOut], auth=member_auth, summary="intervals.icu's planned ones")
 def intervals_planned(request, member: int | None = None):
     return _intervals(sync.planned, access.member_for(request.auth, member))
+
+
+@router.get(
+    "/intervals/workouts/{event_id}",
+    response=PlannedStepsOut,
+    auth=member_auth,
+    summary="One of them with its steps, read from intervals.icu each time; nothing is saved",
+)
+def intervals_planned_one(
+    request, event_id: int = Path(..., ge=1, le=2**31 - 1), member: int | None = None
+):  # intervals.icu's ids are int32
+    return _intervals(sync.planned_one, access.member_for(request.auth, member), event_id)
 
 
 @router.post(

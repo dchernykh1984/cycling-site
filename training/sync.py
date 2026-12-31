@@ -239,9 +239,9 @@ def _steps_of(data: bytes) -> list[dict]:
 
 
 @sensitive_variables("key")
-def fetch(member, by, event_id: int) -> Workout:
-    """A planned workout of the member's intervals.icu calendar brought into their list, dated by its day; brought
-    again, it replaces the one it made."""
+def planned_one(member, event_id: int) -> dict:
+    """One of the member's planned cycling workouts as the site would keep it -- its description and steps besides what
+    ``planned`` lists --, read from intervals.icu each time; nothing is saved."""
     connection, key = intervals._member(member)
     path = f"/athlete/{connection.athlete_id}/events/{event_id}"
     event = intervals._body(intervals._get(connection, key, path))
@@ -256,8 +256,16 @@ def fetch(member, by, event_id: int) -> Workout:
         steps = _steps_of(file.content)
     except zwo.ZwoError as exc:
         raise intervals.NotRideableError(str(exc)) from None
-    day = datetime.date.fromisoformat(listed["date"]) if listed["date"] else None
-    name, description = listed["name"] or str(event_id), str(event.get("description") or "")[:5000]
+    description = str(event.get("description") or "")[:5000]
+    return {**listed, "workout_id": _ours(member, [event_id]).get(event_id), "description": description, "steps": steps}
+
+
+def fetch(member, by, event_id: int) -> Workout:
+    """A planned workout of the member's intervals.icu calendar brought into their list, dated by its day; brought
+    again, it replaces the one it made."""
+    found = planned_one(member, event_id)
+    day = datetime.date.fromisoformat(found["date"]) if found["date"] else None
+    name, steps, description = found["name"] or str(event_id), found["steps"], found["description"]
     same = Workout.objects.filter(owner=member, intervals_event_id=event_id).first()
     if same is not None:
         return workouts.change(same, by, name=name, steps=steps, date=day, description=description)
@@ -267,13 +275,15 @@ def fetch(member, by, event_id: int) -> Workout:
     )  # fmt: skip
 
 
+def _ours(member, event_ids: list[int]) -> dict[int | None, int]:
+    """The site's workouts among these events of intervals.icu, sent from here or brought here."""
+    rows = Workout.objects.filter(owner=member, intervals_event_id__in=event_ids)
+    return dict(rows.values_list("intervals_event_id", "pk"))
+
+
 def planned(member) -> list[dict]:
     """The member's planned cycling workouts in intervals.icu from today for eight days, each with the site's workout
     it is, if any (sent from the site or brought here)."""
     listed = intervals.planned_workouts(member, timezone.localdate())
-    ours = dict(
-        Workout.objects.filter(owner=member, intervals_event_id__in=[row["id"] for row in listed]).values_list(
-            "intervals_event_id", "pk"
-        )
-    )
+    ours = _ours(member, [row["id"] for row in listed])
     return [{**row, "workout_id": ours.get(row["id"])} for row in listed]

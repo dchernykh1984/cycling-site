@@ -9514,3 +9514,28 @@ msgstr "салқындату %(km)s км"
 #, python-format
 msgid "The date is set: %(day)s."
 msgstr "Күні қойылды: %(day)s."
+
+#: training/words.py
+#, python-format
+msgid "Power by step: %(range)s, %(time)s in all"
+msgstr "Қадамдар бойынша қуат: %(range)s, барлығы %(time)s"
+
+#: training/words.py
+#, python-format
+msgid "Cadence by step: %(range)s, %(time)s in all"
+msgstr "Қадамдар бойынша каденс: %(range)s, барлығы %(time)s"
+
+#: training/words.py
+#, python-format
+msgid "%(time)s in all"
+msgstr "Барлығы %(time)s"
+
+#: training/words.py
+#, python-format
+msgid "%(share)s of FTP"
+msgstr "FTP-ның %(share)s-ы"
+
+#: training/words.py
+msgctxt "cadence"
+msgid "rpm"
+msgstr "айн/мин"
