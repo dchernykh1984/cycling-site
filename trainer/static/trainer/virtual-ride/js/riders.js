@@ -274,8 +274,9 @@ function shinTex(ch) {
 }
 const UPV = new THREE.Vector3(0, 1, 0), _sv = new THREE.Vector3();
 function placeSeg(m, a, b) { _sv.subVectors(b, a); const L = _sv.length() || 1e-4; m.position.copy(a).addScaledVector(_sv, .5); m.quaternion.setFromUnitVectors(UPV, _sv.multiplyScalar(1 / L)); m.scale.y = L; }
-// a tube of a figure, 1 long: each end takes the colour its picture has at that edge. three.js squeezes the whole picture
-// onto an end, and a sleeve's cuff and flag showed on the shoulder, a jersey's word along the collar
+// a tube of a figure, 1 long, its top the end placeSeg puts at b -- a limb's the farther from the body and the thinner:
+// each end takes the colour its picture has at that edge. three.js squeezes the whole picture onto an end, and a
+// sleeve's cuff and flag showed on the shoulder, a jersey's word along the collar
 function tubeShape(top, bottom, sides) {
   const shape = new THREE.CylinderGeometry(top, bottom, 1, sides), { normal, uv } = shape.attributes;
   for (let i = 0; i < normal.count; i++) if (Math.abs(normal.getY(i)) === 1) uv.setXY(i, 0, normal.getY(i) > 0 ? 1 : 0);
@@ -283,6 +284,9 @@ function tubeShape(top, bottom, sides) {
 }
 // a bike's wheel, tyre and all, metres: every kind of bike stands as high, a fat tyre on a smaller rim
 const WHEEL_M = .34;
+// where the page's bike has its axles, metres ahead of the rider's place on the road and behind it: the fork goes on
+// straight from the head tube and the down tube passes the front tyre (5 mm)
+const FRONT_AXLE_M = .585, REAR_AXLE_M = -.415;
 // a rider's figure: the hips' and the shoulders' width, the torso's width and its top radius, the arms' and legs'
 // thickness -- a man's as the model always had them, a woman's narrower above and wider below
 const MALE_FIGURE = { hips: 1.15, shoulders: 1.45, torso: 1.25, chest: .135, limbs: 1 };
@@ -305,21 +309,25 @@ function makeRider(ch) {
   const tube = (a, b, r, m, r2) => { const t = new THREE.Mesh(tubeShape(r, r2 == null ? r : r2, cut(12)), m); placeSeg(t, a, b); g.add(t); return t; };
   const ball = (p, r, m) => { const s = new THREE.Mesh(new THREE.SphereGeometry(r, cut(16), cut(12)), m); s.position.copy(p); g.add(s); return s; };
   // велосипед; each wheel a group of its own about its axle, turned by the road under it (poseRider)
-  const tire = ch.tire || .021;
-  const wheels = [.52, -.48].map(z => {
+  const tire = ch.tire || .021, wide = tire + .02; // the fork and the stays pass the tyre this far from the middle, the hubs' ends between them
+  const wheels = [FRONT_AXLE_M, REAR_AXLE_M].map(z => {
     const w = new THREE.Group(); w.position.set(0, WHEEL_M, z); g.add(w);
     const add = (shape, m) => { const o = new THREE.Mesh(shape, m); w.add(o); return o; };
     add(new THREE.TorusGeometry(WHEEL_M - tire, tire, cut(8), cut(30)), mTire).rotation.y = Math.PI / 2;
     add(new THREE.TorusGeometry(WHEEL_M - 2 * tire, ch.deep ? .03 : .014, cut(6), cut(30)), mRim).rotation.y = Math.PI / 2;
-    add(new THREE.CylinderGeometry(.025, .025, .11, cut(8)), mDark).rotation.z = Math.PI / 2;
+    add(new THREE.CylinderGeometry(.025, .025, 2 * wide + .02, cut(8)), mDark).rotation.z = Math.PI / 2;
     for (let k = 0; k < 3; k++) add(new THREE.CylinderGeometry(.004, .004, 2 * (WHEEL_M - 2 * tire), cut(6)), mRim).rotation.x = k / 3 * Math.PI; // a spoke and the one across from it
     return w;
   });
   // the saddle under the rider's seat, its top 3 cm into the seat's lowest point and the rest of it below, seen under
   // the rider: set at the hips' height, its tail stuck out of the rider's bottom (the maintainer, 2026-12-06); the seat
   // cluster lower, as a compact frame's, so that its post still shows
-  const BB = V(0, .3, .03), S = V(0, .78, -.16), H = V(0, .86, .41), Hb = V(0, .74, .45), R = V(0, .34, -.48), F = V(0, .34, .52);
-  tube(BB, S, .022, mFrame); tube(S, H, .02, mFrame); tube(BB, Hb, .026, mFrame); tube(BB, R, .015, mFrame); tube(S, R, .013, mFrame); tube(Hb, F, .017, mFrame); tube(Hb, H, .028, mFrame);
+  const BB = V(0, .3, .03), S = V(0, .78, -.16), H = V(0, .86, .41), Hb = V(0, .74, .45), R = V(0, WHEEL_M, REAR_AXLE_M), F = V(0, WHEEL_M, FRONT_AXLE_M);
+  tube(BB, S, .022, mFrame); tube(S, H, .02, mFrame); tube(BB, Hb, .026, mFrame); tube(Hb, H, .028, mFrame);
+  // the stays and the fork's blades, a pair either side of the wheel, each pair joined over the tyre and at the cranks
+  const by = (p, s, x = wide) => V(s * x, p.y, p.z), pair = (a, b, r, x) => [-1, 1].forEach(s => tube(by(a, s, x), by(b, s), r, mFrame));
+  pair(BB, R, .011, tire + .014); pair(S, R, .01); pair(Hb, F, .012);
+  tube(by(BB, -1, .045), by(BB, 1, .045), .027, mFrame); tube(by(S, -1), by(S, 1), .01, mFrame); tube(by(Hb, -1), by(Hb, 1), .014, mFrame);
   // its tail within the seat's outline at its top, its nose out between the thighs: 26 cm long, 3.5 cm thick and 5 cm
   // further back, its tail and edge showed under the shorts, a black stripe; and hidden in the seat whole, the rider sat
   // on no saddle at all, the post running into the seat -- seen sitting on it was much the better (the maintainer,
@@ -328,7 +336,10 @@ function makeRider(ch) {
   const saddle = new THREE.Mesh(new THREE.BoxGeometry(.11, .025, .22), mDark); saddle.position.set(0, .894, -.14); saddle.name = 'saddle'; g.add(saddle);
   tube(H, V(0, .93, .49), .016, mDark); tube(V(-.21, .94, .5), V(.21, .94, .5), .013, mDark);
   [-1, 1].forEach(s => { tube(V(s * .21, .94, .5), V(s * .21, .86, .56), .012, mDark); tube(V(s * .21, .86, .56), V(s * .21, .82, .48), .012, mDark); });
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(.1, .008, cut(6), cut(24)), mRim); ring.rotation.y = Math.PI / 2; ring.position.set(.07, .3, .03); g.add(ring);
+  // the chainring on the rider's right, clear of the stay, the chain from it to a cog between the tyre and the stay
+  const ringX = -Math.max(.07, tire + .035), ring = new THREE.Mesh(new THREE.TorusGeometry(.1, .008, cut(6), cut(24)), mRim); ring.rotation.y = Math.PI / 2; ring.position.set(ringX, .3, .03); ring.name = 'chainring'; g.add(ring);
+  tube(V(-tire - .003, R.y, R.z), V(-tire - .011, R.y, R.z), .035, mRim);
+  [-1, 1].forEach(up => tube(V(ringX, .3 + up * .1, .03), V(-tire - .007, R.y + up * .035, R.z), .004, mDark));
   // гонщик: мультяшные пропорции, голова чуть крупнее; a woman's figure (ch.female) narrower in the shoulders and
   // wider in the hips, slimmer in the arms and legs, with a bust and a long ponytail from under the helmet
   const she = !!ch.female, fig = she ? FEMALE_FIGURE : MALE_FIGURE;
@@ -367,11 +378,11 @@ function makeRider(ch) {
   }
   [-1, 1].forEach(s => {
     const so = V(s * .2 * bw, 1.33, .23), el = V(s * .21, 1.12, .34), ha = V(s * .21, .97, .5);
-    tube(so, el, .055 * fig.limbs * bw, s < 0 ? mRightSleeve : mSleeve, .048 * fig.limbs * bw); ball(el, .045 * fig.limbs, mForearm); tube(el, ha, .042 * fig.limbs * bw, mForearm, .036 * fig.limbs); ball(ha, .045, mDark);
+    tube(so, el, .048 * fig.limbs * bw, s < 0 ? mRightSleeve : mSleeve, .055 * fig.limbs * bw); ball(el, .045 * fig.limbs, mForearm); tube(el, ha, .036 * fig.limbs, mForearm, .042 * fig.limbs * bw); ball(ha, .045, mDark);
   });
   const legs = [-1, 1].map(s => {
-    const thigh = new THREE.Mesh(tubeShape(.08 * fig.limbs * bw, .062 * fig.limbs, cut(10)), s < 0 ? mRightThigh : mThigh), shin = new THREE.Mesh(tubeShape(.056 * fig.limbs * bw, .04 * fig.limbs, cut(10)), mShin);
-    const knee = new THREE.Mesh(new THREE.SphereGeometry(.058, cut(10), cut(8)), mSkin), shoe = new THREE.Mesh(new THREE.BoxGeometry(.085, .065, .25), mShoe), crank = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, 1, cut(6)), mDark);
+    const thigh = new THREE.Mesh(tubeShape(.062 * fig.limbs, .08 * fig.limbs * bw, cut(10)), s < 0 ? mRightThigh : mThigh), shin = new THREE.Mesh(tubeShape(.04 * fig.limbs, .056 * fig.limbs * bw, cut(10)), mShin);
+    const knee = new THREE.Mesh(new THREE.SphereGeometry(.056 * fig.limbs, cut(10), cut(8)), mSkin), shoe = new THREE.Mesh(new THREE.BoxGeometry(.085, .065, .25), mShoe), crank = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, 1, cut(6)), mDark);
     [thigh, shin, knee, shoe, crank].forEach(m => g.add(m));
     return { s, thigh, shin, knee, shoe, crank, hip: V(s * .1, .99, -.17) };
   });

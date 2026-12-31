@@ -1,4 +1,5 @@
-"""The page's own rider's bike, as a bike is (#803): its wheels go round by the road under them."""
+"""The page's own rider's bike, as a bike is (#803): its wheels go round by the road under them, its chainring is on the
+rider's right, its frame passes its tyres, and an arm and a leg thin toward the hand and the foot."""
 
 import pytest
 from playwright.sync_api import Page
@@ -57,3 +58,61 @@ def test_the_wheels_of_every_rider_roll_on_down_a_hill_with_the_pedals_still(pag
     assert all(road > 0.1 for road, _, _ in rolled), rolled  # each of them rode on
     assert all(abs(slip) < 1e-6 for _, slip, _ in rolled), rolled
     assert rolled[0][2] == 0, rolled  # and nobody pressed the rider's own pedals
+
+
+@pytest.mark.django_db(transaction=True)
+def test_nothing_of_a_bike_goes_through_its_tyres_and_the_chainring_is_on_the_right(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    kinds = page.evaluate(
+        f"""() => {{ {_PARTS}
+            const STEP_M = .004, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+            return Object.keys(BIKE_TYPES).map(kind => {{
+                const R = makeRider(Object.assign({{}}, PLAYER_CH, {{ tire: BIKE_TYPES[kind].tire }}));
+                let deepest = 0;
+                for (const pedals of [0, 1.57, 3.14, 4.71]) {{
+                    poseRider(R, pedals, 0);
+                    const [front, rear] = tyres(R.g), {{ radius, tube }} = front.geometry.parameters;
+                    const middles = [front, rear].map(o => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld));
+                    // what turns with a wheel, all of it round one axle, is the wheel's own
+                    const own = new Set([front, rear, ...[front, rear].map(o => o.parent)]);
+                    own.delete(R.g);
+                    R.g.traverse(o => {{
+                        if (!o.isMesh || own.has(o) || own.has(o.parent)) return;
+                        const at = o.geometry.attributes.position, by = o.geometry.index;
+                        for (let i = 0; i < by.count; i++) {{ // along each side of each triangle
+                            a.fromBufferAttribute(at, by.getX(i)).applyMatrix4(o.matrixWorld);
+                            b.fromBufferAttribute(at, by.getX(i % 3 === 2 ? i - 2 : i + 1)).applyMatrix4(o.matrixWorld);
+                            const steps = Math.ceil(a.distanceTo(b) / STEP_M) || 1;
+                            for (let k = 0; k <= steps; k++) {{
+                                c.lerpVectors(a, b, k / steps);
+                                for (const m of middles)
+                                    deepest = Math.max(deepest,
+                                        tube - Math.hypot(Math.hypot(c.y - m.y, c.z - m.z) - radius, c.x - m.x));
+                            }}
+                        }}
+                    }});
+                }}
+                const ring = rings(R.g, p => p.radius === .1)[0];
+                return [kind, deepest, ring.position.x]; }}); }}"""
+    )
+    assert len(kinds) == 7, kinds
+    assert [kind for kind, deepest, _ in kinds if deepest > 0.001] == [], kinds
+    assert [kind for kind, _, side in kinds if side >= 0] == [], kinds  # the rider looks along +z, their right is -x
+
+
+@pytest.mark.django_db(transaction=True)
+def test_an_arm_and_a_leg_thin_away_from_the_body(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    limbs = page.evaluate(
+        """() => [false, true].map(female => {
+            const R = makeRider(Object.assign({}, PLAYER_CH, { female })), found = [];
+            poseRider(R, 1); R.g.updateMatrixWorld(true);
+            const body = new THREE.Vector3(0, 1.16, .03); // between the hips and the shoulders
+            R.g.traverse(o => { const p = o.geometry && o.geometry.parameters;
+                if (!p || !p.radiusTop || p.radiusTop === p.radiusBottom || Math.abs(o.position.x) < .05) return;
+                const off = y => new THREE.Vector3(0, y, 0).applyMatrix4(o.matrixWorld).distanceTo(body);
+                found.push(off(-.5) < off(.5) ? [p.radiusBottom, p.radiusTop] : [p.radiusTop, p.radiusBottom]); });
+            return found; })"""
+    )
+    assert [len(of_one) for of_one in limbs] == [8, 8], limbs  # a sleeve, a forearm, a thigh and a shin, two of each
+    assert all(near > far for of_one in limbs for near, far in of_one), limbs
