@@ -273,10 +273,11 @@ gone from the ride; the bike's gears stay in its settings.
   - **The day the words name is the workout's date** (issue #794): "tomorrow", "on Saturday", "30 December", "in 3
     days", counted from the member's own day; the model is told it with the two weeks to come. It goes into the date's
     field, over one typed before too, and the line under the words says which day it is while the field holds it. The
-    press that puts the steps back takes back what the words that changed them did, the date they set too, and nothing
-    said or typed since. The site takes the day when the words the model read it from are the member's and every number
-    in them is that date's; those words are then no figure to ride by and no part of the workout's name. Words about a
-    day alone leave the steps, and that press, as they are; a day only moved ("a day later") is left to the date's field.
+    press that puts the steps back takes back what the words that changed them did, the name and the date they set too,
+    and nothing said or typed since. The site takes the day when the words the model read it from are the member's and
+    every number in them is that date's; those words are then no figure to ride by and no part of the workout's name.
+    Words about a day alone leave the steps, and that press, as they are; a day only moved ("a day later") is left to
+    the date's field.
 - **FR-712-019**: What that may cost is bounded. The words are 1000 characters at most, the workout sent with them
   about a hundred steps, the model's answer 8000 tokens, its thinking among them, and 30 seconds. One request at a
   time on the whole site, the next one told to press again: the server has four threads and a request holds one. A
