@@ -365,8 +365,9 @@ and protocols with the event's upload token. The API has no language prefix.
    which the owner adds, changes and hides (`/training/ready`). A confirmed member has a workout's steps made or changed
    from words (`POST /training/workouts/from-words`, of nobody's list and with no `member`): nothing is saved, `missing`
    lists the steps with something to set or look over, `date` is the day the words name for it, counted from the member's
-   own `today`; 422 with why for words that are no workout or one past the site's or the assistant's limits, 403 without a confirmed address, 429 past the day's requests, 503 while another is answered
-   or the model gives none. The virtual ride reads its lists and FTP under `/virtual-ride/training/` (the ready ones
+   own `today` (the site's day when left out or more than a day off); 422 with why for words that are no workout or one
+   past the site's or the assistant's limits, 403 without a confirmed address, 429 past the day's requests, 503 while
+   another is answered or the model gives none. The virtual ride reads its lists and FTP under `/virtual-ride/training/` (the ready ones
    open to guests), and its ride save names the workout ridden.
 
 ### Story 2 -- The timing tools exchange race data (P1)
