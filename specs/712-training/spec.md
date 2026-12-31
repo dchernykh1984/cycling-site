@@ -502,20 +502,23 @@ gone from the ride; the bike's gears stay in its settings.
   - Its power leaves the peaks and the curves, the best average power of its route, the records said after a ride, the
     estimates of the FTP and the threshold heart rate (`trainer.records.powered`, `training.ftp.standing`). Its time,
     kilometres, climb and calories stay in the volume, and its time on the route stays a record.
-  - Every estimate of the 90 days its efforts count in is made anew, each against the FTP in use when it was made; one
-    that only rides left out would make is out of sight till one of them counts again; one that no ride there would
-    make, its own having been deleted while it counted, stays as it was. A proposal made of it, or one no longer worth
-    proposing, waits no more; the one it had replaced is not offered again, a test's either: the estimate made anew is,
-    where it is worth proposing. An FTP already accepted stays: a person chose it.
+  - An estimate keeps which rides' efforts its curve goes through; a test's result and a threshold heart rate are their
+    own ride's. One of a number's rides left out, the number is out of sight; all of them counted, it is back as it was.
+    None of a day gone by is made anew: what was ridden, read from a service or weighed since would come into it.
+    Today's is, of the rides that count, as Training is opened (FR-712-040). An estimate made before the release that
+    keeps its rides is given them as a ride is first left out: those whose efforts come to that very number, else every
+    hard ride of its 90 days.
+  - A proposal out of sight, or one no longer worth proposing, waits no more; the one it had replaced is not offered
+    again, a test's either: the next ride's estimate is, where it is worth proposing. An FTP already accepted stays: a
+    person chose it.
   - The mark is the ride's: every copy of it, the site's own and a service's (FR-712-062), has it and loses it with the
     others, whichever came first, and it stays on a ride read again from its service. A copy that comes later feeds no
     estimate and proposes nothing.
-  - A ride deleted while it is left out, alone or with others, takes along what went out of sight with it: the estimates
-    no ride that counts makes, its test's result, its threshold heart rate. Its copy from a service, on its own from
-    then on, stays left out and takes none of it over: it may have another power, or none. An estimate out of sight is
-    seen again only as rides that count make it anew. Known limit: a day's estimate that the copy, or another ride left
-    out, would make by itself goes too, and is not back once that one counts again.
-  - The site's admin shows the mark and does not change it: Training does, making anew what was made of the power.
+  - A ride deleted while it is left out leaves its numbers out of sight for good. Its copy from a service, on its own
+    from then on, stays left out: counted again, it brings back the numbers made of its own efforts, not those of the
+    ride deleted, whose power may have been another. One deleted while it counted leaves its numbers in sight, and its
+    copy stands for it in them: left out later, it hides them.
+  - The site's admin shows the mark and does not change it: Training does, with the numbers made of the power.
 
 ### API
 

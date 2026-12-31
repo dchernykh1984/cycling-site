@@ -73,7 +73,7 @@ training/                     new app
   sync.py                     intervals.icu: rides' sums and peaks, dedup, send and fetch workouts
   progress.py                 volume by weeks and months, charts' series, records, year curves, a ride's own facts
   display.py                  how a member likes Training shown: the period, the curves, the tables (FR-712-074)
-  signals.py                  a ride deleted while its power does not count (FR-712-083)
+  signals.py                  a ride deleted: its copies stand for it in its numbers (FR-712-083)
   access.py                   whose training a reader sees and may change (on accounts.managing)
   views.py, urls.py, templates/training/*.html, static/training/{training.js,curve3d.js}
   migrations/0001..           the tables; 000x the first ready workouts (data)
@@ -104,6 +104,10 @@ specs/site/training.md (new), accounts.md, site-shell.md, api.md updated
   `ride` FK VirtualRide (null) or `service_ride` FK ServiceRide (null), `proposed` bool (an estimate or test awaiting
   a press), `accepted_by` FK user (null).
 - **ThresholdHr**: `user`, `at`, `bpm`, `ride` (the site's own: service rides never count, FR-712-043).
+- **FtpValue** and **ThresholdHr** alike: `made_of` JSON, the names of the rides whose efforts the number is of, kept
+  once a ride is deleted (an estimate's, and the copies of a ride deleted; a test's own ride and a threshold's are their
+  `ride` or `service_ride`), and `hidden_by` JSON, those of them whose power does not count: the number is seen while
+  there are none (FR-712-083).
 - **WeightEntry**: `user`, `day` (unique with the user: one a day), `kg` (decimal 4.1, 10 to 160), `where` (ride /
   training / api); deleted by the member.
 - **ServiceRide**: `user`, `service` (intervals), `external_id` (unique with user and service), `started_at` (UTC),

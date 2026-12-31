@@ -11,7 +11,7 @@ class VirtualRideAdmin(admin.ModelAdmin):
     list_filter = ("kind", "power_source", "route")
     search_fields = ("user__email", "user__first_name", "user__last_name", "route")
     raw_id_fields = ("user", "group")
-    readonly_fields = ("power_counts",)  # changed on Training, where what is made of the power is made anew (#813)
+    readonly_fields = ("power_counts",)  # changed on Training, where what is made of the power goes with it (#813)
 
 
 class GroupRideMemberInline(admin.TabularInline):

@@ -34,6 +34,11 @@ from training import ftp, saving
 from training.models import FtpValue
 
 
+def _last(ride) -> tuple:
+    """A day's last ride: a site ride before a service's, as only a site ride's save estimates its own day."""
+    return (isinstance(ride, VirtualRide), ride.finished_at if isinstance(ride, VirtualRide) else ride.started_at)
+
+
 class Command(BaseCommand):
     help = "Give the rides saved before Training their sums, and each member the FTP history their rides make."
 
@@ -113,7 +118,7 @@ class Command(BaseCommand):
                 by_day.setdefault(ftp.day_of(ride), []).append(ride)
             days = sorted(by_day)
             # each day's estimate linked to its last ride, as a ride saved that day links it (review)
-            fed = [ftp.estimate(user, day, max(by_day[day], key=ftp.ridden_last), proposes=False) for day in days]
+            fed = [ftp.estimate(user, day, max(by_day[day], key=_last), proposes=False) for day in days]
             estimated = [value for value in fed if value]
             hard = powered(user).filter(power_source=VirtualRide.PowerSource.MEASURED, peak_20m_hr__isnull=False)
             thresholds = [value for value in map(ftp.threshold_from, hard.order_by("finished_at")) if value]

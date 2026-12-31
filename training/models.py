@@ -168,7 +168,18 @@ class ServiceRide(models.Model):
         return f"https://intervals.icu/activities/{self.external_id}"
 
 
-class FtpValue(models.Model):
+class MadeOfRides(models.Model):
+    """A number made of rides' efforts, by the names of those rides (``training.ftp``), kept once one is deleted; those
+    whose power does not count hide it: it is seen while there are none (issue #813)."""
+
+    made_of = models.JSONField(default=list, db_default=[], blank=True)
+    hidden_by = models.JSONField(default=list, db_default=[], blank=True)
+
+    class Meta:
+        abstract = True
+
+
+class FtpValue(MadeOfRides):
     """An FTP on a day: the site's estimate, a test's result, another service's value, or one accepted by the member
     or their mentor. One proposal waits at a time (FR-712-041)."""
 
@@ -207,7 +218,7 @@ class FtpValue(models.Model):
         return f"{self.kind} {self.watts} W on {self.day} (u{self.user_id})"
 
 
-class ThresholdHr(models.Model):
+class ThresholdHr(MadeOfRides):
     """The threshold heart rate the site estimated from a hard ride of its own (FR-712-043)."""
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="threshold_hrs")
