@@ -10,7 +10,7 @@ from playwright.sync_api import Page, expect
 
 from calendar_app.models import Competition
 from tests.e2e.conftest import open_filter_panel, open_navbar_if_collapsed
-from tests.e2e.contrast import is_large, legibility
+from tests.e2e.contrast import drawn, is_large, legibility, ratio
 
 # (page, what, selector, states)
 CHECKS = [
@@ -96,6 +96,23 @@ def test_text_is_readable_in_this_skin(page: Page, live_server, pages_with_conte
             if value < floor:
                 shortfalls.append(f"{what} ({state}): {value:.2f} < {floor}")
     assert not shortfalls, f"in the {skin} skin: " + "; ".join(shortfalls)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_grey_button_switched_off_can_still_be_seen(page: Page, live_server):
+    """Lux gives its grey outline button white words and a white frame once it is switched off: on a white page the
+    button was gone, "Attach a file" while the assistant writes its answer. WCAG asks no contrast of a control
+    switched off; it is only to be told from its ground."""
+    page.goto(f"{live_server.url}/ru/news/")
+    page.add_style_tag(content=NO_FADES)
+    open_navbar_if_collapsed(page)
+    button = page.locator("nav button[lang]").first
+    expect(button).to_be_visible()
+    button.evaluate("el => { el.disabled = true; }")
+    expect(button).to_be_disabled()
+    frame = button.evaluate("el => getComputedStyle(el).borderTopColor")
+    assert legibility(button) >= 1.5, "its words"
+    assert ratio(drawn(button, f"colour:{frame}"), drawn(button, "fill")) >= 1.1, "its frame"
 
 
 @pytest.mark.django_db(transaction=True)

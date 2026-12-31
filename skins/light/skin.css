@@ -44,3 +44,10 @@
 :where(:root[data-skin="light"]) .btn-outline-secondary:not([disabled]):not(.disabled):is(:hover, :focus, :active) {
     color: var(--bs-primary);
 }
+
+/* And switched off -- "Attach a file" while the assistant writes its answer -- it keeps its grey, faded as any button
+   switched off is: Lux names white for its words and its frame, on white (the maintainer, 2027-01-01). */
+:where(:root[data-skin="light"]) .btn-outline-secondary {
+    --bs-btn-disabled-color: var(--bs-gray-600);
+    --bs-btn-disabled-border-color: var(--bs-gray-600);
+}
