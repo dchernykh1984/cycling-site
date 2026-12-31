@@ -665,7 +665,8 @@
     var top = control.getBoundingClientRect().top;
     draw();
     var now = control.isConnected ? control : anew ? anew() : same[place];
-    if (now) window.scrollBy({ top: now.getBoundingClientRect().top - top, behavior: 'instant' });
+    // to a place and not by a step: of a page grown shorter Safari went past the end (review)
+    if (now) window.scrollTo({ top: now.getBoundingClientRect().top - top + window.scrollY, behavior: 'instant' });
   }
   // the member has set it, at ``control``: its line goes
   function settle(step, whats, control, redraw) {
