@@ -69,6 +69,7 @@
   /* the four tabs in one row, each as wide as its words, in 12px: at 360px the longest are in two lines */
   .training-tabs { display: flex; }
   .training-tabs .btn { flex: 1 1 auto; padding-inline: .5rem; font-size: .75rem; line-height: 1.2; letter-spacing: 0; text-transform: none; }
+  #training-main .cabinet-section > .card-body { padding-inline: .5rem; }
   #training-main .table > :not(caption) > * > * { padding-inline: .25rem; letter-spacing: 0; }
   #training-main .table th { font-size: .75rem; text-transform: none; } /* a skin's capitals took 40 px more */
 }

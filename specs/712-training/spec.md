@@ -481,6 +481,10 @@ gone from the ride; the bike's gears stay in its settings.
   whatever they open it (`training/display.py`): the period with its two dates, the curves as lines or as a surface and
   the side that is seen from, the years left off the lines, what is folded and what is open, each fold by itself. It
   is the reader's own: a mentor's is the same over everyone they coach.
+  - Every section of both folds by its header, drawn as the cabinet's sections are, its chart with it and not its table
+    alone (the maintainer, 2026-12-31): the FTP, the watts per kilogram, the threshold heart rate, the weight, the
+    volume; the routes' records, the peak powers, the curves, the rides left out. All but the last (FR-712-083) are open
+    at first; a chart is drawn whole when its section is unfolded, however the page opened.
 
 ### Records
 

@@ -58,13 +58,13 @@ window.curveSurface = function (of) {
   function point(i, k) { return at(xOf(i), watts[k][i] / top * TALL, zOf(k)); }
 
   function paint() {
-    var ctx = canvas.getContext('2d'), dpr = window.devicePixelRatio || 1, style = getComputedStyle(document.body);
+    var ctx = canvas.getContext('2d'), dpr = window.devicePixelRatio || 1, style = getComputedStyle(canvas);
     wide = canvas.clientWidth; high = canvas.clientHeight;
     if (!wide || !high) return;
     canvas.width = Math.round(wide * dpr); canvas.height = Math.round(high * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     function skin(name, instead) { return style.getPropertyValue(name).trim() || instead; }
-    var ink = skin('--bs-body-color', '#222'), paper = skin('--bs-body-bg', '#fff'), hue = skin('--bs-link-color', '#06c');
+    var ink = skin('--bs-body-color', '#222'), paper = skin('--bs-card-bg', '#fff'), hue = skin('--bs-link-color', '#06c');
     var ends = aim(), n = of.lengths.length, m = years.length, half = [ACROSS / 2 * ends.side, deep / 2 * ends.away];
     function line(points, colour, width, alpha) {
       ctx.globalAlpha = alpha; ctx.strokeStyle = colour; ctx.lineWidth = width;
@@ -81,7 +81,7 @@ window.curveSurface = function (of) {
       line([at(-half[0], y, half[1]), at(half[0], y, half[1]), at(half[0], y, -half[1])], ink, 1, up ? 0.15 : 0.4);
     }
     // from the farthest year to the nearest: its line, then the strip to the next, itself from its far end; a length that a
-    // year has no power for leaves a hole. The colour goes from the page's own to the link's with the watts
+    // year has no power for leaves a hole. The colour goes from the card's own to the link's with the watts
     function strip(k, next) {
       for (var j = 0; j + 1 < n; j++) {
         var i = ends.side > 0 ? n - 2 - j : j, four = [[i, k], [i + 1, k], [i + 1, next], [i, next]];
@@ -109,7 +109,7 @@ window.curveSurface = function (of) {
       if (j + 1 < m) strip(k, next);
     }
     // the words: the lengths and the years along the floor's near edges, the watts up the left end of the walls; one that
-    // would lie on another is left out, the first and the last of either row the last to be. Each in an outline of the page's
+    // would lie on another is left out, the first and the last of either row the last to be. Each in an outline of the card's
     // colour: from some sides a corner of the surface lies under them
     ctx.font = '12px ' + style.fontFamily;
     ctx.fillStyle = ink; ctx.strokeStyle = paper; ctx.lineWidth = 4; ctx.lineJoin = 'round';

@@ -14,7 +14,7 @@ from tests.e2e.test_training_page import _nothing_off_the_edge, _open, member  #
 from tests.test_virtual_ride_intervals import _connected
 from trainer.models import IntervalsUpload, StravaUpload, VirtualRide
 from trainer.records import PEAK_FIELDS
-from training.models import FtpValue, ServiceRide, WeightEntry
+from training.models import FtpValue, ServiceRide, ThresholdHr, WeightEntry
 
 _TOP = "e => e.getBoundingClientRect().top"
 # the second press of a double one: on the button that has come in the pressed one's place, as soon as it is there
@@ -360,7 +360,7 @@ def test_the_only_ride_of_a_period_left_out_is_still_there_to_be_given_back(page
     expect(back).to_be_enabled()
     back.press("Enter")
     expect(head).to_have_count(0)
-    expect(page.get_by_text("As a table")).to_be_focused()  # the list gone, the curves over it
+    expect(page.locator('[data-fold="curves"] > summary')).to_be_focused()  # the list gone, the curves over it
     ride.refresh_from_db()
     assert ride.power_counts is True
 
@@ -399,6 +399,52 @@ def test_a_table_opened_or_folded_is_so_on_the_next_visit(page: Page, live_serve
     expect(ftp).to_have_attribute("open", "")
     expect(volume).to_be_visible()
     expect(volume).not_to_have_attribute("open", "")
+
+
+_SECTIONS = {
+    "progress/": ["ftp", "w_per_kg", "threshold", "weight", "volume"],
+    "records/": ["routes", "peaks", "curves", "uncounted"],
+}
+# a chart as wide as its box, in the screen's own pixels, with something drawn on it
+_WHOLE = """all => all.map(c => c.offsetWidth === c.parentNode.clientWidth && c.width >= c.offsetWidth
+    && c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some(one => one))"""
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize(
+    ("part", "curves", "charts"), [("progress/", "lines", 5), ("records/", "lines", 1), ("records/", "surface", 1)]
+)
+def test_every_section_folds_with_its_chart_and_is_so_on_the_next_visit(
+    page: Page, live_server, member, part, curves, charts  # noqa: F811
+):  # fmt: skip
+    """The maintainer, 2026-12-31: the charts too, not the tables alone. One folded as the page opens has no size to be
+    drawn at till it is unfolded."""
+    WeightEntry.objects.create(user=member, day=_day(40), kg="70", where="training")
+    for ago, watts in ((3, 600), (20, 800)):  # of two weeks whatever the day today is
+        _ride(member, ago, watts)
+        FtpValue.objects.create(user=member, day=_day(ago), watts=250, kind="estimate")
+        ThresholdHr.objects.create(user=member, day=_day(ago), bpm=170)
+        WeightEntry.objects.create(user=member, day=_day(ago), kg="71", where="training")
+    _ride(member, 5, 1900, power_counts=False)
+    User.objects.filter(pk=member.pk).update(training_display={"curves": curves})
+    _open(page, live_server, member, part)
+    parts, heads = page.locator(".training-data > *"), page.locator(".cabinet-section > summary")
+    expect(parts).to_have_count(len(_SECTIONS[part]))
+    assert parts.evaluate_all("all => all.map(one => one.dataset.fold)") == _SECTIONS[part]  # nothing is outside one
+    for head in heads.all():
+        with page.expect_response("**/training/display"):
+            head.click()
+    page.reload()
+    expect(parts).to_have_count(len(_SECTIONS[part]))
+    assert parts.evaluate_all("all => all.map(one => one.open)") == [key == "uncounted" for key in _SECTIONS[part]]
+    drawn = page.locator("#training-main canvas")
+    for head in heads.all()[: 5 if part == "progress/" else 3]:
+        head.click()
+    expect(drawn).to_have_count(charts)
+    for chart in drawn.all():
+        expect(chart).to_be_visible()
+    page.evaluate(_FRAME)
+    assert drawn.evaluate_all(_WHOLE) == [True] * charts
 
 
 # every word the surface draws, with its place and whether an outline parts it from what it lies on: what is drawn since

@@ -31,6 +31,14 @@ class Curves(models.TextChoices):
 class Fold(models.TextChoices):
     """What folds on Progress and Records: a section by its header, a table by the line over it."""
 
+    FTP = "ftp"
+    W_PER_KG = "w_per_kg"
+    THRESHOLD = "threshold"
+    WEIGHT = "weight"
+    VOLUME = "volume"
+    ROUTES = "routes"
+    PEAKS = "peaks"
+    CURVES = "curves"
     UNCOUNTED = "uncounted"  # the rides whose power does not count
     FTP_TABLE = "ftp_table"
     W_PER_KG_TABLE = "w_per_kg_table"
@@ -41,14 +49,17 @@ class Fold(models.TextChoices):
     CURVES_TABLE = "curves_table"
 
 
-# open until folded; everything else is folded until opened
-OPEN_AT_FIRST = frozenset({Fold.VOLUME_TABLE})
+# folded until opened; everything else is open until folded
+FOLDED_AT_FIRST = frozenset({
+    Fold.UNCOUNTED, Fold.FTP_TABLE, Fold.W_PER_KG_TABLE, Fold.THRESHOLD_TABLE, Fold.WEIGHT_TABLE, Fold.WEIGHT_ENTRIES,
+    Fold.CURVES_TABLE,
+})  # fmt: skip
 # how far the surface may be tilted, in degrees: from nearly its side to nearly its top
 TILT = (5, 85)
 DEFAULTS: dict = {
     "period": Period.QUARTER.value, "since": None, "until": None,
     "curves": Curves.LINES.value, "turn": 325, "tilt": 25, "hidden_years": [],
-    "folds": {fold.value: fold in OPEN_AT_FIRST for fold in Fold},  # open or folded, as the cabinet's sections are kept
+    "folds": {fold.value: fold not in FOLDED_AT_FIRST for fold in Fold},  # open or folded
 }  # fmt: skip
 
 
