@@ -23,15 +23,15 @@ const ownColour = () => { const k = kitted(charById(settings.char)); return k.ma
 const ownTeam = () => ((Records.me && Records.me.authenticated && Records.me.team) || '').trim();
 const teamOnBack = (kit, team) => (teamKit(kit) ? '' : (team || '').trim());
 function kitted(ch, kit = ownKit()) { return Object.assign({}, ch, kitOver(kit), { size: figureSize(settings.height), tire: bikeType().tire }, ch.id === PLAYER_CH.id ? { female: riderIsFemale(), teamName: teamOnBack(kit, ownTeam()), bikeKind: settings.bikeType } : {}); }
-// the colours chosen for the bike, the helmet and the glasses, over their own (js/kits.js renderColours); an id this page
+// the colours chosen for the bike, the helmet, the glasses and the gloves, over their own (js/kits.js renderColours); an id this page
 // does not know -- none chosen, or a newer page's -- leaves their own
 const rideColour = id => (Object.keys(RIDE_COLOURS).includes(id) ? id : '');
-function painted(bike, helmet, glasses) {
-  const b = RIDE_COLOURS[rideColour(bike)], h = RIDE_COLOURS[rideColour(helmet)], g = RIDE_COLOURS[rideColour(glasses)];
-  return Object.assign({}, b && { bike: b.c }, h && { helmet: h.c }, g && { glass: g.c });
+function painted(...chosen) {
+  const [bike, helmet, glasses, gloves] = chosen.map(id => RIDE_COLOURS[rideColour(id)]);
+  return Object.assign({}, bike && { bike: bike.c }, helmet && { helmet: helmet.c }, glasses && { glass: glasses.c }, gloves && { glove: gloves.c });
 }
 // the page's own rider: the kit, and the colours chosen over it
-const ownRider = id => Object.assign(kitted(charById(id)), painted(settings.bikeColour, settings.helmetColour, settings.glassesColour));
+const ownRider = id => Object.assign(kitted(charById(id)), painted(settings.bikeColour, settings.helmetColour, settings.glassesColour, settings.glovesColour));
 // the profile's gender, 'F' or 'M', or null where it names neither (a guest's page too)
 const profileGender = () => (Records.me && Records.me.female ? 'F' : Records.me && Records.me.male ? 'M' : null);
 // a woman's figure: as the profile says; one that says neither, as the member chose it with their kit (js/kits.js)
@@ -76,6 +76,7 @@ function setPlayerChar(id) {
   settings.char = charById(id).id;
   if (playerAvatar) { scene.remove(playerAvatar.g); freeRiderModel(playerAvatar); }
   playerAvatar = makeRider(ownRider(settings.char)); playerAvatar.g.visible = false; scene.add(playerAvatar.g);
+  bars.getObjectByName('hand').material.color.set(playerAvatar.ch.glove || BARS_GLOVE); // the hands before the eyes in the same gloves
   if (me) me.color = ownColour();
 }
 /* превью персонажа в меню */

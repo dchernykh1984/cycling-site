@@ -135,11 +135,13 @@ function makeMaterials() {
   osmMat = new THREE.MeshLambertMaterial({ vertexColors: true }); osmMat.onBeforeCompile = winShader;
   treeMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
 }
+// the gloves before the eyes until the rider chooses a colour
+const BARS_GLOVE = 0x3a3f46;
 function makeBars() {
   const g = new THREE.Group();
   const dark = new THREE.MeshStandardMaterial({ color: 0x1b1d20, roughness: .55, metalness: .3 });
   const tape = new THREE.MeshStandardMaterial({ color: 0x2a2c30, roughness: .9 });
-  const glove = new THREE.MeshStandardMaterial({ color: 0x3a3f46, roughness: .85 });
+  const glove = new THREE.MeshStandardMaterial({ color: BARS_GLOVE, roughness: .85 }); // both hands', in the colour chosen (js/race.js setPlayerChar)
   // named, so the desktop app can put its own bike's bars and hands in their place (desktop/page/riders.js)
   const top = new THREE.Mesh(new THREE.CylinderGeometry(.013, .013, .42, 10), tape); top.rotation.z = Math.PI / 2; top.name = 'bar'; g.add(top);
   [-1, 1].forEach(s => {

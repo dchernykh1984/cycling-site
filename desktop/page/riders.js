@@ -41,7 +41,7 @@ export function paints(ch) {
   const skin = ch.skin, top = ch.sleeve || ch.a, sleeve = ch.sleeveTex ? 'sleeveTex' : top, shorts = ch.legBand || ch.legStripe || ch.legText || ch.lace ? 'legTex' : ch.bib || 0x16191d;
   return {
     frame: ch.bike, dark: 0x1c1f23, metal: 0xb9bec4, rim: ch.rim || 0xb9bec4, tyre: 0x151618,
-    skin, jersey: 'jerseyTex', sleeve, [RIGHT.sleeve]: sleeve, forearm: ch.longSleeve ? top : skin, glove: 0x1c1f23,
+    skin, jersey: 'jerseyTex', sleeve, [RIGHT.sleeve]: sleeve, forearm: ch.longSleeve ? top : skin, glove: ch.glove || 0x1c1f23,
     thigh: shorts, [RIGHT.thigh]: ch.rightLegWord ? 'legTex' : shorts, shin: ch.sock ? 'shinTex' : skin, shoe: ch.shoe,
     helmet: ch.helmet, glass: ch.glass || 0x0d0f12, hair: ch.hairC || 0x3a2416, number: 0xfbfbf7,
   };

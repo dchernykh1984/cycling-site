@@ -493,7 +493,8 @@ opens on a list of the three and Guest, and each picks their own.
   centred on the stem -- in the drops a little higher, their hands under the profile otherwise, a time trial's lower,
   its base bar and pads by the profile, the computer half behind it; lower still as a wider lens would show the whole
   stem (the maintainer, 2026-12-15; the photo mode's, gone since 2026-12-16) --, and held by the rider's hands in
-  cycling gloves, their fingers' last joints bare -- not the page's round gloves, which read as a drop bar's horns --
+  cycling gloves of the colour the rider chose, dark until they do (the maintainer, 2026-12-30, #803), their fingers'
+  last joints bare -- not the page's round gloves, which read as a drop bar's horns --
   where that bike is held: a drop bar in its drops -- on the hoods they looked poor (the maintainer, 2026-12-15) --,
   toward their hooks along the tube, the bar's ends out behind the fingers -- nearer the ends the hands held the bar by
   its very ends (2026-12-15) --, a flat bar on its grips, a time trial's at the extensions' tips with the forearms lying

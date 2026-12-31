@@ -180,8 +180,9 @@ and protocols with the event's upload token. The API has no language prefix.
    the dozen steps its list shows; dropped, the rest kept, where out of the site's bounds) and gives it (`watch`) to a
    member who may watch the rider and names them as the one they watch (`watching`) alone, the zone and the strap only
    where the pulse goes (specs/715-watching-riders). `/presence` takes the kit the rider
-   wears (`kit`, the page's id, `^[a-z]{0,16}$`), the colours chosen for the bike, the helmet and the glasses
-   (`bike_colour`, `helmet_colour`, `glasses_colour`, the page's ids too; empty, the kit's, and the glasses dark) and, for
+   wears (`kit`, the page's id, `^[a-z]{0,16}$`), the colours chosen for the bike, the helmet, the glasses
+   and the gloves (`bike_colour`, `helmet_colour`, `glasses_colour`, `gloves_colour`, the page's ids too; empty, the
+   kit's, the glasses and the gloves dark) and, for
    a profile naming neither, the figure chosen (`figure_female`), and gives each rider beside with their `kit`, those
    colours and `female` -- the profile's word, else that choice -- and their profile's `team`, never a page's.
    A ride or race gathered with `discord_room` (403 for anyone below an organizer) gets a voice room on the club's

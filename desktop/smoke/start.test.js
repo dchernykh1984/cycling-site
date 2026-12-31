@@ -180,6 +180,19 @@ describe('the app with no site', () => {
     }
   });
 
+  test('the gloves take the colour chosen on the rider\'s model and on the hands before the eyes, and give it back (#803)', async () => {
+    await page.waitForFunction(() => appRiders.on() && playerAvatar && playerAvatar.real, null, { timeout: 120000 });
+    const chosen = colour => page.evaluate(async id => {
+      setView('fpv', true); document.querySelector(`#glovesColourPick [data-colour="${id}"]`).click();
+      for (let i = 0; i < 3; i++) await new Promise(done => requestAnimationFrame(done)); // the page's own frames make the hands anew
+      const worn = thing => { let seen = false; thing.traverse(o => { if (o.isMesh && o.material.color.getHex() === RIDE_COLOURS.lime.c) seen = true; }); return seen; };
+      const hands = appRiders.deck().children.find(o => o.name === 'own hands');
+      return [...['gloveL', 'gloveR'].map(name => playerAvatar.real.figure.getObjectByName(name)), hands].map(worn);
+    }, colour);
+    assert.deepEqual(await chosen('lime'), [true, true, true]);
+    assert.deepEqual(await chosen(''), [false, false, false]); // dark again
+  });
+
   test('the kits\' list shows each kit on the model, as the turning figure over it does, and the models\' shapes stay', async () => {
     // (the maintainer, 2026-12-19) the list's pictures were the page's figures beside the model; a picture drawn and
     // given back gives back its model's own pictures alone: its shapes, every rider's, given back with it, the turning

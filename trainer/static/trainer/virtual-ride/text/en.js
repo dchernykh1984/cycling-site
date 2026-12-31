@@ -39,6 +39,7 @@ const TEXT_EN = {
     "colour.bike": "Bike colour",
     "colour.helmet": "Helmet colour",
     "colour.glasses": "Glasses colour",
+    "colour.gloves": "Gloves colour",
     "colour.kit": "Same as the kit",
     "colour.dark": "Plain dark",
     "sec.friends": "Group rides",

@@ -20,8 +20,9 @@ BroTeam after Dakam, 2026-12-03; Almaty's own team after it, 2026-12-31). Each k
   of the spine and 85 to 171 px down the jersey's 512 x 256 canvas. A word on the back stays above it, its letters
   clear of 85 px, within 90 px of the spine (the canvas's two edges are the spine).
 - **The figure's chest.** Where the chest is not the jersey's main colour, `bust` gives a woman's figure that colour.
-- **Its bike and helmet, chosen over by some.** A rider may take a colour of their own for the bike, the helmet and the
-  glasses (`RIDE_COLOURS`, the maintainer, 2026-12-25): the kit's stay until they do, and the glasses, which no kit brings,
+- **Its bike and helmet, chosen over by some.** A rider may take a colour of their own for the bike, the helmet, the
+  glasses (`RIDE_COLOURS`, the maintainer, 2026-12-25) and the gloves (2026-12-30, #803; on the hands before the eyes too):
+  the kit's stay until they do, and the glasses and the gloves, which no kit brings,
   dark; every kit's are among the colours offered -- a new kit's colour that the eye tells from all of them joins the
   list, with its name in three languages. An id is never renamed: it is kept in members' settings and goes to the riders
   beside.

@@ -77,11 +77,11 @@ function renderKits() {
   // the pictures kept, the context that drew them let go: a browser allows a page few, and the scene needs its own
   if (kitThumbGL) { kitThumbGL.r.dispose(); kitThumbGL.r.forceContextLoss(); kitThumbGL = null; }
 }
-// The bike's, the helmet's and the glasses' colour (the maintainer, 2026-12-25), the setting that keeps each: a button
+// The bike's, the helmet's, the glasses' (the maintainer, 2026-12-25) and the gloves' colour (#803), the setting that keeps each: a button
 // opens its colours as the kits' does theirs -- its own first, in words, then a swatch a colour, named for who cannot see it.
-const COLOUR_PARTS = ['bikeColour', 'helmetColour', 'glassesColour'];
-// what each is in until a colour is chosen: the kit's, but the glasses, dark with every kit
-const ownWords = part => (part === 'glassesColour' ? t('colour.dark') : t('colour.kit'));
+const COLOUR_PARTS = ['bikeColour', 'helmetColour', 'glassesColour', 'glovesColour'];
+// what each is in until a colour is chosen: the kit's, but the glasses and the gloves, dark with every kit
+const ownWords = part => (['glassesColour', 'glovesColour'].includes(part) ? t('colour.dark') : t('colour.kit'));
 function renderColours() {
   COLOUR_PARTS.forEach(part => {
     const mine = rideColour(settings[part]), box = $('#' + part + 'Pick');

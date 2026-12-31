@@ -39,6 +39,7 @@ const TEXT_RU = {
     "colour.bike": "Цвет велосипеда",
     "colour.helmet": "Цвет шлема",
     "colour.glasses": "Цвет очков",
+    "colour.gloves": "Цвет перчаток",
     "colour.kit": "Как у формы",
     "colour.dark": "Обычные тёмные",
     "sec.friends": "Совместные заезды",

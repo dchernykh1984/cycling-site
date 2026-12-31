@@ -766,11 +766,12 @@ class PresenceIn(Schema):
     # whose profile names no gender chose: the others draw them so
     kit: str = Field("", pattern=r"^[a-z]{0,16}$", max_length=16)
     figure_female: bool = False
-    # the bike's, the helmet's and the glasses' colours the rider chose (the page's own ids); empty, the kit's own and
-    # the glasses dark
+    # the bike's, the helmet's, the glasses' and the gloves' colours the rider chose (the page's own ids); empty, the
+    # kit's own, the glasses and the gloves dark
     bike_colour: str = Field("", pattern=r"^[a-z]{0,16}$", max_length=16)
     helmet_colour: str = Field("", pattern=r"^[a-z]{0,16}$", max_length=16)
     glasses_colour: str = Field("", pattern=r"^[a-z]{0,16}$", max_length=16)
+    gloves_colour: str = Field("", pattern=r"^[a-z]{0,16}$", max_length=16)
     crossings: list[CrossingIn] = Field(default_factory=list, max_length=50)
     # when the page read the state it sends, Unix milliseconds by the site's clock as the page reckons it from the
     # answers' server_now: the others' pages carry the rider on from it (trainer.live.sample_time); none, as it came
@@ -825,6 +826,7 @@ class RiderOut(OnlineOut):
     bike_colour: str = ""  # over the kit's, where the rider chose one
     helmet_colour: str = ""
     glasses_colour: str = ""
+    gloves_colour: str = ""
     headlight: str = ""
     bib: str = ""
     group: str = ""
@@ -1072,6 +1074,7 @@ def _away_out(member: GroupRideMember, group: GroupRide, now) -> RiderOut:
         bike_colour=row.bike_colour if row else "",
         helmet_colour=row.helmet_colour if row else "",
         glasses_colour=row.glasses_colour if row else "",
+        gloves_colour=row.gloves_colour if row else "",
         bib=member.bib if group.competition_id else "",
         group=race.group_of(member) if group.competition_id and member.bib else "",
         female=_drawn_female(row) if row else user.gender == User.Gender.FEMALE,
@@ -2300,6 +2303,7 @@ def presence(request, payload: PresenceIn, speaks: int = SPEAKS):
             bike_colour=row.bike_colour,
             helmet_colour=row.helmet_colour,
             glasses_colour=row.glasses_colour,
+            gloves_colour=row.gloves_colour,
             headlight=row.headlight,
             bib=bibs.get(row.user_id, ("", ""))[0],
             group=bibs.get(row.user_id, ("", ""))[1],

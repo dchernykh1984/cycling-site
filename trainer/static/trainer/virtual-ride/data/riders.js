@@ -51,10 +51,10 @@ const KITS = {
 const KIT_UBT = 'ubt';
 const RIDER_KITS = [...Object.keys(KITS), ...CHARS.map(c => c.id)];
 const FIGURE = { FEMALE: 'female', MALE: 'male' };
-// the colours a rider may choose for the bike, the helmet and the glasses over their own (the maintainer, 2026-12-25): among
-// them every bike's, helmet's and lens's of the riders and kits above, those the eye cannot tell apart -- the blacks, the whites --
-// once; a new kit's join them (tests/e2e/test_virtual_ride_colours.py). An id goes to the riders beside and stays with
-// the settings: none is renamed
+// the colours a rider may choose for the bike, the helmet, the glasses (the maintainer, 2026-12-25) and the gloves (#803)
+// over their own: among them every bike's, helmet's and lens's of the riders and kits above, those the eye cannot tell
+// apart -- the blacks, the whites -- once; a new kit's join them (tests/e2e/test_virtual_ride_colours.py). An id goes to the
+// riders beside and stays with the settings: none is renamed
 const RIDE_COLOURS = {
   black: { c: 0x17181a, name: L({ ru: "Чёрный", kk: "Қара", en: "Black" }) },
   anthracite: { c: 0x26292e, name: L({ ru: "Антрацитовый", kk: "Антрацит", en: "Anthracite" }) },
