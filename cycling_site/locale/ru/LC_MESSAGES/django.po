@@ -9526,3 +9526,28 @@ msgstr "заминка %(km)s км"
 #, python-format
 msgid "The date is set: %(day)s."
 msgstr "Дата поставлена: %(day)s."
+
+#: training/words.py
+#, python-format
+msgid "Power by step: %(range)s, %(time)s in all"
+msgstr "Мощность по шагам: %(range)s, всего %(time)s"
+
+#: training/words.py
+#, python-format
+msgid "Cadence by step: %(range)s, %(time)s in all"
+msgstr "Каденс по шагам: %(range)s, всего %(time)s"
+
+#: training/words.py
+#, python-format
+msgid "%(time)s in all"
+msgstr "Всего %(time)s"
+
+#: training/words.py
+#, python-format
+msgid "%(share)s of FTP"
+msgstr "%(share)s FTP"
+
+#: training/words.py
+msgctxt "cadence"
+msgid "rpm"
+msgstr "об/мин"

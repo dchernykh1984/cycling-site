@@ -59,6 +59,13 @@ def words() -> dict[str, str]:
         "bring": _("Bring here"),
         "already_here": _("Already here"),
         "unconnected": _("Connect intervals.icu in your profile first."),
+        # a workout looked at in its list (issue #800), in the words of the ride's plan screen
+        "look_power": _("Power by step: %(range)s, %(time)s in all"),
+        "look_cadence": _("Cadence by step: %(range)s, %(time)s in all"),
+        "look_time": _("%(time)s in all"),
+        "of_ftp": _("%(share)s of FTP"),
+        "rpm": pgettext("cadence", "rpm"),
+        "m": _("m"),
         # the editor
         "name": pgettext("a workout's", "Name"),  # "Name" alone is a person's in the catalogues
         "date": _("Date"),

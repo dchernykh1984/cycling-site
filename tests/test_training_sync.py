@@ -218,6 +218,25 @@ class SyncTests(ApiTestMixin, TestCase):
         assert self.post(f"{API}/intervals/fetch/7", {}, user=self.member).status_code == 404  # gone there
 
     @mock.patch("trainer.intervals.requests.request")
+    def test_a_workout_planned_there_is_read_with_its_steps_and_nothing_is_saved(self, request):
+        # issue #800: looked at in the list before it is brought, by the member and by their mentor
+        request.side_effect = self.route
+        url = f"{API}/intervals/workouts"
+        for reader, whose in ((self.member, ""), (self.coach, f"?member={self.member.pk}")):
+            answer = self.get(f"{url}/5{whose}", user=reader)
+            assert answer.status_code == 200, answer.content
+            found = answer.json()
+            assert [step["kind"] for step in found["steps"]] == ["ramp", "power", "free"]
+            told = [found[key] for key in ("id", "date", "name", "description", "workout_id")]
+            assert told == [5, "2026-12-24", "VO2", "Hard", None]
+        assert not Workout.objects.exists()
+        brought = self.post(f"{API}/intervals/fetch/5", {}, user=self.member).json()
+        assert self.get(f"{url}/5", user=self.member).json()["workout_id"] == brought["id"]
+        assert self.get(f"{url}/6", user=self.member).status_code == 422  # no steps handed out there
+        assert self.get(f"{url}/7", user=self.member).status_code == 404  # gone there
+        assert self.get(f"{url}/5?member={self.member.pk}", user=_user("other")).status_code == 404
+
+    @mock.patch("trainer.intervals.requests.request")
     def test_a_workout_its_zwo_cannot_hold_is_refused_saying_why(self, request):
         request.side_effect = self.route
         mixed = Workout.objects.create(

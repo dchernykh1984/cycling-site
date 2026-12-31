@@ -3,6 +3,20 @@
 /* the 3D curves' box: its own proportions at any width, drawn at its size (curve3d.js), never stretched */
 .training-3d { display: block; width: 100%; max-width: 48rem; aspect-ratio: 8 / 5; }
 .training-description { white-space: pre-line; }
+/* a workout looked at in its list (issue #800): its head, pressed anywhere along it, a day at its right end; the picture
+   of its steps, as the ride's plan screen draws it; the steps in as many columns as fit */
+.training-fold > summary { cursor: pointer; }
+.training-fold-head { display: inline-flex; flex-wrap: wrap; justify-content: space-between; gap: 0 .5rem; width: calc(100% - 1.5rem); vertical-align: top; overflow-wrap: anywhere; }
+.training-fold-head > small { flex-basis: 100%; }
+.training-picture svg { display: block; width: 100%; height: 4.5rem; background: var(--bs-tertiary-bg); border-radius: var(--bs-border-radius); }
+.training-picture polygon { fill: var(--bs-link-color); fill-opacity: .7; }
+.training-steps { list-style: none; padding: 0; margin-bottom: .5rem; columns: 17rem; column-gap: 1.5rem; }
+.training-steps li { break-inside: avoid; }
+.training-steps .training-steps { columns: auto; margin: 0 0 0 .5rem; padding-left: .5rem; border-left: 1px solid var(--bs-border-color); }
+/* one planned in intervals.icu: its button beside it while it is folded, under it unfolded */
+.training-planned { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .25rem .5rem; }
+.training-planned > .training-look { flex: 1 1 12rem; min-width: 0; }
+.training-planned > .training-look:has([open]) { flex-basis: 100%; }
 .training-parts .btn { min-height: 2.75rem; display: flex; align-items: center; justify-content: center; }
 /* the part on screen filled, as the calendar's view switch draws its tab: the same border and width as the others */
 .training-parts .btn.active {

@@ -194,6 +194,14 @@ gone from the ride; the bike's gears stay in its settings.
   the mentorship say "registrations, photos and training".
 - **FR-712-005**: A member who added people without accounts or made a link and mentors nobody yet is told on their own
   Plan how the people they coach come there, with a link to theirs; nobody else is (the maintainer, 2026-12-26).
+- **FR-712-006**: A workout in any list of Plan -- the member's own, a ready one, one planned in intervals.icu -- unfolds
+  in its place as its name is pressed, any number of them at once, and stays so as its list is drawn anew (issue #800).
+  It shows the picture of its steps, as the ride's plan screen draws it: a bar a step, as long as the step and as high
+  as its power, or its cadence in a workout with no power, the range and the whole length told under it. Then its steps
+  in words: the name or the part, the length, the power, the cadence, the heart rate; a block's steps once, under how
+  many times it is repeated; each step's cues under it. A share of FTP is told in watts with the share after it, and as
+  the share alone to a member without an FTP. A workout planned in intervals.icu is read there as it is unfolded,
+  nothing saved; one that could not be read says why and is asked for again the next time.
 
 ### Workouts
 
@@ -465,7 +473,7 @@ gone from the ride; the bike's gears stay in its settings.
 - **FR-712-090**: Everything a member or a coach reads or changes on Training is in `/api/v1/training/`: workouts (list,
   read, create, change, delete, copy to a member with a date, files, a plan file taken in, steps from words), ready workouts (list, read, take; the owner
   creates, changes, deletes, shows a deleted one again), FTP (history, proposals, accept), threshold heart rate, weight (log, add, delete), rides from services (sync the
-  week, sync a year; the member's intervals.icu workouts to fetch, fetch one, send one), progress and records (read), the
+  week, sync a year; the member's intervals.icu workouts to fetch, one of them with its steps, fetch one, send one), progress and records (read), the
   mentor notice (closed) -- with the site's rules (constitution VII).
 - **FR-712-091**: The virtual ride reads the workouts it lists, the ready workouts and the FTP to ride with under
   `/api/v1/virtual-ride/` (the desktop app's token reaches only there); it adds no writes of its own there: its

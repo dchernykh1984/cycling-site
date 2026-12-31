@@ -266,6 +266,9 @@ def test_a_ready_workout_hidden_far_down_the_list_leaves_the_page_where_it_is(pa
     _open(page, live_server, member)
     page.set_viewport_size({"width": width, "height": 664})
     page.get_by_role("button", name="Ready workouts").click()
+    for number in (2, 9):  # looked at, they stand open in the list drawn anew (issue #800)
+        page.locator(".card .border-top", has_text=f"Ready {number}").locator("summary").click()
+    expect(page.locator(".training-steps")).to_have_count(2)
     hide = page.locator(".card .border-top", has_text="Ready 9").get_by_role("button", name="Hide")
     hide.scroll_into_view_if_needed()
     before = page.evaluate("scrollY")
@@ -274,6 +277,8 @@ def test_a_ready_workout_hidden_far_down_the_list_leaves_the_page_where_it_is(pa
     row = page.locator(".card .border-top", has_text="Ready 9")
     expect(row.get_by_role("button", name="Show")).to_be_visible()
     assert page.evaluate("scrollY") == pytest.approx(before, abs=100)
+    expect(page.locator(".training-steps")).to_have_count(2)
+    expect(row.locator(".training-steps")).to_be_visible()
 
 
 @pytest.mark.django_db(transaction=True)
@@ -320,6 +325,107 @@ def test_the_ready_workouts_opened_again_come_into_sight(page: Page, live_server
         expect(page.locator(".card", has_text=opened)).to_be_visible()
     page.get_by_role("button", name="Ready workouts").click()
     expect(page.locator(".card", has_text="Ready 0").locator("h2")).to_be_in_viewport()
+
+
+_LOOKED_AT = [  # every kind of a step, of a length and of a target
+    {"kind": "ramp", "min": 10, "from": {"pct": 50}, "to": {"pct": 75}, "role": "warmup"},
+    {"kind": "repeat", "times": 3, "steps": [
+        {"kind": "power", "min": 0.25, "w": 300, "cad": 85, "cad_hi": 95, "cues": [{"at_s": 5, "text": "Stand up"}]},
+        {"kind": "free", "dist_m": 500},
+    ]},
+    {"kind": "gear", "min": 5, "f": 1, "r": 3, "cad": 80},
+    {"kind": "power", "open": True, "pct": 60, "pct_hi": 70, "hr": 120, "name": "Home"},
+]  # fmt: skip
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("ftp", [200, None])
+def test_workouts_unfold_in_their_places_any_number_of_them_at_once(page: Page, live_server, member, ftp):
+    """(issue #800) The Plan named the workouts alone: what each one is was seen on the virtual ride only."""
+    if ftp:
+        FtpValue.objects.create(user=member, day=timezone.localdate(), watts=ftp, kind="accepted")
+    ReadyWorkout.objects.all().delete()
+    ready = [{"kind": "gear", "min": 90, "f": 1, "r": 3, "cad": 80}, {"kind": "free", "min": 5, "role": "cooldown"}]
+    ready[1]["cues"] = [{"at_s": 0, "text_ru": "Ru", "text_kk": "Kk", "text_en": "Easy now"}]
+    ReadyWorkout.objects.create(group="base", name="R", name_en="Pyramid", steps=ready)
+    Workout.objects.create(owner=member, author=member, name="Mine", steps=_LOOKED_AT)
+    free = [{"kind": "free", "min": 8, "role": "interval"}, {"kind": "free", "min": 60}]
+    Workout.objects.create(owner=member, author=member, name="Test", steps=free, date=timezone.localdate())
+    _open(page, live_server, member)
+    page.set_viewport_size({"width": 320, "height": 780})
+    page.get_by_role("button", name="Ready workouts").click()
+    expect(page.locator(".training-steps")).to_have_count(0)
+    folds = page.locator(".training-fold")
+    mine, test, pyramid = (folds.filter(has=page.get_by_text(name, exact=True)) for name in ("Mine", "Test", "Pyramid"))
+    for fold in (mine, test, pyramid):
+        fold.locator("summary").click()
+    ramp, home = "100 \u2192 150 W (50 \u2192 75% of FTP)", "120\u2013140 W (60\u201370% of FTP)"
+    if not ftp:
+        ramp, home = "50 \u2192 75% of FTP", "60\u201370% of FTP"
+    assert mine.locator(".training-steps").first.inner_text().split("\n") == [
+        f"Warm-up, 10:00, {ramp}", "3 \u00d7", "0:15, 300 W, 85\u201395 rpm", "0:05 Stand up", "500 m, Free",
+        "5:00, Gear 1\u00d73, 80 rpm", f"Home, Until the rider goes on, {home}, 120 bpm",
+    ]  # fmt: skip
+    # a bar a step with a power, the repeats laid out; with no FTP the watts have nothing to be measured against
+    expect(mine.locator("polygon")).to_have_count(5 if ftp else 2)
+    expect(mine.locator("polygon title").first).to_have_text(f"Warm-up, 10:00, {ramp}")
+    range_ = "100\u2013300 W" if ftp else "50\u201375% of FTP"
+    expect(mine.locator("figcaption")).to_have_text(f"Power by step: {range_}, 15:45+ in all")
+    expect(test.locator("polygon")).to_have_count(0)  # nothing to draw: its length and its steps
+    expect(test).to_contain_text("1:08:00 in all")
+    assert test.locator(".training-steps").inner_text().split("\n") == ["Interval, 8:00, Free", "1:00:00, Free"]
+    expect(pyramid.locator("figcaption")).to_have_text("Cadence by step: 80 rpm, 1:35:00 in all")
+    expect(pyramid.locator(".training-steps")).to_contain_text("Easy now")
+    for fold in (mine, test, pyramid):
+        expect(fold.locator(".training-steps").first).to_be_visible()
+        assert fold.locator("summary").evaluate("e => e.getBoundingClientRect().height") >= 44
+    _nothing_off_the_edge(page)
+    mine.locator("summary").click()
+    expect(mine.locator(".training-steps").first).to_be_hidden()
+    expect(test.locator(".training-steps")).to_be_visible()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_workout_planned_in_intervals_icu_is_looked_at_before_it_is_brought(page: Page, live_server, member):
+    """(issue #800) Its steps are asked for as it is unfolded, once, and again after a read that failed."""
+    from tests.test_virtual_ride_intervals import _connected
+
+    _connected(member)
+    listed = {"date": "2030-05-06", "duration_s": 1800, "workout_id": None}
+    names = {3: "Hills", 4: "Spin"}
+    page.route(
+        "**/training/intervals/workouts",
+        lambda route: route.fulfill(json=[{"id": key, "name": name, **listed} for key, name in names.items()]),
+    )
+    steps = [{"kind": "power", "min": 30, "pct": 90}]
+    asked: list[str] = []
+
+    def one(route: Route):
+        asked.append(route.request.url.rsplit("/", 1)[1])
+        if asked == ["3"]:
+            return route.fulfill(status=502, json={"detail": "intervals.icu answered 500"})
+        return route.fulfill(json={"id": 3, "name": "Hills", **listed, "description": "Up the hill", "steps": steps})
+
+    page.route("**/training/intervals/workouts/*", one)
+    _open(page, live_server, member)
+    page.get_by_role("button", name="From intervals.icu").click()
+    hills, spin = (page.locator(".training-planned", has_text=name) for name in names.values())
+    hills.locator("summary").click()
+    expect(hills.get_by_role("alert")).to_have_text("Something went wrong: intervals.icu answered 500")
+    hills.locator("summary").click()  # folded, and unfolded again: asked again
+    hills.locator("summary").click()
+    expect(hills).to_contain_text("Up the hill")
+    expect(hills.get_by_role("alert")).to_have_count(0)
+    expect(hills.locator(".training-steps")).to_have_text("30:00, 90% of FTP")
+    spin.locator("summary").click()
+    expect(spin.locator(".training-steps")).to_be_visible()
+    for _twice in range(2):
+        hills.locator("summary").click()
+    expect(hills.locator(".training-steps")).to_be_visible()
+    assert asked == ["3", "3", "4"]  # what is there is not asked for again
+    expect(hills.get_by_role("button", name="Bring here")).to_be_visible()
+    _nothing_off_the_edge(page)
+    assert not Workout.objects.filter(owner=member).exists()  # looked at, nothing is kept
 
 
 def _with_every_list(page: Page, live_server, member, width: int):

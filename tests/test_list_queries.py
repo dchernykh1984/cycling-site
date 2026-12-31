@@ -46,6 +46,7 @@ UNOPENED = {
         "GET /event-photos/photos/{photo_id}/thumbnail",
         "GET /event-photos/registrations/{registration_id}/photos/archive",
         "GET /training/intervals/workouts",
+        "GET /training/intervals/workouts/{event_id}",
         "GET /virtual-ride/intervals/workouts",
         "GET /virtual-ride/intervals/workouts/{event_id}",
         "GET /virtual-ride/rides/{ride_id}/intervals",

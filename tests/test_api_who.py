@@ -204,6 +204,7 @@ WHO = {
         POST /training/sync/week
         POST /training/sync/year/{year}
         GET /training/intervals/workouts
+        GET /training/intervals/workouts/{event_id}
         POST /training/workouts/{workout_id}/intervals
         POST /training/intervals/fetch/{event_id}
         GET /training/progress

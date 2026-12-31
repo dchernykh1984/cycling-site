@@ -171,6 +171,119 @@
       document.body.appendChild(link); link.click(); link.remove();
     }).catch(failed);
   }
+  // -- a workout looked at in its list (issue #800): it unfolds in its place, any number of them at once
+  function saidIn(holder, key) { return holder[key] || holder[key + '_' + document.documentElement.lang.slice(0, 2)] || holder[key + '_en'] || ''; }
+  // the steps as they are ridden: every block's repeats one after another (training/steps.py flatten)
+  function laid(steps) {
+    return steps.reduce(function (all, step) { for (var k = step.times || 1; k; k--) all = all.concat(step.steps || step); return all; }, []);
+  }
+  // a step's power at both its ends -- a range's, a ramp's --, null for a step without one
+  function endsOf(step) {
+    if (step.kind === 'ramp') return [step.from, step.to];
+    if (step.kind !== 'power') return null;
+    var unit = 'pct' in step ? 'pct' : 'w', low = {}, top = {};
+    low[unit] = step[unit];
+    top[unit] = step[unit + '_hi'] === undefined ? step[unit] : step[unit + '_hi'];
+    return [low, top];
+  }
+  function inShare(end) { return 'pct' in end; }
+  // in watts, a share of FTP with the share after it; the share alone while there is no FTP to turn it into watts
+  function powerWords(ends, joint) {
+    function span(of) { var a = of(ends[0]), b = of(ends[1]); return a === b ? a : a + joint + b; }
+    function watts(end) { return Math.round(inShare(end) ? end.pct * C.ftp / 100 : end.w); }
+    if (!C.ftp && inShare(ends[0]) !== inShare(ends[1])) return ends.map(function (end) { return powerWords([end, end], ''); }).join(joint);
+    var share = ends.every(inShare) ? say('of_ftp', { share: span(function (end) { return Math.round(end.pct); }) + '%' }) : '';
+    if (share && !C.ftp) return share;
+    return span(watts) + ' ' + say('w') + (share ? ' (' + share + ')' : '');
+  }
+  // a step in the ride's own order (js/workout.js): its name or its part, its length, what to ride it by
+  function stepWords(step) {
+    var ends = endsOf(step);
+    function asked(key, unit) { return step[key] ? (step[key + '_hi'] && step[key + '_hi'] !== step[key] ? step[key] + '\u2013' + step[key + '_hi'] : step[key]) + ' ' + unit : ''; }
+    return [
+      saidIn(step, 'name') || (step.role ? say(step.role) : ''),
+      step.min ? clock(step.min * 60) : step.dist_m ? step.dist_m + ' ' + say('m') : say('open'),
+      ends ? powerWords(ends, step.kind === 'ramp' ? ' \u2192 ' : '\u2013') : step.kind === 'gear' ? say('kind_gear') + ' ' + step.f + '\u00d7' + step.r : say('kind_free'),
+      asked('cad', say('rpm')), asked('hr', say('bpm'))
+    ].filter(Boolean).join(', ');
+  }
+  // the ride's own picture of a workout (js/workouts.js renderPlanChart): a bar a step, as long as the step and as high as
+  // its power -- a range's middle, a ramp's slope --, or its cadence in a workout with no power; a step without either no
+  // bar, one of metres or an open one as long as a minute; with nothing to draw, the length alone
+  function picture(steps) {
+    var rows = laid(steps), powered = rows.some(endsOf), width = 600, height = 80, x = 0;
+    var shares = !C.ftp && rows.some(function (step) { return (endsOf(step) || []).some(inShare); });
+    function size(end) { return shares ? end.pct : inShare(end) ? end.pct * C.ftp / 100 : end.w; }
+    function lasts(step) { return step.min ? step.min * 60 : 60; }
+    function heights(step) {
+      if (!powered) return step.cad ? [step.cad, step.cad] : null;
+      var ends = endsOf(step), sizes = ends && ends.map(size);
+      if (!ends || sizes.some(isNaN)) return null; // watts beside shares, and no FTP to measure one by the other
+      return step.kind === 'ramp' ? sizes : [(sizes[0] + sizes[1]) / 2, (sizes[0] + sizes[1]) / 2];
+    }
+    var total = rows.reduce(function (sum, step) { return sum + lasts(step); }, 0);
+    var timed = clock(rows.reduce(function (sum, step) { return sum + (step.min || 0) * 60; }, 0)) + (rows.every(function (step) { return step.min; }) ? '' : '+');
+    var all = [].concat.apply([], rows.map(heights).filter(Boolean)).map(Math.round), low = Math.min.apply(null, all), high = Math.max.apply(null, all);
+    if (!all.length) return el('p', { class: 'text-body-secondary mb-2', text: say('look_time', { time: timed }) });
+    var range = low === high ? high : low + '\u2013' + high;
+    var words = say(powered ? 'look_power' : 'look_cadence', { time: timed,
+      range: shares ? say('of_ftp', { share: range + '%' }) : range + ' ' + say(powered ? 'w' : 'rpm') });
+    function shape(name, attrs) {
+      var node = document.createElementNS('http://www.w3.org/2000/svg', name);
+      Object.keys(attrs).forEach(function (key) { node.setAttribute(key, attrs[key]); });
+      return node;
+    }
+    function y(value) { return height - value / high * (height - 4); }
+    var svg = shape('svg', { viewBox: '0 0 ' + width + ' ' + height, preserveAspectRatio: 'none', role: 'img', 'aria-label': words });
+    rows.forEach(function (step) {
+      var long = lasts(step) / total * width, ends = heights(step), gap = Math.min(2, long / 4); // a sprint keeps most of its bar
+      if (ends) {
+        var bar = svg.appendChild(shape('polygon', { points: [x, height, x, y(ends[0]), x + long - gap, y(ends[1]), x + long - gap, height].join(' ') }));
+        bar.appendChild(shape('title', {})).textContent = stepWords(step);
+      }
+      x += long;
+    });
+    return el('figure', { class: 'training-picture mb-2' }, [svg, el('figcaption', { class: 'text-body-secondary', text: words })]);
+  }
+  function stepList(steps) {
+    return el('ul', { class: 'training-steps' }, steps.map(function (step) {
+      if (step.steps) return el('li', {}, [step.times + ' \u00d7', stepList(step.steps)]);
+      return el('li', {}, [stepWords(step)].concat((step.cues || []).map(function (cue) {
+        return el('div', { class: 'text-body-secondary ps-3', text: (cue.at_s ? clock(cue.at_s) + ' ' : '') + saidIn(cue, 'text') });
+      })));
+    }));
+  }
+  // ``head`` unfolds into the workout ``read`` gives -- or promises: intervals.icu's are asked for as they are opened, and
+  // again after a read that failed. ``about``, the workout's description, stays right under the head, folded or not. One
+  // left open under ``key`` stands open as its list is drawn anew
+  var unfolded = {};
+  function unfolding(key, head, about, read) {
+    var inside = el('div', { class: 'small', 'aria-live': 'off' }), drawn = false; // the page's live region would read every step
+    var fold = el('details', { class: 'training-fold', open: unfolded[key] }, [el('summary', {}, el('span', { class: 'training-fold-head' }, head)), inside]);
+    about = about && el('div', { class: 'small mb-1 training-description', text: about });
+    var box = el('div', { class: 'training-look' }, [fold, about]);
+    function show(workout) {
+      clear(inside);
+      if (workout.about) inside.appendChild(el('div', { class: 'mb-1 training-description', text: workout.about }));
+      inside.appendChild(picture(workout.steps));
+      inside.appendChild(stepList(workout.steps));
+    }
+    function draw() {
+      if (about) (fold.open ? fold : box).insertBefore(about, fold.open ? inside : null);
+      if (drawn || !fold.open) return;
+      drawn = true;
+      var workout = read();
+      if (!workout.then) return show(workout);
+      clear(inside).appendChild(el('p', { class: 'text-body-secondary', text: say('loading') }));
+      workout.then(show).catch(function (error) {
+        drawn = false;
+        clear(inside).appendChild(el('div', { class: 'alert alert-danger py-1 px-2 mb-2', role: 'alert', text: say('failed', { why: error.message }) }));
+      });
+    }
+    fold.addEventListener('toggle', function () { unfolded[key] = fold.open; draw(); });
+    draw(); // at once: drawn a moment later, a list drawn anew would move the page
+    return box;
+  }
   function workoutRow(workout) {
     var actions = el('div', { class: 'd-flex flex-wrap gap-2 mt-2' }, [
       button(say('edit'), function () { editor(workout); }),
@@ -190,14 +303,13 @@
       }, 'btn-outline-danger')
     ]);
     return el('li', { class: 'list-group-item' }, [
-      el('div', { class: 'd-flex justify-content-between gap-2' }, [
-        el('strong', { text: workout.name }), workout.date ? el('span', { class: 'text-body-secondary', text: inWords(workout.date) }) : null
-      ]),
-      el('div', { class: 'small text-body-secondary', text: statusLine(workout) }),
-      // two edit it, the member and their mentor: a last change not the reader's own says whose and when (decision 9)
-      workout.changed_by_name && workout.changed_by_id !== C.me ? el('div', { class: 'small text-body-secondary',
-        text: say('changed_by', { name: workout.changed_by_name, day: inFigures(dayOf(new Date(workout.changed_at))) }) }) : null,
-      workout.description ? el('div', { class: 'small mt-1 training-description', text: workout.description }) : null,
+      unfolding('own-' + workout.id, [
+        el('strong', { text: workout.name }), workout.date ? el('span', { class: 'text-body-secondary', text: inWords(workout.date) }) : null,
+        el('small', { class: 'text-body-secondary', text: statusLine(workout) }),
+        // two edit it, the member and their mentor: a last change not the reader's own says whose and when (decision 9)
+        workout.changed_by_name && workout.changed_by_id !== C.me ? el('small', { class: 'text-body-secondary',
+          text: say('changed_by', { name: workout.changed_by_name, day: inFigures(dayOf(new Date(workout.changed_at))) }) }) : null
+      ], workout.description, function () { return workout; }),
       actions
     ]);
   }
@@ -267,8 +379,9 @@
       var box = el('div', { class: 'card card-body mb-3' }, [el('h2', { class: 'h6', text: say('planned_intervals') })]);
       if (!planned.length) box.appendChild(el('p', { class: 'text-body-secondary mb-0', text: say('none_yet') }));
       planned.forEach(function (row) {
-        box.appendChild(el('div', { class: 'd-flex justify-content-between align-items-center gap-2 py-1' }, [
-          el('span', { text: inWords(row.date) + ' ' + row.name }),
+        box.appendChild(el('div', { class: 'training-planned border-top py-1' }, [
+          unfolding('planned-' + row.id, [el('strong', { text: row.name }), el('span', { class: 'text-body-secondary', text: inWords(row.date) })], '',
+            function () { return api('/intervals/workouts/' + row.id).then(function (found) { return { about: found.description, steps: found.steps }; }); }),
           row.workout_id ? el('span', { class: 'small text-body-secondary', text: say('already_here') })
             : button(say('bring'), function () { return api('/intervals/fetch/' + row.id, { method: 'POST' }).then(plan).catch(failed); })
         ]));
@@ -295,8 +408,7 @@
         mine.forEach(function (ready) {
           var date = el('input', { type: 'date', class: 'form-control form-control-sm w-auto', value: '', 'aria-label': say('date') });
           box.appendChild(el('div', { class: 'border-top py-2' + (ready.active ? '' : ' opacity-50') }, [
-            el('strong', { text: ready.name[lang] || ready.name.en }),
-            el('div', { class: 'small text-body-secondary', text: ready.description[lang] || ready.description.en }),
+            unfolding('ready-' + ready.id, el('strong', { text: ready.name[lang] || ready.name.en }), ready.description[lang] || ready.description.en, function () { return ready; }),
             el('div', { class: 'd-flex flex-wrap gap-2 mt-1 align-items-center' }, [
               date,
               ready.active ? button(say('take'), function () {

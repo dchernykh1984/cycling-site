@@ -72,6 +72,7 @@ def training(request, part: str = "plan"):
             # the field that fills a workout's steps in from words (FR-712-018): the longest text it takes, or nothing
             "words_max": assistant.MAX_TEXT if assistant.offered(request.user) else None,
             "intervals": IntervalsConnection.objects.filter(user=member).exists(),
+            "ftp": ftp.reference(member),  # the shares of FTP of a workout looked at are told in watts with it
             "ride": reverse("virtual_ride"),
             "mentees": [{"id": m.pk, "name": m.public_display_name} for m in mentees],
             "groups": [[value, str(label)] for value, label in ReadyWorkout.Group.choices],
