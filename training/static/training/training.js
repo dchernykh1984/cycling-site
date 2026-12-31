@@ -69,7 +69,8 @@
       });
     }, lost);
   }
-  // what the last press failed with goes as the next one fails or opens its list: pressed again, it stood there twice
+  // what the last press failed with goes as the next one fails, comes off or opens another tab: pressed again, it stood
+  // there twice
   function unsay() { var said = main.querySelector(':scope > .alert-danger'); if (said) said.remove(); }
   function failed(error) {
     unsay();
@@ -78,22 +79,6 @@
     if (waiting) waiting.remove();
     main.insertBefore(box, main.querySelector(':scope > .training-data') || main.firstChild);
     box.scrollIntoView({ block: 'nearest' });
-  }
-  // what a button opens: over the page on a computer; on a phone under the button's own row, or it leaves the
-  // button three screens below (the maintainer, 2026-12-24). One at a time: it takes the place of what another button
-  // opened (the maintainer, 2026-12-29)
-  var opened = null, wanted = null; // what stands open, and the list on its way: the one asked for last
-  function openBox(box, under) {
-    var top = under.getBoundingClientRect().top;
-    if (opened) opened.remove();
-    unsay();
-    opened = box;
-    wanted = null;
-    if (under.isConnected && window.matchMedia('(max-width: 991.98px)').matches) {
-      under.after(box);
-      window.scrollBy({ top: under.getBoundingClientRect().top - top, behavior: 'instant' }); // the button stays under the finger
-    } else main.insertBefore(box, main.firstChild);
-    box.firstElementChild.scrollIntoView({ block: 'nearest' }); // out of sight, the press seemed to do nothing
   }
   // a view or a box with fields keeps how they stood when it was drawn: other than that, something is filled in there
   // and not saved -- a day typed without its year, too, which has no value yet (review)
@@ -109,7 +94,7 @@
   // all at once: one by one, Chromium moved the page by the height of those already out as the pressed button went
   function clear(node) { node.textContent = ''; return node; }
   function button(text, onClick, look) {
-    var node = el('button', { type: 'button', class: 'btn btn-sm ' + (look || 'btn-outline-secondary'), on: { click: function () { waits(node, onClick()); } }, text: text });
+    var node = el('button', { type: 'button', class: 'btn btn-sm ' + (look || 'btn-outline-secondary'), on: { click: function () { waits(node, onClick(node)); } }, text: text });
     return node;
   }
   // a button that asked the site waits, greyed, till what came of it is drawn: pressed again before that, "Save",
@@ -200,6 +185,8 @@
       document.body.appendChild(link); link.click(); link.remove();
     }).catch(failed);
   }
+  // what could not be read says so in its own place
+  function unread(error) { return el('div', { class: 'alert alert-danger py-1 px-2 mb-2', role: 'alert', text: say('failed', { why: error.message }) }); }
   // -- a workout looked at in its list (issue #800): it unfolds in its place, any number of them at once
   // its words in the page's language, else in the first there is, as the ride says them (training/steps.py _said)
   function saidIn(holder, key) {
@@ -316,7 +303,7 @@
       clear(inside).appendChild(el('p', { class: 'text-body-secondary', text: say('loading') }));
       workout.then(show).catch(function (error) {
         drawn = false;
-        clear(inside).appendChild(el('div', { class: 'alert alert-danger py-1 px-2 mb-2', role: 'alert', text: say('failed', { why: error.message }) }));
+        clear(inside).appendChild(unread(error));
       });
     }
     fold.addEventListener('toggle', function () { unfolded[key] = fold.open; draw(); });
@@ -325,7 +312,7 @@
   }
   function workoutRow(workout) {
     var actions = el('div', { class: 'd-flex flex-wrap gap-2 mt-2' }, [
-      button(say('edit'), function () { editor(workout); }),
+      button(say('edit'), function (pressed) { overPlan(pressed, workout, false, list); }),
       button('.zwo', function () { return download(workout, 'zwo'); }),
       button('.fit', function () { return download(workout, 'fit'); }),
       C.intervals && C.mine ? button(say('send_intervals'), function () { // the member alone sends (a mentor does not)
@@ -333,15 +320,15 @@
         while (date && !/^\d{4}-\d{2}-\d{2}$/.test(date.trim())) date = window.prompt(say('date'), today()); // asked again until it is a date
         if (!date) return;
         date = date.trim();
-        return api('/workouts/' + workout.id + '/intervals?date=' + encodeURIComponent(date), { method: 'POST' }).then(plan).catch(failed);
+        return api('/workouts/' + workout.id + '/intervals?date=' + encodeURIComponent(date), { method: 'POST' }).then(list).catch(failed);
       }) : null,
       C.mine && C.mentees.length ? button(say('copy_to'), function () { copyTo(workout, actions); }) : null,
       button(say('delete'), function () {
         if (!window.confirm(say('confirm_delete', { name: workout.name }))) return;
-        return api('/workouts/' + workout.id, { method: 'DELETE' }).then(plan).catch(failed);
+        return api('/workouts/' + workout.id, { method: 'DELETE' }).then(list).catch(failed);
       }, 'btn-outline-danger')
     ]);
-    return el('li', { class: 'list-group-item' }, [
+    return el('li', { id: 'training-workout-' + workout.id, class: 'list-group-item' }, [
       unfolding('own-' + workout.id, [
         el('strong', { text: workout.name }), workout.date ? el('span', { class: 'text-body-secondary', text: inWords(workout.date) }) : null,
         el('small', { class: 'text-body-secondary', text: statusLine(workout) }),
@@ -352,126 +339,209 @@
       actions
     ]);
   }
+  // under its workout's buttons, one at a time
   function copyTo(workout, under) {
     var select = el('select', { class: 'form-select form-select-sm' }, C.mentees.map(function (m) { return el('option', { value: m.id, text: m.name }); }));
     var date = el('input', { type: 'date', class: 'form-control form-control-sm', value: today() });
-    var box = el('div', { class: 'card card-body mb-3' }, [
-      el('h2', { class: 'h6', text: say('copy_to') + ': ' + workout.name }), select, date,
+    var other = main.querySelector('.training-copy'), box = el('div', { class: 'card card-body mt-2 training-copy' }, [
+      el('h4', { class: 'h6', text: say('copy_to') + ': ' + workout.name }), select, date,
       el('div', { class: 'd-flex gap-2 mt-2' }, [
         button(say('copy'), function () {
           // a date cleared gives an undated copy, as the API takes one (review)
-          return api('/workouts/' + workout.id + '/copy-to/' + select.value + (date.value ? '?date=' + date.value : ''), { method: 'POST', own: true }).then(plan).catch(failed);
+          return api('/workouts/' + workout.id + '/copy-to/' + select.value + (date.value ? '?date=' + date.value : ''), { method: 'POST', own: true }).then(list).catch(failed);
         }, 'btn-primary'),
         button(say('cancel'), function () { box.remove(); })
       ])
     ]);
-    openBox(keep(box), under);
+    if (other) other.remove();
+    under.after(keep(box));
+    box.scrollIntoView({ block: 'nearest' });
   }
-  // an editor is closed by its own "Save" and "Cancel" alone (done): opened while an earlier press was on its way, it
-  // went with what was typed in it as the answer came (review)
-  function plan(done) {
-    function stays() { return done !== true && main.querySelector('.training-editor'); }
-    if (stays()) return Promise.resolve();
-    letGo();
+  // Plan (issue #813): the ways to add a workout, a tab each, a new one open on every visit; beside them -- under them on a
+  // phone, a link leading there -- the member's list. Each is drawn anew by itself: what is typed in one stays
+  function plan() {
+    var ways = [['new', say('new_workout'), newWorkout], ['ready', say('ready'), readyList]]
+      .concat(C.intervals || C.connect ? [['intervals', say('from_intervals'), fromIntervals]] : [], [['file', say('plan_tab'), planFile]]);
+    var panels = ways.map(function (way, k) {
+      return el('div', { id: 'training-panel-' + way[0], class: 'tab-pane' + (k ? '' : ' active'), role: 'tabpanel', 'aria-labelledby': 'training-tab-' + way[0] });
+    });
+    var tabs = ways.map(function (way, k) {
+      return el('button', { id: 'training-tab-' + way[0], type: 'button', class: 'btn btn-outline-secondary' + (k ? '' : ' active'), role: 'tab', text: way[1],
+        'data-bs-toggle': 'tab', 'data-bs-target': '#' + panels[k].id, on: { 'show.bs.tab': function () { unsay(); if (k) way[2](panels[k]); } } });
+    });
+    clear(main).appendChild(el('div', { class: 'training-plan', 'aria-live': 'off' }, [ // read out whole, a list drawn anew would be too much: what comes of a press says so itself
+      el('div', {}, [
+        el('div', { class: 'btn-group btn-group-sm view-switcher training-tabs mb-2', role: 'tablist', 'aria-label': say('add_workout') }, tabs),
+        el('a', { class: 'training-to-list', href: '#training-list', text: say('workouts_list') }),
+        el('div', { class: 'tab-content' }, panels)
+      ]),
+      el('section', { id: 'training-list', 'aria-labelledby': 'training-list-name' }, [
+        el('h2', { id: 'training-list-name', class: 'h5', text: say('workouts_list') }),
+        el('div', { class: 'training-workouts' }, el('p', { class: 'text-body-secondary training-loading', text: say('loading') }))
+      ])
+    ]));
+    if (window.bootstrap) tabs.forEach(function (tab) { bootstrap.Tab.getOrCreateInstance(tab); }); // the arrow keys go from one to the next
+    newWorkout(panels[0]);
+    return list();
+  }
+  var listed = 0;
+  function list() {
+    var mine = ++listed;
     return api('/workouts?today=' + today()).then(function (workouts) {
-      if (stays()) return;
-      clear(main);
-      var load = button(say('plan_file'), function () { file.click(); });
-      var file = el('input', { type: 'file', accept: '.json,application/json', class: 'd-none', on: { change: function () { waits(load, takeFile(file)); } } });
-      var buttons = main.appendChild(el('div', { class: 'd-flex flex-wrap gap-2 mb-3' }, [
-        button(say('new_workout'), function () { editor(null); }, 'btn-primary'),
-        button(say('ready'), function () { return readyList(buttons); }),
-        load,
-        C.intervals ? button(say('from_intervals'), function () { return fromIntervals(buttons); }) : null,
-        file
-      ]));
-      var dated = workouts.filter(function (w) { return w.date; });
-      var undated = workouts.filter(function (w) { return !w.date; });
-      if (!workouts.length) main.appendChild(el('p', { class: 'text-body-secondary', text: say('no_workouts') }));
-      [[say('dated'), dated], [say('undated'), undated]].forEach(function (group) {
+      if (mine !== listed) return; // read again since
+      var box = clear(main.querySelector('.training-workouts'));
+      main.querySelector('.training-to-list').textContent = say('workouts_list') + ': ' + workouts.length;
+      unsay();
+      if (!workouts.length) box.appendChild(el('p', { class: 'text-body-secondary', text: say('no_workouts') }));
+      [[say('dated'), workouts.filter(function (w) { return w.date; })], [say('undated'), workouts.filter(function (w) { return !w.date; })]].forEach(function (group) {
         if (!group[1].length) return;
-        main.appendChild(el('h2', { class: 'h5 mt-3', text: group[0] }));
-        main.appendChild(el('ul', { class: 'list-group' }, group[1].map(workoutRow)));
+        box.appendChild(el('h3', { class: 'h6 mt-3', text: group[0] }));
+        box.appendChild(el('ul', { class: 'list-group' }, group[1].map(workoutRow)));
       });
       // where they are ridden is said nowhere else on the page (the maintainer, 2026-12-24); a mentor rides their own
-      if (C.mine && workouts.length) main.appendChild(el('a', { class: 'training-ride d-inline-block py-2 mt-2', href: C.ride, text: say('ride_them') }));
-    });
+      if (C.mine && workouts.length) box.appendChild(el('a', { class: 'training-ride d-inline-block py-2 mt-2', href: C.ride, text: say('ride_them') }));
+    }).catch(failed);
   }
-  function takeFile(input) {
+  // what a press has added, said where it was pressed, with the way to it in the list
+  function added(name, made) {
+    return el('div', { class: 'alert alert-success py-2 px-3 my-2 training-added', role: 'status' }, [say('added') + ' ',
+      made ? el('a', { class: 'alert-link', href: '#training-workout-' + made.id, text: made.name }) : name]);
+  }
+  // a new workout's editor; saved or cleared, it stands empty again, under the line that says what is saved
+  function newWorkout(panel, said) {
+    function anew(said) {
+      newWorkout(panel, said);
+      var tab = document.getElementById('training-tab-new');
+      (said || tab).scrollIntoView({ block: 'nearest' });
+      (said && said.querySelector('a') || tab).focus({ preventScroll: true });
+    }
+    var form = editor(null, false, function (made, name) {
+      anew(added(name, made));
+      return list();
+    }, function () { if (fieldsOf(form) === form.dataset.drawn || window.confirm(say('unsaved'))) anew(); });
+    clear(panel);
+    if (said) panel.appendChild(said);
+    panel.appendChild(form);
+  }
+  // a workout there is, or a ready one, in the editor in the whole plan's place: the plan waits under it as it stood, with
+  // all that is typed there. ``read`` draws the list it is of anew; then the reader is back at it
+  function overPlan(pressed, workout, ready, read) {
+    var under = main.querySelector('.training-plan');
+    function close(made) {
+      var of = made || workout, row = of && document.getElementById('training-' + (ready ? 'ready-' : 'workout-') + of.id);
+      var to = row ? row.querySelector('summary') : pressed;
+      form.remove();
+      under.hidden = false;
+      to.scrollIntoView({ block: 'center' });
+      to.focus({ preventScroll: true });
+    }
+    var form = editor(workout, ready, function (made) {
+      keep(form); // saved: nothing to ask about while the list is read
+      return read().then(function () { close(made); });
+    }, function () { close(); });
+    unsay();
+    under.hidden = true;
+    main.insertBefore(form, under);
+    form.scrollIntoView({ block: 'start' });
+  }
+  function planFile(panel) {
+    if (panel.firstChild) return;
+    var said = el('div', { 'aria-live': 'polite' });
+    var load = button(say('plan_file'), function () { file.click(); }, 'btn-primary');
+    var file = el('input', { type: 'file', accept: '.json,application/json', class: 'd-none', on: { change: function () { waits(load, takeFile(file, said)); } } });
+    [el('p', { class: 'text-body-secondary', text: say('plan_file_why') }), load, file, said].forEach(function (one) { panel.appendChild(one); });
+  }
+  function takeFile(input, said) {
     var chosen = input.files[0];
     if (!chosen) return;
     input.value = ''; // the same file chosen again is a change again
+    clear(said);
     return chosen.text().then(function (text) {
       var data;
       try { data = JSON.parse(text); } catch (error) { throw new Error(error.message); }
       return api('/workouts/import', { method: 'POST', body: data });
     }).then(function (made) {
-      return plan().then(function () {
-        if (made) main.insertBefore(el('div', { class: 'alert alert-success', role: 'status', text: say('plan_file_taken', { n: made.length }) }), main.firstChild);
-      });
+      if (made) said.appendChild(el('div', { class: 'alert alert-success py-2 px-3 my-2', role: 'status', text: say('plan_file_taken', { n: made.length }) }));
+      return list();
     }).catch(failed);
   }
-  function fromIntervals(under) {
-    wanted = 'intervals';
-    return api('/intervals/workouts').then(function (planned) {
-      if (wanted !== 'intervals') return; // another button was pressed since
-      var box = el('div', { class: 'card card-body mb-3' }, [el('h2', { class: 'h6', text: say('planned_intervals') })]);
-      if (!planned.length) box.appendChild(el('p', { class: 'text-body-secondary mb-0', text: say('none_yet') }));
-      planned.forEach(function (row) {
-        box.appendChild(el('div', { class: 'training-planned border-top py-1' }, [
+  // a tab's list, read as the tab is opened; one on its way is not asked for again
+  function reading(panel, path, own, draw) {
+    if (panel.getAttribute('aria-busy') === 'true') return;
+    panel.setAttribute('aria-busy', 'true');
+    clear(panel).appendChild(el('p', { class: 'text-body-secondary', text: say('loading') }));
+    api(path, { own: own }).then(draw).catch(function (error) { return unread(error); }).then(function (made) {
+      panel.removeAttribute('aria-busy');
+      clear(panel).appendChild(made);
+    });
+  }
+  // read anew each time: planned there meanwhile, a workout is here too
+  function fromIntervals(panel) {
+    if (!C.intervals) return clear(panel).appendChild(el('p', {}, el('a', { href: C.connect, text: say('unconnected') })));
+    reading(panel, '/intervals/workouts', false, function (planned) {
+      if (!planned.length) return el('p', { class: 'text-body-secondary', text: say('none_yet') });
+      function here(id) { return el('a', { class: 'btn btn-sm btn-link', href: '#training-workout-' + id, text: say('already_here') }); }
+      return el('div', { class: 'card card-body' }, [el('h2', { class: 'h6', text: say('planned_intervals') })].concat(planned.map(function (row) {
+        return el('div', { class: 'training-planned border-top py-1' }, [
           unfolding('planned-' + row.id, [el('strong', { text: row.name }), el('span', { class: 'text-body-secondary', text: inWords(row.date) })], '',
             function () { return api('/intervals/workouts/' + row.id).then(function (found) { return { about: found.description, steps: found.steps }; }); }),
-          row.workout_id ? el('span', { class: 'small text-body-secondary', text: say('already_here') })
-            : button(say('bring'), function () { return api('/intervals/fetch/' + row.id, { method: 'POST' }).then(plan).catch(failed); })
-        ]));
-      });
-      box.appendChild(button(say('close'), function () { box.remove(); }));
-      openBox(box, under);
-    }).catch(function (error) { if (wanted === 'intervals') failed(error); });
+          row.workout_id ? here(row.workout_id) : button(say('bring'), function (pressed) {
+            return api('/intervals/fetch/' + row.id, { method: 'POST' }).then(function (made) {
+              return list().then(function () {
+                if (!made) return;
+                var link = here(made.id);
+                pressed.replaceWith(link);
+                link.focus({ preventScroll: true });
+              });
+            }).catch(failed);
+          })
+        ]);
+      })));
+    });
   }
 
-  // ready workouts: grouped, taken into the list; the owner adds, changes, hides and shows them again (T031b) -- drawn
-  // ``again`` in the place of the list on the page, which stands till then: taken away first, it left the page short,
-  // and the browser threw the owner to its foot or its top (review)
-  var readyShown = null;
-  function readyList(under, again) {
-    if (!again) wanted = 'ready';
-    return api('/ready' + (C.edits_ready ? '?hidden=true' : ''), { own: true }).then(function (rows) {
-      if (again ? !readyShown.isConnected : wanted !== 'ready') return; // as fromIntervals; closed since, it stays closed
-      var lang = document.documentElement.lang.slice(0, 2);
-      var box = el('div', { class: 'card card-body mb-3' }, [el('h2', { class: 'h5', text: say('ready') })]);
-      C.groups.forEach(function (group) {
-        var mine = rows.filter(function (r) { return r.group === group[0]; });
-        if (!mine.length) return;
-        box.appendChild(el('h3', { class: 'h6 mt-2', text: group[1] }));
-        mine.forEach(function (ready) {
-          var date = el('input', { type: 'date', class: 'form-control form-control-sm w-auto', value: '', 'aria-label': say('date') });
-          box.appendChild(el('div', { class: 'border-top py-2' + (ready.active ? '' : ' opacity-50') }, [
-            unfolding('ready-' + ready.id, el('strong', { text: ready.name[lang] || ready.name.en }), ready.description[lang] || ready.description.en, function () { return ready; }),
-            el('div', { class: 'd-flex flex-wrap gap-2 mt-1 align-items-center' }, [
-              date,
-              ready.active ? button(say('take'), function () {
-                var query = '?lang=' + lang + (date.value ? '&date=' + date.value : '');
-                return api('/ready/' + ready.id + '/take' + query, { method: 'POST' }).then(plan).catch(failed);
-              }, 'btn-primary') : null,
-              C.edits_ready ? button(say('edit'), function () { editor(ready, true); }) : null,
-              C.edits_ready && ready.active ? button(say('hide'), function () {
-                return api('/ready/' + ready.id, { method: 'DELETE', own: true }).then(function () { return readyList(under, true); }).catch(failed);
-              }) : null,
-              C.edits_ready && !ready.active ? button(say('show'), function () {
-                return api('/ready/' + ready.id + '/show', { method: 'POST', own: true }).then(function () { return readyList(under, true); }).catch(failed);
-              }) : null
-            ])
-          ]));
-        });
+  // ready workouts: grouped, taken into the list, read once; the owner adds, changes, hides and shows them again (T031b) --
+  // drawn ``again`` in the place of the list on the page, which stands till then: taken away first, it left the page
+  // short, and the browser threw the owner to its foot or its top (review)
+  function readyList(panel) {
+    if (panel.querySelector('.training-ready')) return;
+    reading(panel, READY, true, function (rows) { return readyBox(panel, rows); });
+  }
+  var READY = '/ready' + (C.edits_ready ? '?hidden=true' : '');
+  function readyBox(panel, rows) {
+    function again() { return api(READY, { own: true }).then(function (found) { box.replaceWith(readyBox(panel, found)); }).catch(failed); }
+    var lang = document.documentElement.lang.slice(0, 2), box = el('div', { class: 'card card-body training-ready' });
+    C.groups.forEach(function (group) {
+      var mine = rows.filter(function (r) { return r.group === group[0]; });
+      if (!mine.length) return;
+      box.appendChild(el('h2', { class: 'h6 mt-2', text: group[1] }));
+      mine.forEach(function (ready) {
+        var name = ready.name[lang] || ready.name.en;
+        var date = el('input', { type: 'date', class: 'form-control form-control-sm w-auto', value: '', 'aria-label': say('date') });
+        var row = box.appendChild(el('div', { id: 'training-ready-' + ready.id, class: 'border-top py-2' + (ready.active ? '' : ' opacity-50') }, [
+          unfolding('ready-' + ready.id, el('strong', { text: name }), ready.description[lang] || ready.description.en, function () { return ready; }),
+          el('div', { class: 'd-flex flex-wrap gap-2 mt-1 align-items-center' }, [
+            date,
+            ready.active ? button(say('take'), function () {
+              var query = '?lang=' + lang + (date.value ? '&date=' + date.value : '');
+              return api('/ready/' + ready.id + '/take' + query, { method: 'POST' }).then(function (made) {
+                var said = row.querySelector('.training-added');
+                if (said) said.remove();
+                row.appendChild(added(name, made)).scrollIntoView({ block: 'nearest' });
+                date.value = ''; // it was for the workout taken
+                return list();
+              }).catch(failed);
+            }, 'btn-primary') : null,
+            C.edits_ready ? button(say('edit'), function (pressed) { overPlan(pressed, ready, true, again); }) : null,
+            C.edits_ready ? button(say(ready.active ? 'hide' : 'show'), function () {
+              return api('/ready/' + ready.id + (ready.active ? '' : '/show'), { method: ready.active ? 'DELETE' : 'POST', own: true }).then(again).catch(failed);
+            }) : null
+          ])
+        ]));
       });
-      box.appendChild(el('div', { class: 'd-flex gap-2 mt-2' }, [
-        C.edits_ready ? button(say('add_ready'), function () { editor(null, true); }) : null,
-        button(say('close'), function () { box.remove(); })
-      ]));
-      if (again) { readyShown.replaceWith(box); opened = box; } else openBox(box, under);
-      readyShown = keep(box);
-    }).catch(function (error) { if (again || wanted === 'ready') failed(error); });
+    });
+    if (C.edits_ready) box.appendChild(el('div', { class: 'mt-2' }, button(say('add_ready'), function (pressed) { overPlan(pressed, null, true, again); })));
+    return keep(box);
   }
 
   // ------------------------------------------------------------ the editor
@@ -570,9 +640,10 @@
       ranged ? field(say('up_to'), above(low, input(holder, unit + '_hi', grid))) : null]);
   }
   // what the member is to set or look over in a step the words made (FR-712-018), by step: said at the top of its card
-  var marks = new Map(), recount = function () {}; // the field's own line counts the steps still marked
+  var marks = new Map();
   function marksOf(step) { return marks.get(step) || []; }
   function mark(step, what) { if (marksOf(step).indexOf(what) < 0) marks.set(step, marksOf(step).concat(what)); }
+  function recount(control) { control.dispatchEvent(new Event('recount', { bubbles: true })); } // the field's own line counts the steps still marked
   function flat(steps) { return steps.reduce(function (all, step) { return all.concat(step, step.steps || []); }, []); }
   // what comes or goes above ``control`` as ``draw`` runs moves the page by as much: the control, or the one drawn in its
   // place, stays where it was
@@ -587,7 +658,7 @@
   function settle(step, whats, control, redraw) {
     steady(control, function () {
       marks.set(step, marksOf(step).filter(function (one) { return whats.indexOf(one) < 0; }));
-      recount();
+      recount(control);
       redraw();
     });
   }
@@ -611,7 +682,7 @@
       el('div', { class: 'd-flex flex-wrap gap-2 mb-2' }, [
         button(say('up'), function () { if (index) { steps.splice(index - 1, 0, steps.splice(index, 1)[0]); redraw(); } }),
         button(say('down'), function () { if (index + 1 < steps.length) { steps.splice(index + 1, 0, steps.splice(index, 1)[0]); redraw(); } }),
-        button(say('remove'), function () { steps.splice(index, 1); recount(); redraw(); }, 'btn-outline-danger')])];
+        button(say('remove'), function (pressed) { steps.splice(index, 1); recount(pressed); redraw(); }, 'btn-outline-danger')])];
     var notes = el('div', {});
     function drawNotes() {
       clear(notes);
@@ -691,9 +762,10 @@
   // lands in the editor, nothing is saved. ``hold`` keeps the steps and the save as they are while the answer is awaited
   function askBox(draft, workout, name, date, drawSteps, hold) {
     var untouched = JSON.stringify(tidy([fresh('power')])); // a new workout's first step is the editor's, not theirs
+    var at = 'training-ask' + (workout ? '-' + workout.id : ''); // a new workout's editor may wait under it
     var sent = '', given = '', dated = '', filling = null; // the day the last answer set; what the line under the field says of it, null: something else
-    var text = el('textarea', { class: 'form-control form-control-sm', rows: 3, maxlength: C.words_max, placeholder: say(workout ? 'ask_change_example' : 'ask_example'), 'aria-describedby': 'training-ask-hint training-ask-answer' });
-    var answer = el('div', { id: 'training-ask-answer' }), undo = el('div', {});
+    var text = el('textarea', { class: 'form-control form-control-sm', rows: 3, maxlength: C.words_max, placeholder: say(workout ? 'ask_change_example' : 'ask_example'), 'aria-describedby': at + '-hint ' + at + '-answer' });
+    var answer = el('div', { id: at + '-answer', 'aria-live': 'polite' }), undo = el('div', {});
     function tell(look, message) {
       filling = null;
       clear(answer).appendChild(el('div', { class: 'alert alert-' + look + ' py-2 px-3 mt-2 mb-0', role: look === 'danger' ? 'alert' : 'status', text: message }));
@@ -717,9 +789,9 @@
       tell(now ? 'warning' : 'success', words);
       filling = words;
     }
-    recount = function () { if (filling !== null) filled(); };
+    function again() { if (filling !== null) filled(); }
     name.addEventListener('input', function () { did.name = ''; });
-    date.addEventListener('input', function () { did.date = ''; steady(date, recount); }); // the line says the words' day no longer
+    date.addEventListener('input', function () { did.date = ''; steady(date, again); }); // the line says the words' day no longer
     // the former steps stay a press away until an answer changes them again, whatever is said of the presses between
     // (review). The press takes back what its own answer did and no more: ``its`` is the name and the date that one set
     function offerUndo(before, its) {
@@ -791,14 +863,16 @@
     });
     return {
       box: el('div', { class: 'training-ask border rounded p-2 mb-3' }, [field(say('ask_label'), text),
-        el('div', { id: 'training-ask-hint', class: 'form-text mt-0 mb-2', text: say('ask_hint') }), ask, answer, undo]),
-      unsent: function () { return text.value.trim() && text.value !== sent; }
+        el('div', { id: at + '-hint', class: 'form-text mt-0 mb-2', text: say('ask_hint') }), ask, answer, undo]),
+      unsent: function () { return text.value.trim() && text.value !== sent; },
+      recount: again
     };
   }
-  // a member's workout, or -- ready -- one of the site's ready workouts (the owner's)
-  function editor(workout, ready) {
+  // a member's workout, or -- ready -- one of the site's ready workouts (the owner's). ``done`` is told what was saved, and
+  // its name, which an answer cut off does not bring; ``back`` is the button beside "Save": "Clear" of a new workout, whose
+  // editor stands on the page, else "Cancel"
+  function editor(workout, ready, done, back) {
     var draft = workout ? JSON.parse(JSON.stringify(workout)) : (ready ? { group: C.groups[0][0], name: { ru: '', kk: '', en: '' }, description: { ru: '', kk: '', en: '' }, steps: [fresh('power')], test_rule: '' } : { name: '', description: '', date: '', steps: [fresh('power')] });
-    recount = function () {};
     var stepsBox = el('div', { 'aria-live': 'off' }); // drawn anew at every change: the page's live region would read it all
     function drawSteps() {
       clear(stepsBox);
@@ -820,21 +894,16 @@
     ];
     var save = el('button', { type: 'submit', class: 'btn btn-primary', text: say('save') });
     var ask = ready || !C.words_max ? null : askBox(draft, workout, name, date, drawSteps, function (on) { stepsBox.inert = save.disabled = on; });
-    var form = el('form', { class: 'card card-body mb-3 training-editor', on: { submit: function (event) {
+    var form = el('form', { class: 'card card-body mb-3 training-editor', on: { recount: function () { if (ask) ask.recount(); }, submit: function (event) {
       event.preventDefault();
       if (ask && ask.unsent() && !window.confirm(say('ask_unsent'))) return;
       var body = ready ? { group: draft.group, name: draft.name, description: draft.description, steps: tidy(draft.steps), test_rule: draft.test_rule || '', order: draft.order || 0 }
         : { name: draft.name, description: draft.description || '', date: draft.date || null, steps: tidy(draft.steps) };
       var path = ready ? '/ready' + (workout ? '/' + workout.id : '') : '/workouts' + (workout ? '/' + workout.id : '');
-      waits(save, api(path, { method: workout ? 'PUT' : 'POST', body: body, own: !!ready }).then(function (made) {
-        workout = made || workout; // the plan not read after it, "Save" pressed again made one more
-        return plan(true);
-      }).catch(failed));
+      waits(save, api(path, { method: workout ? 'PUT' : 'POST', body: body, own: !!ready }).then(function (made) { return done(made || workout, draft.name); }).catch(failed));
     } } }, [ask && ask.box].concat(head, [el('h2', { class: 'h6 mt-2', text: say('steps') }), stepsBox,
-      el('div', { class: 'd-flex gap-2 mt-2' }, [save, button(say('cancel'), function () { return plan(true).catch(failed); })])]));
-    wanted = null; // a list still on its way does not come over the form, nor what it failed with
-    clear(main).appendChild(keep(form));
-    form.scrollIntoView({ block: 'start' });
+      el('div', { class: 'd-flex gap-2 mt-2' }, [save, button(say(workout || ready ? 'cancel' : 'clear'), function () { back(); })])]));
+    return keep(form);
   }
 
   // --------------------------------------------- the days of Progress and Records

@@ -19,7 +19,7 @@ def words() -> dict[str, str]:
         "cancel": _("Cancel"),
         "delete": _("Delete"),
         "edit": _("Edit"),
-        "close": _("Close"),
+        "clear": _("Clear"),
         "as_table": _("As a table"),
         "day": _("Day"),
         "none_yet": _("Nothing here yet."),
@@ -31,9 +31,17 @@ def words() -> dict[str, str]:
         "days_reversed": _("The period ends before it begins"),
         "empty_period": _("Nothing in the chosen period."),
         # Plan
+        "add_workout": _("Add a workout"),
+        "workouts_list": _("List of workouts"),
+        "added": _("Added to the list:"),
         "new_workout": _("New workout"),
         "ready": _("Ready workouts"),
+        "plan_tab": _("Plan file"),
         "plan_file": _("Load a plan file"),
+        "plan_file_why": _(
+            "A .json file of the training_plan_generator program: one workout or a whole plan. A workout of the same "
+            "name on the same day takes the place of the one in the list."
+        ),
         "plan_file_taken": _("Taken in from the plan file: %(n)s"),
         "from_intervals": _("From intervals.icu"),
         "dated": _("By day"),
@@ -65,7 +73,10 @@ def words() -> dict[str, str]:
         "planned_intervals": _("Planned in intervals.icu"),
         "bring": _("Bring here"),
         "already_here": _("Already here"),
-        "unconnected": _("Connect intervals.icu in your profile first."),
+        "unconnected": _(
+            "Connect intervals.icu: bring the workouts planned there into your plan, and your rides there, except "
+            "those it got from Strava, count in your progress."
+        ),
         # a workout looked at in its list (issue #800), in the words of the ride's plan screen
         "look_power": _("Power by step: %(range)s, %(time)s in all"),
         "look_cadence": _("Cadence by step: %(range)s, %(time)s in all"),

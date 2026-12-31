@@ -8126,10 +8126,6 @@ msgstr "Перенести сюда"
 msgid "Already here"
 msgstr "Уже здесь"
 
-#: training/words.py:54
-msgid "Connect intervals.icu in your profile first."
-msgstr "Сначала подключите intervals.icu в личном кабинете."
-
 #: training/words.py:60
 msgid "Kind"
 msgstr "Вид"
@@ -9633,3 +9629,23 @@ msgstr "Наклонить вниз"
 #: training/words.py
 msgid "Drag the chart to turn it."
 msgstr "Потяните график, чтобы повернуть его."
+
+#: training/words.py
+msgid "Add a workout"
+msgstr "Добавить тренировку"
+
+#: training/words.py
+msgid "List of workouts"
+msgstr "Список тренировок"
+
+#: training/words.py
+msgid "Added to the list:"
+msgstr "Добавлена в список:"
+
+#: training/words.py
+msgid "Plan file"
+msgstr "Файл плана"
+
+#: training/words.py
+msgid "A .json file of the training_plan_generator program: one workout or a whole plan. A workout of the same name on the same day takes the place of the one in the list."
+msgstr "Файл .json программы training_plan_generator: одна тренировка или целый план. Тренировка с тем же названием на тот же день заменит ту, что уже в списке."

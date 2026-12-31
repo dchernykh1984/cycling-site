@@ -31,9 +31,19 @@
 .training-planned { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .25rem .5rem; }
 .training-planned > .training-look { flex: 1 1 12rem; min-width: 0; }
 .training-planned > .training-look:has([open]) { flex-basis: 100%; }
+/* Plan (issue #813): the ways to add a workout, a tab each, and the member's list beside them -- under them on a phone,
+   where a link leads to it */
+.training-plan { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+.training-to-list { display: inline-block; padding-block: .625rem; }
+@media (min-width: 992px) {
+  .training-plan { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  .training-to-list { display: none; }
+}
+/* a workout come to by a link from where it was added */
+#training-list .list-group-item:target { box-shadow: inset .25rem 0 var(--bs-emphasis-color); }
 .training-parts .btn { min-height: 2.75rem; display: flex; align-items: center; justify-content: center; }
-/* the part on screen filled, as the calendar's view switch draws its tab: the same border and width as the others */
-.training-parts .btn.active {
+/* the part and the tab on screen filled, as the calendar's view switch draws its tab: the same border and width as the others */
+.training-parts .btn.active, .training-tabs .btn.active {
   background: var(--bs-emphasis-color) !important; border-color: var(--bs-emphasis-color) !important;
   color: var(--bs-body-bg) !important;
 }
@@ -54,6 +64,10 @@
 /* a phone's tables are set closer, their heads in 12px: every column of the route records is in sight from 360px on,
    whatever the route and the language (review) */
 @media (max-width: 575.98px) {
+  /* the four tabs in one row, each as wide as its words, in 12px: at 360px the longest are in two lines */
+  .training-tabs { display: flex; }
+  .training-tabs .btn { flex: 1 1 auto; padding-inline: .5rem; font-size: .75rem; line-height: 1.2; letter-spacing: 0; text-transform: none; }
   #training-main .table > :not(caption) > * > * { padding-inline: .25rem; letter-spacing: 0; }
   #training-main .table th { font-size: .75rem; text-transform: none; } /* a skin's capitals took 40 px more */
 }
+@media (max-width: 359.98px) { .training-tabs .btn { padding-inline: .25rem; } }

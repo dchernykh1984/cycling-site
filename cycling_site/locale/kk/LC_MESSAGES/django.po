@@ -8107,10 +8107,6 @@ msgstr "Осында көшіру"
 msgid "Already here"
 msgstr "Осында бар"
 
-#: training/words.py:54
-msgid "Connect intervals.icu in your profile first."
-msgstr "Алдымен жеке кабинетте intervals.icu-ды қосыңыз."
-
 #: training/words.py:60
 msgid "Kind"
 msgstr "Түрі"
@@ -9621,3 +9617,23 @@ msgstr "Төмен қарай еңкейту"
 #: training/words.py
 msgid "Drag the chart to turn it."
 msgstr "Графикті бұру үшін оны сүйреңіз."
+
+#: training/words.py
+msgid "Add a workout"
+msgstr "Жаттығу қосу"
+
+#: training/words.py
+msgid "List of workouts"
+msgstr "Жаттығулар тізімі"
+
+#: training/words.py
+msgid "Added to the list:"
+msgstr "Тізімге қосылды:"
+
+#: training/words.py
+msgid "Plan file"
+msgstr "Жоспар файлы"
+
+#: training/words.py
+msgid "A .json file of the training_plan_generator program: one workout or a whole plan. A workout of the same name on the same day takes the place of the one in the list."
+msgstr "training_plan_generator бағдарламасының .json файлы: бір жаттығу немесе тұтас жоспар. Аты мен күні бірдей жаттығу тізімдегісінің орнын басады."
