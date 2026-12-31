@@ -13,6 +13,7 @@ from django.utils.translation import gettext
 from django.utils.translation import override as translation_override
 
 from stats import report
+from tests import trainer_page
 from tests.language_urls import in_language
 from tests.test_virtual_ride_api import API, MemberClientMixin, _ride, _user
 from tests.test_virtual_ride_hrv import _messages
@@ -147,3 +148,13 @@ class CoolDownTests(MemberClientMixin, TestCase):
 def test_a_race_left_midway_has_no_cool_down(left_m: float):
     """Its distance is where it was left, kept to ten metres: its track ends there."""
     assert cooldown.ridden("race", left_m, _track(1))["cooldown_m"] == 0
+
+
+def test_the_cool_down_has_one_name_in_every_language():
+    """(#810 review) In Kazakh the pause told a rider to save the race with one thing, and its results named another."""
+    for language, words in trainer_page.texts().items():
+        stem = words["role.cooldown"][:4]  # the word is inflected in the sentences
+        for key in ("hud.raceOver", "race.coolDown", "pause.cool"):
+            assert stem in words[key].lower(), (language, key)
+        with translation_override(language):
+            assert stem in gettext("cool-down %(km)s km"), language
