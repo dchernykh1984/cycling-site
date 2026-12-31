@@ -281,9 +281,10 @@ function raceResult() {
   const list = raceList(), place = placeOf(list);
   const avgP = Math.round(st.sumP / Math.max(1, st.t));
   const ride = { id: Date.now().toString(36), date: Date.now(), route: world.route.id, time: Math.round(t * 10) / 10, dist: Math.round(distKm * 100) / 100, avgSpeed: Math.round(distKm / (t / 3600) * 10) / 10, avgPower: avgP, real: st.real, demo: st.demoT > st.t * .5, maxSpeed: Math.round(st.maxV * 36) / 10, gain: Math.round(st.gain), avgCad: st.nCad ? Math.round(st.sumCad / st.nCad) : null, avgHR: st.nHR ? Math.round(st.sumHR / st.nHR) : null, place: rideTogether() ? 1 : place, of: rideTogether() ? 1 : list.length, char: settings.char, whole: !world.endless && !(me.laps > 1), group: !!groupRide, held: groupRide ? heldOf(groupRide.kind, groupRide.race && groupRide.race.mode) : undefined, wind: rideWind, startM: world.S0 - world.S00, finishM: world.ownFinish ? world.finishM : null, routeTime: routeTimeOf(t), routeLaps: routeLapsOf() };
-  // the race's figures as they stood at its line, whatever is ridden after it
-  const sx = [[fmtTime(t), tr('res.time')], [fmt1(distKm / (t / 3600)), tr('res.avgKmh')], [avgP + ' ' + tr('u.w'), st.real ? tr('res.avgPower') : tr('res.avgPowerEst')], [st.nCad ? Math.round(st.sumCad / st.nCad) : '—', tr('res.avgCad')], [fmt1(st.maxV * 3.6), tr('res.maxKmh')], [Math.round(st.gain) + ' ' + tr('u.m'), tr('rec.gain')]];
-  if (st.nHR) sx.push([Math.round(st.sumHR / st.nHR) + ' / ' + st.maxHR, tr('res.hr')]);
+  // the race's figures as they stood at its line, whatever is ridden after it; one with a name is the whole ride's as the
+  // race is saved (saveRace)
+  const sx = [[fmtTime(t), tr('res.time')], [fmt1(distKm / (t / 3600)), tr('res.avgKmh')], [avgP + ' ' + tr('u.w'), st.real ? tr('res.avgPower') : tr('res.avgPowerEst')], [st.nCad ? Math.round(st.sumCad / st.nCad) : '—', tr('res.avgCad')], [fmt1(st.maxV * 3.6), tr('res.maxKmh'), 'speed'], [Math.round(st.gain) + ' ' + tr('u.m'), tr('rec.gain')]];
+  if (st.nHR) sx.push([Math.round(st.sumHR / st.nHR) + ' / ' + st.maxHR, tr('res.hr'), 'pulse']);
   fairyFigures(world, sx); // a kids' map's stars taken on the ride
   return { ride, list, place, sx };
 }
@@ -351,9 +352,10 @@ function drawResults(list) {
 // with the track ridden till now, a cool-down's too -- and its results shown, at once or `wait` ms later
 function saveRace(wait = 0) {
   // its list as at its line -- the others may have saved and left since --, who is still on the way as now; its
-  // figures too, but for its tops: the whole ride's, as it is kept and as its records under them say
-  const ride = raceRide(), t = ride.time, tops = { [tr('res.maxKmh')]: fmt1(ride.maxSpeed), [tr('res.hr')]: ride.avgHR + ' / ' + ride.maxHR };
-  const sx = [...world.result.sx.map(([v, name]) => [tops[name] || v, name]), ...(coolKm(ride) ? [[coolKm(ride), tr('role.cooldown')]] : [])];
+  // figures too, but for its tops and a kids' map's stars: the whole ride's, as it is kept, as its records under them
+  // and the ride's own screen say
+  const ride = raceRide(), t = ride.time, whole = { speed: fmt1(ride.maxSpeed), pulse: ride.avgHR + ' / ' + ride.maxHR, stars: world.fair && world.fair.starsGot };
+  const sx = [...world.result.sx.map(([v, name, own]) => [own ? whole[own] : v, name]), ...(coolKm(ride) ? [[coolKm(ride), tr('role.cooldown')]] : [])];
   me.cooling = false; phase = 'done'; world.coolSayAt = 0; $('#coolBanner').classList.add('hidden'); // saved from the pause too
   // its time on its route as it stands now: a lap of its cool-down counts as any lap ridden (the maintainer, 2026-12-14)
   ride.routeTime = routeTimeOf(t); ride.routeLaps = routeLapsOf();

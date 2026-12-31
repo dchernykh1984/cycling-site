@@ -1190,7 +1190,7 @@ function fairyPose(a, p, t) {
 // A ride's results' figures with its stars where its route has them -- a race's, a free ride's and a workout's: the free
 // ride's and the workout's showed none (review, 2026-12-06)
 function fairyFigures(w, sx) {
-  if (w && w.fair && w.fair.stars) sx.push([w.fair.starsGot, tr('res.stars')]);
+  if (w && w.fair && w.fair.stars) sx.push([w.fair.starsGot, tr('res.stars'), 'stars']);
   return sx;
 }
 // A ride's start on a route with biomes: its clock set to count from its day, its stars counted from none, the HUD's

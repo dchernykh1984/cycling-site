@@ -122,6 +122,8 @@ _CATCH_SAVE = """() => { Records.synced = true; globalThis.sent = null;
         return Promise.resolve({ ride: { id: 1 }, records: [] });
     };
     Site.get = () => new Promise(() => {}); }"""
+# a figure of the results by the key of its words
+_TILE = "name => [...$('#resStats').children].find(e => e.lastChild.textContent === t(name)).firstChild.textContent"
 
 
 @pytest.mark.django_db(transaction=True)
@@ -147,14 +149,25 @@ def test_a_race_s_power_peaks_and_top_pulse_are_the_whole_ride_s_its_cool_down_s
     sent = page.evaluate("[sent.peak_5s_w, sent.peak_1m_w, sent.max_hr_bpm, sent.max_speed_kmh]")
     assert sent == [400, 400, 180, 57.6], sent
     # its card says the same tops as the records under it: "top 32.4 km/h" stood over a new record of 57.6 (review)
-    tile = "name => [...$('#resStats').children].find(e => e.lastChild.textContent === t(name)).firstChild.textContent"
-    assert page.evaluate(tile, "res.maxKmh") == page.evaluate("fmt1(57.6)")
-    assert page.evaluate(tile, "res.hr") == "140 / 180"
+    assert page.evaluate(_TILE, "res.maxKmh") == page.evaluate("fmt1(57.6)")
+    assert page.evaluate(_TILE, "res.hr") == "140 / 180"
     # every peak the site keeps goes, a sprint's to the hour's (the maintainer, 2026-12-18; 4 and 15 min, 2026-12-19):
     # longer than the ride, none
     peaks = page.evaluate("Object.keys(sent).filter(k => k.startsWith('peak_')).map(k => [k, sent[k]])")
     assert len(peaks) == 14 and dict(peaks)["peak_30s_w"] == 400 and dict(peaks)["peak_2m_w"] == 300, peaks
     assert dict(peaks)["peak_4m_w"] is None and dict(peaks)["peak_15m_w"] is None, peaks
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_kids_race_s_results_count_the_stars_its_cool_down_took_too(page: Page, live_server):
+    """(#810 review) The ride's screen counted on past the line, 135 stars, and its results said 125."""
+    _trainer_in_its_menu(page, live_server)
+    _riding(page, "race", "flower-kitties")
+    assert page.evaluate(_OVER)[:3] == ["race", True, True]
+    taken = page.evaluate("world.fair.starsGot += 2")
+    page.click("#btnPause")
+    page.click("#btnFinish")
+    assert page.evaluate(_TILE, "res.stars") == str(taken)
 
 
 @pytest.mark.django_db(transaction=True)
