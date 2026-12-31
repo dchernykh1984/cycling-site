@@ -430,28 +430,40 @@ def test_a_year_with_power_at_one_length_alone_is_a_dot_on_the_surface(page: Pag
     assert page.evaluate("window.dots.size") == 1
 
 
+_PRESSES = {
+    # it took the first one's place: as that one moved on by a pixel, the surface jumped by 99 degrees
+    "a second finger let go": """tell('pointerdown', 1, 100); tell('pointermove', 1, 120);
+        tell('pointerdown', 2, 300); tell('pointermove', 2, 290); tell('pointermove', 1, 121);
+        tell('pointerup', 2, 290); tell('pointermove', 1, 140); tell('pointerup', 1, 140);""",
+    "a second finger the page's scroll took": """tell('pointerdown', 1, 100); tell('pointermove', 1, 120);
+        tell('pointerdown', 2, 300); tell('pointermove', 1, 121); tell('pointercancel', 2, 290);
+        tell('pointermove', 1, 140); tell('pointerup', 1, 140);""",
+    # ctrl and a click on a Mac opens the browser's menu, which keeps the button's end to itself: no button down, the
+    # mouse turned the surface, and the next press was taken for the one before
+    "a press whose end was not told": """tell('pointerdown', 1, 100); tell('pointermove', 1, 200, 0);
+        tell('pointerdown', 1, 300); tell('pointermove', 1, 340); tell('pointerup', 1, 340);""",
+}
+
+
 @pytest.mark.django_db(transaction=True)
-@pytest.mark.parametrize("second", ["pointerup", "pointercancel"])
-def test_a_second_finger_does_not_throw_the_surface_round(page: Page, live_server, member, second):  # noqa: F811
-    """(review) It took the first one's place: as that one moved on by a pixel, the surface jumped by 99 degrees."""
+@pytest.mark.parametrize("presses", _PRESSES)
+def test_the_surface_is_turned_by_the_one_press_that_holds_it(page: Page, live_server, member, presses):  # noqa: F811
+    """(review)"""
     _ride(member, 5, 600)
     User.objects.filter(pk=member.pk).update(training_display={"curves": "surface", "turn": 100})
     _open(page, live_server, member, "records/")
-    canvas = page.locator("canvas.training-3d")
     with page.expect_response("**/training/display"):
-        canvas.evaluate(
-            """(canvas, second) => {
+        page.locator("canvas.training-3d").evaluate(
+            """canvas => {
                 canvas.setPointerCapture = () => {}; // refuses a pointer the browser does not know
-                const finger = (kind, pointerId, clientX) => canvas.dispatchEvent(
-                    new PointerEvent(kind, { pointerId, clientX, clientY: 300, pointerType: 'touch' }));
-                finger('pointerdown', 1, 100); finger('pointermove', 1, 120);
-                finger('pointerdown', 2, 300); finger('pointermove', 2, 290); finger('pointermove', 1, 121);
-                finger(second, 2, 290);
-                finger('pointermove', 1, 140); finger('pointerup', 1, 140); }""",
-            second,
+                const tell = (kind, pointerId, clientX, buttons = kind === 'pointerup' ? 0 : 1) => canvas.dispatchEvent(
+                    new PointerEvent(kind, { pointerId, clientX, clientY: 300, buttons, pointerType: 'touch' }));
+                """
+            + _PRESSES[presses]
+            + "}"
         )
     kept = User.objects.get(pk=member.pk).training_display
-    assert (kept["turn"], kept["tilt"]) == (120, 25)  # the first one's 40 pixels, half a degree each
+    assert (kept["turn"], kept["tilt"]) == (120, 25)  # that press's 40 pixels, half a degree each
 
 
 @pytest.mark.django_db(transaction=True)
