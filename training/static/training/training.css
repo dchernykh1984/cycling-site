@@ -9,7 +9,7 @@
 .training-fold-head { display: inline-flex; flex-wrap: wrap; justify-content: space-between; gap: 0 .5rem; width: calc(100% - 1.5rem); vertical-align: top; overflow-wrap: anywhere; }
 .training-fold-head > small { flex-basis: 100%; }
 .training-picture svg { display: block; width: 100%; height: 4.5rem; background: var(--bs-tertiary-bg); border-radius: var(--bs-border-radius); }
-.training-picture polygon { fill: var(--bs-link-color); fill-opacity: .7; }
+.training-picture polygon { fill: var(--bs-link-color); } /* whole: thinned by a third it stood out 2.3:1 on the dark skin */
 .training-steps { list-style: none; padding: 0; margin-bottom: .5rem; columns: 17rem; column-gap: 1.5rem; }
 .training-steps li { break-inside: avoid; }
 .training-steps .training-steps { columns: auto; margin: 0 0 0 .5rem; padding-left: .5rem; border-left: 1px solid var(--bs-border-color); }
