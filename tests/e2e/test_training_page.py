@@ -494,7 +494,7 @@ _SHOWS = {  # what each tab shows, by words of its own
 
 
 @pytest.mark.django_db(transaction=True)
-@pytest.mark.parametrize("width", [360, 1280])
+@pytest.mark.parametrize("width", [360, 768, 1280])
 def test_the_ways_to_add_a_workout_are_tabs_over_what_each_shows(page: Page, live_server, member, width):
     """(the maintainer, issue #813) Buttons under what they opened, none of them marked: which of them was looked at had
     to be guessed. The new workout's form is open on every visit, a plan file is the last."""
@@ -517,13 +517,15 @@ def test_the_ways_to_add_a_workout_are_tabs_over_what_each_shows(page: Page, liv
     page.keyboard.press("ArrowRight")
     expect(page.get_by_role("tab", selected=True)).to_have_text("Ready workouts")
     expect(page.get_by_role("tab", selected=True)).to_be_focused()
-    # the member's own list stands beside them all, on a phone under them, a link there
+    # the member's own list stands beside them all, on a phone and a tablet under them, a link there on its own line
     mine, link = page.locator("#training-list"), page.get_by_role("link", name="List of workouts: 1")
     expect(mine).to_contain_text("Mine")
     ready, listed = panels.bounding_box(), mine.bounding_box()
     assert ready and listed
     if width < 992:
         assert listed["y"] >= ready["y"] + ready["height"]
+        row, way = page.get_by_role("tablist").bounding_box(), link.bounding_box()
+        assert row and way and way["y"] >= row["y"] + row["height"] and way["x"] == pytest.approx(row["x"], abs=1)
         link.click()
         expect(mine.get_by_role("heading", name="List of workouts")).to_be_in_viewport()
     else:

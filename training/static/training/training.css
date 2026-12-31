@@ -34,7 +34,7 @@
 /* Plan (issue #813): the ways to add a workout, a tab each, and the member's list beside them -- under them on a phone,
    where a link leads to it */
 .training-plan { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
-.training-to-list { display: inline-block; padding-block: .625rem; }
+.training-to-list { display: block; width: fit-content; padding-block: .625rem; }
 @media (min-width: 992px) {
   .training-plan { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
   .training-to-list { display: none; }
