@@ -503,16 +503,18 @@ gone from the ride; the bike's gears stay in its settings.
     estimates of the FTP and the threshold heart rate (`trainer.records.powered`, `training.ftp.standing`). Its time,
     kilometres, climb and calories stay in the volume, and its time on the route stays a record.
   - Every estimate of the 90 days its efforts count in is made anew, each against the FTP in use when it was made; one
-    that no other ride makes goes with it. A proposal made of it, or one no longer worth proposing, waits no more; the
-    one it had replaced is not offered again, a test's either: the estimate made anew is, where it is worth proposing.
-    An FTP already accepted stays: a person chose it.
+    that only rides left out would make is out of sight till one of them counts again; one that no ride there would
+    make, its own having been deleted while it counted, stays as it was. A proposal made of it, or one no longer worth
+    proposing, waits no more; the one it had replaced is not offered again, a test's either: the estimate made anew is,
+    where it is worth proposing. An FTP already accepted stays: a person chose it.
   - The mark is the ride's: every copy of it, the site's own and a service's (FR-712-062), has it and loses it with the
     others, whichever came first, and it stays on a ride read again from its service. A copy that comes later feeds no
     estimate and proposes nothing.
   - A ride deleted while it is left out, alone or with others, takes along what went out of sight with it: the estimates
     no ride that counts makes, its test's result, its threshold heart rate. Its copy from a service, on its own from
-    then on, stays left out and keeps those estimates and that result. Known limit: a day's estimate that another ride
-    left out would make by itself goes too, and is not back once that one counts again.
+    then on, stays left out and takes none of it over: it may have another power, or none. An estimate out of sight is
+    seen again only as rides that count make it anew. Known limit: a day's estimate that the copy, or another ride left
+    out, would make by itself goes too, and is not back once that one counts again.
   - The site's admin shows the mark and does not change it: Training does, making anew what was made of the power.
 
 ### API
