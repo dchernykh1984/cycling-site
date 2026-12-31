@@ -209,6 +209,15 @@ worked out anew every 40 m.
   turned with the frame they ran buckled, 9 mm from side to side, a mountain bike's 19 (the maintainer, 2026-12-24;
   a test measures every bike's wheels). A rebuilt bike is followed by the figures rebuilt on it (`build_rider.py`):
   they take their hands from its bars.
+- What turns on a bike turns on its own axle, and nothing that stands still goes through a tyre (the maintainer,
+  2026-12-30, issue #803: "the cassette wobbles as the wheels turn"; the whole bike to be gone over, in every graphics
+  preset). In the source the cassette stands 6.7 mm ahead of its wheel's axle, the cranks' whole box has its middle
+  2.8 mm off the chainring's, and the tyres and rims are thin shells one sees between once thinned: `build_bike.py`
+  puts the cassette, the nut and the chain beside it back on the axle, turns the cranks about the ring, and draws the
+  tyres, rims and discs anew as closed bodies (`turned`). A wider tyre gets its room: the stays and the fork's blades
+  bent out beside it (`finer` first: a stay of two points a side does not bend), disc brakes for the rim's.
+  `desktop/test/bikes.test.js` measures it for every kind. After a rebuild look at each kind from both sides, from the
+  front, and close at the hub, the cranks and the fork's crown.
 - A rider's figure pedals as a rider does (the maintainer, 2026-12-13; `scripts/virtual_ride/build_rider.py`): the
   seat still on the saddle -- the pelvis holds the body's points round the hips, `steady_hips`, and the build prints
   how far they stray over a turn (`SEAT strays`, centimetres: 0.4 for the man, 0.6 for the woman) -- and each leg in one plane, the knee never thrown out
