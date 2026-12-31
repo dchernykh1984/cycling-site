@@ -1243,6 +1243,43 @@ def test_the_words_fill_the_steps_and_what_they_do_not_name_is_set_by_hand(page:
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_day_in_the_words_sets_the_date_and_is_put_back_with_the_steps(page: Page, live_server, member, model):
+    """Issue #794: "tomorrow" became the workout's name, and its date stayed empty."""
+    today = page.evaluate("() => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()]; }")
+    tomorrow, typed = (datetime.date(*today) + datetime.timedelta(days) for days in (1, 9))
+    day = {"said": "tomorrow", "date": tomorrow.isoformat()}
+    model.answers = [{**model.answers[0], "day": day}, {"steps": _ASKED}, {"steps": _ASKED, "day": day}]
+    _open(page, live_server, member)
+    page.get_by_role("button", name="New workout").click()
+    ask, date = page.locator(".training-ask"), page.locator(".training-editor input[type=date]")
+    fill, line = page.get_by_role("button", name="Fill the steps in"), ask.get_by_role("status")
+    in_words = f"The date is set: {tomorrow.day} {tomorrow:%B %Y}."
+
+    def say(words: str):
+        ask.locator("textarea").fill(words)
+        fill.click()
+        expect(line).to_contain_text("look them over, then save")
+
+    say(f"tomorrow: {_WORDS}")
+    assert model.asked[0].startswith(f"Today is {datetime.date(*today):%A %Y-%m-%d}, ")  # the member's own day
+    expect(date).to_have_value(tomorrow.isoformat())
+    expect(line).to_contain_text(in_words)
+    say("warm-up 10 min at 140 W")  # no day in it: the date stays, and is not said as set anew
+    expect(date).to_have_value(tomorrow.isoformat())
+    expect(line).not_to_contain_text("The date is set")
+    date.fill(typed.isoformat())
+    say("do it tomorrow")  # the same steps, another day: it can be put back all the same
+    expect(line).to_contain_text(in_words)
+    expect(date).to_have_value(tomorrow.isoformat())
+    page.get_by_role("button", name="Put the steps back").click()
+    expect(date).to_have_value(typed.isoformat())
+    page.get_by_label("Name", exact=True).fill("Mine")
+    page.get_by_role("button", name="Save").click()
+    expect(page.locator(".list-group-item")).to_contain_text("Mine")
+    assert Workout.objects.get(owner=member).date == typed
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_saved_workout_is_changed_by_words_and_the_steps_are_put_back(page: Page, live_server, member, model):
     steps = [{"kind": "power", "min": 20, "w": 250}]
     workouts.create(member, member, name="Tempo", steps=steps)

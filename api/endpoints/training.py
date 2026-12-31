@@ -97,6 +97,7 @@ class TrainingWorkoutOut(Schema):
 class WordsIn(Schema):
     text: str = Field(..., max_length=assistant.MAX_TEXT)
     steps: list[dict[str, Any]] = Field(default_factory=list, max_length=500)  # the workout the words change, if any
+    today: datetime.date | None = None  # the member's own day, for their "tomorrow"; the site's when left out
 
 
 class UnsaidOut(Schema):
@@ -110,6 +111,7 @@ class FilledOut(Schema):
     name: str  # empty when the words give none
     steps: list[dict[str, Any]]
     missing: list[UnsaidOut]  # what the member is to set or look over
+    date: datetime.date | None  # the day the words say it will be ridden
 
 
 class ReadyIn(Schema):
@@ -249,17 +251,17 @@ def import_plan(request, payload: Body[list[dict[str, Any]] | dict[str, Any]], m
     summary="A workout's steps from a member's own words, by a language model; nothing is saved",
 )
 def workout_from_words(request, payload: WordsIn):
-    """The steps the words describe, or -- with ``steps`` -- that workout changed as they say. No power, cadence, heart
-    rate or gear is made up: what the words leave unsaid, or the assistant worked out, is under ``missing``. 422 with
-    why when they are no workout's, or it is too long for the assistant or past the site's limits; 403 without a
-    confirmed address; 429 when the day's requests are used up; 503 while another request is answered or the model
-    gives none."""
+    """The steps the words describe, or -- with ``steps`` -- that workout changed as they say, and the day they name for
+    it. No power, cadence, heart rate or gear is made up: what the words leave unsaid, or the assistant worked out, is
+    under ``missing``. 422 with why when they are no workout's, or it is too long for the assistant or past the site's
+    limits; 403 without a confirmed address; 429 when the day's requests are used up; 503 while another request is
+    answered or the model gives none."""
     if not assistant.offered(request.auth):
         if not settings.ASSISTANT_LLM_API_KEY:
             raise HttpError(HTTPStatus.SERVICE_UNAVAILABLE, _("The assistant is not set up on this site."))
         raise HttpError(HTTPStatus.FORBIDDEN, "A confirmed address is required")
     try:
-        return assistant.fill(request.auth, payload.text, payload.steps)
+        return assistant.fill(request.auth, payload.text, payload.steps, payload.today)
     except assistant.RefusedError as exc:
         raise _refused(exc) from None
     except assistant.LimitError as exc:

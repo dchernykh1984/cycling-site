@@ -270,6 +270,12 @@ gone from the ride; the bike's gears stay in its settings.
     workout's name is made of their words, or each is left out. What is no workout, or asks for one to be made up, is
     refused in the site's words: a new workout without a single number in it before the model is asked, any other by
     the model, or after it when a new workout's words name nothing to ride by, or the workout is past the site's limits.
+  - **The day the words name is the workout's date** (issue #794): "tomorrow", "on Saturday", "30 December", "in 3
+    days", counted from the member's own day; the model is told it with the two weeks to come. It goes into the date's
+    field, over one typed before too, the line under the words says which day it is, and the press that puts the steps
+    back puts the date back. The site takes it when the words the model read it from are the member's and every number in
+    them is that date's; those words are then no figure to ride by and no part of the workout's name. Words about a day
+    alone leave the steps as they are; a day only moved ("a day later") is left to the date's field.
 - **FR-712-019**: What that may cost is bounded. The words are 1000 characters at most, the workout sent with them
   about a hundred steps, the model's answer 8000 tokens, its thinking among them, and 30 seconds. One request at a
   time on the whole site, the next one told to press again: the server has four threads and a request holds one. A
