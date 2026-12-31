@@ -137,6 +137,25 @@ def test_the_numbers_shown_are_of_the_period_named_whenever_an_answer_comes(page
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize(("part", "drawn"), [("progress/", 2), ("records/", 1)])
+def test_a_chart_drawn_anew_leaves_none_behind(page: Page, live_server, member, part, drawn):  # noqa: F811
+    """(review) Chart.js holds on to every chart till it is told: 24 periods chosen on Progress had left 96 of them."""
+    for ago in (3, 20):  # of two weeks whatever the day today is
+        _ride(member, ago, 600)
+        FtpValue.objects.create(user=member, day=_day(ago), watts=250, kind="estimate")
+    _open(page, live_server, member, part)
+    held = "Object.keys(Chart.instances).length"
+    assert page.evaluate(held) == drawn
+    for period in ("year", "all", "month"):
+        _choose(page, period)
+        assert page.evaluate(held) == drawn == page.locator(".training-chart canvas").count()
+    if part == "records/":
+        for name, left in (("3D", 0), ("2D", 1)):
+            page.get_by_role("button", name=name).click()
+            assert page.evaluate(held) == left
+
+
+@pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("typed", ["before the week's rides came", "as the numbers with them were read"])
 def test_a_weight_being_typed_stays_as_the_week_s_rides_come(page: Page, live_server, member, typed):  # noqa: F811
     """(review) The week is read from intervals.icu as Progress opens. Another period chosen meanwhile, its numbers are
