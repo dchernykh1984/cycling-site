@@ -43,7 +43,8 @@ its fields listed in the comment above `KITS`.
 The app's figures lay the canvas otherwise than the page's: down the back it is squeezed toward the spine, to a half
 between the shoulders and to a sixth at the waist, and what is drawn down the spine runs out in a wedge. A kit with a
 strip or a picture there says `trueBack` (`acrossBack` in `desktop/page/riders.js`). On a leg, the last third toward the hip
-stretches: a word ends before 90 px of the 128.
+stretches: a word ends before 90 px of the 128. A sleeve of another colour than the jersey's meets it along the model's
+triangles, in saw teeth over the shoulder: where the photo shows no sharp change there, `sleeveFade` carries one over.
 
 ## Tests
 

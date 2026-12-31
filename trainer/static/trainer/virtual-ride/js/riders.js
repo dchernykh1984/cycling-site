@@ -239,7 +239,11 @@ function ramHorn(g, x, y, s, col) {
 }
 function sleeveTex(ch, right = false) {
   return canvasTex(128, 128, (g, w, h) => {
-    g.fillStyle = hexs(ch.sleeve || ch.a); g.fillRect(0, 0, w, h);
+    g.fillStyle = hexs(ch.sleeve || ch.a);
+    if (ch.sleeveFade) { // from its own colour to the jersey's at the shoulder: the app's figures part the two in saw teeth
+      g.fillStyle = g.createLinearGradient(0, h * .48, 0, h * .75); g.fillStyle.addColorStop(0, hexs(ch.sleeve)); g.fillStyle.addColorStop(1, hexs(ch.a));
+    }
+    g.fillRect(0, 0, w, h);
     if (ch.lace) lace(g, w, h, hexs(ch.b), 3);
     g.fillStyle = hexs(ch.cuff); g.fillRect(0, 0, w, h * .26);
     if (ch.orn) { ramHorn(g, w * .25, h * .62, .55, hexs(ch.orn)); ramHorn(g, w * .75, h * .62, .55, hexs(ch.orn)); }
