@@ -4,6 +4,7 @@ import zlib
 from http import HTTPStatus
 
 from django.conf import settings
+from django.utils.log import log_response
 from ninja import NinjaAPI
 from ninja.errors import HttpError
 from ninja.parser import Parser
@@ -175,4 +176,8 @@ def _http_error(request, exc):
     # Ninja's own answer for every other HttpError, word for word.
     if isinstance(exc.__cause__, _UnstorableTextError):
         return _unstorable_text(request, exc.__cause__)
-    return api.create_response(request, {"detail": str(exc)}, status=exc.status_code)
+    response = api.create_response(request, {"detail": str(exc)}, status=exc.status_code)
+    if exc.status_code >= HTTPStatus.INTERNAL_SERVER_ERROR:
+        # in place of Django's own line, which names the address alone: what a service outside answered was told nowhere
+        log_response("%s: %s: %s", response.reason_phrase, request.path, exc, response=response, request=request)
+    return response
