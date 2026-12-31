@@ -389,10 +389,11 @@ function makeRider(ch) {
     tube(so, el, .048 * fig.limbs * bw, s < 0 ? mRightSleeve : mSleeve, .055 * fig.limbs * bw); ball(el, .045 * fig.limbs, mForearm); tube(el, ha, .036 * fig.limbs, mForearm, .042 * fig.limbs * bw); ball(ha, .045, mGlove).name = 'hand';
   });
   const legs = [-1, 1].map(s => {
-    const thigh = new THREE.Mesh(tubeShape(.062 * fig.limbs, .08 * fig.limbs * bw, cut(10)), s < 0 ? mRightThigh : mThigh), shin = new THREE.Mesh(tubeShape(.04 * fig.limbs, .056 * fig.limbs * bw, cut(10)), mShin);
-    const knee = new THREE.Mesh(new THREE.SphereGeometry(.056 * fig.limbs, cut(10), cut(8)), mSkin), shoe = new THREE.Mesh(new THREE.BoxGeometry(.085, .065, .25), mShoe), crank = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, 1, cut(6)), mDark);
+    const thigh = new THREE.Mesh(tubeShape(.07 * fig.limbs, .08 * fig.limbs * bw, cut(10)), s < 0 ? mRightThigh : mThigh), shin = new THREE.Mesh(tubeShape(.038 * fig.limbs, .05 * fig.limbs * bw, cut(10)), mShin);
+    const knee = new THREE.Mesh(new THREE.SphereGeometry(.052 * fig.limbs, cut(10), cut(8)), mSkin), shoe = new THREE.Mesh(new THREE.BoxGeometry(.085, .065, .25), mShoe), crank = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, 1, cut(6)), mDark);
     [thigh, shin, knee, shoe, crank].forEach(m => g.add(m));
-    return { s, thigh, shin, knee, shoe, crank, hip: V(s * .1, .99, -.17) };
+    // as far out as the thigh's end stays hidden in the hips, whose half width is .14 * fig.hips * bw
+    return { s, thigh, shin, knee, shoe, crank, hip: V(s * Math.min(.1, (.14 * fig.hips - .08 * fig.limbs) * bw), .99, -.17) };
   });
   g.scale.setScalar(ch.size || 1);
   return { g, legs, wheels, ch };
