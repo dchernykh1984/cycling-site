@@ -184,7 +184,7 @@ def test_ridden(user, ride: VirtualRide | ServiceRide, rule: str) -> FtpValue | 
         kind=Kind.TEST,
         **_fed(ride),
     )
-    if rules.worth_proposing(watts, accepted(user)):
+    if ride.power_counts and rules.worth_proposing(watts, accepted(user)):
         propose(value)
     return value
 
