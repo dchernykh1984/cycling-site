@@ -8,16 +8,19 @@ from __future__ import annotations
 import datetime
 
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext
 
+from accounts.models import User
 from trainer.models import VirtualRide
-from trainer.records import PEAK_SECONDS, counted, peak_field
+from trainer.records import PEAK_SECONDS, counted, peak_field, within
 
 from . import estimates as rules
 from .models import FtpValue, ServiceRide, ThresholdHr, WeightEntry
 
 Kind = FtpValue.Kind
+WINDOW = datetime.timedelta(days=rules.WINDOW_DAYS)
 
 
 def peaks_of(ride: VirtualRide | ServiceRide) -> dict[int, int | None]:
@@ -36,6 +39,21 @@ def accepted(user) -> int | None:
     return value.watts if value else None
 
 
+def ridden_last(ride: VirtualRide | ServiceRide) -> tuple:
+    """The order a day's rides feed its estimate in: a site ride after a service's, as only a site ride's save
+    estimates its own day."""
+    if isinstance(ride, VirtualRide):
+        return day_of(ride), True, ride.finished_at
+    return day_of(ride), False, ride.started_at
+
+
+def standing(values):
+    """The FTP values, or the threshold heart rate's days, but for those made of a ride whose power does not count
+    (issue #813): kept, and back with their ride's power."""
+    gone = Q(ride__power_counts=False)
+    return values.exclude(gone | Q(service_ride__power_counts=False) if values.model is FtpValue else gone)
+
+
 #: an FTP a rider types for themselves, in watts (typed)
 TYPED_W = (30, 1000)
 
@@ -48,13 +66,26 @@ def typed(user, watts: int) -> FtpValue:
     )
 
 
-def reference(user) -> int | None:
-    """The FTP proposals and hard rides are measured against: the accepted one, else intervals.icu's starting value."""
+def reference(user, at: datetime.datetime | None = None) -> int | None:
+    """The FTP proposals and hard rides are measured against, now or as it was ``at`` a moment: the accepted one, else
+    intervals.icu's starting value."""
+    values = FtpValue.objects.filter(user=user, **({"at__lte": at} if at else {}))
     for kind in (Kind.ACCEPTED, Kind.SERVICE):
-        value = FtpValue.objects.filter(user=user, kind=kind).order_by("-day", "-at").first()
+        value = values.filter(kind=kind).order_by("-day", "-at").first()
         if value:
             return value.watts
     return None
+
+
+def waiting(user) -> FtpValue | None:
+    """The one proposal that waits, as things stand: none once the ride it came from counts for no power, nor when the
+    estimate made anew without such a ride is back at the FTP in use (issue #813). A test's is measured against the
+    accepted FTP alone (test_ridden)."""
+    value = standing(FtpValue.objects.filter(user=user, proposed=True)).first()
+    if value is None:
+        return None
+    against = accepted(user) if value.kind == Kind.TEST else reference(user)
+    return value if rules.worth_proposing(value.watts, against) else None
 
 
 def weight_on(user, day: datetime.date) -> float | None:
@@ -63,16 +94,39 @@ def weight_on(user, day: datetime.date) -> float | None:
     return float(entry.kg) if entry else None
 
 
-def _measured_rides(user, since: datetime.date, until: datetime.date):
-    """The rides with measured power from ``since`` to ``until``: a day's estimate sees nothing ridden after it."""
-    site = [
-        r for r in counted(user).filter(power_source=VirtualRide.PowerSource.MEASURED) if since <= day_of(r) <= until
-    ]
+def _measured_rides(user, since: datetime.date, until: datetime.date, *, counts: bool = True) -> list:
+    """The rides with measured power from ``since`` to ``until`` -- a day's estimate sees nothing ridden after it --,
+    those whose power counts or those whose power does not."""
+    site = counted(user).filter(power_source=VirtualRide.PowerSource.MEASURED, power_counts=counts)
     service = ServiceRide.objects.filter(
-        user=user, measured_power=True, ridden_on__range=(since, until), duplicate_of_ride__isnull=True,
-        duplicate_of__isnull=True,
+        user=user, measured_power=True, power_counts=counts, ridden_on__range=(since, until),
+        duplicate_of_ride__isnull=True, duplicate_of__isnull=True,
     )  # fmt: skip
-    return [*site, *service]
+    return [*within(site, since, until), *service]
+
+
+def _fitted(rides, ref: int, kg: float | None) -> tuple[int, int] | None:
+    """The critical power and the W' the hard ones among ``rides`` make, None when they make no plausible curve."""
+    best: dict[int, int] = {}
+    for peaks in map(peaks_of, rides):
+        if not rules.is_hard(peaks, ref):
+            continue
+        for seconds in rules.CP_SECONDS:
+            watts = peaks.get(seconds)
+            if watts:
+                best[seconds] = max(best.get(seconds, 0), watts)
+    fit = rules.fit_critical_power(sorted(best.items()))
+    if fit is None or not rules.plausible(fit[1], fit[2], kg):
+        return None
+    return round(fit[0]), round(fit[1])
+
+
+def _fed(ride: VirtualRide | ServiceRide | None) -> dict:
+    """The ride a value was made of, in its two fields."""
+    return {
+        "ride": ride if isinstance(ride, VirtualRide) else None,
+        "service_ride": ride if isinstance(ride, ServiceRide) else None,
+    }
 
 
 def propose(value: FtpValue) -> FtpValue:
@@ -93,28 +147,14 @@ def estimate(
     ref = reference(user)
     if ref is None:
         return None  # a newcomer starts from a test (decision 57)
-    best: dict[int, int] = {}
-    for ride in _measured_rides(user, day - datetime.timedelta(days=rules.WINDOW_DAYS), day):
-        peaks = peaks_of(ride)
-        if not rules.is_hard(peaks, ref):
-            continue
-        for seconds in rules.CP_SECONDS:
-            watts = peaks.get(seconds)
-            if watts:
-                best[seconds] = max(best.get(seconds, 0), watts)
-    fit = rules.fit_critical_power(sorted(best.items()))
-    if fit is None or not rules.plausible(fit[1], fit[2], weight_on(user, day)):
+    found = _fitted(_measured_rides(user, day - WINDOW, day), ref, weight_on(user, day))
+    if found is None:
         return None
-    cp, w_prime = round(fit[0]), round(fit[1])
-    # the ride that fed it; a recomputation no ride fed (opening Training) keeps the day's link as it is (review)
-    links = (
-        {
-            "ride": fed_by if isinstance(fed_by, VirtualRide) else None,
-            "service_ride": fed_by if isinstance(fed_by, ServiceRide) else None,
-        }
-        if fed_by is not None
-        else {}
-    )
+    cp, w_prime = found
+    # the ride that fed it; a recomputation no ride fed (opening Training) keeps the day's link as it is (review), but
+    # for one that hid the day's estimate with it: this one is made without that ride's power
+    seen = standing(FtpValue.objects.filter(user=user, day=day, kind=Kind.ESTIMATE)).exists()
+    links = {} if fed_by is None and seen else _fed(fed_by)
     value, _ = FtpValue.objects.update_or_create(
         user=user,
         day=day,
@@ -123,8 +163,8 @@ def estimate(
     )
     if fed_by is not None and proposes and rules.worth_proposing(cp, ref):
         # a test that waits is replaced only by an estimate a ride after it changed (plan, Proposals)
-        waiting = FtpValue.objects.filter(user=user, proposed=True).first()
-        over_test = waiting is not None and waiting.kind == Kind.TEST and day_of(fed_by) <= waiting.day
+        before = waiting(user)
+        over_test = before is not None and before.kind == Kind.TEST and day_of(fed_by) <= before.day
         if not over_test:
             propose(value)
     return value
@@ -141,8 +181,7 @@ def test_ridden(user, ride: VirtualRide | ServiceRide, rule: str) -> FtpValue | 
         day=day_of(ride),
         watts=watts,
         kind=Kind.TEST,
-        ride=ride if isinstance(ride, VirtualRide) else None,
-        service_ride=ride if isinstance(ride, ServiceRide) else None,
+        **_fed(ride),
     )
     if rules.worth_proposing(watts, accepted(user)):
         propose(value)
@@ -151,7 +190,7 @@ def test_ridden(user, ride: VirtualRide | ServiceRide, rule: str) -> FtpValue | 
 
 def accept(value: FtpValue, by) -> FtpValue:
     """The waiting proposal accepted by the member or their mentor: the FTP the ride uses from now on."""
-    if not FtpValue.objects.filter(pk=value.pk, proposed=True).exists():  # as it is now, not as it was read
+    if waiting(value.user) != value:  # as it is now, not as it was read
         raise ValueError(gettext("Only the waiting proposal can be accepted"))
     with transaction.atomic():
         FtpValue.objects.filter(user=value.user, proposed=True).update(proposed=False)
@@ -177,3 +216,61 @@ def threshold_from(ride: VirtualRide) -> ThresholdHr | None:
         user=ride.user, day=day_of(ride), defaults={"bpm": bpm, "ride": ride, "at": timezone.now()}
     )
     return value
+
+
+# -- a ride whose power does not count (issue #813) ---------------------------
+
+
+def count_power(ride: VirtualRide | ServiceRide, counts: bool) -> None:
+    """The ride's power counted, or not any more: the mark kept and what was made of its power made anew."""
+    with transaction.atomic():
+        # two rides marked at once, one after the other: each would miss the other's mark in what it makes anew
+        User.objects.select_for_update(no_key=True).get(pk=ride.user_id)
+        if type(ride).objects.filter(pk=ride.pk).exclude(power_counts=counts).update(power_counts=counts):
+            ride.power_counts = counts
+            _estimates_anew(ride)
+            _threshold_anew(ride)
+
+
+def _estimates_anew(ride: VirtualRide | ServiceRide) -> None:
+    """The estimates of the 90 days the ride's efforts count in, each against the FTP in use as it was made. One that
+    nothing makes without a ride that does not count hangs on that ride, out of sight with it and back with it
+    (standing); an accepted FTP stays, chosen by its rider or their mentor."""
+    user, first = ride.user, day_of(ride)
+    values = list(FtpValue.objects.filter(user=user, kind=Kind.ESTIMATE, day__range=(first, first + WINDOW)))
+    if not values:
+        return
+    rides, not_counted = (
+        sorted(_measured_rides(user, first - WINDOW, values[-1].day, counts=counts), key=ridden_last)
+        for counts in (True, False)
+    )
+    for value in values:
+        read, passed_over = (
+            [r for r in among if value.day - WINDOW <= day_of(r) <= value.day] for among in (rides, not_counted)
+        )
+        ref = reference(user, value.at)
+        found = _fitted(read, ref, weight_on(user, value.day)) if ref else None
+        if found:
+            value.watts, value.w_prime_j = found
+            hangs_on = read[-1] if day_of(read[-1]) == value.day else None  # the day's last ride, as its save links it
+        elif passed_over:
+            hangs_on = passed_over[-1]
+        else:
+            continue
+        for field, of in _fed(hangs_on).items():
+            setattr(value, field, of)
+        value.save(update_fields=["watts", "w_prime_j", "ride", "service_ride"])
+
+
+def _threshold_anew(ride: VirtualRide | ServiceRide) -> None:
+    """The threshold heart rate of the ride's day, from the day's last hard ride whose power counts; with none, it
+    stays with the ride it is of, out of sight with it."""
+    value = ThresholdHr.objects.filter(user=ride.user, day=day_of(ride)).first()
+    if value is None:
+        return
+    ref = reference(ride.user, value.at)
+    for of in sorted(_measured_rides(ride.user, value.day, value.day), key=ridden_last):
+        bpm = rules.threshold_hr(of.peak_20m_w, of.peak_20m_hr, ref) if isinstance(of, VirtualRide) else None
+        if bpm:
+            value.bpm, value.ride = bpm, of
+    value.save(update_fields=["bpm", "ride"])

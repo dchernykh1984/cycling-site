@@ -179,6 +179,8 @@ class ReleaseBeforeTests(TestCase):
             ("trainer_intervalsupload", "retries"),
             ("trainer_virtualride", "language"),
             ("accounts_user", "cabinet_sections"),
+            ("accounts_user", "training_display"),
+            ("trainer_virtualride", "power_counts"),
             # the desktop app's (issue #618): a ride's client id, a rider's headlight and copies of the route's shape
             ("trainer_virtualride", "client_id"),
             ("trainer_liverider", "headlight"),
