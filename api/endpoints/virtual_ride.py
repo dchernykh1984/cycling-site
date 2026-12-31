@@ -424,7 +424,7 @@ class IntervalsOut(Schema):
 
 class FtpTestOut(Schema):
     # what an FTP test ridden came to (FR-712-031): its proposal's watts, or why none -- "estimated" or "demo" power,
-    # or "no_result" (no minute of the ramp ridden whole, say)
+    # or "no_result" (no minute of the ramp ridden whole, say); none told of a ride whose power does not count
     watts: int | None
     proposed: bool
     why: str | None
