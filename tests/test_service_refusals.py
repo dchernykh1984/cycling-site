@@ -1,0 +1,56 @@
+"""A service outside that refuses or does not answer -- Strava, intervals.icu -- is no failure of the site's: every
+operation that asks one answers 503 with what it said, logged with no mail to the admins. A Strava segment refused once
+mailed them "Bad Gateway" (2026-12-31)."""
+
+from unittest import mock
+
+import requests
+from django.test import TestCase, override_settings
+from django.utils import timezone
+
+from cycling_site.logconfig import SkipUnavailableResponses
+from tests.test_virtual_ride_api import _user
+from tests.test_virtual_ride_intervals import _connected
+from tests.test_virtual_ride_strava import EVERYTHING, STRAVA_ON, _connect
+from training.models import Workout
+
+
+@override_settings(SOCIALACCOUNT_PROVIDERS=STRAVA_ON)
+class ServiceRefusalTests(TestCase):
+    def setUp(self):
+        self.user = _user("anna")
+        self.client.force_login(self.user)
+        strava = _connect(self.user)
+        strava.scope = EVERYTHING
+        strava.save()
+        _connected(self.user)
+
+    def test_a_service_that_does_not_answer_is_a_503_mailed_to_nobody(self):
+        steps = [{"kind": "power", "min": 30, "w": 150}]
+        workout = Workout.objects.create(
+            owner=self.user, author=self.user, name="Mine", date=timezone.localdate(), steps=steps
+        )
+        doors = [
+            ("get", "virtual-ride/strava/segments"),
+            ("get", "virtual-ride/strava/segments/101"),
+            ("get", "virtual-ride/intervals/workouts"),
+            ("get", "virtual-ride/intervals/workouts/5"),
+            ("post", "training/sync/week"),
+            ("post", f"training/sync/year/{timezone.localdate().year}"),
+            ("get", "training/intervals/workouts"),
+            ("get", "training/intervals/workouts/5"),
+            ("post", "training/intervals/fetch/5"),
+            ("post", f"training/workouts/{workout.pk}/intervals"),
+        ]
+        for method, door in doors:
+            with (
+                self.subTest(door),
+                mock.patch("requests.request", side_effect=requests.ConnectTimeout("no answer")) as asked,
+                self.assertLogs("django.request", "ERROR") as logged,
+            ):
+                answer = getattr(self.client, method)(f"/api/v1/{door}")
+                (record,) = logged.records
+                self.assertTrue(asked.called)
+                self.assertEqual(answer.status_code, 503)
+                self.assertFalse(SkipUnavailableResponses().filter(record), "mailed to the admins")
+                self.assertIn("ConnectTimeout", answer.json()["detail"])

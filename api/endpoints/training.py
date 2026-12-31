@@ -549,7 +549,7 @@ def _intervals(call, *args):
     except (intervals.NotRideableError, workouts.WorkoutError, ZwoRefusedError) as exc:
         raise _refused(exc) from None  # a workout its .zwo cannot hold says why, as its download does
     except intervals.IntervalsError as exc:
-        raise HttpError(HTTPStatus.BAD_GATEWAY, str(exc)) from None
+        raise HttpError(HTTPStatus.SERVICE_UNAVAILABLE, str(exc)) from None
 
 
 @router.post("/sync/week", response=SyncOut, auth=member_auth, summary="Read the last week's rides from intervals.icu")

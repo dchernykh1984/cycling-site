@@ -111,7 +111,7 @@ class SyncTests(ApiTestMixin, TestCase):
             return _answer(curve) if url.endswith("/activity-power-curves") else self.route(method, url, **kwargs)
 
         request.side_effect = answer
-        assert self.post(f"{API}/sync/week", {}, user=self.member).status_code == 502
+        assert self.post(f"{API}/sync/week", {}, user=self.member).status_code == 503
         assert FtpValue.objects.get(user=self.member, kind="estimate").watts == 250
 
     @mock.patch("trainer.intervals.requests.request")
@@ -144,7 +144,7 @@ class SyncTests(ApiTestMixin, TestCase):
         # (review) the failed year was held for the hour, and the run could not go on past it
         request.side_effect = requests.ConnectionError("intervals.icu is down")
         year = self.start.year - 2
-        assert self.post(f"{API}/sync/year/{year}", {}, user=self.member).status_code == 502
+        assert self.post(f"{API}/sync/year/{year}", {}, user=self.member).status_code == 503
         request.side_effect = self.route
         assert self.post(f"{API}/sync/year/{year}", {}, user=self.member).status_code == 200
         assert self.post(f"{API}/sync/year/{year}", {}, user=self.member).status_code == 429  # read: held
