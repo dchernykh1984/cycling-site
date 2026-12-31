@@ -9,7 +9,9 @@ from django.utils import timezone
 from playwright.sync_api import Page, expect
 
 from accounts.models import User
+from tests.e2e.conftest import inject_session
 from tests.e2e.test_training_page import _nothing_off_the_edge, _open, member  # noqa: F401 -- the fixture, by name
+from tests.test_virtual_ride_intervals import _connected
 from trainer.models import IntervalsUpload, StravaUpload, VirtualRide
 from trainer.records import PEAK_FIELDS
 from training.models import FtpValue, ServiceRide
@@ -132,6 +134,38 @@ def test_the_numbers_shown_are_of_the_period_named_whenever_an_answer_comes(page
     assert User.objects.get(pk=member.pk).training_display == {"period": "all"}
     _choose(page, "month")
     expect(page.get_by_role("alert")).to_have_count(0)
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("typed", ["before the week's rides came", "as the numbers with them were read"])
+def test_a_weight_being_typed_stays_as_the_week_s_rides_come(page: Page, live_server, member, typed):  # noqa: F811
+    """(review) The week is read from intervals.icu as Progress opens. Another period chosen meanwhile, its numbers are
+    there to type among already: the read answered, they were drawn over what was typed."""
+    _connected(member)
+    week: list = []
+    numbers: list = []
+    page.route("**/training/sync/week*", lambda route: week.append(route))
+    page.set_viewport_size({"width": 390, "height": 844})
+    inject_session(page, live_server, member)
+    page.goto(f"{live_server.url}/en/training/progress/")
+    _choose(page, "year")
+    kg, came = page.locator(".training-data form input[type=number]"), {"came": 2, "already": 0, "failed": []}
+    if typed == "before the week's rides came":
+        kg.fill("71.5")
+        week.pop().fulfill(json=came)
+    else:
+        page.route("**/training/progress?since=*", lambda route: numbers.append(route))
+        with page.expect_request("**/training/progress?since=*"):
+            week.pop().fulfill(json=came)
+        kg.fill("71.5")
+        numbers.pop().continue_()
+    page.wait_for_timeout(300)  # what would be drawn of it
+    expect(kg).to_have_value("71.5")
+    page.unroute_all()
+    page.locator(".training-data form button").press("Enter")
+    # added, all is drawn anew, and what came is said
+    expect(page.locator(".training-data .alert-success")).to_have_text("From intervals.icu: 2 new rides.")
+    expect(kg).to_have_value("")
 
 
 @pytest.mark.django_db(transaction=True)

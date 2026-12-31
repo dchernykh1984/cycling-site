@@ -87,10 +87,8 @@
   // about to be drawn anew: what was filled in is saved by now, or given up (review)
   function letGo() { [].forEach.call(main.querySelectorAll('[data-drawn]'), keep); }
   // another person or another part takes the page away with what is filled in on it: asked first (the maintainer, 2026-12-28)
-  function mayGo() {
-    var filled = [].some.call(main.querySelectorAll('[data-drawn]'), function (box) { return fieldsOf(box) !== box.dataset.drawn; });
-    return !filled || window.confirm(say('unsaved'));
-  }
+  function mayGo() { return !filled() || window.confirm(say('unsaved')); }
+  function filled() { return [].some.call(main.querySelectorAll('[data-drawn]'), function (box) { return fieldsOf(box) !== box.dataset.drawn; }); }
   // all at once: one by one, Chromium moved the page by the height of those already out as the pressed button went
   function clear(node) { node.textContent = ''; return node; }
   function button(text, onClick, look) {
@@ -924,7 +922,8 @@
   // Progress or Records (issue #813): the period over them and, under it, what ``draw`` makes of what ``read`` gives for its
   // days. Another period reads those numbers alone anew: the control stays as it stands, the old numbers wait greyed for the
   // new ones, and the choice is kept once they are here. Gives what reads them again after a change -- the page held still by
-  // ``anchor()``, which finds the control pressed, or the one now in its place; with neither, by the period over the numbers
+  // ``anchor()``, which finds the control pressed, or the one now in its place; with neither, by the period over the numbers.
+  // ``unasked``, by no press of the reader's: not drawn over what they are typing
   function board(read, draw) {
     var shown = { period: D.period, since: D.since, until: D.until }, asked = shown, turn = 0;
     var data = el('div', { class: 'training-data' }, el('p', { class: 'text-body-secondary training-loading', text: say('loading') }));
@@ -964,11 +963,12 @@
       data.inert = true;
       renew().catch(failed);
     }
-    function renew(anchor) {
+    function renew(anchor, unasked) {
+      if (unasked && filled()) return;
       var mine = ++turn, days = asked;
-      letGo(); // what was typed is saved by now, or given up
+      if (!unasked) letGo(); // what was typed is saved by now, or given up
       return read(daysOf(days)).then(function (found) {
-        if (mine !== turn) return; // asked for again since
+        if (mine !== turn || unasked && filled()) return; // asked for again since
         if (days !== shown) like(shown = days);
         unsay();
         var made = el('div', { class: 'training-data' });
@@ -1044,7 +1044,7 @@
     // the week's read from intervals.icu: asked a moment ago (429) it says nothing, failed it says why -- either way the
     // rest of Progress is drawn (review)
     var synced = C.intervals ? api('/sync/week', { method: 'POST' }).catch(function (error) { return error.status === 429 ? null : { failed: [error.message] }; }) : Promise.resolve(null);
-    return synced.then(function (said) { read = said; return renew(); });
+    return synced.then(function (said) { read = said; return renew(null, true); });
   }
   // the FTP the ride uses and the one waiting, whatever the days; under them the days' own in watts and per kilogram
   function ftpPart(box, p, ftp, renew) {
