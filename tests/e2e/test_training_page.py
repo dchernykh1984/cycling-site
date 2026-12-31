@@ -1243,7 +1243,7 @@ def test_the_words_fill_the_steps_and_what_they_do_not_name_is_set_by_hand(page:
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_day_in_the_words_sets_the_date_and_is_put_back_with_the_steps(page: Page, live_server, member, model):
+def test_a_day_in_the_words_sets_the_date_and_the_line_says_which(page: Page, live_server, member, model):
     """Issue #794: "tomorrow" became the workout's name, and its date stayed empty."""
     today = page.evaluate("() => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()]; }")
     tomorrow, typed = (datetime.date(*today) + datetime.timedelta(days) for days in (1, 9))
@@ -1267,16 +1267,78 @@ def test_a_day_in_the_words_sets_the_date_and_is_put_back_with_the_steps(page: P
     say("warm-up 10 min at 140 W")  # no day in it: the date stays, and is not said as set anew
     expect(date).to_have_value(tomorrow.isoformat())
     expect(line).not_to_contain_text("The date is set")
-    date.fill(typed.isoformat())
-    say("do it tomorrow")  # the same steps, another day: it can be put back all the same
+    say("do it tomorrow")  # the same steps, and a day
     expect(line).to_contain_text(in_words)
-    expect(date).to_have_value(tomorrow.isoformat())
-    page.get_by_role("button", name="Put the steps back").click()
-    expect(date).to_have_value(typed.isoformat())
+    stood = date.bounding_box()
+    date.fill(typed.isoformat())
+    expect(line).not_to_contain_text("The date is set")  # nor is another day the words' own
+    assert date.bounding_box() == pytest.approx(stood, abs=1)  # the line a row shorter, the field stays put
     page.get_by_label("Name", exact=True).fill("Mine")
     page.get_by_role("button", name="Save").click()
     expect(page.locator(".list-group-item")).to_contain_text("Mine")
     assert Workout.objects.get(owner=member).date == typed
+
+
+# Each order of three acts in the editor of a workout saved with a date -- the words answered with other steps or the
+# same ones, with a day or without one, a date typed or cleared -- and then the button. ``held`` is what a person should
+# find: the button takes back what the last answer that changed the steps did, and nothing said or typed since
+_ORDERS = """async ([saved, one, other]) => {
+    const real = window.fetch, lists = {}, faults = [], editor = () => document.querySelector('.training-editor');
+    const button = (where, name) => [...where.querySelectorAll('button')].find(b => b.textContent === name);
+    let made; window.fetch = async (url, init) => new Response(!url.includes('from-words')
+        ? lists[url] = lists[url] || await (await real(url, init)).text()
+        : JSON.stringify({ name: '', missing: [], date: made.day || null,
+            steps: made.steps ? [{ kind: 'power', min: made.steps, w: 200 }] : JSON.parse(init.body).steps }));
+    const acts = [saved, one, ''].map(typed => ({ typed })), turn = () => new Promise(done => {
+        const c = new MessageChannel(); c.port1.onmessage = done; c.port2.postMessage(0); });
+    for (const steps of [true, false]) for (const day of ['', one, other]) acts.push({ steps, day });
+    for (const first of acts) for (const second of acts) for (const third of acts) {
+        while (!document.querySelector('.list-group-item')) await turn();
+        button(document.querySelector('.list-group-item'), 'Edit').click();
+        const date = editor().querySelector('input[type=date]'), fill = button(editor(), 'Fill the steps in');
+        let n = 10, held = { steps: n, date: saved, line: '', back: null };
+        editor().querySelector('textarea').value = 'words';
+        const check = () => {
+            const line = editor().querySelector('.training-ask [role=status]');
+            const back = button(editor(), 'Put the steps back');
+            const seen = [editor().querySelector('fieldset input[type=text]').value, date.value,
+                !!line && line.textContent.includes('The date is set'), !!back].join(' ');
+            const said = !!held.line && held.line === held.date;
+            const due = [`0:${held.steps}:00`, held.date, said, !!held.back].join(' ');
+            if (seen !== due) faults.push(`${JSON.stringify([first, second, third])}: ${seen}, not ${due}`);
+        };
+        for (const act of [first, second, third]) {
+            if ('typed' in act) {
+                date.value = held.date = act.typed; date.dispatchEvent(new Event('input', { bubbles: true }));
+            } else {
+                made = { day: act.day, steps: act.steps && ++n }; fill.click(); while (fill.disabled) await turn();
+                if (act.steps) held = { ...held, steps: n, back: { steps: held.steps, date: held.date, day: act.day } };
+                held.line = act.day; if (act.day) held.date = act.day;
+            }
+            check();
+        }
+        if (held.back) {
+            button(editor(), 'Put the steps back').click();
+            const { steps, date, day } = held.back;
+            held = { steps, date: day && held.date === day ? date : held.date, line: '', back: null }; check();
+        }
+        button(editor(), 'Cancel').click();
+    }
+    return [acts.length ** 3, faults];
+}"""
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_button_takes_back_what_its_own_answer_did_whatever_is_said_and_typed_after(
+    page: Page, live_server, member, model
+):
+    """(#794, review) The steps went back and the date did not, or a date typed was wiped, by what came between."""
+    dates = [timezone.localdate() + datetime.timedelta(days) for days in (9, 1, 2)]
+    workouts.create(member, member, name="Tempo", date=dates[0], steps=[{"kind": "power", "min": 10, "w": 200}])
+    _open(page, live_server, member)
+    expect(page.locator(".list-group-item")).to_be_visible()
+    orders, faults = page.evaluate(_ORDERS, [date.isoformat() for date in dates])
+    assert orders == 729 and faults == []
 
 
 @pytest.mark.django_db(transaction=True)
