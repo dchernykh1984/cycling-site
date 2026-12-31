@@ -354,7 +354,7 @@ def test_workouts_unfold_in_their_places_any_number_of_them_at_once(page: Page, 
     ready[1]["cues"] = [cue, {"at_s": 60, "text_ru": "Po-russki"}]
     ReadyWorkout.objects.create(group="base", name="R", name_en="Pyramid", steps=ready)
     Workout.objects.create(owner=member, author=member, name="Mine", steps=_LOOKED_AT)
-    free = [{"kind": "free", "min": 8, "role": "interval"}, {"kind": "free", "min": 60}]
+    free = [{"kind": "free", "min": 8, "role": "interval"}, {"kind": "free", "min": 60}, {"kind": "free", "open": True}]
     Workout.objects.create(owner=member, author=member, name="Test", steps=free, date=timezone.localdate())
     _open(page, live_server, member)
     page.set_viewport_size({"width": 320, "height": 780})
@@ -370,8 +370,8 @@ def test_workouts_unfold_in_their_places_any_number_of_them_at_once(page: Page, 
     if not ftp:
         ramp, home = "50 \u2192 75% of FTP", "42.5\u201350% of FTP"
     assert mine.locator(".training-steps").first.inner_text().split("\n") == [
-        f"Warm-up, 10:00, {ramp}", "3 \u00d7", "0:15, 300 W, 85\u201395 rpm", "0:05 Stand up", "500 m, Free",
-        "5:00, Gear 1\u00d73, 80 rpm", "Rest, 1.25 km, Free", mixed, f"Home, Until the rider goes on, {home}, 120 bpm",
+        f"Warm-up, 10:00, {ramp}", "3 \u00d7", "0:15, 300 W, 85\u201395 rpm", "0:05 Stand up", "500 m, free",
+        "5:00, gear 1\u00d73, 80 rpm", "Rest, 1.25 km, free", mixed, f"Home, until the rider goes on, {home}, 120 bpm",
     ]  # fmt: skip
     # a bar a step with a power, the repeats laid out; with no FTP the watts have nothing to be measured against
     expect(mine.locator("polygon")).to_have_count(6 if ftp else 2)
@@ -383,8 +383,10 @@ def test_workouts_unfold_in_their_places_any_number_of_them_at_once(page: Page, 
     range_ = "92\u2013300 W" if ftp else "46.25\u201375% of FTP"  # a range by its middle, as the ride holds it
     expect(mine.locator("figcaption")).to_have_text(f"Power by step: {range_}, 17:45+ in all")
     expect(test.locator("polygon")).to_have_count(0)  # nothing to draw: its length and its steps
-    expect(test).to_contain_text("1:08:00 in all")
-    assert test.locator(".training-steps").inner_text().split("\n") == ["Interval, 8:00, Free", "1:00:00, Free"]
+    expect(test).to_contain_text("1:08:00+ in all")
+    assert test.locator(".training-steps").inner_text().split("\n") == [
+        "Interval, 8:00, free", "1:00:00, free", "Until the rider goes on, free",
+    ]  # fmt: skip
     expect(pyramid.locator("figcaption")).to_have_text("Cadence by step: 80 rpm, 1:35:00 in all")
     said = pyramid.locator(".training-steps").inner_text().split("\n")
     assert said[-2:] == ["Easy now", "1:00 Po-russki"]  # in the page's language, else in the first there is
