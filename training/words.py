@@ -153,6 +153,7 @@ def words() -> dict[str, str]:
         # units, in the page's language (review): watts, beats a minute, an effort's length
         "w": pgettext("watts", "W"),
         "bpm": pgettext("heart rate", "bpm"),
+        "unit_km": _("km"),
         "len_s": _("%(seconds)s s"),
         "len_min": _("%(minutes)s min"),
         "len_h": _("%(hours)s h"),

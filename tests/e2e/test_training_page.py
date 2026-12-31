@@ -336,6 +336,7 @@ _LOOKED_AT = [  # every kind of a step, of a length and of a target
         {"kind": "free", "dist_m": 500},
     ]},
     {"kind": "gear", "min": 5, "f": 1, "r": 3, "cad": 80},
+    {"kind": "free", "dist_m": 1250, "role": "rest"},
     {"kind": "power", "open": True, "pct": 42.5, "pct_hi": 50, "hr": 120, "name": "Home"},
 ]  # fmt: skip
 
@@ -368,7 +369,7 @@ def test_workouts_unfold_in_their_places_any_number_of_them_at_once(page: Page, 
         ramp, home = "50 \u2192 75% of FTP", "42.5\u201350% of FTP"
     assert mine.locator(".training-steps").first.inner_text().split("\n") == [
         f"Warm-up, 10:00, {ramp}", "3 \u00d7", "0:15, 300 W, 85\u201395 rpm", "0:05 Stand up", "500 m, Free",
-        "5:00, Gear 1\u00d73, 80 rpm", f"Home, Until the rider goes on, {home}, 120 bpm",
+        "5:00, Gear 1\u00d73, 80 rpm", "Rest, 1.25 km, Free", f"Home, Until the rider goes on, {home}, 120 bpm",
     ]  # fmt: skip
     # a bar a step with a power, the repeats laid out; with no FTP the watts have nothing to be measured against
     expect(mine.locator("polygon")).to_have_count(5 if ftp else 2)
@@ -395,6 +396,7 @@ def test_workouts_unfold_in_their_places_any_number_of_them_at_once(page: Page, 
     page.goto(f"{live_server.url}/ru/training/")
     mine.locator("summary").click()
     expect(mine).to_contain_text("42,5\u201350% FTP")  # a fraction as the page's language writes one
+    expect(mine).to_contain_text("1,25 \u043a\u043c, ")
 
 
 @pytest.mark.django_db(transaction=True)
