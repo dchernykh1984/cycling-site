@@ -237,8 +237,9 @@ function mpResume(s) {
   const finishT = ours && kept.finishT != null ? kept.finishT : groupRide.resumeFinishedS;
   if (finishT != null) { me.finishT = finishT; world.result = ours && kept.result ? kept.result : raceResult(); }
   me.s = s;
-  // its laps counted as the ride counts them, so none of those behind is said again
   const T = world.T;
+  sightsFrom(T, s);
+  // its laps counted as the ride counts them, so none of those behind is said again
   me.lap = rideMode !== 'race' || world.endless ? Math.floor(me.stats.dist / (world.FIN - world.S0))
     : world.FIN - world.S0 > T.L * 1.5 ? Math.floor((s - world.S0 + (world.finBack || 0)) / T.L) : 0;
   setTimeout(() => toast(t('toast.resumed', { km: fmt1((s - world.S0) / 1000) }), 5), 600);
