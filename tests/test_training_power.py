@@ -8,6 +8,7 @@ import uuid
 
 import pytest
 from django.db import transaction
+from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import ManagedMember, User
@@ -196,6 +197,17 @@ def test_rides_left_out_bring_nothing_back_by_being_deleted_in_any_order_or_at_o
                     checked += 1
                     transaction.set_rollback(True)
     assert checked == 66
+
+
+@pytest.mark.django_db
+def test_the_admin_shows_a_ride_s_mark_and_leaves_it_to_training(client):
+    """Unticked there, the peaks left with the ride's power and its FTP stayed."""
+    ride = _site(_member(), 280)
+    client.force_login(User.objects.create_superuser("boss", "boss@example.com", "x"))
+    page = client.get(reverse("admin:trainer_virtualride_change", args=[ride.pk]))
+    assert page.status_code == 200
+    html = page.content.decode()
+    assert "field-power_counts" in html and 'name="power_counts"' not in html and 'name="peak_5s_w"' in html
 
 
 @pytest.mark.django_db
