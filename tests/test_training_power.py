@@ -47,12 +47,12 @@ def _site(member, cp, off=0, hours=0, **fields):
 
 
 def _service(member, cp, off=0, external_id="1", **fields):
-    day = DAY + datetime.timedelta(days=off)
-    return ServiceRide.objects.create(
-        user=member, service="intervals", external_id=external_id,
-        started_at=NOON - datetime.timedelta(hours=8) + datetime.timedelta(days=off), elapsed_s=3600, duration_s=3600,
-        distance_m=40000, climb_m=100, **{"ridden_on": day, "measured_power": True, **_efforts(cp), **fields},
-    )  # fmt: skip
+    days = datetime.timedelta(days=off)
+    read = {
+        "started_at": NOON - datetime.timedelta(hours=8) + days, "ridden_on": DAY + days, "elapsed_s": 3600,
+        "duration_s": 3600, "distance_m": 40000, "climb_m": 100, "measured_power": True, **_efforts(cp),
+    }  # fmt: skip
+    return ServiceRide.objects.create(user=member, service="intervals", external_id=external_id, **{**read, **fields})
 
 
 def _state(member) -> dict:
@@ -408,6 +408,25 @@ def test_a_ride_that_comes_marked_feeds_no_estimate_and_takes_no_proposal_s_plac
     assert ftp.waiting(member) == waits and result not in _shown(member)
     ftp.count_power(longer, True)
     assert ftp.waiting(member) == waits and result in _shown(member)
+
+
+@pytest.mark.django_db
+def test_a_ride_left_out_before_the_site_s_own_copy_came_is_told_no_records_of_its_power(client):
+    """Sent late, from an app that had no connection; its head unit's copy was read and left out before."""
+    member, now = _member(), timezone.now()
+    _site(member, 250, off=(now.date() - DAY).days - 3)
+    ridden = {"started_at": now - datetime.timedelta(seconds=1500), "elapsed_s": 1500, "duration_s": 1500}
+    read = _service(member, 400, ridden_on=now.date(), **ridden)
+    ftp.count_power(read, False)
+    saved = client.post(
+        "/api/v1/virtual-ride/rides",
+        {"route": "center", "duration_s": 1500, "distance_m": 10600, "power_source": "measured", **_efforts(400)},
+        content_type="application/json",
+        HTTP_AUTHORIZATION=f"Bearer {member.api_token}",
+    )
+    read.refresh_from_db()
+    assert saved.status_code == 201 and read.duplicate_of_ride, saved.content
+    assert not [record for record in saved.json()["records"] if record.startswith("peak_")]
 
 
 @pytest.mark.django_db

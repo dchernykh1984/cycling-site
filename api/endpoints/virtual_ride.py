@@ -1395,11 +1395,11 @@ def save_ride(request, payload: RideIn):
         if not new:
             return Status(HTTPStatus.OK, _held(ride, test_rule))
         _time_on_its_route(ride, said_route_time, "route_time_s" in payload.model_fields_set, said_laps)
-        found = records.new_records(request.auth, ride)
         if group is not None:
             records.rank_group(group)
             ride.refresh_from_db(fields=["place", "field_size"])
         trained = saving.after_save(ride, test_rule)
+        found = records.new_records(request.auth, ride)  # its power counted no more where a copy of it was left out
         if track:
             # last, so a save that fails before it leaves no file behind; one whose file fails saves nothing
             try:
