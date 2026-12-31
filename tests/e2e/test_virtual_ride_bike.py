@@ -120,6 +120,28 @@ def test_an_arm_and_a_leg_thin_away_from_the_body(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_thigh_s_end_is_hidden_in_the_hips_and_the_shorts_hem_is_clear_of_the_shin(page: Page, live_server):
+    # as thick as it is at the hip, a thigh set where a thinner one had been stood 18 mm out of a man's hips, a flat
+    # facet on either side of them, and its hem met the shin in saw teeth (review of #803)
+    _trainer_in_its_menu(page, live_server)
+    legs = page.evaluate(
+        """() => [false, true].flatMap(female => [.88, 1, 1.15].flatMap(build => {
+            const R = makeRider(Object.assign({}, PLAYER_CH, { female, build })), at = new THREE.Vector3();
+            const seat = R.g.getObjectByName('seat');
+            return [0, 1, 2, 3, 4, 5].map(phase => { poseRider(R, phase); R.g.updateMatrixWorld(true);
+                const into = seat.matrixWorld.clone().invert(), hips = seat.geometry.parameters.radius; let out = 0;
+                R.legs.forEach(({ thigh }) => { const p = thigh.geometry.attributes.position;
+                    for (let i = 0; i < p.count; i++) if (p.getY(i) === -.5) { // its end at the hip
+                        at.fromBufferAttribute(p, i).applyMatrix4(thigh.matrixWorld).applyMatrix4(into);
+                        out = Math.max(out, at.length() - hips); } });
+                const [thigh, shin] = [R.legs[0].thigh, R.legs[0].shin].map(o => o.geometry.parameters);
+                return [out, thigh.radiusTop / shin.radiusBottom]; }); }))"""
+    )
+    assert max(out for out, _ in legs) < 0.006, legs  # metres
+    assert min(hem for _, hem in legs) > 1.2, legs
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_rider_s_back_is_rounded_a_little_and_a_race_s_number_is_off_it(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
     backs = page.evaluate(
