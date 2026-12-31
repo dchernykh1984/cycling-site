@@ -293,7 +293,7 @@ const BACK_ROUND_M = .035;
 // a bike's wheel, tyre and all, metres: every kind of bike stands as high, a fat tyre on a smaller rim
 const WHEEL_M = .34;
 // where the page's bike has its axles, metres ahead of the rider's place on the road and behind it: the fork goes on
-// straight from the head tube and the down tube passes the front tyre (5 mm)
+// straight from the head tube and the down tube passes the front tyre (8 mm)
 const FRONT_AXLE_M = .585, REAR_AXLE_M = -.415;
 // a rider's figure: the hips' and the shoulders' width, the torso's width and its top radius, the arms' and legs'
 // thickness -- a man's as the model always had them, a woman's narrower above and wider below
