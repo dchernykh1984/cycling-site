@@ -16,6 +16,7 @@ from accounts.models import User
 from trainer.models import VirtualRide
 from trainer.records import PEAK_SECONDS, counted, peak_field, within
 
+from . import dedup
 from . import estimates as rules
 from .models import FtpValue, ServiceRide, ThresholdHr, WeightEntry
 
@@ -228,6 +229,7 @@ def count_power(ride: VirtualRide | ServiceRide, counts: bool) -> None:
         User.objects.select_for_update(no_key=True).get(pk=ride.user_id)
         if type(ride).objects.filter(pk=ride.pk).exclude(power_counts=counts).update(power_counts=counts):
             ride.power_counts = counts
+            dedup.twins(ride).update(power_counts=counts)  # one ride, one mark
             _estimates_anew(ride)
             _threshold_anew(ride)
 
