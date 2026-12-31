@@ -248,7 +248,7 @@ fails and says what to add: add it, never an exception, unless the reason stands
 | A form | the same file: sent as it stands and emptied, it answers in words or by a change to be seen. `tests/test_refused_forms.py`: refused, it holds all that was typed | -- |
 | A list | `tests/test_list_queries.py`: as many queries with six rows as with two | its row in `World.grow` |
 | A list, feed, map or search of events | `tests/test_days_of_events.py`: an event over, in the third of its days, today, tomorrow, of a mistyped year | its line in `SHOWN` |
-| An API operation | `tests/test_api_who.py`: who may call it. `tests/test_api_bad_values.py`: nonsense is refused, never a 500. `tests/test_api_described.py`: what it gives is described | its line in `WHO` |
+| An API operation | `tests/test_api_who.py`: who may call it. `tests/test_api_bad_values.py`: nonsense is refused, never a 500. `tests/test_api_described.py`: what it gives is described. `tests/test_service_refusals.py`: a service outside it asks refuses, a 503 that mails nobody | its line in `WHO`, and in `doors` if it asks a service |
 | A column | `tests/test_new_columns.py`: one that may not be empty has a `db_default`, for the release before goes on writing while the new one's migrations run | -- |
 | A script that asks the site | `tests/test_scripts_say_when_they_fail.py`: it has a handler of no answer | -- |
 | A sentence of the privacy policy or the terms | `tests/test_quick_repeat.py`, `TermsAndPrivacyTests`: the page's "Last updated" moved on with it | the new date, on the page and there |
