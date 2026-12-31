@@ -376,6 +376,15 @@ def test_workouts_unfold_in_their_places_any_number_of_them_at_once(page: Page, 
     # a bar a step with a power, the repeats laid out; with no FTP the watts have nothing to be measured against
     expect(mine.locator("polygon")).to_have_count(6 if ftp else 2)
     expect(mine.locator("polygon title").first).to_have_text(f"Warm-up, 10:00, {ramp}")
+    # each as long as its step and as high as its power at both ends: from and to by the seconds of the workout, W or %
+    ridden: list[list[float]] = [[0, 600, 50, 75], [1305, 1365, 46.25, 46.25]]
+    if ftp:
+        ridden = [[0, 600, 100, 150], [600, 615, 300, 300], [675, 690, 300, 300], [750, 765, 300, 300]]
+        ridden += [[1185, 1305, 100, 180], [1305, 1365, 92, 92]]
+    second, high = 1365 / 600, (300 if ftp else 75) / 76
+    points = "all => all.map(e => e.getAttribute('points').split(' ').map(Number))"
+    for step, (x, _, _, y, x2, y2, *_) in zip(ridden, mine.locator("polygon").evaluate_all(points), strict=True):
+        assert [x * second, x2 * second, (80 - y) * high, (80 - y2) * high] == pytest.approx(step, abs=5)
     bar, picture = mine.locator("polygon").first, mine.locator("svg")
     expect(bar).to_have_css("fill-opacity", "1")  # its colour stands out as it is, in every skin
     assert ratio(drawn(picture, "colour:" + bar.evaluate("e => getComputedStyle(e).fill")), drawn(picture, "fill")) >= 3
