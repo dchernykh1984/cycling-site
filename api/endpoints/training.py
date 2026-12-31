@@ -12,6 +12,7 @@ from http import HTTPStatus
 from typing import Annotated, Any, Literal
 
 from django.conf import settings
+from django.db import transaction
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone, translation
@@ -817,11 +818,12 @@ def my_display(request):
 def keep_display(request, payload: DisplayPatch):
     chosen = payload.model_dump(mode="json", exclude_unset=True)
     refuse_nulls(chosen, *(field for field in display.DEFAULTS if field not in ("since", "until")))
-    after = DisplayOut(**{**display.kept(request.auth), **chosen})
-    _period(after.since, after.until)
-    if after.period == display.Period.CUSTOM and not (after.since and after.until):
-        raise HttpError(HTTPStatus.UNPROCESSABLE_ENTITY, _("A period of your own needs its first and its last day"))
-    return display.keep(request.auth, chosen)
+    with transaction.atomic():  # looked at as kept: another tab may have changed the other day meanwhile
+        kept = display.keep(request.auth, chosen)
+        _period(kept["since"], kept["until"])
+        if kept["period"] == display.Period.CUSTOM and not (kept["since"] and kept["until"]):
+            raise HttpError(HTTPStatus.UNPROCESSABLE_ENTITY, _("A period of your own needs its first and its last day"))
+    return kept
 
 
 # -- The mentor notice --------------------------------------------------------

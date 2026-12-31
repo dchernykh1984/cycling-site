@@ -54,6 +54,23 @@ def test_a_period_of_one_s_own_keeps_both_its_days(client):
 
 
 @pytest.mark.django_db
+def test_two_tabs_each_changing_one_of_the_days_cannot_turn_the_period_round(client, monkeypatch):
+    member = _member()
+    assert _patch(client, member, period="custom", since="2026-05-01", until="2026-05-31").status_code == 200
+    keep, others = display.keep, [{"until": "2026-05-10"}]
+
+    def after_the_other_tab(user, chosen):
+        for its in others:
+            keep(User.objects.get(pk=user.pk), its)
+        return keep(user, chosen)
+
+    monkeypatch.setattr(display, "keep", after_the_other_tab)
+    assert _patch(client, member, since="2026-05-20").status_code == 422
+    kept = display.kept(User.objects.get(pk=member.pk))
+    assert kept["since"] <= kept["until"]
+
+
+@pytest.mark.django_db
 def test_nonsense_is_refused(client):
     member = _member()
     for chosen in (
