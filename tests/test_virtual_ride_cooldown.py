@@ -20,7 +20,7 @@ from tests import trainer_page
 from tests.language_urls import in_language
 from tests.test_virtual_ride_api import API, MemberClientMixin, _ride, _user
 from tests.test_virtual_ride_hrv import _messages
-from trainer import cooldown, fit, tracks
+from trainer import cooldown, fit, records, tracks
 from trainer.models import VirtualRide
 from training import progress
 
@@ -131,6 +131,17 @@ class CoolDownTests(MemberClientMixin, TestCase):
         again = io.StringIO()
         call_command("cooldowns_from_tracks", stdout=again)
         self.assertEqual(again.getvalue(), "0 race(s) given their cool-down\n")
+
+    def test_a_top_a_race_saved_before_keeps_no_value_for_is_the_whole_ride_s_not_its_cool_down_s(self):
+        """Read off the cool-down alone, 100 W and 120 bpm after a race at 200 W and 150, it stood for good (review)."""
+        older = self.save(cool_s=600)
+        none = dict.fromkeys((*records.PEAK_FIELDS, "max_hr_bpm"))
+        VirtualRide.objects.filter(pk=older.pk).update(cooldown_s=0, cooldown_m=0, **none)
+        call_command("cooldowns_from_tracks", stdout=io.StringIO())
+        older.refresh_from_db()
+        self.assertEqual((older.peak_5s_w, older.peak_15m_w, older.max_hr_bpm), (200, 200, 150))
+        self.assertEqual(older.peak_20m_w, 175)  # longer than the race: 15 minutes of it and 5 of its cool-down
+        self.assertIsNone(older.peak_60m_w)
 
     def test_a_browser_that_froze_in_a_race_saved_before_adds_nothing_to_its_peaks(self):
         """Its page counted the frozen seconds as nought, and the track has no points for them: read straight across,
