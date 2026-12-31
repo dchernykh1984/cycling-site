@@ -9,7 +9,7 @@ from __future__ import annotations
 import datetime
 import functools
 from http import HTTPStatus
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from django.conf import settings
 from django.http import HttpResponse
@@ -22,9 +22,10 @@ from ninja.errors import HttpError
 from accounts.models import ManagedMember
 from accounts.roles import EDIT_READY_WORKOUTS, at_least
 from api.auth import member_auth
-from api.schemas import LocalizedStr, asked_language, localize_field
+from api.schemas import LocalizedStr, asked_language, localize_field, refuse_nulls
 from trainer import intervals
-from training import access, assistant, ftp, own_plan, plan_file, progress, sync, weight, workouts
+from trainer.records import counted
+from training import access, assistant, display, ftp, own_plan, plan_file, progress, sync, weight, workouts
 from training import steps as workout_steps
 from training.estimates import hr_zones
 from training.fit_out import FitRefusedError, fit
@@ -442,22 +443,22 @@ def take_ready(
 # -- FTP, threshold heart rate, weight -------------------------------------
 
 
-def _ftp_value(value: FtpValue) -> FtpValueOut:
+def _ftp_value(value: FtpValue, waiting: FtpValue | None = None) -> FtpValueOut:
     return FtpValueOut(
         id=value.pk, day=value.day, watts=value.watts, kind=value.kind, source=value.source,
-        proposed=value.proposed, ride_id=value.ride_id, service_ride_id=value.service_ride_id,
+        proposed=value == waiting, ride_id=value.ride_id, service_ride_id=value.service_ride_id,
     )  # fmt: skip
 
 
 @router.get("/ftp", response=FtpOut, auth=member_auth, summary="A member's FTP: what rides use, the proposal, history")
 def get_ftp(request, member: int | None = None):
     owner = access.member_for(request.auth, member)
-    values = list(FtpValue.objects.filter(user=owner))
+    values = list(ftp.standing(FtpValue.objects.filter(user=owner)))
     accepted = [v for v in values if v.kind == FtpValue.Kind.ACCEPTED]
-    waiting = next((v for v in values if v.proposed), None)
+    waiting = ftp.waiting(owner)
     return FtpOut(
         reference=ftp.reference(owner), accepted=accepted[-1].watts if accepted else None,
-        waiting=_ftp_value(waiting) if waiting else None, history=[_ftp_value(v) for v in values],
+        waiting=_ftp_value(waiting, waiting) if waiting else None, history=[_ftp_value(v, waiting) for v in values],
     )  # fmt: skip
 
 
@@ -476,7 +477,7 @@ def get_threshold(request, member: int | None = None):
     owner = access.member_for(request.auth, member)
     return [
         ThresholdOut(day=v.day, bpm=v.bpm, zones=[list(z) for z in hr_zones(v.bpm)])
-        for v in ThresholdHr.objects.filter(user=owner)
+        for v in ftp.standing(ThresholdHr.objects.filter(user=owner))
     ]
 
 
@@ -604,14 +605,27 @@ def fetch_from_intervals(
 # -- Progress and records -----------------------------------------------------
 
 
-class WeekOut(Schema):
-    week: datetime.date  # its Monday
+def _period(since: datetime.date | None, until: datetime.date | None) -> tuple:
+    if since and until and until < since:
+        raise HttpError(HTTPStatus.UNPROCESSABLE_ENTITY, _("The period ends before it begins"))
+    return since, until
+
+
+class VolumeOut(Schema):
     rides: int
     hours: float
     km: float
     climb_m: float
     kcal: int
     estimate: bool  # some of its kilocalories estimated (FR-712-071)
+
+
+class WeekOut(VolumeOut):
+    week: datetime.date  # its Monday
+
+
+class MonthOut(VolumeOut):
+    month: datetime.date  # its first day
 
 
 class FtpPointOut(Schema):
@@ -629,6 +643,7 @@ class DayValueOut(Schema):
 
 class ProgressOut(Schema):
     weeks: list[WeekOut]
+    months: list[MonthOut]
     ftp: list[FtpPointOut]
     threshold_hr: list[DayValueOut]
     weight: list[DayValueOut]
@@ -641,13 +656,44 @@ class PeakOut(Schema):
     watts: int
 
 
+RideSource = Literal["site", "intervals"]  # where a ride is from: the site's own, or read from intervals.icu
+
+
+class RideKey(Schema):
+    source: RideSource
+    id: int
+
+
 class PeakRecordOut(PeakOut):
     finished_at: datetime.datetime  # the end of the ride it was set on
+    ride: RideKey
+
+
+class CurvePeakOut(PeakOut):
+    ride: RideKey
 
 
 class CurveOut(Schema):
     year: int
+    peaks: list[CurvePeakOut]
+
+
+class PoweredRideOut(RideKey):
+    """A ride as its power is judged by (FR-712-082)."""
+
+    day: datetime.date  # its rider's own
+    finished_at: datetime.datetime
+    name: str  # its route's; none for a ride read from a service
+    kind: str
+    duration_s: int
+    distance_m: int
+    climb_m: int
+    avg_power_w: int | None
+    measured: bool  # by a power meter or a trainer
     peaks: list[PeakOut]
+    power_counts: bool
+    strava_url: str
+    intervals_url: str
 
 
 class RouteRecordOut(Schema):
@@ -662,19 +708,32 @@ class RouteRecordOut(Schema):
 class TrainingRecordsOut(Schema):
     routes: list[RouteRecordOut]
     peaks: list[PeakRecordOut]
-    years: list[CurveOut]
+    years: list[CurveOut]  # every year's, whatever the period
+    rides: list[PoweredRideOut]  # those the peaks and the curves name, and those whose power does not count
 
 
-def _peaks(found: dict[int, int]) -> list[PeakOut]:
-    return [PeakOut(seconds=seconds, watts=watts) for seconds, watts in found.items()]
+def _set_on(ride) -> dict:
+    """The ride a peak was set on, and when it ended."""
+    return {"finished_at": progress.ended(ride), "ride": {"source": progress.where(ride), "id": ride.pk}}
 
 
-@router.get("/progress", response=ProgressOut, auth=member_auth, summary="Weekly volume, FTP, threshold HR, weight")
-def get_progress(request, member: int | None = None):
+def _ride_out(ride: dict) -> PoweredRideOut:
+    peaks = [PeakOut(seconds=seconds, watts=watts) for seconds, watts in ride["peaks"].items()]
+    return PoweredRideOut(**{**ride, "peaks": peaks})
+
+
+@router.get("/progress", response=ProgressOut, auth=member_auth, summary="Volume, FTP, threshold HR and weight")
+def get_progress(
+    request, member: int | None = None, since: datetime.date | None = None, until: datetime.date | None = None
+):
+    """The volume by weeks and by months, the FTP, the threshold heart rate and the weight, from ``since`` to ``until``,
+    either end left open."""
     owner = access.member_for(request.auth, member)
-    found = progress.series(owner)
+    period = _period(since, until)
+    volume, found = progress.volume(owner, *period), progress.series(owner, *period)
     return ProgressOut(
-        weeks=[WeekOut(**week) for week in progress.weekly(owner)],
+        weeks=[WeekOut(**week) for week in volume["weeks"]],
+        months=[MonthOut(**month) for month in volume["months"]],
         ftp=[FtpPointOut(**point) for point in found["ftp"]],
         threshold_hr=[DayValueOut(day=v["day"], value=v["bpm"]) for v in found["threshold_hr"]],
         weight=[DayValueOut(day=v["day"], value=v["kg"]) for v in found["weight"]],
@@ -685,14 +744,84 @@ def get_progress(request, member: int | None = None):
 @router.get(
     "/records", response=TrainingRecordsOut, auth=member_auth, summary="Route records, best peaks, curves by year"
 )
-def get_records(request, member: int | None = None):
+def get_records(
+    request, member: int | None = None, since: datetime.date | None = None, until: datetime.date | None = None
+):
+    """The best time on each route and the best of each peak length from ``since`` to ``until``, either end left open;
+    the curve of every year."""
     owner = access.member_for(request.auth, member)
-    found = progress.records(owner)
+    found = progress.records(owner, *_period(since, until))
     return TrainingRecordsOut(
         routes=[RouteRecordOut(**route) for route in found["routes"]],
-        peaks=[PeakRecordOut(seconds=s, watts=w, finished_at=at) for s, (w, at) in found["peaks"].items()],
-        years=[CurveOut(year=year, peaks=_peaks(curve)) for year, curve in found["years"].items()],
+        peaks=[PeakRecordOut(seconds=s, watts=w, **_set_on(ride)) for s, (w, ride) in found["peaks"].items()],
+        years=[
+            CurveOut(year=year, peaks=[CurvePeakOut(seconds=s, watts=w, **_set_on(r)) for s, (w, r) in curve.items()])
+            for year, curve in found["years"].items()
+        ],
+        rides=[_ride_out(ride) for ride in found["rides"]],
     )
+
+
+class PowerIn(Schema):
+    counts: bool  # false: its power leaves the peaks, the curves and the FTP (FR-712-082)
+
+
+@router.put(
+    "/rides/{source}/{ride_id}/power",
+    response=PoweredRideOut,
+    auth=member_auth,
+    summary="Count a ride's power, or not",
+)
+def count_ride_power(request, source: RideSource, ride_id: int, payload: PowerIn, member: int | None = None):
+    owner = access.member_for(request.auth, member)
+    rides = counted(owner) if source == progress.SITE else progress.service_rides(owner)
+    ride = get_object_or_404(rides, pk=ride_id)
+    ftp.count_power(ride, payload.counts)
+    return _ride_out(progress.told(ride))
+
+
+# -- How the reader likes it shown (training.display) -------------------------
+
+
+class DisplayOut(Schema):
+    period: display.Period
+    since: datetime.date | None  # of a custom period
+    until: datetime.date | None
+    curves: display.Curves
+    turn: int  # the surface's, in degrees
+    tilt: int
+    hidden_years: list[int]
+    open_tables: list[display.Table]
+
+
+Year = Annotated[int, Field(ge=1990, le=2100)]
+
+
+class DisplayPatch(Schema):
+    period: display.Period | None = None
+    since: datetime.date | None = None
+    until: datetime.date | None = None
+    curves: display.Curves | None = None
+    turn: int | None = Field(None, ge=0, lt=360)
+    tilt: int | None = Field(None, ge=display.TILT[0], le=display.TILT[1])
+    hidden_years: list[Year] | None = Field(None, max_length=100)
+    open_tables: list[display.Table] | None = Field(None, max_length=len(display.Table))
+
+
+@router.get("/display", response=DisplayOut, auth=member_auth, summary="How I like Training shown")
+def my_display(request):
+    return display.kept(request.auth)
+
+
+@router.patch("/display", response=DisplayOut, auth=member_auth, summary="Keep how I like Training shown")
+def keep_display(request, payload: DisplayPatch):
+    chosen = payload.model_dump(mode="json", exclude_unset=True)
+    refuse_nulls(chosen, *(field for field in display.DEFAULTS if field not in ("since", "until")))
+    after = DisplayOut(**{**display.kept(request.auth), **chosen})
+    _period(after.since, after.until)
+    if after.period == display.Period.CUSTOM and not (after.since and after.until):
+        raise HttpError(HTTPStatus.UNPROCESSABLE_ENTITY, _("A period of your own needs its first and its last day"))
+    return display.keep(request.auth, chosen)
 
 
 # -- The mentor notice --------------------------------------------------------

@@ -9551,3 +9551,11 @@ msgstr "%(share)s FTP"
 msgctxt "cadence"
 msgid "rpm"
 msgstr "об/мин"
+
+#: api/endpoints/training.py
+msgid "The period ends before it begins"
+msgstr "Период заканчивается раньше, чем начинается"
+
+#: api/endpoints/training.py
+msgid "A period of your own needs its first and its last day"
+msgstr "Для своего периода укажите первый и последний день"

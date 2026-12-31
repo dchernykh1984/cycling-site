@@ -68,7 +68,7 @@ def after_save(ride: VirtualRide, group_rule: str = "") -> dict:
     rule = _test_rule(ride, group_rule)
     measured = ride.power_source == VirtualRide.PowerSource.MEASURED
     test = _test_came_to(ride, rule, ftp.test_ridden(ride.user, ride, rule) if rule and measured else None)
-    if measured:
+    if measured and ride.power_counts:  # not that of a ride whose twin was marked before it came (dedup)
         ftp.estimate(ride.user, ftp.day_of(ride), fed_by=ride)
         ftp.threshold_from(ride)
     return {"ftp_test": test}

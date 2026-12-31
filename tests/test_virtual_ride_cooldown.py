@@ -71,7 +71,7 @@ class CoolDownTests(MemberClientMixin, TestCase):
         totals = self.anna.get(f"{API}/records").json()
         self.assertEqual((totals["rides"], totals["distance_km"], totals["elevation_m"]), (1, 12.0, 148))
         self.assertAlmostEqual(totals["time_s"], 1500, delta=3)
-        (week,) = progress.weekly(self.user)
+        (week,) = progress.volume(self.user)["weeks"]
         self.assertEqual((week["rides"], week["hours"], week["km"], week["climb_m"]), (1, 0.42, 12.0, 148))
         (rider,) = report.build("week")["site"]["riders"]
         self.assertAlmostEqual(rider["seconds"], 1500, delta=3)

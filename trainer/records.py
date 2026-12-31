@@ -6,6 +6,7 @@ count for power, which is the rider's own, and set no top speed, which a wind be
 they set in a wind of up to ROUTE_TIME_WIND_MS.
 """
 
+import datetime
 import json
 import re
 from dataclasses import dataclass
@@ -14,7 +15,7 @@ from pathlib import Path
 
 from django.conf import settings
 from django.db.models import Count, F, Max, Min, Q, Sum
-from django.db.models.functions import Greatest
+from django.db.models.functions import Coalesce, Greatest, TruncDate
 
 from cycling_site.text_search import search_words
 
@@ -61,6 +62,21 @@ def counted_rides():
 def counted(user):
     """The rides that may set a record: the member's own, not in demo mode."""
     return counted_rides().filter(user=user)
+
+
+def powered(user):
+    """The counted rides whose power counts too: in the peaks, the curves and the FTP (issue #813)."""
+    return counted(user).filter(power_counts=True)
+
+
+def within(rides, since: datetime.date | None = None, until: datetime.date | None = None):
+    """``rides`` of the days from ``since`` to ``until``, either end open: a ride's day is its rider's own, an older
+    one's its finish's UTC date (training.ftp.day_of)."""
+    if since or until:
+        rides = rides.annotate(day=Coalesce("ridden_on", TruncDate("finished_at", tzinfo=datetime.UTC)))
+    if since:
+        rides = rides.filter(day__gte=since)
+    return rides.filter(day__lte=until) if until else rides
 
 
 def still_air(user):
@@ -128,13 +144,19 @@ class RouteBest:
     best_avg_power_w: int | None
 
 
-def route_bests(user) -> list[RouteBest]:
-    """The fastest time on each route the member has ridden whole from its start, with how many times they did:
-    every whole lap of every ride (the maintainer, 2026-12-14: two laps in a ride and three in another are five
-    attempts, not two), a ride that names no laps counting for one."""
-    rides = timed(user)
-    laps = Sum(Greatest(F("route_laps"), 1))
-    stats = {row["route"]: row for row in rides.values("route").annotate(attempts=laps, best_power=Max("avg_power_w"))}
+def route_bests(user, since: datetime.date | None = None, until: datetime.date | None = None) -> list[RouteBest]:
+    """The fastest time on each route the member has ridden whole from its start in a period, or ever, with how many
+    times they did: every whole lap of every ride (the maintainer, 2026-12-14: two laps in a ride and three in another
+    are five attempts, not two), a ride that names no laps counting for one; and their best average power on it, of the
+    rides whose power counts."""
+    rides = within(timed(user), since, until)
+    stats = {
+        row["route"]: row
+        for row in rides.values("route").annotate(
+            attempts=Sum(Greatest(F("route_laps"), 1)),
+            best_power=Max("avg_power_w", filter=Q(power_counts=True)),
+        )
+    }
     bests: dict[str, VirtualRide] = {}
     for ride in rides.order_by("route", "route_time_s", "finished_at"):
         bests.setdefault(ride.route, ride)
@@ -170,9 +192,18 @@ def totals(user) -> dict:
 
 def summary(user) -> dict:
     """Totals, record peaks and top speed over the counted rides."""
-    peaks = counted(user).aggregate(**{field: Max(field) for field in PEAK_FIELDS})
+    peaks = powered(user).aggregate(**{field: Max(field) for field in PEAK_FIELDS})
     peaks["max_speed_kmh"] = still_air(user).aggregate(top=Max("max_speed_kmh"))["top"]
     return {**totals(user), "max_speed_kmh": peaks.pop("max_speed_kmh"), "peaks": peaks, "routes": route_bests(user)}
+
+
+def _new_peaks(before, ride: VirtualRide) -> list[str]:
+    """The peaks ``ride`` raises over the rides ``before`` it whose power counts: none where there is none to beat."""
+    earlier = before.filter(power_counts=True)
+    if not ride.power_counts or not earlier.exists():
+        return []
+    best = earlier.aggregate(**{field: Max(field) for field in PEAK_FIELDS})
+    return [field for field in PEAK_FIELDS if (getattr(ride, field) or 0) > (best[field] or 0)]
 
 
 def new_records(user, ride: VirtualRide) -> list[str]:
@@ -197,16 +228,10 @@ def new_records(user, ride: VirtualRide) -> list[str]:
             found.append("route_first")
         elif ride.route_time_s < best:
             found.append("route_best")
-    if not before.exists():
-        return found
-    previous = before.aggregate(**{field: Max(field) for field in PEAK_FIELDS})
-    previous["max_speed"] = before.filter(wind_ms=0).aggregate(top=Max("max_speed_kmh"))["top"]
-    for field in PEAK_FIELDS:
-        value = getattr(ride, field)
-        if value and value > (previous[field] or 0):
-            found.append(field)
+    found += _new_peaks(before, ride)
     # a top speed beats one ridden in still air, and none before it was
-    if not ride.wind_ms and previous["max_speed"] is not None and ride.max_speed_kmh > previous["max_speed"]:
+    top = before.filter(wind_ms=0).aggregate(top=Max("max_speed_kmh"))["top"]
+    if not ride.wind_ms and top is not None and ride.max_speed_kmh > top:
         found.append("max_speed_kmh")
     return found
 

@@ -1,0 +1,267 @@
+"""A ride whose power does not count (issue #813, FR-712-082): marked by the member or their mentor, it leaves the
+peaks, the curves, the new records' comparison and the FTP, stays in the volume, and comes back whole."""
+
+import datetime
+import itertools
+import random
+import uuid
+
+import pytest
+from django.db import transaction
+from django.utils import timezone
+
+from accounts.models import ManagedMember, User
+from trainer.models import VirtualRide
+from trainer.records import new_records, peak_field, route_bests, summary
+from training import dedup, ftp, progress, saving
+from training.estimates import CP_SECONDS
+from training.models import FtpTestRule, FtpValue, ServiceRide, ThresholdHr, WeightEntry
+
+API = "/api/v1/training"
+DAY = datetime.date(2026, 9, 1)
+NOON = datetime.datetime(2026, 9, 1, 12, tzinfo=datetime.UTC)
+
+
+def _member(name="rider"):
+    member = User.objects.create_user(username=name, email=f"{name}@example.com", password="x", api_token=uuid.uuid4())
+    WeightEntry.objects.create(user=member, day=DAY - datetime.timedelta(days=30), kg="75.0", where="training")
+    # chosen before every ride here, by the day and by the clock: what each day's estimate is measured against
+    FtpValue.objects.create(
+        user=member, day=DAY - datetime.timedelta(days=30), at=NOON - datetime.timedelta(days=30), watts=240,
+        kind=FtpValue.Kind.ACCEPTED,
+    )  # fmt: skip
+    return member
+
+
+def _efforts(cp, w_prime=20000):
+    return {peak_field(seconds): round(cp + w_prime / seconds) for seconds in CP_SECONDS}
+
+
+def _site(member, cp, off=0, hours=0, **fields):
+    return VirtualRide.objects.create(
+        user=member, route="center", duration_s=3600, distance_m=30000, elevation_gain_m=200, avg_power_w=cp,
+        finished_at=NOON + datetime.timedelta(days=off, hours=hours), ridden_on=DAY + datetime.timedelta(days=off),
+        **{"power_source": VirtualRide.PowerSource.MEASURED, **_efforts(cp), "peak_20m_hr": 160, **fields},
+    )  # fmt: skip
+
+
+def _service(member, cp, off=0, external_id="1"):
+    day = DAY + datetime.timedelta(days=off)
+    return ServiceRide.objects.create(
+        user=member, service="intervals", external_id=external_id, ridden_on=day, measured_power=True,
+        started_at=NOON - datetime.timedelta(hours=8) + datetime.timedelta(days=off), elapsed_s=3600, duration_s=3600,
+        distance_m=40000, climb_m=100, **_efforts(cp),
+    )  # fmt: skip
+
+
+def _state(member) -> dict:
+    """All that is made of the rides' power, as its readers see it."""
+    waits = ftp.waiting(member)
+    records = progress.records(member)
+    return {
+        "ftp": [(v.day, v.kind, v.watts, v.ride_id, v.service_ride_id) for v in _shown(member)],
+        "threshold": [(v.day, v.bpm, v.ride_id) for v in ftp.standing(ThresholdHr.objects.filter(user=member))],
+        "waits": waits and (waits.day, waits.kind, waits.watts),
+        "peaks": {seconds: (watts, ride.pk) for seconds, (watts, ride) in records["peaks"].items()},
+        "years": {y: {s: (w, r.pk) for s, (w, r) in curve.items()} for y, curve in records["years"].items()},
+        "summary": summary(member),
+    }
+
+
+def _shown(member):
+    return ftp.standing(FtpValue.objects.filter(user=member))
+
+
+def _estimates_without(member, gone) -> dict:
+    """Each day's estimate as one made afresh would come out had the rides ``gone`` no power meter at all."""
+    days = [v.day for v in FtpValue.objects.filter(user=member, kind=FtpValue.Kind.ESTIMATE)]
+    found = {}
+    with transaction.atomic():
+        for ride in gone:
+            meter = (
+                {"power_source": VirtualRide.PowerSource.ESTIMATED}
+                if isinstance(ride, VirtualRide)
+                else {"measured_power": False}
+            )
+            type(ride).objects.filter(pk=ride.pk).update(**meter, power_counts=True)
+        FtpValue.objects.filter(user=member, kind=FtpValue.Kind.ESTIMATE).delete()
+        for day in days:
+            value = ftp.estimate(member, day)
+            if value:
+                found[day] = value.watts
+        transaction.set_rollback(True)
+    return found
+
+
+@pytest.mark.django_db
+def test_rides_marked_and_returned_in_any_order_leave_the_ftp_as_without_them_and_come_back_whole():
+    """Every set of six rides -- two of one day, one read from intervals.icu, one no effort counts in, one 95 days on --
+    gone through one mark at a time, a different way each: at each the estimates are those made with none of the marked
+    rides' power, one that nothing makes is out of sight, and with every ride back all is as it was before the first."""
+    member = _member()
+    rides = [
+        _site(member, 250), _site(member, 270, off=10), _site(member, 262, off=10, hours=3),
+        _service(member, 281, off=30), _site(member, 120, off=40), _site(member, 255, off=105),
+    ]  # fmt: skip
+    for ride in rides:
+        if isinstance(ride, VirtualRide):
+            saving.after_save(ride)
+        else:
+            ftp.estimate(member, ride.ridden_on, fed_by=ride)
+    before = _state(member)
+    assert len([v for v in before["ftp"] if v[1] == "estimate"]) == 5 and before["waits"] and before["threshold"]
+    everyone, gone = set(range(len(rides))), set()
+    order = random.Random(813)  # noqa: S311 -- the same way through them every run
+    sets = [set(some) for size in everyone for some in itertools.combinations(sorted(everyone), size + 1)]
+    order.shuffle(sets)
+    checked = 0
+    for wanted in [*sets, set()]:
+        moves = list(wanted ^ gone)
+        order.shuffle(moves)
+        for at in moves:
+            ftp.count_power(rides[at], at in gone)
+            gone ^= {at}
+        shown = {v.day: v.watts for v in _shown(member).filter(kind=FtpValue.Kind.ESTIMATE)}
+        assert shown == _estimates_without(member, [rides[i] for i in gone]), sorted(gone)
+        marked = {rides[i].pk for i in gone if isinstance(rides[i], VirtualRide)}
+        assert not marked & {v.ride_id for v in _shown(member)}, sorted(gone)
+        assert not marked & {v.ride_id for v in ftp.standing(ThresholdHr.objects.filter(user=member))}, sorted(gone)
+        checked += 1
+    assert checked == 64 and not gone
+    assert _state(member) == before
+
+
+@pytest.mark.django_db
+def test_a_ride_s_power_not_counted_leaves_the_records_and_stays_in_the_volume():
+    member = _member()
+    broken = _site(member, 400, route_time_s=1500)
+    good = _site(member, 260, off=1, route_time_s=1600)
+    volume, best = progress.volume(member), route_bests(member)[0]
+    assert best.duration_s == 1500 and best.best_avg_power_w == 400
+    ftp.count_power(broken, False)
+    found = progress.records(member)
+    assert {ride.pk for _, ride in found["peaks"].values()} == {good.pk}
+    assert {ride.pk for curve in found["years"].values() for _, ride in curve.values()} == {good.pk}
+    assert summary(member)["peaks"]["peak_5s_w"] == good.peak_5s_w
+    # its time on the route is the road's, not the meter's; its average power is the meter's
+    best = route_bests(member)[0]
+    assert best.duration_s == 1500 and best.best_avg_power_w == 260 and best.attempts == 2
+    assert progress.volume(member) == volume
+    # those named and those not counted, the latest first, each with its mark
+    assert [(ride["id"], ride["power_counts"]) for ride in found["rides"]] == [(good.pk, True), (broken.pk, False)]
+    # the next ride's records are measured against the rides whose power counts
+    following = _site(member, 300, off=2)
+    assert "peak_20m_w" in new_records(member, following)
+    ftp.count_power(broken, True)
+    assert "peak_20m_w" not in new_records(member, following)
+    ftp.count_power(following, False)
+    assert not [field for field in new_records(member, following) if field.startswith("peak_")]
+
+
+@pytest.mark.django_db
+def test_a_proposal_made_of_a_ride_s_power_waits_for_no_one_while_it_does_not_count():
+    member = _member()
+    ride = _site(member, 280)
+    test = ftp.test_ridden(member, ride, FtpTestRule.TWENTY)
+    assert ftp.waiting(member) == test
+    ftp.count_power(ride, False)
+    assert ftp.waiting(member) is None
+    with pytest.raises(ValueError):
+        ftp.accept(test, member)
+    ftp.count_power(ride, True)
+    assert ftp.waiting(member) == test
+    accepted = ftp.accept(test, member)
+    # an FTP accepted is its rider's word: it stays
+    ftp.count_power(ride, False)
+    assert ftp.reference(member) == accepted.watts and accepted in list(_shown(member))
+
+
+@pytest.mark.django_db
+def test_an_estimate_made_anew_without_the_ride_it_hung_on_is_seen_again():
+    member = _member()
+    broken = _site(member, 280)
+    saving.after_save(broken)
+    ftp.count_power(broken, False)
+    assert not _shown(member).filter(kind=FtpValue.Kind.ESTIMATE).exists()
+    assert ftp.estimate(member, DAY) is None  # Training opened again: nothing to make one of
+    _site(member, 265)
+    value = ftp.estimate(member, DAY)
+    assert value.watts == 265 and value in list(_shown(member))
+
+
+@pytest.mark.django_db
+def test_a_ride_s_mark_goes_over_to_the_twin_kept_in_its_place():
+    member = _member()
+    read = _service(member, 400)
+    ftp.count_power(read, False)
+    # the same ride's own copy, sent late from an app that had no connection
+    came = _site(member, 400, hours=-7)
+    saving.after_save(came)
+    read.refresh_from_db()
+    came.refresh_from_db()
+    assert read.duplicate_of_ride == came and not came.power_counts
+    assert not progress.records(member)["peaks"] and not _shown(member).exclude(kind=FtpValue.Kind.ACCEPTED).exists()
+    # two head units on one ride: the one with a power meter is kept, whichever of them was read and marked first
+    other = _service(member, 380, off=5, external_id="2")
+    ServiceRide.objects.filter(pk=other.pk).update(measured_power=False)
+    ftp.count_power(other, False)
+    better = _service(member, 380, off=5, external_id="3")
+    dedup.service_ride_read(better)
+    better.refresh_from_db()
+    assert better.duplicate_of is None and not better.power_counts
+
+
+@pytest.mark.django_db
+def test_a_member_marks_their_ride_a_mentor_their_member_s_and_no_one_another_s(client):
+    member, mentor, stranger = _member(), _member("mentor"), _member("stranger")
+    ManagedMember.objects.create(manager=mentor, member=member, accepted_at=timezone.now())
+    ride, read = _site(member, 280), _service(member, 300, off=3)
+    demo = _site(member, 900, off=4, power_source=VirtualRide.PowerSource.DEMO)
+    twin = _service(member, 281, external_id="2")
+    ServiceRide.objects.filter(pk=twin.pk).update(duplicate_of_ride=ride)
+
+    def put(who, source, pk, counts, **query):
+        url = f"{API}/rides/{source}/{pk}/power"
+        url += "".join(f"?{key}={value}" for key, value in query.items())
+        return client.put(
+            url, {"counts": counts}, content_type="application/json", HTTP_AUTHORIZATION=f"Bearer {who.api_token}"
+        )
+
+    answer = put(member, "site", ride.pk, False)
+    assert answer.status_code == 200, answer.content
+    told = answer.json()
+    assert (told["id"], told["source"], told["power_counts"], told["day"]) == (ride.pk, "site", False, "2026-09-01")
+    assert put(mentor, "intervals", read.pk, False, member=member.pk).status_code == 200
+    ride.refresh_from_db()
+    read.refresh_from_db()
+    assert not ride.power_counts and not read.power_counts
+    assert put(mentor, "site", ride.pk, True, member=member.pk).json()["power_counts"] is True
+    ride.refresh_from_db()
+    assert ride.power_counts
+    for who, source, pk, query in (
+        (stranger, "site", ride.pk, {}), (stranger, "site", ride.pk, {"member": member.pk}),
+        (mentor, "site", ride.pk, {}), (member, "site", demo.pk, {}), (member, "intervals", twin.pk, {}),
+        (member, "intervals", ride.pk + 1000, {}),
+    ):  # fmt: skip
+        assert put(who, source, pk, False, **query).status_code == 404, (who.username, source, pk, query)
+    assert put(member, "strava", ride.pk, False).status_code == 422
+    ride.refresh_from_db()
+    assert ride.power_counts and ride.finished_at <= timezone.now()
+
+
+@pytest.mark.django_db
+def test_the_api_shows_an_ftp_and_its_proposal_without_a_ride_that_does_not_count(client):
+    member = _member()
+    ride = _site(member, 280)
+    saving.after_save(ride)
+    headers = {"HTTP_AUTHORIZATION": f"Bearer {member.api_token}"}
+    shown = client.get(f"{API}/ftp", **headers).json()
+    assert [(v["kind"], v["proposed"]) for v in shown["history"]] == [("accepted", False), ("estimate", True)]
+    assert shown["waiting"]["watts"] == 280
+    assert client.get(f"{API}/threshold-hr", **headers).json()
+    ftp.count_power(ride, False)
+    gone = client.get(f"{API}/ftp", **headers).json()
+    assert [v["kind"] for v in gone["history"]] == ["accepted"] and gone["waiting"] is None
+    assert gone["reference"] == shown["reference"] == 240
+    assert client.get(f"{API}/threshold-hr", **headers).json() == []
+    assert client.post(f"{API}/ftp/{shown['waiting']['id']}/accept", **headers).status_code == 409

@@ -2,7 +2,8 @@
 own when the site sent it there (``trainer.IntervalsUpload``); else two rides are one when their starts, in UTC, are
 within five minutes and their lengths within a tenth. The one kept: the site's ride, else the one with measured power,
 else the longer; the other is marked (``duplicate_of_ride`` / ``duplicate_of``) and left out of every sum and curve.
-Run on every save of a site ride and on every service ride read, so the order the two arrive in does not matter.
+Run on every save of a site ride and on every service ride read, so the order the two arrive in does not matter; a mark
+that its power does not count (issue #813), put on the one that came first, goes over to the one kept.
 """
 
 from __future__ import annotations
@@ -50,8 +51,15 @@ def site_ride_saved(ride: VirtualRide) -> int:
         if one_ride(span, service_span(other)):
             other.duplicate_of_ride, other.duplicate_of = ride, None
             other.save(update_fields=["duplicate_of_ride", "duplicate_of"])
+            _judged_as(other, ride)
             marked += 1
     return marked
+
+
+def _judged_as(drop: ServiceRide, keep: VirtualRide | ServiceRide) -> None:
+    if not drop.power_counts:
+        keep.power_counts = False
+        keep.save(update_fields=["power_counts"])
 
 
 def _site_twin(ride: ServiceRide) -> VirtualRide | None:
@@ -82,6 +90,7 @@ def service_ride_read(ride: ServiceRide) -> None:
         keep, drop = (ride, other) if _better(ride, other) else (other, ride)
         drop.duplicate_of = keep
         drop.save(update_fields=["duplicate_of"])
+        _judged_as(drop, keep)
         if drop == ride:
             return
 

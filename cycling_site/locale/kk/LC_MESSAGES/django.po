@@ -9539,3 +9539,11 @@ msgstr "FTP-ның %(share)s-ы"
 msgctxt "cadence"
 msgid "rpm"
 msgstr "айн/мин"
+
+#: api/endpoints/training.py
+msgid "The period ends before it begins"
+msgstr "Кезеңнің соңғы күні алғашқы күнінен бұрын тұр"
+
+#: api/endpoints/training.py
+msgid "A period of your own needs its first and its last day"
+msgstr "Өз кезеңіңіздің алғашқы және соңғы күнін көрсетіңіз"

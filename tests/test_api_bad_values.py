@@ -240,6 +240,7 @@ def world(db, monkeypatch, settings, tmp_path):
         },
         "number": ProtocolSection.objects.create(competition=event, number=1, name="S").number,
         "ride_id": VirtualRide.objects.create(user=owner, route="medeu", duration_s=60, distance_m=100).pk,
+        "training": {"source": "site"},
         "group_id": GroupRide.objects.create(
             host=owner, route="medeu", start_at=timezone.now() + datetime.timedelta(hours=3)
         ).pk,

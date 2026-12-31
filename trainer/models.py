@@ -105,6 +105,9 @@ class VirtualRide(models.Model):
     cooldown_s = models.FloatField(default=0, db_default=0)
     cooldown_m = models.FloatField(default=0, db_default=0)
     cooldown_climb_m = models.FloatField(default=0, db_default=0)
+    # Whether its power counts in the peaks, the curves and the FTP: no, once its rider or their mentor saw the meter
+    # lied (issue #813). Its time, metres and climb count all the same.
+    power_counts = models.BooleanField(default=True, db_default=True)
 
     class Meta:
         ordering = ("-finished_at",)

@@ -209,6 +209,9 @@ WHO = {
         POST /training/intervals/fetch/{event_id}
         GET /training/progress
         GET /training/records
+        PUT /training/rides/{source}/{ride_id}/power
+        GET /training/display
+        PATCH /training/display
         POST /training/notice/seen
         POST /uploads/
         DELETE /uploads/{upload_id}

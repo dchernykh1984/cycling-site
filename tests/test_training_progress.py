@@ -1,5 +1,6 @@
-"""Progress and records (FR-712-070, FR-712-071, FR-712-080, FR-712-081): weeks, kilocalories, FTP per kilogram and
-the year curves, over the site's counted rides and the service rides, a twin left out."""
+"""Progress and records (FR-712-070, FR-712-071, FR-712-080, FR-712-081): the volume by weeks and months, kilocalories,
+FTP per kilogram, the period's records and the year curves, over the site's counted rides and the service rides, a twin
+left out."""
 
 import datetime
 import uuid
@@ -8,9 +9,9 @@ import pytest
 from django.utils import timezone
 
 from accounts.models import User
-from trainer.models import VirtualRide
+from trainer.models import IntervalsUpload, VirtualRide
 from training import progress
-from training.models import FtpValue, ServiceRide, WeightEntry
+from training.models import FtpValue, ServiceRide, ThresholdHr, WeightEntry
 
 MONDAY = datetime.date(2026, 12, 21)
 
@@ -44,7 +45,7 @@ def test_a_week_sums_the_site_s_rides_and_the_service_s_a_demo_ride_and_a_twin_l
     kept = _outdoor(member, MONDAY + datetime.timedelta(days=2), work_kj=1500, measured_power=True)
     _outdoor(member, MONDAY + datetime.timedelta(days=2), external_id="2", work_kj=1500, duplicate_of=kept)
     _ride(member, MONDAY + datetime.timedelta(days=7), work_kj=500)  # the next week's Monday
-    this, following = progress.weekly(member)
+    this, following = progress.volume(member)["weeks"]
     assert this == {
         "week": MONDAY,
         "rides": 2,
@@ -55,6 +56,41 @@ def test_a_week_sums_the_site_s_rides_and_the_service_s_a_demo_ride_and_a_twin_l
         "estimate": False,
     }
     assert following["week"] == MONDAY + datetime.timedelta(days=7) and following["kcal"] == 500
+    assert progress.volume(member)["months"] == [
+        {"month": MONDAY.replace(day=1), "rides": 3, "hours": 4.0, "km": 120.0, "climb_m": 900, "kcal": 2700,
+         "estimate": False},
+    ]  # fmt: skip
+
+
+@pytest.mark.django_db
+def test_a_period_has_the_rides_and_the_values_of_its_own_days_both_ends_in():
+    member = _member()
+    WeightEntry.objects.create(user=member, day=MONDAY - datetime.timedelta(days=30), kg="80.0", where="training")
+    noon = datetime.datetime(2026, 12, 21, 12, tzinfo=datetime.UTC)
+    for off, watts in ((-1, 500), (0, 300), (3, 310), (4, 600)):
+        day = MONDAY + datetime.timedelta(days=off)
+        _ride(member, day, finished_at=noon + datetime.timedelta(days=off), peak_5s_w=watts, route_time_s=1000 + watts)
+        FtpValue.objects.create(user=member, day=day, watts=watts, kind="estimate")
+        WeightEntry.objects.create(user=member, day=day, kg=f"{70 + off}.0", where="training")
+        ThresholdHr.objects.create(user=member, day=day, bpm=150 + off)
+    period = MONDAY, MONDAY + datetime.timedelta(days=3)
+    assert [week["rides"] for week in progress.volume(member, *period)["weeks"]] == [2]
+    assert [month["rides"] for month in progress.volume(member, *period)["months"]] == [2]
+    shown = progress.series(member, *period)
+    assert [v["watts"] for v in shown["ftp"]] == [300, 310] and [v["bpm"] for v in shown["threshold_hr"]] == [150, 153]
+    assert [v["kg"] for v in shown["weight"]] == [70.0, 73.0]
+    found = progress.records(member, *period)
+    assert (
+        found["peaks"][5][0] == 310 and found["routes"][0]["duration_s"] == 1300 and found["routes"][0]["attempts"] == 2
+    )
+    assert found["years"][2026][5][0] == 600  # a year's curve is the whole year's, whatever the period
+    # an end left open
+    assert progress.records(member, since=period[1])["peaks"][5][0] == 600
+    assert progress.records(member, until=period[1])["peaks"][5][0] == 500
+    # an older ride keeps no day of its rider's own: its finish's in UTC
+    VirtualRide.objects.update(ridden_on=None)
+    assert progress.records(member, *period)["peaks"][5][0] == 310
+    assert progress.records(member, *period)["routes"][0]["attempts"] == 2
 
 
 @pytest.mark.django_db
@@ -97,9 +133,11 @@ def test_each_year_has_its_own_curve_and_the_records_their_best_and_when_it_was_
     # as strong a year later: no new record
     _ride(member, datetime.date(2026, 8, 1), finished_at=first.replace(year=2026, month=8), peak_5s_w=900)
     found = progress.records(member)
-    assert found["years"] == {2025: {5: 900, 1200: 240}, 2026: {5: 900, 1200: 270}}
+    watts = {year: {seconds: best for seconds, (best, _) in curve.items()} for year, curve in found["years"].items()}
+    assert watts == {2025: {5: 900, 1200: 240}, 2026: {5: 900, 1200: 270}}
     ended = outdoor.started_at + datetime.timedelta(seconds=outdoor.elapsed_s)
-    assert found["peaks"] == {5: (900, first), 1200: (270, ended)}
+    set_on = {seconds: (best, progress.ended(ride)) for seconds, (best, ride) in found["peaks"].items()}
+    assert set_on == {5: (900, first), 1200: (270, ended)}
 
 
 @pytest.mark.django_db
@@ -107,13 +145,32 @@ def test_progress_and_records_are_read_through_the_api(client):
     member = _member()
     WeightEntry.objects.create(user=member, day=MONDAY, kg="70.0", where="training")
     ended = datetime.datetime(2026, 12, 21, 13, 32, tzinfo=datetime.UTC)
-    _ride(member, MONDAY, finished_at=ended, work_kj=700, peak_5s_w=800)
+    ride = _ride(member, MONDAY, finished_at=ended, work_kj=700, peak_5s_w=800, avg_power_w=200, cooldown_m=500)
+    IntervalsUpload.objects.create(ride=ride, activity_id="i77", status=IntervalsUpload.Status.DONE)
     headers = {"HTTP_AUTHORIZATION": f"Bearer {member.api_token}"}
     read = client.get("/api/v1/training/progress", **headers).json()
     assert read["weeks"][0]["kcal"] == 700 and read["weight"] == [{"day": "2026-12-21", "value": 70.0}]
+    assert read["months"][0]["month"] == "2026-12-01" and read["months"][0]["kcal"] == 700
     records = client.get("/api/v1/training/records", **headers).json()
-    assert records["peaks"] == [{"seconds": 5, "watts": 800, "finished_at": "2026-12-21T13:32:00Z"}]
-    assert records["years"] == [{"year": 2026, "peaks": [{"seconds": 5, "watts": 800}]}]
+    key = {"source": "site", "id": ride.pk}
+    assert records["peaks"] == [{"seconds": 5, "watts": 800, "finished_at": "2026-12-21T13:32:00Z", "ride": key}]
+    assert records["years"] == [{"year": 2026, "peaks": [{"seconds": 5, "watts": 800, "ride": key}]}]
+    assert records["rides"] == [
+        {
+            **key, "day": "2026-12-21", "finished_at": "2026-12-21T13:32:00Z", "name": ride.route_name or "center",
+            "kind": ride.kind_label, "duration_s": 3600, "distance_m": 30500, "climb_m": 200, "avg_power_w": 200,
+            "measured": True, "peaks": [{"seconds": 5, "watts": 800}], "power_counts": True, "strava_url": "",
+            "intervals_url": "https://intervals.icu/activities/i77",
+        }
+    ]  # fmt: skip
+    # the same of a period; one that ends before it begins is refused in words
+    for path in ("progress", "records"):
+        url = f"/api/v1/training/{path}"
+        later = client.get(url, {"since": "2026-12-22"}, **headers).json()
+        assert not later.get("weeks") and not later.get("peaks")
+        assert client.get(url, {"since": "2026-12-21", "until": "2026-12-21"}, **headers).json().keys() == later.keys()
+        refused = client.get(url, {"since": "2026-12-22", "until": "2026-12-21"}, **headers)
+        assert refused.status_code == 422 and "ends before it begins" in refused.json()["detail"]
 
 
 @pytest.mark.django_db

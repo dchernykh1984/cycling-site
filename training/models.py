@@ -151,6 +151,8 @@ class ServiceRide(models.Model):
     peak_20m_w = models.PositiveIntegerField(null=True, blank=True)
     peak_30m_w = models.PositiveIntegerField(null=True, blank=True)
     peak_60m_w = models.PositiveIntegerField(null=True, blank=True)
+    # as the site's own rides have it (trainer.VirtualRide.power_counts); a ride read again keeps it
+    power_counts = models.BooleanField(default=True, db_default=True)
 
     class Meta:
         ordering: ClassVar[list[str]] = ["-started_at", "pk"]
@@ -160,6 +162,10 @@ class ServiceRide(models.Model):
 
     def __str__(self) -> str:
         return f"{self.service} {self.external_id} (u{self.user_id})"
+
+    @property
+    def activity_url(self) -> str:
+        return f"https://intervals.icu/activities/{self.external_id}"
 
 
 class FtpValue(models.Model):
