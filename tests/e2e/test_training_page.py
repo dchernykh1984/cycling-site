@@ -453,12 +453,12 @@ def test_a_workout_planned_in_intervals_icu_is_looked_at_before_it_is_brought(pa
     expect(hills).to_contain_text("Up the hill")
     expect(hills.get_by_role("alert")).to_have_count(0)
     expect(hills.locator(".training-steps")).to_have_text("30:00, 90% of FTP")
-    spin.locator("summary").click()
-    expect(spin.locator(".training-steps")).to_be_visible()
     for _twice in range(2):
         hills.locator("summary").click()
     expect(hills.locator(".training-steps")).to_be_visible()
-    assert asked == ["3", "3", "4"]  # what is there is not asked for again
+    spin.locator("summary").click()
+    expect(spin.locator(".training-steps")).to_be_visible()
+    assert asked == ["3", "3", "4"]  # what is there is not asked for again: it would have been before the last one
     expect(hills.get_by_role("button", name="Bring here")).to_be_visible()
     _nothing_off_the_edge(page)
     assert not Workout.objects.filter(owner=member).exists()  # looked at, nothing is kept
