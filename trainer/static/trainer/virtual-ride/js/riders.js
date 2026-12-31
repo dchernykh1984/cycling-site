@@ -224,6 +224,13 @@ function shinTex(ch) {
 }
 const UPV = new THREE.Vector3(0, 1, 0), _sv = new THREE.Vector3();
 function placeSeg(m, a, b) { _sv.subVectors(b, a); const L = _sv.length() || 1e-4; m.position.copy(a).addScaledVector(_sv, .5); m.quaternion.setFromUnitVectors(UPV, _sv.multiplyScalar(1 / L)); m.scale.y = L; }
+// a tube of a figure, 1 long: each end takes the colour its picture has at that edge. three.js squeezes the whole picture
+// onto an end, and a sleeve's cuff showed on the shoulder, a jersey's word along the collar
+function tubeShape(top, bottom, sides) {
+  const shape = new THREE.CylinderGeometry(top, bottom, 1, sides), { normal, uv } = shape.attributes;
+  for (let i = 0; i < normal.count; i++) if (Math.abs(normal.getY(i)) === 1) uv.setXY(i, 0, normal.getY(i) > 0 ? 1 : 0);
+  return shape;
+}
 // a rider's figure: the hips' and the shoulders' width, the torso's width and its top radius, the arms' and legs'
 // thickness -- a man's as the model always had them, a woman's narrower above and wider below
 const MALE_FIGURE = { hips: 1.15, shoulders: 1.45, torso: 1.25, chest: .135, limbs: 1 };
@@ -240,7 +247,7 @@ function makeRider(ch) {
   const mGlass = new THREE.MeshStandardMaterial({ color: ch.glass || 0x0d0f12, metalness: ch.mirror ? .9 : .2, roughness: ch.mirror ? .15 : .4, emissive: ch.mirror ? ch.glass : 0, emissiveIntensity: ch.mirror ? .25 : 0 });
   const mJersey = new THREE.MeshLambertMaterial({ map: jerseyTex(ch) });
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
-  const tube = (a, b, r, m, r2) => { const t = new THREE.Mesh(new THREE.CylinderGeometry(r, r2 == null ? r : r2, 1, cut(12)), m); placeSeg(t, a, b); g.add(t); return t; };
+  const tube = (a, b, r, m, r2) => { const t = new THREE.Mesh(tubeShape(r, r2 == null ? r : r2, cut(12)), m); placeSeg(t, a, b); g.add(t); return t; };
   const ball = (p, r, m) => { const s = new THREE.Mesh(new THREE.SphereGeometry(r, cut(16), cut(12)), m); s.position.copy(p); g.add(s); return s; };
   // велосипед
   [.52, -.48].forEach(z => {
@@ -304,7 +311,7 @@ function makeRider(ch) {
     tube(so, el, .055 * fig.limbs * bw, mSleeve, .048 * fig.limbs * bw); ball(el, .045 * fig.limbs, mForearm); tube(el, ha, .042 * fig.limbs * bw, mForearm, .036 * fig.limbs); ball(ha, .045, mDark);
   });
   const legs = [-1, 1].map(s => {
-    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(.08 * fig.limbs * bw, .062 * fig.limbs, 1, cut(10)), mThigh), shin = new THREE.Mesh(new THREE.CylinderGeometry(.056 * fig.limbs * bw, .04 * fig.limbs, 1, cut(10)), mShin);
+    const thigh = new THREE.Mesh(tubeShape(.08 * fig.limbs * bw, .062 * fig.limbs, cut(10)), mThigh), shin = new THREE.Mesh(tubeShape(.056 * fig.limbs * bw, .04 * fig.limbs, cut(10)), mShin);
     const knee = new THREE.Mesh(new THREE.SphereGeometry(.058, cut(10), cut(8)), mSkin), shoe = new THREE.Mesh(new THREE.BoxGeometry(.085, .065, .25), mShoe), crank = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, 1, cut(6)), mDark);
     [thigh, shin, knee, shoe, crank].forEach(m => g.add(m));
     return { s, thigh, shin, knee, shoe, crank, hip: V(s * .1, .99, -.17) };
