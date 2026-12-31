@@ -286,6 +286,10 @@ _ALMATY_DRAWN = """() => {
         above: [box(jersey, ch.b, 0, 100, 0, 45), box(jersey, ch.b, 412, 512, 0, 45)],
         below: [box(jersey, ch.b, 0, 100, 76), box(jersey, ch.b, 412, 512, 76)],
         flags: sleeves.map(map => box(map, SKY, 0, 128)), cuffs: sleeves.map(map => box(map, ch.cuff, 0, 128, 0, 40)),
+        // its own colour over the cuff, the jersey's from the arm-pit to the shoulder
+        faded: sleeves.map(map => [[36, ch.sleeve], [100, ch.a], [127, ch.a]].every(([y, colour]) => {
+            const { data } = map.image.getContext('2d').getImageData(4, y, 1, 1);
+            return [16, 8, 0].every((s, k) => Math.abs(data[k] - (colour >> s & 255)) < 3); })),
         words: legs.map(map => box(map, ch.ink, 0, 128)), hems: legs.map(map => box(map, ch.legBand, 0, 128)) }; }"""
 
 
@@ -311,6 +315,7 @@ def test_almaty_s_team_s_kit_is_drawn_as_its_photos_show_it(page: Page, live_ser
     # a flag on the outside of each arm alone: a quarter round on the left one, three quarters on the right
     for (flag_left, _t, flag_right, _b), outside in zip(drawn["flags"], (32, 96), strict=True):
         assert abs((flag_left + flag_right) / 2 - outside) < 4 and flag_right - flag_left < 48, drawn
+    assert all(drawn["faded"]), drawn  # a sharp change there runs in saw teeth over the shoulder in the desktop app
     assert drawn["words"][0] is None and 80 < drawn["words"][1][0] < drawn["words"][1][2] < 112, drawn
     assert all(drawn["cuffs"]) and all(drawn["hems"]), drawn
 
