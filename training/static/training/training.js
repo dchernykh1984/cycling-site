@@ -974,7 +974,7 @@
         var made = el('div', { class: 'training-data' });
         draw(made, found, renew);
         // whole, off the page, and shown in one step: drawn piece by piece, Chromium threw a mentor up the page (review)
-        function swap() { data.replaceWith(made); data = keep(made); }
+        function swap() { data.replaceWith(made); undraw(data); data = keep(made); }
         if (mine === 1) return swap(); // the first: the browser puts a reader who comes back where they were
         // held still all the same: Safari lays an open table out with no height at first and goes up to the end of what is left
         steady(anchor && anchor() || period, swap, anchor);
@@ -999,6 +999,11 @@
   if (window.Chart) {
     Chart.defaults.color = skin('--bs-body-color'); // its own grey is lost on a dark skin
     Chart.defaults.locale = NUMBERS;
+  }
+  // Chart.js holds on to a chart till it is told to let it go: every period chosen left the last one's behind (review)
+  function undraw(box) {
+    if (window.Chart) box.querySelectorAll('canvas').forEach(function (canvas) { var was = Chart.getChart(canvas); if (was) was.destroy(); });
+    return box;
   }
   // a part with nothing in it yet says what will fill it (FR-712-073), one of chosen days that they are what is empty
   function nothing(empty, always) {
@@ -1263,7 +1268,7 @@
       }
       function show() {
         var solid = D.curves === 'surface' && !!window.curveSurface;
-        clear(drawn).appendChild(solid ? surface() : lines());
+        clear(undraw(drawn)).appendChild(solid ? surface() : lines());
         swap.textContent = say(solid ? 'show_2d' : 'show_3d');
         swap.setAttribute('aria-pressed', String(solid));
       }
