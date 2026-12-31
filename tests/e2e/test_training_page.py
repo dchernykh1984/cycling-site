@@ -550,7 +550,8 @@ def test_the_tabs_stand_whole_in_one_row_on_a_phone(page: Page, live_server, mem
     assert len(tabs) == 4 and len({tab["top"] for tab in tabs}) == 1
     for tab in tabs:
         assert tab["lines"] <= 2 and tab["size"] >= 12 and tab["height"] >= 44, tab
-        assert min(tab["left"], tab["right"]) >= (8 if width >= 360 else 0), tab
+        # 8 px, less half a one for rounding, as test_interface_rules has it
+        assert min(tab["left"], tab["right"]) >= (7.5 if width >= 360 else 0), tab
     _nothing_off_the_edge(page)
 
 
@@ -1008,7 +1009,8 @@ def _weights_read(response):
 
 @pytest.mark.django_db(transaction=True)
 def test_a_weight_added_or_deleted_leaves_progress_where_it_stood(page: Page, live_server, member):
-    """(review) In Chromium a mentor was thrown up the page by either, the list they were at out of sight."""
+    """(review) A mentor was thrown up the page by either, the list they were at out of sight; and a keyboard goes on
+    from the button pressed, or the one now in its place."""
     from training.models import FtpValue, ThresholdHr, WeightEntry
 
     today = timezone.localdate()
@@ -1032,6 +1034,7 @@ def test_a_weight_added_or_deleted_leaves_progress_where_it_stood(page: Page, li
         page.get_by_role("button", name="Add", exact=True).click()
     expect(typed).to_have_value("")  # the page is drawn anew
     assert typed.evaluate(top) == pytest.approx(before, abs=2)
+    expect(page.get_by_role("button", name="Add", exact=True)).to_be_focused()
     page.get_by_text("Weight entries").click()
     row = page.get_by_role("row").filter(has=page.get_by_role("button", name="Delete")).nth(4)
     row.evaluate("e => e.scrollIntoView({block: 'center', behavior: 'instant'})")
@@ -1041,6 +1044,7 @@ def test_a_weight_added_or_deleted_leaves_progress_where_it_stood(page: Page, li
         row.get_by_role("button", name="Delete").click()
     expect(page.get_by_role("row").filter(has=page.get_by_role("button", name="Delete"))).to_have_count(9)
     assert row.evaluate(top) == pytest.approx(before, abs=2)  # the next one, where the deleted one was
+    expect(row.get_by_role("button", name="Delete")).to_be_focused()
 
 
 @pytest.mark.django_db(transaction=True)
@@ -1512,6 +1516,7 @@ def test_a_day_in_the_words_sets_the_date_and_the_line_says_which(page: Page, li
     expect(line).not_to_contain_text("The date is set")
     say("do it tomorrow")  # the same steps, and a day
     expect(line).to_contain_text(in_words)
+    date.scroll_into_view_if_needed()
     stood = date.bounding_box()
     date.fill(typed.isoformat())
     expect(line).not_to_contain_text("The date is set")  # nor is another day the words' own

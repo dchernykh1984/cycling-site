@@ -924,7 +924,7 @@
   // Progress or Records (issue #813): the period over them and, under it, what ``draw`` makes of what ``read`` gives for its
   // days. Another period reads those numbers alone anew: the control stays as it stands, the old numbers wait greyed for the
   // new ones, and the choice is kept once they are here. Gives what reads them again after a change -- the page held still by
-  // ``anchor()``, which finds the control pressed, or the one now in its place
+  // ``anchor()``, which finds the control pressed, or the one now in its place; with neither, by the period over the numbers
   function board(read, draw) {
     var shown = { period: D.period, since: D.since, until: D.until }, asked = shown, turn = 0;
     var data = el('div', { class: 'training-data' }, el('p', { class: 'text-body-secondary training-loading', text: say('loading') }));
@@ -971,14 +971,15 @@
         if (mine !== turn) return; // asked for again since
         if (days !== shown) like(shown = days);
         unsay();
-        var made = el('div', { class: 'training-data' }), held = anchor && anchor();
+        var made = el('div', { class: 'training-data' });
         draw(made, found, renew);
         // whole, off the page, and shown in one step: drawn piece by piece, Chromium threw a mentor up the page (review)
         function swap() { data.replaceWith(made); data = keep(made); }
-        if (!held) return swap();
-        steady(held, swap, anchor);
-        var now = anchor();
-        if (now && document.activeElement === document.body) now.focus({ preventScroll: true }); // the pressed one is gone
+        if (mine === 1) return swap(); // the first: the browser puts a reader who comes back where they were
+        // held still all the same: Safari lays an open table out with no height at first and goes up to the end of what is left
+        steady(anchor && anchor() || period, swap, anchor);
+        var now = anchor && document.activeElement === document.body && anchor(); // the pressed one is gone
+        if (now) now.focus({ preventScroll: true });
       }, function (error) {
         if (mine !== turn) return;
         data.inert = false;
@@ -1078,7 +1079,8 @@
   // the weight: the member types it, or their mentor
   function weightPart(box, p, entries, renew) {
     box.appendChild(el('h2', { class: 'h5 mt-3', text: say('weight') }));
-    function log(kg, day) { return api('/weight', { method: 'POST', body: { kg: kg, day: day } }).then(function () { return renew(); }).catch(failed); }
+    function typed() { return main.querySelector('.training-data form button'); }
+    function log(kg, day) { return api('/weight', { method: 'POST', body: { kg: kg, day: day } }).then(function () { return renew(typed); }).catch(failed); }
     // nothing logged yet: the ride's kept weight, for one press of the member's (FR-712-051); with none kept, typed
     if (C.mine && !entries.length && p.ride_kg !== null) box.appendChild(el('div', { class: 'd-flex flex-wrap gap-2 align-items-center mb-2' }, [
       el('span', { text: say('weight_confirm', { kg: figure(p.ride_kg) }) }),
@@ -1096,10 +1098,12 @@
     entries = entries.filter(function (entry) { return (!span[0] || entry.day >= span[0]) && (!span[1] || entry.day <= span[1]); });
     // a delete asks first, as a workout's does
     if (entries.length) box.appendChild(fold('weight_entries', say('weight_entries'),
-      table([say('day'), say('weight') + ', ' + say('kg'), ''], entries.sort(function (a, b) { return a.day < b.day ? 1 : -1; }).map(function (entry) {
+      table([say('day'), say('weight') + ', ' + say('kg'), ''], entries.sort(function (a, b) { return a.day < b.day ? 1 : -1; }).map(function (entry, k) {
+        // the next one's button in the place of the deleted one's; of the last, the one before it
+        function left() { var all = main.querySelectorAll('.training-data details button'); return all[k] || all[k - 1] || typed(); }
         return [inFigures(entry.day), figure(entry.kg), button(say('delete'), function () {
           if (!window.confirm(say('confirm_delete_weight', { day: inFigures(entry.day) }))) return;
-          return api('/weight/' + entry.id, { method: 'DELETE' }).then(function () { return renew(); }).catch(failed);
+          return api('/weight/' + entry.id, { method: 'DELETE' }).then(function () { return renew(left); }).catch(failed);
         }, 'btn-outline-danger')];
       }))));
   }
