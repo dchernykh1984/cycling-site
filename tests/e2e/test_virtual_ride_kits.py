@@ -14,7 +14,7 @@ _SIGNED_IN = """async gender => {
     Records.pull = async () => {};
     await Records.connect();
 }"""
-_KITS = 19  # the seven teams' and the twelve bots'
+_KITS = 20  # the eight teams' and the twelve bots'
 # the teams' kits first, in the maintainer's order (2026-11-30), each named by its team
 _TEAMS = [
     ["ubtwhite", "UBT, white"],
@@ -24,6 +24,7 @@ _TEAMS = [
     ["sundaybike", "Sundaybike"],
     ["dakam", "Dakam"],
     ["broteam", "Almaty BroTeam"],  # after Dakam (the maintainer, 2026-12-03)
+    ["almaty", "Almaty city team"],  # after Almaty BroTeam (the maintainer, 2026-12-31)
 ]
 
 
@@ -265,6 +266,55 @@ def test_almaty_broteam_s_kit_says_almaty_over_broteam_front_and_back_and_its_la
     assert shorts and female == (figure == "female"), drawn
 
 
+# the boxes [left, top, right, bottom] of a colour in parts of the pictures of Almaty's team's kit, null where it is not
+_ALMATY_DRAWN = """() => {
+    const ch = kitted(PLAYER_CH, 'almaty'), jersey = jerseyTex(ch), sleeves = [false, true].map(r => sleeveTex(ch, r));
+    const legs = [false, true].map(r => legTex(ch, r)), RED = 0xe8663c, SKY = 0x00afca;
+    const box = (map, colour, x0, x1, y0 = 0, y1 = map.image.height) => {
+        const { width } = map.image, d = map.image.getContext('2d').getImageData(0, 0, width, y1).data;
+        const out = [width, y1, -1, -1];
+        for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+            const near = [16, 8, 0].every((s, k) => Math.abs(d[(y * width + x) * 4 + k] - (colour >> s & 255)) < 30);
+            if (near) { out[0] = Math.min(out[0], x); out[1] = Math.min(out[1], y);
+                out[2] = Math.max(out[2], x); out[3] = Math.max(out[3], y); }
+        }
+        return out[2] < 0 ? null : out; };
+    return {
+        chest: box(jersey, ch.ink, 156, 356, 70),
+        arms: box(jersey, RED, 256, 456), otherArms: box(jersey, RED, 56, 256),
+        back: [box(jersey, ch.ink, 0, 100), box(jersey, ch.ink, 412, 512)],
+        above: [box(jersey, ch.b, 0, 100, 0, 45), box(jersey, ch.b, 412, 512, 0, 45)],
+        below: [box(jersey, ch.b, 0, 100, 76), box(jersey, ch.b, 412, 512, 76)],
+        flags: sleeves.map(map => box(map, SKY, 0, 128)), cuffs: sleeves.map(map => box(map, ch.cuff, 0, 128, 0, 40)),
+        words: legs.map(map => box(map, ch.ink, 0, 128)), hems: legs.map(map => box(map, ch.legBand, 0, 128)) }; }"""
+
+
+@pytest.mark.django_db(transaction=True)
+def test_almaty_s_team_s_kit_is_drawn_as_its_photos_show_it(page: Page, live_server):
+    """(#811) Graphite; "Almaty" in the jersey's own letters across the chest, high on the back and down the right leg
+    alone; the city's arms on the left of the chest; a yellow ornament down the spine; the country's flag on the outside
+    of either sleeve; yellow cuffs and hems."""
+    _trainer_in_its_menu(page, live_server)
+    drawn = page.evaluate(_ALMATY_DRAWN)
+    left, _, right, _ = drawn["chest"]
+    assert right - left > 110 and abs(left + right - 512) < 6, drawn  # across the chest, its middle on the zip
+    arms = drawn["arms"]  # the rider's left is right of the middle; above the word
+    assert drawn["otherArms"] is None and arms[0] > 300 and arms[3] < drawn["chest"][1], drawn
+    # on the back both edges of the picture are the spine: the word whole across them, above a race's number, 85 px down
+    (from_spine, top, end, low), (start, *_rest) = drawn["back"]
+    assert from_spine < 6 and 40 < end < 60 and 512 - 60 < start < 512 - 40 and 30 < top and low < 85, drawn
+    # the ornament as wide on both sides of the spine, from the collar to the word and from the word to the pockets
+    for part, reach in (("above", 45), ("below", 185)):
+        right_half, left_half = drawn[part]
+        assert right_half[0] == 0 and 15 < right_half[2] < 20 and right_half[3] >= reach - 1, (part, drawn)
+        assert abs((511 - left_half[0]) - right_half[2]) <= 1, (part, drawn)
+    # a flag on the outside of each arm alone: a quarter round on the left one, three quarters on the right
+    for (flag_left, _t, flag_right, _b), outside in zip(drawn["flags"], (32, 96), strict=True):
+        assert abs((flag_left + flag_right) / 2 - outside) < 4 and flag_right - flag_left < 48, drawn
+    assert drawn["words"][0] is None and 80 < drawn["words"][1][0] < drawn["words"][1][2] < 112, drawn
+    assert all(drawn["cuffs"]) and all(drawn["hems"]), drawn
+
+
 @pytest.mark.django_db(transaction=True)
 def test_the_ends_of_a_figure_s_tubes_show_no_piece_of_a_kit_s_picture(page: Page, live_server):
     """three.js lays a tube's whole picture on its ends too: at the shoulder a sleeve showed its cuff, small and askew,
@@ -286,11 +336,30 @@ def test_the_ends_of_a_figure_s_tubes_show_no_piece_of_a_kit_s_picture(page: Pag
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("figure", ["female", "male"])
+def test_almaty_s_word_is_on_the_rider_s_right_leg_alone(page: Page, live_server, figure):
+    """(#811) As on the photos of the kit, whichever way the rider is looked at."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(f"pickKit('almaty', '{figure}')")
+    legs = page.evaluate(
+        """() => { const m = prev.model, word = legTex(m.ch, true).image.toDataURL(); poseRider(m, 0);
+            // the rider faces +z in their own frame: their right is at x < 0
+            return m.legs.map(l => [l.thigh.position.x < 0, l.thigh.material.map.image.toDataURL() === word]); }"""
+    )
+    assert sorted(legs) == [[False, False], [True, True]], legs
+
+
+@pytest.mark.django_db(transaction=True)
 def test_no_team_s_word_on_the_back_hangs_where_a_race_s_number_covers_it(page: Page, live_server):
     """A race's number hangs on the middle third of the back, 0.24 m wide (setBib): the teams' names stay above it."""
     _trainer_in_its_menu(page, live_server)
     hidden = page.evaluate(
-        """() => { const hits = [], paint = paintWord;
+        """() => { const hits = [], paint = paintWord, letters = paintLettered;
+            // a name in letters of its own, an outline 400 by 139
+            paintLettered = (g, word, x, y, wide, ...more) => {
+                const spine = x < 256 ? 0 : 512, tall = wide * .175;
+                if (Math.abs(x - spine) - wide / 2 < 60 && y + tall > 85 && y - tall < 171) hits.push(word);
+                letters(g, word, x, y, wide, ...more); };
             // the number on the jersey's canvas: 60 px either side of the spine (its edges), 85 to 171 px down
             paintWord = (g, word, x, y, px, turn = 0, ...more) => {
                 g.save(); g.font = '800 ' + px + 'px ' + KIT_FONT; const half = g.measureText(word || '').width / 2;
@@ -305,7 +374,7 @@ def test_no_team_s_word_on_the_back_hangs_where_a_race_s_number_covers_it(page: 
                 paint(g, word, x, y, px, turn, ...more); };
             const team = id => Object.assign(kitted(PLAYER_CH, id), { teamName: 'Alatau Racing Team Almaty' });
             try { [...Object.keys(KITS).map(id => kitted(PLAYER_CH, id)), team('aybar'), team('saule')]
-                .forEach(ch => jerseyTex(ch)); } finally { paintWord = paint; }
+                .forEach(ch => jerseyTex(ch)); } finally { paintWord = paint; paintLettered = letters; }
             return hits; }"""
     )
     assert hidden == [], hidden
@@ -321,11 +390,14 @@ def test_every_team_s_kit_names_its_team_on_the_back_above_a_race_s_number(page:
     """(the maintainer, 2026-12-03) Almaty BroTeam's name was on its chest alone, which the other riders, behind,
     never see: every team's kit names the team on its back too, high, above the number a race hangs on the middle
     third of the back (setBib: 60 px either side of the spine, 85 to 171 px down the jersey's canvas). Every word is
-    caught as the canvas draws it, painted through paintWord or not."""
+    caught as the canvas draws it, painted through paintWord or not; a name in letters of its own as it is painted."""
     _trainer_in_its_menu(page, live_server)
     found = page.evaluate(
         """() => { const fill = CanvasRenderingContext2D.prototype.fillText, out = {};
-            let kit = null;
+            const letters = paintLettered; let kit = null;
+            paintLettered = (g, word, x, y, wide, ...more) => { // an outline 400 by 139
+                if (g.canvas.width === 512) out[kit].push({ text: word, x, y, half: wide / 2, tall: wide * .175 });
+                letters(g, word, x, y, wide, ...more); };
             CanvasRenderingContext2D.prototype.fillText = function (text, x, y, ...rest) {
                 if (kit && this.canvas.width === 512 && this.canvas.height === 256 && text) {
                     const p = this.getTransform().transformPoint({ x, y });
@@ -335,7 +407,7 @@ def test_every_team_s_kit_names_its_team_on_the_back_above_a_race_s_number(page:
                 return fill.call(this, text, x, y, ...rest);
             };
             try { Object.keys(KITS).forEach(id => { kit = id; out[id] = []; jerseyTex(kitted(PLAYER_CH, id)); }); }
-            finally { CanvasRenderingContext2D.prototype.fillText = fill; kit = null; }
+            finally { CanvasRenderingContext2D.prototype.fillText = fill; paintLettered = letters; kit = null; }
             return out; }"""
     )
     faults = []
