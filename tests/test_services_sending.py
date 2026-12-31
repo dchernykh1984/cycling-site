@@ -8,6 +8,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from unittest import mock
 
+import requests
 from django.db import connection
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -394,6 +395,29 @@ class StravaQueueTests(TestCase):
         call.return_value = _answer(200, {"id_str": "11", "status": "Your activity is still being processed."})
         sending.run_once()
         self.assertEqual(call.call_count, 1)
+        self.assertEqual(StravaUpload.objects.get().updated_at, sent_at)
+
+    @mock.patch("trainer.strava.requests.request")
+    def test_a_proxy_s_page_in_place_of_strava_s_answer_is_a_refusal_or_a_wait_and_alarms_nobody(self, call):
+        """It is not JSON, and read as such it crashed the ride's operations and the round: the admins were mailed."""
+        _connect(self.user)
+        ride = _saved(self.user)
+        page = call.return_value = _answer(201)
+        page.json.side_effect = requests.exceptions.JSONDecodeError("Expecting value", "<html>", 0)
+        with self.assertNoLogs("trainer.sending", "WARNING"):
+            sending.run_once()
+        upload = StravaUpload.objects.get()
+        self.assertEqual((upload.status, upload.error), (StravaUpload.Status.FAILED, "Strava answered without JSON"))
+        sent_at = timezone.now() - timedelta(hours=1)
+        StravaUpload.objects.update(status=StravaUpload.Status.PROCESSING, upload_id="11", updated_at=sent_at)
+        page.status_code = 200
+        self.client.force_login(self.user)
+        with self.assertNoLogs("trainer.sending", "WARNING"):
+            sending.run_once()
+            for ask in (self.client.get, self.client.post):
+                answer = ask(f"{API}/rides/{ride.pk}/strava")
+                self.assertEqual((answer.status_code, answer.json()["status"]), (200, "processing"))
+        self.assertEqual(call.call_count, 4)
         self.assertEqual(StravaUpload.objects.get().updated_at, sent_at)
 
 
