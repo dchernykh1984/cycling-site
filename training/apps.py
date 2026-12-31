@@ -7,4 +7,4 @@ class TrainingConfig(AppConfig):
     verbose_name = "Training"
 
     def ready(self):
-        from training import signals  # noqa: F401  (a ride deleted whose power does not count)
+        from training import signals  # noqa: F401  (the numbers of a ride deleted)

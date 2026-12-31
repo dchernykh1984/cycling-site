@@ -49,9 +49,9 @@ def _site(member, cp, off=0, hours=0, **fields):
 def _service(member, cp, off=0, external_id="1", **fields):
     day = DAY + datetime.timedelta(days=off)
     return ServiceRide.objects.create(
-        user=member, service="intervals", external_id=external_id, ridden_on=day,
+        user=member, service="intervals", external_id=external_id,
         started_at=NOON - datetime.timedelta(hours=8) + datetime.timedelta(days=off), elapsed_s=3600, duration_s=3600,
-        distance_m=40000, climb_m=100, **{"measured_power": True, **_efforts(cp), **fields},
+        distance_m=40000, climb_m=100, **{"ridden_on": day, "measured_power": True, **_efforts(cp), **fields},
     )  # fmt: skip
 
 
@@ -77,62 +77,70 @@ def _estimates(member):
     return FtpValue.objects.filter(user=member, kind=FtpValue.Kind.ESTIMATE)
 
 
-def _estimates_without(member, gone) -> dict:
-    """Each day's estimate as one made afresh would come out had the rides ``gone`` no power meter at all."""
+def _curves(member) -> dict:
+    return {(value.day - DAY).days: (value.watts, value.w_prime_j) for value in _estimates(member)}
+
+
+def _curves_without(member, ride) -> dict:
+    """Each day's estimate as one made afresh would come out had the ride no power meter at all."""
     days = [value.day for value in _estimates(member)]
-    found = {}
     with transaction.atomic():
-        for ride in gone:
-            meter = (
-                {"power_source": VirtualRide.PowerSource.ESTIMATED}
-                if isinstance(ride, VirtualRide)
-                else {"measured_power": False}
-            )
-            type(ride).objects.filter(pk=ride.pk).update(**meter, power_counts=True)
+        if isinstance(ride, VirtualRide):
+            VirtualRide.objects.filter(pk=ride.pk).update(power_source=VirtualRide.PowerSource.ESTIMATED)
+        else:
+            ServiceRide.objects.filter(pk=ride.pk).update(measured_power=False)
         _estimates(member).delete()
         for day in days:
-            value = ftp.estimate(member, day)
-            if value:
-                found[day] = value.watts
+            ftp.estimate(member, day)
+        found = _curves(member)
         transaction.set_rollback(True)
     return found
 
 
+def _no_curve_is_plausible_any_more(member) -> None:
+    """A weight logged since, too heavy for any curve here: what is made anew now is not made at all."""
+    WeightEntry.objects.filter(user=member).update(kg="600.0")
+
+
 @pytest.mark.django_db
-def test_rides_marked_and_returned_in_any_order_leave_the_ftp_as_without_them_and_come_back_whole():
-    """Every set of six rides -- two of one day, one read from intervals.icu, one no effort counts in, one 95 days on --
-    gone through one mark at a time, a different way each: at each the estimates are those made with none of the marked
-    rides' power, one that nothing makes is out of sight, and with every ride back all is as it was before the first."""
+def test_a_ride_left_out_hides_the_numbers_its_efforts_are_in_and_no_others_and_all_are_back_as_they_were():
+    """Every set of six rides -- two whose curves cross, so that an estimate is made of both, a hard one with no best
+    effort, one read from intervals.icu, one not hard, one 105 days on -- gone through one mark at a time, a different
+    way each: at each the estimates seen are those that would have come out the same had any one of the rides left out
+    had no power meter, the threshold heart rates those of the other rides, and with every ride back all is as it was
+    before the first."""
     member = _member()
-    rides = [
-        _site(member, 250), _site(member, 270, off=10), _site(member, 262, off=10, hours=3),
-        _service(member, 281, off=30), _site(member, 120, off=40), _site(member, 255, off=105),
-    ]  # fmt: skip
+    long, short = _site(member, 250, **_efforts(250, 30000)), _site(member, 275, off=10, **_efforts(275, 10000))
+    hard = _site(member, 262, off=10, hours=3)
+    read = _service(member, 281, off=30, pk=hard.pk)  # as numbered as one of the site's own
+    rides = [long, short, hard, read, _site(member, 120, off=40), _site(member, 255, off=105)]
     for ride in rides:
         if isinstance(ride, VirtualRide):
             saving.after_save(ride)
         else:
             ftp.estimate(member, ride.ridden_on, fed_by=ride)
-    before = _state(member)
-    assert len([v for v in before["ftp"] if v[1] == "estimate"]) == 5 and before["waits"] and before["threshold"]
+    before, whole = _state(member), _curves(member)
+    assert before["waits"] and [day for day, _, _ in before["threshold"]] == [rides[i].ridden_on for i in (0, 2, 5)]
+    without = [_curves_without(member, ride) for ride in rides]
+    hidden_with = [{day for day in whole if found.get(day) != whole[day]} for found in without]
+    assert hidden_with == [{0, 10, 30, 40}, {10}, set(), {30, 40, 105}, set(), set()]
+    _no_curve_is_plausible_any_more(member)
     everyone, gone = set(range(len(rides))), set()
     order = random.Random(813)  # noqa: S311 -- the same way through them every run
     sets = [set(some) for size in everyone for some in itertools.combinations(sorted(everyone), size + 1)]
     order.shuffle(sets)
-    checked = 0
     for wanted in [*sets, set()]:
         moves = list(wanted ^ gone)
         order.shuffle(moves)
         for at in moves:
             ftp.count_power(rides[at], at in gone)
             gone ^= {at}
-        shown = {v.day: v.watts for v in _shown(member).filter(kind=FtpValue.Kind.ESTIMATE)}
-        assert shown == _estimates_without(member, [rides[i] for i in gone]), sorted(gone)
-        marked = {rides[i].pk for i in gone if isinstance(rides[i], VirtualRide)}
-        assert not marked & {v.ride_id for v in _shown(member)}, sorted(gone)
-        assert not marked & {v.ride_id for v in ftp.standing(ThresholdHr.objects.filter(user=member))}, sorted(gone)
-        checked += 1
-    assert checked == 64 and not gone
+            hidden = set().union(*(hidden_with[i] for i in gone))
+            seen = {(v.day - DAY).days: v.watts for v in _shown(member).filter(kind=FtpValue.Kind.ESTIMATE)}
+            assert seen == {day: watts for day, (watts, _) in whole.items() if day not in hidden}, sorted(gone)
+            thresholds = {v.ride_id for v in ftp.standing(ThresholdHr.objects.filter(user=member))}
+            assert thresholds == {rides[i].pk for i in {0, 2, 5} - gone}, sorted(gone)
+    assert len(sets) == 63 and not gone
     assert _state(member) == before
 
 
@@ -143,73 +151,72 @@ def _in_sight(member) -> dict:
     return {(kind, (day - DAY).days): of for kind, day, of in values}
 
 
-#: the day of each ride of the walks below, and the days that have an estimate, one of them without a ride of its own
-RIDDEN, ESTIMATED = {"lied": 0, "copy": 0, "good": 10, "weak": 40}, (0, 10, 20, 40)
+@pytest.mark.django_db
+@pytest.mark.parametrize(("own", "copied"), [(420, None), (420, 150), (420, 260), (420, 421), (150, 421)])
+def test_no_number_of_a_ride_left_out_is_seen_whatever_is_marked_returned_and_deleted_in_whatever_order(own, copied):
+    """The site's own ride, an FTP test, its copy from intervals.icu -- read first, on the day before by its own clock,
+    without a meter or with a power of its own, hard or not -- and a good ride: an estimate tells its ride by its watts.
+    Walked at random through marks, returns and deletions, of one ride or of all left out at once, as the admin's list
+    deletes them. Seen is every number but those of a ride left out, or left out when it was deleted; the copy of a ride
+    deleted stands for it from then on. So a deletion changes nothing that is seen."""
+    member, day_before = _member(), DAY - datetime.timedelta(days=1)
+    copy = _service(member, copied or 1, measured_power=copied is not None, ridden_on=day_before)
+    dedup.service_ride_read(copy)
+    ftp.estimate(member, day_before, fed_by=copy)
+    rides = {"copy": copy, "own": _site(member, own, hours=-7), "good": _site(member, 270, off=10)}
+    saving.after_save(rides["own"])
+    saving.after_save(rides["good"])
+    ftp.test_ridden(member, rides["own"], FtpTestRule.TWENTY)
+    ftp.estimate(member, DAY + datetime.timedelta(days=20))
+    whole, named = _in_sight(member), {own: "own", copied: "copy", 270: "good"}
+    made_of = {
+        (kind, day): named[of] if kind == "estimate" else "good" if day == 10 else "own"
+        for (kind, day), of in whole.items()
+    }
+    assert ("estimate", 20) in whole and ("test", 0) in whole and ("threshold", 10) in whole
+    assert ("copy" in made_of.values()) == (copied in (260, 421))
+    _no_curve_is_plausible_any_more(member)
 
-
-def _estimates_after(turned, there, left_out, makes) -> dict:
-    """The estimates one ride marked or returned leaves in sight, of the days from its own on that a hard ride there
-    could have made: what the best of those that count makes, none with every one of them left out."""
-    found = {}
-    for day in ESTIMATED:
-        hard = [name for name in there if name in makes and RIDDEN[name] <= day]
-        if hard and day >= RIDDEN[turned]:
-            found["estimate", day] = max((makes[name] for name in hard if name not in left_out), default=None)
-    return found
+    way = random.Random(813)  # noqa: S311 -- the same walks every run
+    for _ in range(60):
+        with transaction.atomic():
+            there, left_out, steps = {"own", "good"}, set(), []
+            for _ in range(8):
+                sites = sorted(there - {"copy"})
+                together = [name for name in sites if name in left_out]
+                gone = way.choice([[], [], [], [], together, *([name] for name in sites)])
+                if gone:
+                    VirtualRide.objects.filter(pk__in=[rides[name].pk for name in gone]).delete()
+                    there = there - {*gone} | ({"copy"} if "own" in gone else set())
+                else:
+                    turned = way.choice(sorted(there))
+                    ftp.count_power(rides[turned], turned in left_out)
+                    left_out ^= {"own", "copy"} if turned == "own" else {turned}
+                steps.append(f"{'+'.join(gone)} deleted" if gone else f"{turned} turned")
+                hiding = left_out | ({"own"} if "own" not in there and "copy" in left_out else set())
+                assert _in_sight(member) == {n: of for n, of in whole.items() if made_of[n] not in hiding}, steps
+            transaction.set_rollback(True)
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("copied", [None, 150, 260, 420])
-def test_no_number_of_a_ride_left_out_is_seen_again_whatever_is_marked_returned_and_deleted_in_whatever_order(copied):
-    """A ride whose meter lied, an FTP test, with a copy in intervals.icu: without a meter there, or with another that
-    makes no hard ride of it, a hard one or the same; a good ride; and one that was not hard. Each has a power of its
-    own, so an estimate names its ride. Walked at random through marks, returns and deletions, of one ride or of all
-    left out at once, as the admin's list deletes them. A deletion changes nothing in sight. A mark or a return leaves
-    each estimate to the hard rides that count, or as it was where no ride there could have made it: that one was
-    deleted while it counted. A test's result and a threshold heart rate are seen with their own ride, never with its
-    copy. Only the days whose estimate hung on a ride deleted are missed (the known limit in ``ride_deleted``)."""
-    member, makes = _member(), {"lied": 420, "good": 270, **({"copy": copied} if copied and copied > 240 else {})}
-    rides = {
-        "lied": _site(member, 420, hours=-7), "good": _site(member, 270, off=10), "weak": _site(member, 120, off=40),
-        "copy": _service(member, copied or 1, measured_power=copied is not None),
-    }  # fmt: skip
-    for name in ("lied", "good", "weak"):
-        saving.after_save(rides[name])
-    dedup.service_ride_read(rides["copy"])
-    ftp.test_ridden(member, rides["lied"], FtpTestRule.TWENTY)
-    ftp.estimate(member, DAY + datetime.timedelta(days=20))
-    whole = _in_sight(member)
-    assert {key: of for key, of in whole.items() if of == 420} == {("estimate", day): 420 for day in ESTIMATED}
-    own = {"lied": [("test", 0), ("threshold", 0)], "good": [("threshold", 10)]}
-    assert {*whole} == {("estimate", day) for day in ESTIMATED} | {*own["lied"], *own["good"]}
-
-    way = random.Random(813)  # noqa: S311 -- the same walks every run
-    for _ in range(40):
-        with transaction.atomic():
-            there, left_out, lost, seen, steps = {"lied", "good", "weak"}, set(), set(), whole, []
-            for _ in range(9):
-                want, sites = dict(seen), sorted(there - {"copy"})
-                together = [name for name in sites if name in left_out]
-                turned = way.choice(sorted(there))
-                gone = way.choice([[], [], [], [], together, *([name] for name in sites)])
-                if gone:
-                    going = VirtualRide.objects.filter(pk__in=[rides[name].pk for name in gone])
-                    hung = _estimates(member).filter(ride__in=going.filter(power_counts=False))
-                    lost |= {("estimate", (value.day - DAY).days) for value in hung}
-                    going.delete()
-                    there -= {*gone}
-                    if "lied" in gone:  # its copy is on its own from then on, left out as it was
-                        there |= {"copy"}
-                        left_out |= {"copy"} if "lied" in left_out else set()
-                else:
-                    ftp.count_power(rides[turned], turned in left_out)
-                    left_out ^= {turned}
-                    want |= _estimates_after(turned, there, left_out, makes)
-                    want |= {key: None if turned in left_out else whole[key] for key in own.get(turned, [])}
-                steps.append(f"{'+'.join(gone)} deleted" if gone else f"{turned} turned")
-                seen = _in_sight(member)
-                assert seen == {key: of for key, of in want.items() if of and key not in lost}, steps
-            transaction.set_rollback(True)
+def test_an_estimate_made_before_it_kept_its_rides_is_given_them_by_its_number():
+    """A member's history mostly comes from intervals.icu after their first estimates: a ride read later is none of
+    theirs. One whose number neither the site's own rides nor all of them come to may be of any hard one of its days."""
+    member = _member()
+    own = _site(member, 280)
+    saving.after_save(own)  # day 0: of the site's own
+    read, weak = _service(member, 300, off=-5), _service(member, 120, off=-3, external_id="2")
+    ftp.estimate(member, DAY + datetime.timedelta(days=5))  # of all
+    ftp.estimate(member, DAY + datetime.timedelta(days=10))  # of all but one of these, which is read after it
+    late = _service(member, 310, off=8, external_id="3")
+    FtpValue.objects.filter(user=member).update(made_of=[])
+    whole = {day: watts for (kind, day), watts in _in_sight(member).items() if kind == "estimate"}
+    assert whole == {0: 280, 5: 300, 10: 300}
+    for ride, hidden in ((weak, set()), (read, {5, 10}), (own, {0, 10}), (late, {10})):
+        ftp.count_power(ride, False)
+        assert {day for kind, day in _in_sight(member) if kind == "estimate"} == {0, 5, 10} - hidden, ride
+        ftp.count_power(ride, True)
+        assert {day for kind, day in _in_sight(member) if kind == "estimate"} == {0, 5, 10}
 
 
 @pytest.mark.django_db
@@ -281,16 +288,46 @@ def test_a_proposal_made_of_a_ride_s_power_waits_for_no_one_while_it_does_not_co
 
 
 @pytest.mark.django_db
-def test_an_estimate_made_anew_without_the_ride_it_hung_on_is_seen_again():
+def test_a_proposal_made_anew_without_the_ride_waits_only_where_it_moves_the_ftp():
+    member = _member()
+    saving.after_save(_site(member, 241))  # at the FTP in use, 240
+    broken = _site(member, 280, hours=1)
+    saving.after_save(broken)
+    assert ftp.waiting(member).watts == 280
+    ftp.count_power(broken, False)
+    value = ftp.estimate(member, DAY)  # Training opened that day
+    assert value.watts == 241 and value in list(_shown(member)) and ftp.waiting(member) is None
+
+
+@pytest.mark.django_db
+def test_a_number_made_anew_without_the_ride_is_seen_again_and_is_none_of_the_ride_s():
     member = _member()
     broken = _site(member, 280)
     saving.after_save(broken)
     ftp.count_power(broken, False)
-    assert not _shown(member).filter(kind=FtpValue.Kind.ESTIMATE).exists()
+    assert not _in_sight(member)
     assert ftp.estimate(member, DAY) is None  # Training opened again: nothing to make one of
-    _site(member, 265)
+    other = _site(member, 265, hours=1, peak_20m_hr=150)
     value = ftp.estimate(member, DAY)
-    assert value.watts == 265 and value in list(_shown(member))
+    assert value.watts == 265 and value.ride is None and value in list(_shown(member))
+    ftp.threshold_from(other)
+    seen = _in_sight(member)
+    assert seen == {("estimate", 0): 265, ("threshold", 0): 142}
+    ftp.count_power(broken, True)
+    assert _in_sight(member) == seen
+    ftp.count_power(other, False)
+    assert not _in_sight(member)
+
+
+@pytest.mark.django_db
+def test_a_day_s_threshold_of_a_later_ride_does_not_go_with_the_copy_of_the_one_before():
+    member = _member()
+    first, copy = _came(member, "site", "1"), _came(member, "service", "1")
+    first.delete()  # its copy stands for it in the day's numbers
+    saving.after_save(_site(member, 280, peak_20m_hr=150))
+    assert _in_sight(member) == {("estimate", 0): 400, ("threshold", 0): 142}
+    ftp.count_power(copy, False)
+    assert _in_sight(member) == {("threshold", 0): 142}
 
 
 def _came(member, kind, external_id):
@@ -367,8 +404,10 @@ def test_a_ride_that_comes_marked_feeds_no_estimate_and_takes_no_proposal_s_plac
     dedup.service_ride_read(longer)
     assert longer.duplicate_of is None and not longer.power_counts
     sync._estimate_after(member, [longer])
-    ftp.test_ridden(member, longer, FtpTestRule.TWENTY)
-    assert ftp.waiting(member) == waits
+    result = ftp.test_ridden(member, longer, FtpTestRule.TWENTY)
+    assert ftp.waiting(member) == waits and result not in _shown(member)
+    ftp.count_power(longer, True)
+    assert ftp.waiting(member) == waits and result in _shown(member)
 
 
 @pytest.mark.django_db

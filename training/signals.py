@@ -1,4 +1,4 @@
-"""A virtual ride deleted -- by its rider, in the admin -- takes along what was made of a power that does not count."""
+"""A virtual ride deleted -- by its rider, in the admin -- leaves the numbers made of its power to its copies."""
 
 from django.db.models.signals import pre_delete
 from django.dispatch import receiver
