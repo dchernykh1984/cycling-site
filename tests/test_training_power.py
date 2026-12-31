@@ -13,7 +13,7 @@ from django.utils import timezone
 from accounts.models import ManagedMember, User
 from trainer.models import VirtualRide
 from trainer.records import new_records, peak_field, route_bests, summary
-from training import dedup, ftp, progress, saving
+from training import dedup, ftp, progress, saving, sync
 from training.estimates import CP_SECONDS
 from training.models import FtpTestRule, FtpValue, ServiceRide, ThresholdHr, WeightEntry
 
@@ -290,6 +290,24 @@ def test_a_test_s_result_on_a_copy_of_the_ride_is_back_with_the_ride_kept():
     assert ftp.waiting(member) == result
     ftp.count_power(came, False)
     assert ftp.waiting(member) is None and result not in _shown(member)
+
+
+@pytest.mark.django_db
+def test_a_ride_that_comes_marked_feeds_no_estimate_and_takes_no_proposal_s_place():
+    member, today = _member(), timezone.localdate()
+    off = (today - DAY).days
+    saving.after_save(_site(member, 262, off=off - 3))
+    waits = ftp.waiting(member)
+    assert waits
+    short = _service(member, 400, off=off)
+    ftp.count_power(short, False)
+    longer = _service(member, 400, off=off, external_id="2")  # a second head unit's file of that ride, read later
+    longer.elapsed_s += 60
+    dedup.service_ride_read(longer)
+    assert longer.duplicate_of is None and not longer.power_counts
+    sync._estimate_after(member, [longer])
+    ftp.test_ridden(member, longer, FtpTestRule.TWENTY)
+    assert ftp.waiting(member) == waits
 
 
 @pytest.mark.django_db

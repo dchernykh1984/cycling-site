@@ -97,7 +97,10 @@ def _kept(user, activity: dict, sums: dict) -> tuple[ServiceRide, bool]:
 def _estimate_after(user, rides: list[ServiceRide]) -> None:
     """At the end of a read that brought rides with measured power, today's estimate (FR-712-040), fed by the newest of
     them -- when it is in the 90 days today's estimate counts: a year of the history read changes no FTP of today."""
-    measured = [r for r in rides if r.measured_power and r.duplicate_of_ride_id is None and r.duplicate_of_id is None]
+    measured = [
+        r for r in rides
+        if r.measured_power and r.power_counts and r.duplicate_of_ride_id is None and r.duplicate_of_id is None
+    ]  # fmt: skip
     if not measured:
         return
     newest, today = max(measured, key=lambda r: r.ridden_on), timezone.localdate()
