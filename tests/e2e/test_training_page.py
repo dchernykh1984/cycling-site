@@ -566,8 +566,14 @@ def test_a_workout_added_is_said_where_it_was_with_the_way_to_it(page: Page, liv
     editor = page.locator(".training-editor")
     editor.locator("input").first.fill("Tempo")
     editor.get_by_role("button", name="Add a step").click()
-    editor.get_by_role("button", name="Save").click()
-    said = page.locator("#training-panel-new").get_by_role("status")
+    said, late = page.locator("#training-panel-new").get_by_role("status"), list[Route]()
+    page.route("**/training/workouts?today=*", lambda route: late.append(route))
+    with page.expect_request("**/training/workouts?today=*"):
+        editor.get_by_role("button", name="Save").click()
+    page.wait_for_timeout(100)
+    expect(said).to_have_count(0)  # the way to it would lead nowhere yet
+    page.unroute("**/training/workouts?today=*")
+    late.pop().continue_()
     expect(said).to_have_text("Added to the list: Tempo")
     expect(said).to_be_in_viewport()
     way = said.get_by_role("link", name="Tempo")
