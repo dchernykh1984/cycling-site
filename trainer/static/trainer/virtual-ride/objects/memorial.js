@@ -31,8 +31,11 @@ addObject('memorial', (G, lm, T, { stone, figure, sink }) => {
   if (!lm.board) return;
   const { text, w, h, x, y, z, c, ink } = lm.board, tex = canvasTex(512, Math.round(512 * h / w), (g, cw, ch) => {
     g.fillStyle = c; g.fillRect(0, 0, cw, ch); g.strokeStyle = g.fillStyle = ink; g.lineWidth = ch * .05; g.beginPath(); g.ellipse(cw / 2, ch / 2, cw * .46, ch * .43, 0, 0, Math.PI * 2); g.stroke();
-    const rows = written(text).split('\n'), size = Math.round(ch * (rows.length > 1 ? .18 : .36)); g.font = '700 ' + size + 'px Golos Text, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    rows.forEach((row, i) => g.fillText(row, cw / 2, ch * .52 + (i - (rows.length - 1) / 2) * size * 1.3, cw * .78));
+    const rows = written(text).split('\n'), down = i => (i - (rows.length - 1) / 2) * size * 1.1, type = () => { g.font = '700 ' + size + 'px Golos Text, sans-serif'; };
+    let size = ch * .36; type(); g.textAlign = 'center'; g.textBaseline = 'middle';
+    // two rows as large as they stand whole in the oval, their corners in it
+    while (rows.length > 1 && rows.some((row, i) => Math.hypot(g.measureText(row).width / 2 / (cw * .43), (Math.abs(down(i)) + size * .45) / (ch * .39)) > 1)) { size *= .97; type(); }
+    rows.forEach((row, i) => g.fillText(row, cw / 2, ch * .52 + down(i), cw * .78));
   });
   // the greeting on both its faces, neither read in a mirror
   const face = printed(new THREE.MeshBasicMaterial({ map: tex })), oval = new THREE.CircleGeometry(.5, 24).scale(w, h, 1);

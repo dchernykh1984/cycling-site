@@ -447,6 +447,28 @@ def test_every_word_painted_in_the_world_is_in_the_page_s_language(page: Page, l
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["ru", "kk", "en"])
+def test_a_village_s_greeting_fills_its_oval_board_and_stays_in_it(page: Page, live_server, lang):
+    """(#804, review) Two rows were written at one size whatever stood in them, the Kazakh ones at two thirds of what
+    the oval has room for. How far the letters' corners reach: 1 is the oval's own line."""
+    _opened(page, live_server, lang)
+    reach = page.evaluate(
+        """() => {
+            const rows = [], fill = CanvasRenderingContext2D.prototype.fillText;
+            CanvasRenderingContext2D.prototype.fillText = function (text, x, y, most) {
+                const m = this.measureText(text), { width: w, height: h } = this.canvas, down = y - h / 2;
+                const tall = Math.max(m.actualBoundingBoxAscent - down, m.actualBoundingBoxDescent + down);
+                rows.push(Math.hypot(Math.min(m.width, most) / 2 / (w * .46), tall / (h * .43)));
+                return fill.call(this, text, x, y, most); };
+            const T = buildTrack(ROUTES.find(r => r.id === 'olympus')), lm = nearLandmarks(T).find(l => l.board?.text);
+            addLandmark(new THREE.Group(), { ...lm, ele: 0 }, T, null, () => 0);
+            return Math.max(...rows);
+        }"""
+    )
+    assert 0.86 < reach < 0.98
+
+
+@pytest.mark.django_db(transaction=True)
 def test_the_lower_mudflow_dam_lets_a_lane_through_on_either_side_of_its_middle_wall(page: Page, live_server):
     """(the maintainer's film of the way down from the Big Almaty Lake, 2026-12-26) The road goes through the dam by two
     openings, a lane to each: over either nothing hangs lower than a lorry is high, each is as wide as the film shows
