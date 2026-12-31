@@ -172,7 +172,11 @@
     }).catch(failed);
   }
   // -- a workout looked at in its list (issue #800): it unfolds in its place, any number of them at once
-  function saidIn(holder, key) { return holder[key] || holder[key + '_' + document.documentElement.lang.slice(0, 2)] || holder[key + '_en'] || ''; }
+  // its words in the page's language, else in the first there is, as the ride says them (training/steps.py _said)
+  function saidIn(holder, key) {
+    var languages = [document.documentElement.lang.slice(0, 2)].concat(LANGUAGES);
+    return holder[key] || languages.map(function (lang) { return holder[key + '_' + lang]; }).find(Boolean) || '';
+  }
   // the steps as they are ridden: every block's repeats one after another (training/steps.py flatten)
   function laid(steps) {
     return steps.reduce(function (all, step) { for (var k = step.times || 1; k; k--) all = all.concat(step.steps || step); return all; }, []);
