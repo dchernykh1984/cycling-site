@@ -17,6 +17,9 @@ from trainer.records import PEAK_FIELDS
 from training.models import FtpValue, ServiceRide, WeightEntry
 
 _TOP = "e => e.getBoundingClientRect().top"
+# the second press of a double one: on the button that has come in the pressed one's place, as soon as it is there
+_TWICE = """which => new MutationObserver(() => setTimeout(() => { const next = document.querySelector(which);
+    if (next) next.click(); })).observe(document.getElementById('training-main'), { childList: true })"""
 
 
 def _day(ago: int) -> datetime.date:
@@ -262,15 +265,15 @@ def test_a_mistaken_power_leaves_the_records_and_comes_back(page: Page, live_ser
     _nothing_off_the_edge(page)
     leave, name = card.get_by_role("button", name="Do not count its power"), card.locator(".training-ride-name")
     before = leave.evaluate(_TOP)
+    page.evaluate(_TWICE, ".training-looked button")
     for watts in (1500, 640):
+        expect(leave).to_be_enabled()  # a click that waits for it scrolls the page meanwhile, in WebKit
         leave.click()
         expect(name).to_contain_text(f"Ride of {watts} W")
         expect(name).to_be_focused()  # read out, and no key held down goes on to the next ride's button
         expect(power).to_have_text(str(watts))
         expect(power).to_have_attribute("aria-expanded", "true")
         assert leave.evaluate(_TOP) == pytest.approx(before, abs=2)  # nothing moved under the finger
-    leave.dispatch_event("click", {"detail": 2})  # a double click's second, the next ride's button under it by now
-    page.wait_for_timeout(200)
     for ride, still in ((wrong, False), (second, False), (right, True)):
         ride.refresh_from_db()
         assert ride.power_counts is still

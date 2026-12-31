@@ -95,7 +95,7 @@
   // all at once: one by one, Chromium moved the page by the height of those already out as the pressed button went
   function clear(node) { node.textContent = ''; return node; }
   function button(text, onClick, look) {
-    var node = el('button', { type: 'button', class: 'btn btn-sm ' + (look || 'btn-outline-secondary'), on: { click: function (event) { waits(node, onClick(node, event)); } }, text: text });
+    var node = el('button', { type: 'button', class: 'btn btn-sm ' + (look || 'btn-outline-secondary'), on: { click: function () { waits(node, onClick(node)); } }, text: text });
     return node;
   }
   // a button that asked the site waits, greyed, till what came of it is drawn: pressed again before that, "Save",
@@ -1178,6 +1178,7 @@
     ]);
   }
   var looked = null; // the power pressed, the ride it was set on under it: that one left out, the next one is there
+  var TWICE_MS = 250; // the second press of a double one comes no later than this after the first has done its work
   function records() {
     return board(function (days) { return api('/records' + days); }, drawRecords)();
   }
@@ -1185,7 +1186,10 @@
     var rides = {}, powers = [], places = {}, card = null, days = daysOf(D);
     r.rides.forEach(function (ride) { rides[ride.source + '/' + ride.id] = ride; });
     function counts(ride, anchor, onward) {
-      return api('/rides/' + ride.source + '/' + ride.id + '/power', { method: 'PUT', body: { counts: !ride.power_counts } }).then(function () { return renew(anchor, onward); }).catch(failed);
+      return api('/rides/' + ride.source + '/' + ride.id + '/power', { method: 'PUT', body: { counts: !ride.power_counts } }).then(function () { return renew(anchor, onward); }).then(function () {
+        // greyed a moment more: a double press's second is meant for the ride that stood here before
+        main.querySelectorAll('.training-ride button').forEach(function (one) { waits(one, new Promise(function (done) { setTimeout(done, TWICE_MS); })); });
+      }).catch(failed);
     }
     function same(a, b) { return a && b && a.at === b.at && a.year === b.year && a.seconds === b.seconds; }
     // the ride that has the power of a place now: one left out, the next that counts (the maintainer, 2026-12-31)
@@ -1202,8 +1206,7 @@
       looked = ride ? place : null;
       powers.forEach(function (one) { one.node.setAttribute('aria-expanded', String(!!same(one.place, looked))); });
       if (!looked) return;
-      var inside = rideCard(ride, function (_pressed, event) {
-        if (event.detail > 1) return; // a double click's second: the next ride's button is under it by now
+      var inside = rideCard(ride, function () {
         // the next ride's button stands where this one was, to be pressed again; the keyboard and a screen reader go on
         // from its name. No ride with power left there, the list of those left out has this one
         function next(what) { return function () { return main.querySelector('.training-looked ' + what) || main.querySelector('[data-ride="' + ride.source + '/' + ride.id + '"] button'); }; }
