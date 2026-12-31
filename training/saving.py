@@ -91,8 +91,9 @@ def _test_rule(ride: VirtualRide, group_rule: str) -> str:
 
 def _test_came_to(ride: VirtualRide, rule: str, value: FtpValue | None) -> dict | None:
     """A test ridden by ``rule``: its proposal's watts, or why none -- ridden on estimated power or in demo mode (the
-    power source says which), or no result; no rule, no test."""
-    if not rule:
+    power source says which), or no result; no rule, no test, and nothing told of one whose power does not count: a copy
+    of the ride was left out before it came (issue #813)."""
+    if not rule or not ride.power_counts:
         return None
     measured = ride.power_source == VirtualRide.PowerSource.MEASURED
     why = None if value else (ride.power_source if not measured else "no_result")

@@ -513,7 +513,7 @@ gone from the ride; the bike's gears stay in its settings.
     person chose it.
   - The mark is the ride's: every copy of it, the site's own and a service's (FR-712-062), has it and loses it with the
     others, whichever came first, and it stays on a ride read again from its service. A copy that comes later feeds no
-    estimate and proposes nothing.
+    estimate and proposes nothing, and as the site's own is saved, no record and no FTP test of its power is told.
   - A ride deleted while it is left out leaves its numbers out of sight for good. Its copy from a service, on its own
     from then on, stays left out: counted again, it brings back the numbers made of its own efforts, not those of the
     ride deleted, whose power may have been another. One deleted while it counted leaves its numbers in sight, and its
