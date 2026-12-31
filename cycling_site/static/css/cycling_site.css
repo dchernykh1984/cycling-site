@@ -818,10 +818,10 @@ main form select { max-width: 100%; }
     display: inline-flex;
     align-items: center;
 }
-/* The cabinet's sections and the filters of the people the member handles (the maintainer, 2026-12-07): each folds by
-   its header, which is tapped as the buttons are. The header stays a list item: its triangle is what says it folds.
-   Folded, a section is its header alone: no line under it, the card's corners round it -- above the skins' own
-   rounding of a card's first header. */
+/* The cabinet's sections and the filters of the people the member handles (the maintainer, 2026-12-07), and the
+   sections of Training's Progress and Records (2026-12-31): each folds by its header, which is tapped as the buttons
+   are. The header stays a list item: its triangle is what says it folds. Folded, a section is its header alone: no line
+   under it, the card's corners round it -- above the skins' own rounding of a card's first header. */
 .cabinet-section > summary,
 .people-filters > summary {
     min-height: 2.75rem;
