@@ -73,6 +73,7 @@ training/                     new app
   sync.py                     intervals.icu: rides' sums and peaks, dedup, send and fetch workouts
   progress.py                 volume by weeks and months, charts' series, records, year curves, a ride's own facts
   display.py                  how a member likes Training shown: the period, the curves, the tables (FR-712-074)
+  signals.py                  a ride deleted while its power does not count (FR-712-083)
   access.py                   whose training a reader sees and may change (on accounts.managing)
   views.py, urls.py, templates/training/*.html, static/training/{training.js,curve3d.js}
   migrations/0001..           the tables; 000x the first ready workouts (data)
@@ -108,7 +109,8 @@ specs/site/training.md (new), accounts.md, site-shell.md, api.md updated
 - **ServiceRide**: `user`, `service` (intervals), `external_id` (unique with user and service), `started_at` (UTC),
   `elapsed_s`, `duration_s`, `distance_m`, `climb_m`, `work_kj`, `calories`, `avg_hr`, `max_hr`, `measured_power`,
   14 peak fields as on VirtualRide; `duplicate_of_ride` FK VirtualRide (null) or `duplicate_of` FK ServiceRide (null) --
-  a duplicate is kept, marked, and left out of every sum and curve; `paired_event_id` (null) as intervals.icu gives it;
+  a duplicate is kept, marked, and left out of every sum and curve, its `power_counts` that of the ride kept
+  (FR-712-083); `paired_event_id` (null) as intervals.icu gives it;
   `ridden_on` (the date of its `start_date_local`).
 - **OwnPlanMoved**: `user` (one-to-one) and `at`: the own plan's conversion ran for this member (FR-712-033).
 - **VirtualRide** (existing) gains `workout` FK (null, set null), `ready_workout` FK (null, set null), `peak_20m_hr`

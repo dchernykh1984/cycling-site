@@ -132,6 +132,8 @@ def _fed(ride: VirtualRide | ServiceRide | None) -> dict:
 
 def propose(value: FtpValue) -> FtpValue:
     """The one proposal that waits: an earlier one stays in the history but can no longer be accepted."""
+    # shortcut: the earlier one, a test's too, is not offered again once this one's ride is said to have wrong power,
+    # the estimate made anew without it is; when members miss a test's, keep what each took the place of
     with transaction.atomic():
         FtpValue.objects.filter(user=value.user, proposed=True).exclude(pk=value.pk).update(proposed=False)
         value.proposed = True
