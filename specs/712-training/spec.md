@@ -512,6 +512,7 @@ gone from the ride; the bike's gears stay in its settings.
     no ride that counts makes, its test's result, its threshold heart rate. Its copy from a service, on its own from
     then on, stays left out and keeps those estimates and that result. Known limit: a day's estimate that another ride
     left out would make by itself goes too, and is not back once that one counts again.
+  - The site's admin shows the mark and does not change it: Training does, making anew what was made of the power.
 
 ### API
 
