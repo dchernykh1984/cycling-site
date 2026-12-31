@@ -3,9 +3,10 @@
 /* the days Progress and Records are of (issue #813), as the statistics' period; the numbers wait greyed for the next ones */
 .training-period .form-select, .training-period .form-control { width: auto; min-height: 2.75rem; margin-top: .25rem; }
 .training-data[inert] { opacity: .5; transition: opacity .2s .3s; }
-/* a power pressed for the ride it was set on: a finger's size, its figures where the column's are; the ride under it, as wide
-   as the table's box however far that is scrolled */
-#training-main .btn.training-power { min-width: 2.75rem; padding: 0; justify-content: flex-start; font-size: inherit; font-variant-numeric: tabular-nums; }
+/* a power pressed for the ride it was set on: a finger's size, its figures where the column's are and as dark, underlined --
+   in a link's colour they stood out 3.8:1 on the dark skin; the ride under it, as wide as the table's box however far that
+   is scrolled */
+#training-main .btn.training-power { min-width: 2.75rem; padding: 0; justify-content: flex-start; color: inherit; font-size: inherit; font-variant-numeric: tabular-nums; }
 #training-main .table-responsive { container-type: inline-size; }
 #training-main .table .training-looked > td { padding-inline: 0; }
 .training-looked .training-ride { padding: .5rem .75rem; border: 1px solid var(--bs-border-color); border-radius: var(--bs-border-radius); }
