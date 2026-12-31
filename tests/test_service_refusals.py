@@ -1,6 +1,6 @@
 """A service outside that refuses or does not answer -- Strava, intervals.icu -- is no failure of the site's: every
-operation that asks one answers 503 with what it said, logged with no mail to the admins. A Strava segment refused once
-mailed them "Bad Gateway" (2026-12-31)."""
+operation that asks one answers 503 with what it said, the log keeps those words, and no admin is mailed. A Strava
+segment refused once mailed them "Bad Gateway" with no word of why, and the log had none either (2026-12-31)."""
 
 from unittest import mock
 
@@ -25,7 +25,7 @@ class ServiceRefusalTests(TestCase):
         strava.save()
         _connected(self.user)
 
-    def test_a_service_that_does_not_answer_is_a_503_mailed_to_nobody(self):
+    def test_a_service_that_does_not_answer_is_a_503_logged_with_why_and_mailed_to_nobody(self):
         steps = [{"kind": "power", "min": 30, "w": 150}]
         workout = Workout.objects.create(
             owner=self.user, author=self.user, name="Mine", date=timezone.localdate(), steps=steps
@@ -54,3 +54,4 @@ class ServiceRefusalTests(TestCase):
                 self.assertEqual(answer.status_code, 503)
                 self.assertFalse(SkipUnavailableResponses().filter(record), "mailed to the admins")
                 self.assertIn("ConnectTimeout", answer.json()["detail"])
+                self.assertTrue(record.getMessage().endswith(f"/api/v1/{door}: {answer.json()['detail']}"), record.msg)

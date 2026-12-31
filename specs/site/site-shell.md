@@ -1434,8 +1434,8 @@ level under the water before and its 40 m cells cut the shore into squares (the 
   initialization, with `--preload` on the host) are mailed to the admins when not in debug.
   Warnings and expected HTTP 503 availability responses are logged without email; an actual
   exception attached to a 503 still notifies admins. A service outside that refuses or does not
-  answer -- Strava, intervals.icu -- is such a 503 at every operation of the API that asks one
-  (`tests/test_service_refusals.py`). This keeps storage retries from flooding
+  answer -- Strava, intervals.icu -- is such a 503 at every operation of the API that asks one, and the
+  log's line ends with what it answered (`tests/test_service_refusals.py`). This keeps storage retries from flooding
   the mailbox or occupying the web threads with SMTP. SMTP operations have a five-second timeout by default
   (`EMAIL_TIMEOUT`), so reporting an error cannot wait indefinitely. An unavailable server or
   a proxy-generated 502 without an application/server log still needs external monitoring.
