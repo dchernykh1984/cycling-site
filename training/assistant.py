@@ -284,7 +284,7 @@ def _own_day(today: datetime.date | None) -> datetime.date:
 
 def _day(raw: Any, text: str, today: datetime.date) -> tuple[datetime.date | None, str]:
     """The day the answer names, and ``text`` without the member's words for it. No day when those words are not theirs,
-    or hold a number that is not that date's: its day, month or year, or how many days or weeks off it is."""
+    or hold a number that is not that date's: its day, month or year, or how many days, weeks or months off it is."""
     said, date = (raw.get("said"), raw.get("date")) if isinstance(raw, dict) else (None, None)
     if not isinstance(said, str) or not isinstance(date, str) or not said.strip():
         return None, text
@@ -292,8 +292,8 @@ def _day(raw: Any, text: str, today: datetime.date) -> tuple[datetime.date | Non
         day = datetime.date.fromisoformat(date)
     except ValueError:
         return None, text
-    off = (day - today).days
-    its = {day.day, day.month, day.year, day.year % 100, off, off / 7}
+    off, months = (day - today).days, 12 * (day.year - today.year) + day.month - today.month
+    its = {day.day, day.month, day.year, day.year % 100, off, off // 7, months}  # "in 2 weeks on Saturday" is 16 days
     words = r"\s+".join(map(re.escape, said.split()))
     undated, theirs = re.subn(rf"(?<!\w){words}(?!\w)", " ", text, count=1, flags=re.IGNORECASE)
     if not theirs or not its.issuperset(map(int, re.findall(r"\d+", said))):
