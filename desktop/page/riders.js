@@ -7,7 +7,7 @@
 import { makeScreen, secondLine } from './computer.js';
 import { GRIPS, cross, handFrame, makeHands, unit } from './hands.js';
 
-export const NEAR_M = 90, GEAR = 2.7;
+export const NEAR_M = 90;
 // a race's number: how far up the back from its small to the neck's foot, how far out of it
 const BIB_UP = 0.42, BIB_OUT = 0.1;
 // The page's turn of the cranks (poseRider: at 0 the right foot is at the top) as the share of the figure's one turn
@@ -299,7 +299,7 @@ export function startRiders() {
     const low = bones[BACK_BONES[0]].getWorldPosition(new THREE.Vector3()), high = bones[BACK_BONES[1]].getWorldPosition(new THREE.Vector3());
     const spine = high.clone().sub(low).normalize(), out = new THREE.Vector3(0, spine.z, -spine.y);
     const named = name => bike.getObjectByName(name);
-    return { g, mixer, made, figure, long: clip.duration, crank: named(BIKE_PARTS.crank), pedals: BIKE_PARTS.pedals.map(named).filter(Boolean), wheels: BIKE_PARTS.wheels.map(named).filter(Boolean),
+    return { g, taller, mixer, made, figure, long: clip.duration, crank: named(BIKE_PARTS.crank), pedals: BIKE_PARTS.pedals.map(named).filter(Boolean), wheels: BIKE_PARTS.wheels.map(named).filter(Boolean),
       back: { at: low.lerp(high, BIB_UP).addScaledVector(out, BIB_OUT), out }, plates: [] };
   };
   // what a rider's model took of the graphics card, given back when the rider goes: its kit's pictures and colours,
@@ -390,21 +390,22 @@ export function startRiders() {
   const changed = R => { let yes = false; R.g.traverse(o => { if (o.isMesh && (o.userData.own || (o.material && o.material.opacity < 1))) yes = true; }); return yes; };
   const at = new THREE.Vector3();
   // crank: the page's phase of the pedals -- not the page's own phase, the menu's or a ride's, which it hid here (review)
-  window.poseRider = function (R, crank) {
+  window.poseRider = function (R, crank, s) {
     // a rider made before the models came gets its model now, once
     if (R && !R.real && ready && !R.asked) { R.asked = true; if (!changed(R)) upgrade(R); }
     if (stale && phase === 'menu' && typeof prev !== 'undefined' && prev && R === prev.model) drawPictures(); // back from a ride
     const m = R && R.real;
-    if (!m) return pagePose.call(this, R, crank);
+    if (!m) return pagePose.call(this, R, crank, s);
     // in another picture than the ride's -- the menu's turning figure -- always the model
     const near = !R.g.parent || R.g.parent !== scene || R.g.getWorldPosition(at).distanceTo(camera.position) < NEAR_M;
     m.g.visible = near; m.far.visible = !near;
-    if (!near) return pagePose.call(this, R, crank);
+    if (!near) return pagePose.call(this, R, crank, s);
     m.mixer.setTime(turnOf(crank) * m.long * 0.9999);
     const turn = crankAt(crank);
     if (m.crank) m.crank.rotation.x = turn;
     m.pedals.forEach(p => { p.rotation.x = -turn; }); // a pedal stays level under its foot
-    m.wheels.forEach(w => { w.rotation.x = crank * GEAR; });
+    const rolled = wheelTurn(R, crank, s, WHEEL_M + m.taller); // js/riders.js: by the road under them
+    m.wheels.forEach(w => { w.rotation.x = rolled; });
   };
   // a race's number on the model's back as on the page's figure's: one plate with each of the two
   const hang = R => {

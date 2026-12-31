@@ -281,6 +281,8 @@ function tubeShape(top, bottom, sides) {
   for (let i = 0; i < normal.count; i++) if (Math.abs(normal.getY(i)) === 1) uv.setXY(i, 0, normal.getY(i) > 0 ? 1 : 0);
   return shape;
 }
+// a bike's wheel, tyre and all, metres: every kind of bike stands as high, a fat tyre on a smaller rim
+const WHEEL_M = .34;
 // a rider's figure: the hips' and the shoulders' width, the torso's width and its top radius, the arms' and legs'
 // thickness -- a man's as the model always had them, a woman's narrower above and wider below
 const MALE_FIGURE = { hips: 1.15, shoulders: 1.45, torso: 1.25, chest: .135, limbs: 1 };
@@ -302,12 +304,16 @@ function makeRider(ch) {
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
   const tube = (a, b, r, m, r2) => { const t = new THREE.Mesh(tubeShape(r, r2 == null ? r : r2, cut(12)), m); placeSeg(t, a, b); g.add(t); return t; };
   const ball = (p, r, m) => { const s = new THREE.Mesh(new THREE.SphereGeometry(r, cut(16), cut(12)), m); s.position.copy(p); g.add(s); return s; };
-  // велосипед
-  [.52, -.48].forEach(z => {
-    const tire = new THREE.Mesh(new THREE.TorusGeometry(.335, ch.tire || .021, cut(8), cut(30)), mTire); tire.rotation.y = Math.PI / 2; tire.position.set(0, .34, z); g.add(tire);
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(.305, ch.deep ? .03 : .014, cut(6), cut(30)), mRim); rim.rotation.y = Math.PI / 2; rim.position.set(0, .34, z); g.add(rim);
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, .11, cut(8)), mDark); hub.rotation.z = Math.PI / 2; hub.position.set(0, .34, z); g.add(hub);
-    for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; tube(V(0, .34, z), V(0, .34 + Math.sin(a) * .3, z + Math.cos(a) * .3), .004, mRim); }
+  // велосипед; each wheel a group of its own about its axle, turned by the road under it (poseRider)
+  const tire = ch.tire || .021;
+  const wheels = [.52, -.48].map(z => {
+    const w = new THREE.Group(); w.position.set(0, WHEEL_M, z); g.add(w);
+    const add = (shape, m) => { const o = new THREE.Mesh(shape, m); w.add(o); return o; };
+    add(new THREE.TorusGeometry(WHEEL_M - tire, tire, cut(8), cut(30)), mTire).rotation.y = Math.PI / 2;
+    add(new THREE.TorusGeometry(WHEEL_M - 2 * tire, ch.deep ? .03 : .014, cut(6), cut(30)), mRim).rotation.y = Math.PI / 2;
+    add(new THREE.CylinderGeometry(.025, .025, .11, cut(8)), mDark).rotation.z = Math.PI / 2;
+    for (let k = 0; k < 3; k++) add(new THREE.CylinderGeometry(.004, .004, 2 * (WHEEL_M - 2 * tire), cut(6)), mRim).rotation.x = k / 3 * Math.PI; // a spoke and the one across from it
+    return w;
   });
   // the saddle under the rider's seat, its top 3 cm into the seat's lowest point and the rest of it below, seen under
   // the rider: set at the hips' height, its tail stuck out of the rider's bottom (the maintainer, 2026-12-06); the seat
@@ -370,11 +376,16 @@ function makeRider(ch) {
     return { s, thigh, shin, knee, shoe, crank, hip: V(s * .1, .99, -.17) };
   });
   g.scale.setScalar(ch.size || 1);
-  return { g, legs, ch };
+  return { g, legs, wheels, ch };
 }
+// How far round a rider's wheels are: by the metres of road under them (s) -- turned by the pedals they stood still down
+// every hill (#803) --, in a picture, where nobody rides, by the pedals in a gear of PICTURE_GEAR
+const PICTURE_GEAR = 2.7;
+const wheelTurn = (R, phase, s, radius = WHEEL_M) => s == null ? phase * PICTURE_GEAR : s / (radius * (R.ch.size || 1));
 const _k = new THREE.Vector3(), _f = new THREE.Vector3(), _bb = new THREE.Vector3(), _fc = new THREE.Vector3();
-function poseRider(R, phase) {
-  const l1 = .45, l2 = .45;
+function poseRider(R, phase, s) {
+  const l1 = .45, l2 = .45, rolled = wheelTurn(R, phase, s);
+  R.wheels.forEach(w => { w.rotation.x = rolled; });
   R.legs.forEach((lg, i) => {
     const th = phase + i * Math.PI;
     _f.set(lg.s * .12, .3 + Math.cos(th) * .17, .03 + Math.sin(th) * .17); // вперёд: верх → перед → низ → зад

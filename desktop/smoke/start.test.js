@@ -557,6 +557,22 @@ describe('a ride with the headlight', () => {
     assert.ok(seen.lamps.length && seen.lamps.every(Boolean), JSON.stringify(seen));
   });
 
+  test('the wheels of a rider\'s model roll by the road under them, with the pedals still', async () => {
+    // (#803) turned by the pedals, they stood still down every hill
+    await page.waitForFunction(() => appRiders.on() && playerAvatar.real, null, { timeout: 120000 });
+    const seen = await page.evaluate(() => {
+      const wheels = playerAvatar.real.wheels, at = new THREE.Vector3(), turned = s => { poseRider(playerAvatar, 1, s); return wheels.map(w => w.rotation.x); };
+      const from = turned(0), to = turned(10); // ten metres of road
+      return wheels.map((w, i) => {
+        let tyre = 0; // the wheel's own height, out from its axle
+        w.traverse(o => { if (o.isMesh) for (let k = 0; k < o.geometry.attributes.position.count; k++) { at.fromBufferAttribute(o.geometry.attributes.position, k); tyre = Math.max(tyre, Math.hypot(at.y, at.z)); } });
+        return (to[i] - from[i]) * tyre * playerAvatar.g.scale.x;
+      });
+    });
+    assert.equal(seen.length, 2);
+    for (const metres of seen) assert.ok(Math.abs(metres - 10) < 0.1, JSON.stringify(seen));
+  });
+
   test('at speed the lamp rides on the handlebar, not a frame behind it in the rider\'s neck', async () => {
     await page.evaluate(() => { settings.headlight = 'on'; phase = 'race'; });
     // 108 km/h: a lamp set from where the bike stood the frame before trailed it by half a metre
