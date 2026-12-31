@@ -2,9 +2,12 @@
 ride does -- the week, the totals, the statistics, the file Strava and intervals.icu get -- but in the race's result."""
 
 import io
+import re
 import tempfile
+from pathlib import Path
 
 import pytest
+from django.conf import settings
 from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -158,3 +161,15 @@ def test_the_cool_down_has_one_name_in_every_language():
             assert stem in words[key].lower(), (language, key)
         with translation_override(language):
             assert stem in gettext("cool-down %(km)s km"), language
+
+
+def test_the_app_lists_a_ride_not_on_the_site_yet_with_the_fields_the_browser_keeps_of_one():
+    """(#810 review) A race waiting to be sent, or refused, lost its cool-down from its line in the history."""
+    kept = [
+        re.findall(r"'(\w+)'", re.search(rf"const (?:.*, )?{name} = \[(.*?)\]", text, re.DOTALL)[1])
+        for name, text in (
+            ("REFUSED_FIELDS", (trainer_page.PAGE.parent / "virtual-ride/js/records.js").read_text(encoding="utf-8")),
+            ("HISTORY_FIELDS", (Path(settings.BASE_DIR) / "desktop/main.js").read_text(encoding="utf-8")),
+        )
+    ]
+    assert "cooldown_m" in kept[0] and kept[1] == [*kept[0], "refused"], kept
