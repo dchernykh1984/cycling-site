@@ -100,6 +100,8 @@ window.curveSurface = function (of) {
       var row = [];
       of.lengths.forEach(function (_s, i) { if (watts[k][i] !== null) row.push(point(i, k)); });
       line(row, ink, 1.5, 0.8);
+      if (row.length !== 1 || k && of.years.length === 1) return;
+      ctx.beginPath(); ctx.arc(row[0][0], row[0][1], 3, 0, Math.PI * 2); ctx.fillStyle = ink; ctx.fill(); // power at one length alone is a dot
     }
     for (var j = 0; j < m; j++) {
       var k = ends.away > 0 ? j : m - 1 - j, next = k + ends.away;

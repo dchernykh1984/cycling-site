@@ -415,6 +415,22 @@ def test_the_surface_is_turned_by_the_mouse_the_keys_and_its_buttons_and_stays_s
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_year_with_power_at_one_length_alone_is_a_dot_on_the_surface(page: Page, live_server, member):  # noqa: F811
+    """(review) A line through one point draws nothing: a ride of half a minute, the only one, left the box empty."""
+    _ride(member, 5, None, peak_5s_w=600)
+    User.objects.filter(pk=member.pk).update(training_display={"curves": "surface"})
+    page.add_init_script(
+        "window.dots = new Set(); const arc = CanvasRenderingContext2D.prototype.arc;"
+        "CanvasRenderingContext2D.prototype.arc = function (x, y) {"
+        "    window.dots.add(Math.round(x) + ' ' + Math.round(y)); return arc.apply(this, arguments); };"
+    )
+    _open(page, live_server, member, "records/")
+    page.locator("canvas.training-3d").wait_for()
+    page.evaluate(_FRAME)
+    assert page.evaluate("window.dots.size") == 1
+
+
+@pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("second", ["pointerup", "pointercancel"])
 def test_a_second_finger_does_not_throw_the_surface_round(page: Page, live_server, member, second):  # noqa: F811
     """(review) It took the first one's place: as that one moved on by a pixel, the surface jumped by 99 degrees."""
