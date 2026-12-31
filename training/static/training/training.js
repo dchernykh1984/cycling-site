@@ -1193,11 +1193,14 @@
   function drawRecords(box, r, renew) {
     var rides = {}, powers = [], places = {}, card = null, days = daysOf(D);
     r.rides.forEach(function (ride) { rides[ride.source + '/' + ride.id] = ride; });
-    // a ride's power counted no more, or again. The next one ``there`` stands in its place, its button where the pressed one
-    // was, to be pressed again, and the keyboard and a screen reader go on from its name; with none left, from the header
-    // of the section ``otherwise``
-    function counts(ride, there, otherwise) {
-      function next(what) { return function () { return main.querySelector(there + ' ' + what) || main.querySelector('[data-fold="' + otherwise + '"] > summary'); }; }
+    // a ride's power counted no more, or again. The next one ``there``, the ``k``th now, stands in its place, its button where
+    // the pressed one was, to be pressed again, and the keyboard and a screen reader go on from its name; the last one gone,
+    // from the one before it, and with none left, from the header of the section ``otherwise``
+    function counts(ride, there, k, otherwise) {
+      function next(what) { return function () {
+        var all = main.querySelectorAll(there + ' ' + what);
+        return all[k] || all[k - 1] || main.querySelector('[data-fold="' + otherwise + '"] > summary');
+      }; }
       return api('/rides/' + ride.source + '/' + ride.id + '/power', { method: 'PUT', body: { counts: !ride.power_counts } }).then(function () {
         return renew(next('button'), next('.training-ride-name'));
       }).then(function () { // greyed a moment more: a double press's second is meant for the ride that stood here before
@@ -1219,7 +1222,7 @@
       looked = ride ? place : null;
       powers.forEach(function (one) { one.node.setAttribute('aria-expanded', String(!!same(one.place, looked))); });
       if (!looked) return;
-      var inside = rideCard(ride, function () { return counts(ride, '.training-looked', 'uncounted'); });
+      var inside = rideCard(ride, function () { return counts(ride, '.training-looked', 0, 'uncounted'); });
       if (place.at === 'curves') { places.curves.box.appendChild(card = el('div', { class: 'training-looked mb-3' }, inside)); return; }
       var rows = places[place.at].box.querySelector('tbody').rows;
       card = el('tr', { class: 'training-looked' }, el('td', { colspan: rows[0].cells.length }, inside));
@@ -1252,8 +1255,8 @@
     section(box, 'curves', say('curves')).appendChild(years.length ? curves(years) : nothing('empty_powers', true));
     var uncounted = r.rides.filter(function (ride) { return !ride.power_counts; });
     if (uncounted.length) {
-      section(box, 'uncounted', say('uncounted_rides'), uncounted.length).appendChild(el('ul', { class: 'list-group training-uncounted' }, uncounted.map(function (ride) {
-        return el('li', { class: 'list-group-item' }, rideCard(ride, function () { return counts(ride, '.training-uncounted', 'curves'); }));
+      section(box, 'uncounted', say('uncounted_rides'), uncounted.length).appendChild(el('ul', { class: 'list-group training-uncounted' }, uncounted.map(function (ride, k) {
+        return el('li', { class: 'list-group-item' }, rideCard(ride, function () { return counts(ride, '.training-uncounted', k, 'curves'); }));
       })));
     }
     look(looked && looked.days === days ? looked : null);
