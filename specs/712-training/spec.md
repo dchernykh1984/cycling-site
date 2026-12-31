@@ -65,7 +65,8 @@ Taken with the maintainer on 2026-12-22. Numbers in brackets are the questions t
     migration: popular workouts, not live content -- an exception to the rule of 2026-10-31); the site owner adds,
     edits and removes them afterwards. In the virtual ride they hide behind one item, "Ready workouts", grouped as
     "FTP tests", "Base" and "By cadence and gears", and can be ridden without being copied.
-14. **Services** [4.16-4.19]: buttons show for the services the member connected. intervals.icu: "Send" puts a workout
+14. **Services** [4.16-4.19]: buttons show for the services the member connected; Plan's tab of intervals.icu alone is
+    there before that too, and leads to where it is connected (issue #813). intervals.icu: "Send" puts a workout
     into its calendar on its date -- an undated one asks for the day first, which becomes its date --, "Fetch" brings a
     workout from there into the member's list, on the event's own day (its `start_date_local`), so it stays on that
     day in the ride's list. Files: a workout
@@ -81,10 +82,11 @@ Taken with the maintainer on 2026-12-22. Numbers in brackets are the questions t
     from the work on the pedals; without a power meter, from the device's own count or the heart rate, marked as an
     estimate.
 17. **Records** [6.24-6.26]: the member's route records and power curves move to Training. A power curve per calendar
-    year on an ordinary chart, and a "3D" button that shows the same as a surface: power by the effort's length and
-    the year. The virtual ride keeps its records window (the desktop app shows it offline) with a link to Training;
-    the profile keeps a short summary with a link.
-18. **The page** [11.42]: three parts -- Plan, Progress, Records -- tabs on top on a phone.
+    year on an ordinary chart, and a "3D" button that shows the same as a surface: power by the effort's length and the
+    year, turned about as one likes (issue #813). The virtual ride keeps its records window (the desktop app shows it
+    offline) with a link to Training; the profile keeps a short summary with a link.
+18. **The page** [11.42]: three parts -- Plan, Progress, Records -- tabs on top on a phone. On Plan the ways to add a
+    workout are tabs over it, a new workout open at first (issue #813).
 19. **Delivery** [7.27-7.29]: one pull request; its 100th commit starts the next on its branch. The desktop app shows the
     site's workouts in the same list as the web, and the last list it got when offline.
 20. **Workouts as training_plan_generator writes them** [the maintainer's message of 2026-12-22, G1-G10 in the
@@ -139,8 +141,10 @@ the rest. The virtual ride they sent to intervals.icu earlier is not counted twi
 
 ### Story 6 -- Progress and records (P2)
 
-The member reads their estimated FTP in W and W/kg over the weeks, their weekly volume and calories, their route
-records, and their power curve for each year, as lines or as a 3D surface.
+The member reads their estimated FTP in W and W/kg over the weeks, their volume and calories by weeks, their route
+records and peak powers, all of a period they chose, and their power curve for each year, as lines or as a 3D surface.
+One peak is far too high: they press it, see the ride it was set on, and leave that ride's power out; from the list of
+such rides they give it back.
 
 ### Story 7 -- The virtual ride after the move (P1)
 
@@ -179,13 +183,10 @@ gone from the ride; the bike's gears stay in its settings.
 - **FR-712-003**: The site owner adds, edits and removes ready workouts on Training itself -- the workout editor with
   the group, the test rule and the name, the description and every cue's text in ru, kk and en -- and through the API;
   nobody else changes them. A removed one is hidden, not erased (constitution IX), and the owner, who still sees it
-  greyed in the list, shows it again (review). On a phone the list opens right under the buttons, as the workouts of
-  intervals.icu and "Copy to a member" do; on a computer over the page (the maintainer, 2026-12-24). One of the three
-  stands open at a time: what a button opens takes the place of what another did and comes into sight, once however
-  often it is pressed (the maintainer, 2026-12-29); a press that fails again and again says so in one line, not in many.
-  Every button that asked the site waits, greyed, till what came of it is drawn: pressed again before that, "Save",
-  "Take" and "Copy" made the same workout once more at every press (the maintainer, 2026-12-29). An editor opened
-  meanwhile stays, with what is typed in it: its own "Save" and "Cancel" alone close it (review).
+  greyed in the list, shows it again (review). A press that fails again and again says so in one line, not in many
+  (the maintainer, 2026-12-29). Every button that asked the site waits, greyed, till what came of it is drawn: pressed
+  again before that, "Save", "Take" and "Copy" made the same workout once more at every press (the maintainer,
+  2026-12-29).
 - **FR-712-004**: Every member with a mentor is told, on Training and beside the mentor in the profile, that the
   mentor now handles their training too -- composes their workouts, brings them from the member's connected
   intervals.icu, logs their weight, reads their progress, records and rides -- and that ending the mentorship ends it
@@ -202,6 +203,15 @@ gone from the ride; the bike's gears stay in its settings.
   many times it is repeated; each step's cues under it. A share of FTP is told in the watts the ride gives with the
   share after it, and as the share alone to a member without an FTP. A workout planned in intervals.icu is read there as
   it is unfolded, nothing saved; one that could not be read says why and is asked for again the next time.
+- **FR-712-007**: The ways to add a workout are tabs over Plan, in this order: a new workout, the ready ones,
+  intervals.icu, a plan file; a new workout is open on every visit (the maintainer, issue #813). The member's list
+  stands beside them on a computer and under them on a phone, where a link under the tabs says how many workouts it
+  holds and leads to it. What is typed under one tab stays while another is looked at. What a press has added is said
+  where it was pressed, with a link to it in the list. "Clear" empties the new workout's form and asks first when
+  something is filled in. "Edit" of a workout in the list, or of a ready one, opens the editor in the whole Plan's
+  place; saved or cancelled, Plan is back as it stood, the reader at that workout. "Copy to a member" opens under its
+  workout's buttons, one at a time. A member who has not connected intervals.icu has its tab too: it says what
+  connecting brings and leads there; a mentor has it for a member who has connected it.
 
 ### Workouts
 
@@ -445,36 +455,66 @@ gone from the ride; the bike's gears stay in its settings.
 
 - **FR-712-070**: Progress shows the estimated FTP in watts and in watts per kilogram (by the weight logged at each
   date), the accepted FTP, the threshold heart rate, the weight, and the weekly volume: hours, kilometres,
-  kilocalories, climb -- a race's cool-down, ridden on after its line, in them (the maintainer, 2026-12-31).
+  kilocalories, climb -- a race's cool-down, ridden on after its line, in them (the maintainer, 2026-12-31). Where the
+  weeks ridden span more than a year it goes by months: a long history's table was hundreds of rows high (issue #813).
 - **FR-712-071**: Calories, the first that applies: the work on the pedals (1 kJ as 1 kcal) where power was measured;
   a site ride's work on its estimated power, marked as an estimate (the number the site already sends to Strava and
   intervals.icu with the ride, `js/strava.js`); a service ride's own count; heart rate, age, sex and weight (Keytel),
   marked as an estimate; else none.
-- **FR-712-072**: Every chart has the same numbers as a table beside it, as the owner's dashboard does (constitution
-  XII).
+- **FR-712-072**: Every chart has the same numbers as a table under it, as the owner's dashboard does (constitution
+  XII), folded or open as the reader left it (FR-712-074), the volume's open at first.
 - **FR-712-073**: A part of Progress or Records with nothing in it yet says what fills it, in words that suit the member
   and their mentor alike (the maintainer, 2026-12-26): watts per kilogram an FTP estimated from rides or accepted, and a
   weight of its day or earlier; the threshold heart rate a hard virtual ride with measured power and a heart rate monitor
   (FR-712-043); the weight its field; the weekly volume, the peak powers and the curves a virtual ride not in demo mode or
-  rides from intervals.icu; a route's record the route ridden whole from its start.
+  rides from intervals.icu; a route's record the route ridden whole from its start. Of days chosen (FR-712-074) with
+  nothing in them it says first that it is they that are empty.
+- **FR-712-074**: Progress and Records are of a period chosen over them, one for both (the maintainer, issue #813): the
+  last 7, 30, 90 or 365 days with today in them, since the start of the year, all time, or from one date to another;
+  the last 3 months at first. The records of the routes, the peak powers, the volume and the charts are of those days
+  alone; the curves show every year whatever the period (the maintainer, 2026-12-31), and the FTP the ride uses, the one
+  that waits and the threshold heart rate with its zones are as they are now. Another period reads the numbers alone
+  anew: its control stays where it is, the old numbers wait greyed, and where the new ones cannot be read the old ones
+  and their period stay. How the reader likes it shown is kept with their account and comes back on every visit, on
+  whatever they open it (`training/display.py`): the period with its two dates, the curves as lines or as a surface and
+  the side that is seen from, the years left off the lines, the tables folded or open. It is the reader's own: a
+  mentor's is the same over everyone they coach.
 
 ### Records
 
 - **FR-712-080**: Records shows the member's best time on each route (as the profile does now) and their peak powers,
-  each with the day and the time it was set, on the reader's clock (the maintainer, 2026-12-28), in a small line under
-  the route or the effort: the end of the ride it was set on, the first of rides equally good.
+  of the days chosen (FR-712-074), each with the day and the time it was set, on the reader's clock (the maintainer,
+  2026-12-28), in a small line under the route or the effort: the end of the ride it was set on, the first of rides
+  equally good.
 - **FR-712-081**: A power curve per calendar year from the peaks of every counted ride, as lines; "3D" shows them as a
-  surface over the effort's length and the year; both keep the numbers in a table.
+  surface over three axes -- the effort's length, the year, the watts --; both keep the numbers in a table. The surface
+  is turned about by the mouse, by a finger sideways -- up and down it scrolls the page --, by the arrow keys and by
+  four buttons under it (issue #813); it shows every year, those left off the lines too.
 - **FR-712-082**: The profile's virtual ride section becomes a short summary with a link to Training; the ride's
   records window keeps its numbers and links to Training.
+- **FR-712-083**: A ride whose power is wrong -- a meter that lied -- can be left out of every power by the member or
+  their mentor (the maintainer, issue #813). A power pressed in the list of peaks, in the curves' table, on the lines or
+  on the surface shows the ride it was set on: when it ended, its route and kind, its time, distance, climb, average and
+  peak powers, its pages at Strava and intervals.icu; and a button that counts its power no more. Records lists the
+  rides left out so, whatever the period, each with a button that counts its power again: then all is as it was.
+  - Its power leaves the peaks and the curves, the best average power of its route, the records said after a ride, the
+    estimates of the FTP and the threshold heart rate (`trainer.records.powered`, `training.ftp.standing`). Its time,
+    kilometres, climb and calories stay in the volume, and its time on the route stays a record.
+  - Every estimate of the 90 days its efforts count in is made anew, each against the FTP in use when it was made; one
+    that no other ride makes goes with it. A proposal made of it, or one no longer worth proposing, waits no more. An
+    FTP already accepted stays: a person chose it.
+  - The mark stays on a ride read again from its service, and goes over to the ride kept where the marked one turns out
+    to be its twin (FR-712-062).
 
 ### API
 
 - **FR-712-090**: Everything a member or a coach reads or changes on Training is in `/api/v1/training/`: workouts (list,
   read, create, change, delete, copy to a member with a date, files, a plan file taken in, steps from words), ready workouts (list, read, take; the owner
   creates, changes, deletes, shows a deleted one again), FTP (history, proposals, accept), threshold heart rate, weight (log, add, delete), rides from services (sync the
-  week, sync a year; the member's intervals.icu workouts to fetch, one of them with its steps, fetch one, send one), progress and records (read), the
-  mentor notice (closed) -- with the site's rules (constitution VII).
+  week, sync a year; the member's intervals.icu workouts to fetch, one of them with its steps, fetch one, send one),
+  progress and records (read, over the days from `since` to `until`, either left open), a ride's power (counted or not),
+  how the reader likes Training shown (read, keep), the mentor notice (closed) -- with the site's rules (constitution
+  VII).
 - **FR-712-091**: The virtual ride reads the workouts it lists, the ready workouts and the FTP to ride with under
   `/api/v1/virtual-ride/` (the desktop app's token reaches only there); it adds no writes of its own there: its
   settings save carries the weight (FR-712-050) and its ride save the workout it rode (FR-712-032), and the own plan's

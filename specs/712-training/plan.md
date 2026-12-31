@@ -71,7 +71,8 @@ training/                     new app
   estimates.py                critical power fit, test rules, threshold heart rate, proposals
   calories.py                 work, the source's count, Keytel
   sync.py                     intervals.icu: rides' sums and peaks, dedup, send and fetch workouts
-  progress.py                 weekly volume, charts' series, records, year curves
+  progress.py                 volume by weeks and months, charts' series, records, year curves, a ride's own facts
+  display.py                  how a member likes Training shown: the period, the curves, the tables (FR-712-074)
   access.py                   whose training a reader sees and may change (on accounts.managing)
   views.py, urls.py, templates/training/*.html, static/training/{training.js,curve3d.js}
   migrations/0001..           the tables; 000x the first ready workouts (data)
@@ -203,8 +204,8 @@ copies of these reads (`desktop/lib/copies.js` `COPIED` grows `training/...`), a
 - **Days**: every day here is the member's own calendar day -- a ride's `ridden_on` (both kinds of ride), a weight
   entry's `day` and an estimate's day as the page or the ride gives its local date (the site's date only when none is
   given); weeks of the weekly volume run Monday to Sunday over `ridden_on`, and years are `ridden_on`'s.
-- **Year curves (FR-712-081)**: for each calendar year of `ridden_on` the best of each peak over counted rides,
-  deduplicated.
+- **Year curves (FR-712-081)**: for each calendar year of `ridden_on` the best of each peak over counted rides whose
+  power counts (`power_counts` of both kinds of ride, FR-712-083), deduplicated.
 - **A workout's status (FR-712-013)**, worked out on every read, nothing stored: done when a VirtualRide has it as its
   `workout` or a ServiceRide's `paired_event_id` is its `intervals_event_id` -- "early" or "late" beside done when that
   ride's day (the ride's start in the member's own calendar: a site ride's `ridden_on`, the local date the page posts
