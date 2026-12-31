@@ -9275,9 +9275,10 @@ msgid "Describe the workout: an AI assistant fills the steps in"
 msgstr "Опишите тренировку словами: ИИ-ассистент заполнит шаги"
 
 #: training/words.py
-msgid "10 min 140 W, 5 x 4 min 300 W with 4 min 150 W between, 10 min 120 W"
+msgid ""
+"Tomorrow: 10 min 140 W, 5 x 4 min 300 W with 4 min 150 W between, 10 min 120 W"
 msgstr ""
-"10 мин 140 Вт, 5 по 4 мин 300 Вт, между ними 4 мин 150 Вт, 10 мин 120 Вт"
+"Завтра: 10 мин 140 Вт, 5 по 4 мин 300 Вт, между ними 4 мин 150 Вт, 10 мин 120 Вт"
 
 #: training/words.py
 msgid "Filling the steps in: usually a few seconds, half a minute at most."
@@ -9520,3 +9521,8 @@ msgstr "Ваш аккаунт удалён."
 #, python-format
 msgid "cool-down %(km)s km"
 msgstr "заминка %(km)s км"
+
+#: training/words.py
+#, python-format
+msgid "The date is set: %(day)s."
+msgstr "Дата поставлена: %(day)s."

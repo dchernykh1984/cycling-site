@@ -106,7 +106,7 @@ def words() -> dict[str, str]:
         "in_language": _("In %(language)s"),
         # the field that fills the steps in from words (FR-712-018)
         "ask_label": _("Describe the workout: an AI assistant fills the steps in"),
-        "ask_example": _("10 min 140 W, 5 x 4 min 300 W with 4 min 150 W between, 10 min 120 W"),
+        "ask_example": _("Tomorrow: 10 min 140 W, 5 x 4 min 300 W with 4 min 150 W between, 10 min 120 W"),
         "ask_change_example": _("Make the rest 3 minutes and the intervals 310 W"),
         "ask_hint": _("In figures: minutes, watts or % of FTP."),
         "ask_fill": _("Fill the steps in"),
@@ -115,6 +115,7 @@ def words() -> dict[str, str]:
         "ask_unsent": _("The words over the steps are not filled in yet. Save without them?"),
         "ask_empty": _("Describe the workout first."),
         "ask_done": _("The steps are filled in below: look them over, then save."),
+        "ask_dated": _("The date is set: %(day)s."),
         "ask_marked": _("Steps with a note: %(n)s."),
         "ask_undo": _("Put the steps back"),
         "ask_undo_sure": _("The steps have changed since. Put the former ones back all the same?"),

@@ -536,11 +536,11 @@
     });
   }
   function withSteps(step) { return [own(step)].concat((step.steps || []).map(own)).join(); }
-  // the field that fills the steps in from the member's words (FR-712-018): they land in the editor, nothing is saved.
-  // ``hold`` keeps the steps and the save as they are while the answer is awaited
-  function askBox(draft, workout, name, drawSteps, hold) {
+  // the field that fills the steps in from the member's words (FR-712-018), and the date from the day they name: all
+  // lands in the editor, nothing is saved. ``hold`` keeps the steps and the save as they are while the answer is awaited
+  function askBox(draft, workout, name, date, drawSteps, hold) {
     var untouched = JSON.stringify(tidy([fresh('power')])); // a new workout's first step is the editor's, not theirs
-    var sent = '', given = '', left = null; // how many steps the line under the field says are marked; null: it says something else
+    var sent = '', given = '', dated = '', left = null; // how many steps the line under the field says are marked; null: it says something else
     var text = el('textarea', { class: 'form-control form-control-sm', rows: 3, maxlength: C.words_max, placeholder: say(workout ? 'ask_change_example' : 'ask_example'), 'aria-describedby': 'training-ask-hint training-ask-answer' });
     var answer = el('div', { id: 'training-ask-answer' }), undo = el('div', {});
     function tell(look, message) {
@@ -548,6 +548,7 @@
       clear(answer).appendChild(el('div', { class: 'alert alert-' + look + ' py-2 px-3 mt-2 mb-0', role: look === 'danger' ? 'alert' : 'status', text: message }));
     }
     function setName(value) { name.value = draft.name = value; }
+    function setDate(value) { date.value = draft.date = value; }
     // what must not move as the line under the field comes: what the member is at, or, with the line out of sight above
     // -- behind the site's menu, too -- and nothing below it in hand, all that is there
     function held() {
@@ -557,7 +558,8 @@
     function filled() {
       var now = flat(draft.steps).filter(function (step) { return marksOf(step).length; }).length;
       if (now === left) return; // a screen reader reads the line out each time it is drawn
-      tell(now ? 'warning' : 'success', say('ask_done') + (now ? ' ' + say('ask_marked', { n: now }) : ''));
+      var day = dated && draft.date === dated ? ' ' + say('ask_dated', { day: inWords(dated) }) : '';
+      tell(now ? 'warning' : 'success', say('ask_done') + day + (now ? ' ' + say('ask_marked', { n: now }) : ''));
       left = now;
     }
     recount = function () { if (left !== null) filled(); };
@@ -568,6 +570,7 @@
         if (JSON.stringify(tidy(draft.steps)) !== as && !window.confirm(say('ask_undo_sure'))) return;
         draft.steps = before.steps;
         if (given && draft.name === given) setName(before.name);
+        if (dated && draft.date === dated) setDate(before.date);
         given = before.given;
         drawSteps();
         clear(undo);
@@ -581,8 +584,8 @@
       if (!workout && JSON.stringify(mine) === untouched) mine = [];
       hold(undo.inert = ask.disabled = true);
       tell('info', say('ask_filling')); // the button alone does not show it: a disabled one is hardly seen in some skins
-      api('/workouts/from-words', { method: 'POST', own: true, read: true, body: { text: words, steps: mine } }).then(function (made) {
-        var before = { steps: draft.steps, name: draft.name || '', given: given }, was = flat(draft.steps), asked = flat(mine);
+      api('/workouts/from-words', { method: 'POST', own: true, read: true, body: { text: words, steps: mine, today: today() } }).then(function (made) {
+        var before = { steps: draft.steps, name: draft.name || '', given: given, date: draft.date || '' }, was = flat(draft.steps), asked = flat(mine);
         var at = [], changed = mine.map(withSteps).join() !== made.steps.map(withSteps).join(); // where each step was
         sent = words;
         // one that came back as it was is as little set or looked over as before
@@ -607,10 +610,12 @@
         });
         // the name is the member's as soon as they type one, while the answer is awaited too
         if (made.name && (!before.name.trim() || before.name === given)) setName(given = made.name);
+        dated = made.date || '';
+        if (dated) setDate(dated); // over one typed before, too: the words say it
         steady(held(), function () {
           drawSteps();
           filled();
-          if (changed) offerUndo(before); // "put it back", say, changes nothing: the former steps stay a press away
+          if (changed || dated && dated !== before.date) offerUndo(before); // "put it back", say, changes nothing: the former steps stay a press away
         });
       }).catch(function (error) {
         // a refusal is the site's own whole sentence; a connection lost, a sign-in gone are said as everywhere here
@@ -643,6 +648,7 @@
     }
     drawSteps();
     var name = ready ? null : input(draft, 'name', { maxlength: 120, required: true, pattern: '.*\\S.*' });
+    var date = ready ? null : input(draft, 'date', { type: 'date' });
     var head = ready ? [
       field(say('group'), select(draft, 'group', C.groups)),
       field(say('test_rule'), select(draft, 'test_rule', [['', say('no_test')]].concat(C.test_rules))),
@@ -650,11 +656,11 @@
       el('div', {}, LANGUAGES.map(function (lang) { return field(say('description') + ' (' + lang + ')', el('textarea', { class: 'form-control form-control-sm', rows: 2, on: { input: function (e) { draft.description[lang] = e.target.value; } } }, draft.description[lang] || '')); }))
     ] : [
       field(say('name'), name),
-      field(say('date'), input(draft, 'date', { type: 'date' })),
+      field(say('date'), date),
       field(say('description'), el('textarea', { class: 'form-control form-control-sm', rows: 3, maxlength: 5000, on: { input: function (e) { draft.description = e.target.value; } } }, draft.description || ''))
     ];
     var save = el('button', { type: 'submit', class: 'btn btn-primary', text: say('save') });
-    var ask = ready || !C.words_max ? null : askBox(draft, workout, name, drawSteps, function (on) { stepsBox.inert = save.disabled = on; });
+    var ask = ready || !C.words_max ? null : askBox(draft, workout, name, date, drawSteps, function (on) { stepsBox.inert = save.disabled = on; });
     var form = el('form', { class: 'card card-body mb-3 training-editor', on: { submit: function (event) {
       event.preventDefault();
       if (ask && ask.unsent() && !window.confirm(say('ask_unsent'))) return;

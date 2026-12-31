@@ -233,6 +233,61 @@ def test_a_field_left_empty_in_the_editor_is_told_of():
     assert filled.steps == _site(steps) and filled.missing == marks
 
 
+_TODAY = datetime.date(2026, 12, 31)  # the clock is stopped at it: "30 December" is next year's
+
+
+@pytest.mark.parametrize(
+    ("words", "day", "date"),
+    [
+        ("Tomorrow: {}", {"said": "tomorrow", "date": "2027-01-01"}, "2027-01-01"),
+        (  # "Zavtra" of the words, "zavtra" of the answer
+            "{} \u0417\u0430\u0432\u0442\u0440\u0430",
+            {"said": "\u0437\u0430\u0432\u0442\u0440\u0430", "date": "2027-01-01"},
+            "2027-01-01",
+        ),
+        ("{} for  30\nDecember", {"said": "30 December", "date": "2027-12-30"}, "2027-12-30"),
+        ("{} on 05.01.27", {"said": "05.01.27", "date": "2027-01-05"}, "2027-01-05"),
+        ("{} on the 5th of January 2027", {"said": "5th of January 2027", "date": "2027-01-05"}, "2027-01-05"),
+        ("{} in 3 days", {"said": "in 3 days", "date": "2027-01-03"}, "2027-01-03"),
+        ("{} in 2 weeks", {"said": "in 2 weeks", "date": "2027-01-14"}, "2027-01-14"),
+        ("{}", {"said": "tomorrow", "date": "2027-01-01"}, None),  # not their words
+        ("{} mondays", {"said": "monday", "date": "2027-01-04"}, None),
+        ("{} 30 December", {"said": "30 December", "date": "2026-12-03"}, None),  # misread
+        ("{} 30 December 2026", {"said": "30 December 2026", "date": "2027-12-30"}, None),
+        ("{} in 3 days", {"said": "in 3 days", "date": "2027-01-04"}, None),
+        ("{} in 2 weeks", {"said": "in 2 weeks", "date": "2027-01-13"}, None),
+        ("{} tomorrow", {"said": "tomorrow", "date": "2027-13-45"}, None),  # no day at all
+        ("{} tomorrow", {"said": "tomorrow", "date": 20270101}, None),
+        ("{} tomorrow", {"said": ["tomorrow"], "date": "2027-01-01"}, None),
+        ("{} tomorrow", {"said": " ", "date": "2027-01-01"}, None),
+        ("{} tomorrow", {"date": "2027-01-01"}, None),
+        ("{} tomorrow", "2027-01-01", None),
+    ],
+)
+def test_the_day_the_words_name_is_the_workout_s_date(words, day, date):
+    """Issue #794: "tomorrow" gave the workout its name and no date. A day not said, or misread, is none."""
+    steps = [{"kind": "power", "min": 20, "w": 200}]
+    with (
+        mock.patch.object(timezone, "localdate", return_value=_TODAY),
+        mock.patch.object(assistant, "_ask", return_value={"steps": steps, "day": day}),
+    ):
+        filled = assistant.fill(None, words.format("20 min at 200 W"))
+    assert filled.date == (datetime.date.fromisoformat(date) if date else None)
+    assert (filled.steps, filled.missing) == (steps, [])
+
+
+def test_the_numbers_of_the_day_are_no_figures_to_ride_by():
+    """The 30 of "30 December" let a model's 30 W through as the member's own."""
+    day = {"said": "30 December", "date": "2027-12-30"}
+    answer = {"steps": [{"kind": "power", "min": 20, "w": 30}], "day": day}
+    with (
+        mock.patch.object(timezone, "localdate", return_value=_TODAY),
+        mock.patch.object(assistant, "_ask", return_value=answer),
+    ):
+        filled = assistant.fill(None, "30 December, 20 min at 85 rpm")
+    assert filled.steps == [{"kind": "free", "min": 20}] and filled.date
+
+
 def test_sets_past_the_site_s_limit_are_not_laid_out():
     """Sets of a block held the one process of the site for seconds before they were refused (review)."""
     block = {"kind": "repeat", "times": 2, "steps": [{"kind": "power", "min": 4, "w": 300}] * 100}
@@ -303,7 +358,7 @@ class FromWordsTests(ApiTestMixin, TestCase):
         self.model(WORKOUT)
         answer = self.ask()
         assert answer.status_code == 200, answer.content
-        assert answer.json() == {**WORKOUT, "missing": []}
+        assert answer.json() == {**WORKOUT, "missing": [], "date": None}
         assert not self.member.workouts.exists()
 
     def test_the_model_is_told_the_words_and_nothing_of_the_member(self):
@@ -313,6 +368,24 @@ class FromWordsTests(ApiTestMixin, TestCase):
         said = json.dumps(self.asked[0])
         assert TOLD in said
         assert not any(word in said for word in ("Aliya", "Kim", "member@example.com", str(self.member.api_token)))
+
+    def test_the_day_is_counted_from_the_member_s_own(self):
+        """Issue #794. Theirs is the site's or one beside it; any other is a clock gone wrong."""
+        here, organizer = timezone.localdate(), _user("organizer", User.Role.ORGANIZER)
+        for off, taken in ((0, 0), (-1, -1), (1, 1), (2, 0), (-400, 0)):
+            theirs, own, tomorrow = (here + datetime.timedelta(days) for days in (off, taken, taken + 1))
+            self.asked.clear()
+            self.model({**WORKOUT, "day": {"said": "tomorrow", "date": tomorrow.isoformat()}})
+            body = self.ask(f"{TOLD}, tomorrow", user=organizer, today=theirs.isoformat()).json()
+            assert body == {**WORKOUT, "missing": [], "date": tomorrow.isoformat()}, off
+            told = self.asked[0][1]["content"]
+            assert told.startswith(f"Today is {own:%A %Y-%m-%d}, then come {tomorrow:%A %Y-%m-%d}, "), off
+
+    def test_a_day_alone_leaves_the_workout_as_it_is(self):
+        tomorrow = (timezone.localdate() + datetime.timedelta(1)).isoformat()
+        self.model({"steps": WORKOUT["steps"], "day": {"said": "tomorrow", "date": tomorrow}})
+        body = self.ask("do it tomorrow", steps=WORKOUT["steps"]).json()
+        assert body == {"name": "", "steps": WORKOUT["steps"], "missing": [], "date": tomorrow}
 
     def test_a_power_the_words_do_not_name_leaves_the_step_free_and_says_so(self):
         rest = {"kind": "power", "min": 4, "pct": 55, "role": "rest", "name": "easy"}  # 55%: the model made it up

@@ -5,7 +5,7 @@ The model copies what the words say and makes nothing up: the site cannot honest
 obedience is not relied on. A figure to ride by -- a power, a cadence, a heart rate, a gear -- has to be the member's,
 or follow from theirs (``training.figures``): any other is left out. Whatever is not theirs as it stands is said at its
 step, for them to look over. What is no workout is refused in a few tokens, by a code: the words shown are the site's,
-never the model's, so the field is no free chat.
+never the model's, so the field is no free chat. The day they name in the words is the workout's date (#794).
 
 What a request may cost is bounded: the words' length, the answer's, one request at a time on the whole site -- its
 server has four threads, and a request holds one --, a participant's requests a day and the site's.
@@ -42,15 +42,24 @@ MAX_STEPS_JSON = 7_000
 MAX_TOKENS = 8_000
 #: a request holds one of the site's few threads while the model writes
 TIMEOUT_SECONDS = 30
+#: the days to come the model is told with their weekdays: it looks "on Saturday" up, for it counts days badly
+DAYS_TOLD = 14
 
 #: Tried on the real model, 2026-12-26: of 442 requests in three languages nine in ten came out right. The refusals are
-#: said last: said first, they had it refuse every third request, "cadence 90" among them.
+#: said last: said first, they had it refuse every third request, "cadence 90" among them. A day, 2026-12-31: of 50
+#: requests with one, or about one, 49 came out right, the one moved "a day later" being told of since.
 CONTRACT = """\
 You turn a cyclist's words into the steps of one workout for an indoor trainer. You copy the figures they say; you \
 never make one up, advise or talk. Answer with ONE json object and nothing else: {"name": "...", "steps": [...]}
 
 "name": a few of their words that name the workout, copied as they stand; LEFT OUT when they change the one they \
 have.
+
+"day": {"said": "...", "date": "YYYY-MM-DD"}, beside "name" and "steps", ONLY when they say on which day they \
+will ride it: their words for that day alone, copied letter for letter, without its hour, and its date by the days \
+they come with. A weekday is the next one to come, a date with no year the next to come. LEFT OUT when they name \
+no day, or only move it, "a day later": you are not told the day it has. The day is never in "name", nor its numbers \
+in a step. Words of a change that are about the day alone give the workout they have as it is.
 
 A STEP is an object with only what the words say about it. LEAVE OUT every key they give no figure for; never guess \
 one.
@@ -129,11 +138,12 @@ class Filled:
     """What the words made: the steps, the workout's name (empty when they give none) and what the member is to set or
     look over -- ``{"step": [2, 1], "what": "power"}``: the second step of the third one, a block, has no power and is
     free. ``length``: it lasts until the rider goes on; ``check``: a figure of it does not stand in the words, the
-    model having worked it out, or is left out."""
+    model having worked it out, or is left out. ``date``: the day they say they will ride it."""
 
     name: str
     steps: list[dict]
     missing: list[dict] = field(default_factory=list)
+    date: datetime.date | None = None
 
 
 def offered(user) -> bool:
@@ -204,8 +214,10 @@ def _refusal(code: Any, changing: bool = False) -> str:
     return _("This is no description of a workout. Write its steps: how long each is and its watts or % of FTP.")
 
 
-def _messages(text: str, now: str) -> list[dict]:
-    asked = f"The workout they have now:\n{now}\n\n" if now else ""
+def _messages(text: str, now: str, today: datetime.date) -> list[dict]:
+    first, *rest = (f"{today + datetime.timedelta(days):%A %Y-%m-%d}" for days in range(DAYS_TOLD + 1))
+    asked = f"Today is {first}, then come {', '.join(rest)}.\n\n"
+    asked += f"The workout they have now:\n{now}\n\n" if now else ""
     return [
         {"role": "system", "content": CONTRACT},
         {"role": "user", "content": f"{asked}Their words, a workout or a change to make and nothing else:\n{text}"},
@@ -232,8 +244,9 @@ def _ask(user, messages: list[dict]) -> dict:
         _asking.release()
 
 
-def fill(user, text: str, steps: list | None = None) -> Filled:
+def fill(user, text: str, steps: list | None = None, today: datetime.date | None = None) -> Filled:
     """The steps ``text`` describes, or the change it asks of ``steps``, the workout in the editor. Nothing is saved.
+    ``today`` is the member's own day, from which their "tomorrow" is counted.
 
     Raises RefusedError, LimitError and BusyError, each with the words to show."""
     text = text.strip()
@@ -246,14 +259,46 @@ def fill(user, text: str, steps: list | None = None) -> Filled:
     figures = Figures(text, now)
     if not now and not figures.numbers:  # no workout is said without one, whatever it asks: refused at no cost at all
         raise RefusedError(_refusal("figures"))
-    answer = _ask(user, _messages(text, said_now))
+    today = _own_day(today)
+    answer = _ask(user, _messages(text, said_now, today))
     if answer.get("no"):
         raise RefusedError(_refusal(answer["no"], changing=bool(now)))
     if not _list(answer.get("steps")):
         raise BusyError(_no_answer(llm.UnavailableError.BAD_ANSWER))
+    date, undated = _day(answer.pop("day", None), text, today)
+    if date:  # the 30 of "30 December" is no figure to ride by
+        figures = Figures(undated, now)
     if not figures.follow(answer).ridden_by and not now:  # lengths alone: what to ride is not said
         raise RefusedError(_refusal("figures"))
-    return _checked(answer, figures, now)
+    filled = _checked(answer, figures, now)
+    filled.date = date
+    return filled
+
+
+def _own_day(today: datetime.date | None) -> datetime.date:
+    """The member's day, which is the site's or one beside it wherever they are; the site's when theirs is not known or
+    their clock is wrong."""
+    here = timezone.localdate()
+    return today if today and abs((today - here).days) <= 1 else here
+
+
+def _day(raw: Any, text: str, today: datetime.date) -> tuple[datetime.date | None, str]:
+    """The day the answer names, and ``text`` without the member's words for it. No day when those words are not theirs,
+    or hold a number that is not that date's: its day, month or year, or how many days or weeks off it is."""
+    said, date = (raw.get("said"), raw.get("date")) if isinstance(raw, dict) else (None, None)
+    if not isinstance(said, str) or not isinstance(date, str) or not said.strip():
+        return None, text
+    try:
+        day = datetime.date.fromisoformat(date)
+    except ValueError:
+        return None, text
+    off = (day - today).days
+    its = {day.day, day.month, day.year, day.year % 100, off, off / 7}
+    words = r"\s+".join(map(re.escape, said.split()))
+    undated, theirs = re.subn(rf"(?<!\w){words}(?!\w)", " ", text, count=1, flags=re.IGNORECASE)
+    if not theirs or not its.issuperset(map(int, re.findall(r"\d+", said))):
+        return None, text
+    return day, undated
 
 
 _PLAIN = ("kind", *workout_steps.DURATIONS, "times", "role", "name", "f", "r")
