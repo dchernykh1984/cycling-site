@@ -353,7 +353,7 @@ def test_workouts_unfold_in_their_places_any_number_of_them_at_once(page: Page, 
     cue = {"at_s": 0, "text_ru": "Ru", "text_kk": "Kk", "text_en": "Easy now"}
     ready[1]["cues"] = [cue, {"at_s": 60, "text_ru": "Po-russki"}]
     ReadyWorkout.objects.create(group="base", name="R", name_en="Pyramid", steps=ready)
-    Workout.objects.create(owner=member, author=member, name="Mine", steps=_LOOKED_AT)
+    Workout.objects.create(owner=member, author=member, name="Mine", steps=_LOOKED_AT, description="In the hills")
     free = [{"kind": "free", "min": 8, "role": "interval"}, {"kind": "free", "min": 60}, {"kind": "free", "open": True}]
     Workout.objects.create(owner=member, author=member, name="Test", steps=free, date=timezone.localdate())
     _open(page, live_server, member)
@@ -363,8 +363,14 @@ def test_workouts_unfold_in_their_places_any_number_of_them_at_once(page: Page, 
     folds = page.locator(".training-fold")
     mine, test, pyramid = (folds.filter(has=page.get_by_text(name, exact=True)) for name in ("Mine", "Test", "Pyramid"))
     expect(pyramid).to_be_visible()  # the list has come: over the other two, it takes them from under a press
+    below = """e => e.getBoundingClientRect().top
+      - e.closest(".training-look").querySelector("summary").getBoundingClientRect().top"""
+    folded = page.get_by_text("In the hills").evaluate(below)
     for fold in (mine, test, pyramid):
         fold.locator("summary").click()
+    expect(mine.locator("figure")).to_be_visible()
+    # its description stays right under its name
+    assert page.get_by_text("In the hills").evaluate(below) == pytest.approx(folded, abs=1)
     ramp, home = "100 \u2192 150 W (50 \u2192 75% of FTP)", "85\u2013100 W (42.5\u201350% of FTP)"
     mixed = f"2:00, 100 W \u2192 {'180 W (90% of FTP)' if ftp else '90% of FTP'}"
     if not ftp:
