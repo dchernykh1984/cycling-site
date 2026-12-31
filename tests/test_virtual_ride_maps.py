@@ -104,36 +104,47 @@ def _grades(route) -> list[tuple[float, list[float]]]:
     return [((line[i + 20][2] - line[i][2]) / 2, line[i + 10][:2]) for i in range(len(line) - 20)]
 
 
+def _written(node):
+    """Every word a map's data has written in the world: a landmark's ``sign``, ``text`` or ``words``."""
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if key in ("sign", "text", "words"):
+                yield value
+            else:
+                yield from _written(value)
+    elif isinstance(node, list):
+        for item in node:
+            yield from _written(item)
+
+
 class MapsTests(SimpleTestCase):
     def test_the_page_loads_every_map_folder_once(self):
         folders = sorted(path.name for path in trainer_page.MAPS.iterdir() if path.is_dir())
         self.assertTrue(folders)
         self.assertEqual(sorted(_listed()), folders)
 
-    def test_a_word_written_in_the_world_is_in_every_language_or_the_same_in_all(self):
-        """A sign, a canopy, a pylon (a landmark's ``sign`` or ``text``): a rider in English read the eco-post's roof in
-        Russian. A word in Cyrillic is given in ru, kk and en; one string serves every language only as a brand does,
-        in Latin letters -- or as a colour, a kids' map's signpost's."""
-
-        def words(node):
-            if isinstance(node, dict):
-                for key, value in node.items():
-                    if key in ("sign", "text"):
-                        yield value
-                    else:
-                        yield from words(value)
-            elif isinstance(node, list):
-                for item in node:
-                    yield from words(item)
+    def test_a_word_written_in_the_world_is_in_every_language(self):
+        """A sign, a canopy, a pylon (a landmark's ``sign``, ``text`` or ``words``) is given in ru, kk and en, each in
+        its own letters, whatever language the place has it in: a rider in English read the eco-post's roof in Russian,
+        one in Russian the Alpen Rose's and Kato Platres' boards in English and the avalanche's in both (#804). Of
+        several inscriptions one may stay in another language, the arch's Kazakh wing. One string serves every language
+        only as a logo -- or as a colour, a kids' map's signpost's."""
+        foreign = {"ru": "[A-Za-z]", "kk": "[A-Za-z]", "en": "[\u0400-\u04ff]"}
 
         for folder, data in trainer_page.maps().items():
-            for word in words(data):
+            for word in _written(data):
                 with self.subTest(folder, word=word):
                     if isinstance(word, str):
-                        self.assertIsNone(re.search("[\u0400-\u04ff]", word), "one language's word for all three")
-                    else:
-                        self.assertEqual(set(word), {"ru", "kk", "en"})
-                        self.assertTrue(all(isinstance(text, str) and text.strip() for text in word.values()))
+                        self.assertTrue(
+                            word in trainer_page.LOGOS or re.fullmatch("#[0-9a-f]{6}", word),
+                            "one language's word for all three",
+                        )
+                        continue
+                    self.assertEqual(set(word), set(foreign))
+                    for language, text in word.items():
+                        lines = text if isinstance(text, list) else [text]
+                        self.assertTrue(lines and all(line.strip() for line in lines), language)
+                        self.assertFalse(all(re.search(foreign[language], line) for line in lines), (language, text))
 
     def test_the_maps_load_after_their_registry_and_before_the_route_is_picked(self):
         files, code = trainer_page.local_files(), trainer_page.PAGE.parent / "virtual-ride" / "js"
