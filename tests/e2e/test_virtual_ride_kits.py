@@ -310,7 +310,8 @@ def test_almaty_s_team_s_kit_is_drawn_as_its_photos_show_it(page: Page, live_ser
     # the ornament as wide on both sides of the spine, from the collar to the word and from the word to the pockets
     for part, reach in (("above", 45), ("below", 185)):
         right_half, left_half = drawn[part]
-        assert right_half[0] == 0 and 15 < right_half[2] < 20 and right_half[3] >= reach - 1, (part, drawn)
+        # 16 px either side, or 15: WebKit on Linux rounds a curve's edge a pixel in
+        assert right_half[0] == 0 and 14 < right_half[2] < 20 and right_half[3] >= reach - 1, (part, drawn)
         assert abs((511 - left_half[0]) - right_half[2]) <= 1, (part, drawn)
     # a flag on the outside of each arm alone: a quarter round on the left one, three quarters on the right
     for (flag_left, _t, flag_right, _b), outside in zip(drawn["flags"], (32, 96), strict=True):
