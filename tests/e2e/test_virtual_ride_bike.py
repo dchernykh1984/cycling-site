@@ -1,5 +1,6 @@
-"""The page's own rider's bike, as a bike is (#803): its wheels go round by the road under them, its chainring is on the
-rider's right, its frame passes its tyres, and an arm and a leg thin toward the hand and the foot."""
+"""The page's own rider and their bike, as a rider and a bike are (#803): the wheels go round by the road under them,
+the chainring is on the rider's right, the frame passes its tyres, an arm and a leg thin toward the hand and the foot,
+and the back is rounded a little."""
 
 import pytest
 from playwright.sync_api import Page
@@ -116,3 +117,28 @@ def test_an_arm_and_a_leg_thin_away_from_the_body(page: Page, live_server):
     )
     assert [len(of_one) for of_one in limbs] == [8, 8], limbs  # a sleeve, a forearm, a thigh and a shin, two of each
     assert all(near > far for of_one in limbs for near, far in of_one), limbs
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_rider_s_back_is_rounded_a_little_and_a_race_s_number_is_off_it(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    backs = page.evaluate(
+        """() => [false, true].flatMap(female => [1, 1.15].map(build => {
+            const R = makeRider(Object.assign({}, PLAYER_CH, { female, build })); poseRider(R, .6); setBib(R, '27');
+            R.g.updateMatrixWorld(true);
+            // over the line from the hips to the shoulders, seen from behind and above
+            const hip = new THREE.Vector3(0, 1, -.17), up = new THREE.Vector3(0, 1.36, .23).sub(hip);
+            const long = up.length(), out = new THREE.Vector3(0, up.z, -up.y).divideScalar(long);
+            const high = (what, t, x = 0) => { const from = hip.clone().addScaledVector(up, t).addScaledVector(out, .5);
+                from.x = x; const seen = new THREE.Raycaster(from, out.clone().negate()).intersectObject(what);
+                return .5 - seen[0].distance; };
+            const torso = R.g.getObjectByName('torso'), plate = R.bibPlate, over = t => high(torso, t);
+            const line = t => over(.05) + (over(.95) - over(.05)) * (t - .05) / .9, inner = [.2, .35, .5, .65, .8];
+            // the number's middle and corners, over the back
+            const room = [[.5, 0], [.35, .1], [.35, -.1], [.65, .1], [.65, -.1]].map(([t, x]) =>
+                high(plate, t, x) - high(torso, t, x));
+            return [inner.map(t => over(t) - line(t)), room]; }))"""
+    )
+    for rounded, room in backs:
+        assert min(rounded) > 0.01 and 0.02 < max(rounded) < 0.04, backs  # metres
+        assert min(room) > 0.005 and room[0] < 0.03, backs  # nowhere in the back, its middle close to it
