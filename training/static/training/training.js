@@ -87,8 +87,10 @@
   // about to be drawn anew: what was filled in is saved by now, or given up (review)
   function letGo() { [].forEach.call(main.querySelectorAll('[data-drawn]'), keep); }
   // another person or another part takes the page away with what is filled in on it: asked first (the maintainer, 2026-12-28)
-  function mayGo() { return !filled() || window.confirm(say('unsaved')); }
-  function filled() { return [].some.call(main.querySelectorAll('[data-drawn]'), function (box) { return fieldsOf(box) !== box.dataset.drawn; }); }
+  function mayGo() {
+    var filled = [].some.call(main.querySelectorAll('[data-drawn]'), function (box) { return fieldsOf(box) !== box.dataset.drawn; });
+    return !filled || window.confirm(say('unsaved'));
+  }
   // all at once: one by one, Chromium moved the page by the height of those already out as the pressed button went
   function clear(node) { node.textContent = ''; return node; }
   function button(text, onClick, look) {
@@ -924,8 +926,7 @@
   // Progress or Records (issue #813): the period over them and, under it, what ``draw`` makes of what ``read`` gives for its
   // days. Another period reads those numbers alone anew: the control stays as it stands, the old numbers wait greyed for the
   // new ones, and the choice is kept once they are here. Gives what reads them again after a change -- the page held still by
-  // ``anchor()``, which finds the control pressed, or the one now in its place; with neither, by the period over the numbers.
-  // ``unasked``, by no press of the reader's: not drawn over what they are typing
+  // ``anchor()``, which finds the control pressed, or the one now in its place; with neither, by the period over the numbers
   function board(read, draw) {
     var shown = { period: D.period, since: D.since, until: D.until }, asked = shown, turn = 0;
     var data = el('div', { class: 'training-data' }, el('p', { class: 'text-body-secondary training-loading', text: say('loading') }));
@@ -962,15 +963,15 @@
         }
       }
       put(asked = chosen);
-      data.inert = true;
+      if (data.dataset.drawn) data.inert = true;
+      else like(shown = chosen); // no numbers here yet to wait greyed, nor days of theirs to go back to
       renew().catch(failed);
     }
-    function renew(anchor, unasked) {
-      if (unasked && filled()) return;
+    function renew(anchor) {
       var mine = ++turn, days = asked;
-      if (!unasked) letGo(); // what was typed is saved by now, or given up
+      letGo(); // what was typed is saved by now, or given up
       return read(daysOf(days)).then(function (found) {
-        if (mine !== turn || unasked && filled()) return; // asked for again since
+        if (mine !== turn) return; // asked for again since
         if (days !== shown) like(shown = days);
         unsay();
         // drawn again they are not read out whole: the days are, over them, and where the keyboard goes on from (review)
@@ -1037,8 +1038,10 @@
     var read = null; // what the week's read from intervals.icu says, once
     var history = C.intervals && historyButton(); // under the numbers, not drawn anew with them: it goes on reading
     var renew = board(function (days) {
-      // the member's own entries, each to delete when it was a mistake (FR-712-050, review)
-      return Promise.all([api('/progress' + days), api('/ftp'), api('/threshold-hr'), api('/weight')]);
+      return synced.then(function () { // whatever the days: drawn once, not again under the reader's hands as the week comes (review)
+        // the member's own entries, each to delete when it was a mistake (FR-712-050, review)
+        return Promise.all([api('/progress' + days), api('/ftp'), api('/threshold-hr'), api('/weight')]);
+      });
     }, function (box, found, renew) {
       if (read && read.came) box.appendChild(el('div', { class: 'alert alert-success', role: 'status', text: say('week_read', { came: read.came }) }));
       // a read that went well answers its failures as an empty list: nothing to say then (review)
@@ -1052,8 +1055,9 @@
     });
     // the week's read from intervals.icu: asked a moment ago (429) it says nothing, failed it says why -- either way the
     // rest of Progress is drawn (review)
-    var synced = C.intervals ? api('/sync/week', { method: 'POST' }).catch(function (error) { return error.status === 429 ? null : { failed: [error.message] }; }) : Promise.resolve(null);
-    return synced.then(function (said) { read = said; return renew(null, true); });
+    var synced = (C.intervals ? api('/sync/week', { method: 'POST' }).catch(function (error) { return error.status === 429 ? null : { failed: [error.message] }; }) : Promise.resolve(null))
+      .then(function (said) { read = said; });
+    return renew();
   }
   // the FTP the ride uses and the one waiting, whatever the days; under them the days' own in watts and per kilogram
   function ftpPart(box, p, ftp, renew) {

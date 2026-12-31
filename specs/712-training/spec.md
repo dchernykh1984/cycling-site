@@ -475,11 +475,12 @@ gone from the ride; the bike's gears stay in its settings.
   the curves show every year whatever the period (the maintainer, 2026-12-31), and the FTP the ride uses, the one that
   waits and the threshold heart rate with its zones are as they are now. Another period reads the numbers alone anew:
   its control stays where it is, the old numbers wait greyed, and where the new ones cannot be read the old ones and
-  their period stay. A screen reader is told the days, not every number again; the week's rides that come meanwhile
-  (FR-712-060) are not drawn over a weight being typed, and the whole history goes on being read. How the reader likes
-  it shown is kept with their account and comes back on every visit, on whatever they open it (`training/display.py`):
-  the period with its two dates, the curves as lines or as a surface and the side that is seen from, the years left off
-  the lines, the tables folded or open. It is the reader's own: a mentor's is the same over everyone they coach.
+  their period stay. A screen reader is told the days, not every number again. While the week's rides are read
+  (FR-712-060) the numbers of whatever days are chosen wait for them, to be drawn once; the whole history goes on being
+  read whatever is chosen. How the reader likes it shown is kept with their account and comes back on every visit, on
+  whatever they open it (`training/display.py`): the period with its two dates, the curves as lines or as a surface and
+  the side that is seen from, the years left off the lines, the tables folded or open. It is the reader's own: a
+  mentor's is the same over everyone they coach.
 
 ### Records
 
