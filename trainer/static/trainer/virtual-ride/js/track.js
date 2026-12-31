@@ -681,8 +681,9 @@ function turnPoints(T) {
 // Where a rider at v metres a second is told of a sight beside the route: SIGHT_LEAD_S of riding before its nearest point,
 // SIGHT_AHEAD_M at most -- told so far ahead on a climb, a sight came up to two minutes after its words (issue #805) --,
 // earlier the further it stands off, so that it is ahead to one side and in view; and before a tunnel's cutting that
-// would hide it then -- Nurly Tau was told of in the cutting by Al-Farabi's tunnel, its walls in the way
-const SIGHT_AHEAD_M = 220, SIGHT_LEAD_S = 25, SIGHT_OFF_AHEAD = 1.2;
+// would hide it then -- Nurly Tau was told of in the cutting by Al-Farabi's tunnel, its walls in the way. SIGHT_SAID_S:
+// how long it is said; SIGHT_LATE_M: how far past the place it is told at a ride may begin and still tell of it
+const SIGHT_AHEAD_M = 220, SIGHT_LEAD_S = 25, SIGHT_OFF_AHEAD = 1.2, SIGHT_SAID_S = 4.5, SIGHT_LATE_M = 60;
 // a sight is "quiet" on every route of its map, or on those it names; the others near the road are the ones a ride, its
 // map and its route's list tell of
 const quietOn = (l, id) => l.quiet === true || (l.quiet || []).includes(id);

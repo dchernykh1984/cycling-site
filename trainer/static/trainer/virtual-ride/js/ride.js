@@ -18,12 +18,14 @@ let rideWind = null; // the wind of the ride under way, { ms, from }: a group ra
 // what the page does when something happens in the ride: go, lap, sight, finish, planStep, planSoon, planDone
 const rideHooks = {};
 function rideEvent(type, ...args) { const f = rideHooks[type]; if (f) f(...args); }
-// a ride begun s metres along: a sight it would have told of before s is passed over there, its rider by it already, and
-// told a lap on
-function sightsFrom(T, s) { for (const l of world.lms) { const { left, pass } = sightNext(T, l, s); l.toldPass = left <= sightAhead(l) ? pass : null; } }
+// a ride begun s metres along, or come back to there: a sight to be told of more than SIGHT_LATE_M before s is passed
+// over, its rider by it already, and told a lap on
+function sightsFrom(T, s) { for (const l of world.lms) { const { left, pass } = sightNext(T, l, s); l.toldPass = left < sightAhead(l) - SIGHT_LATE_M ? pass : null; } }
 // The sights the rider comes up to, each told of once a pass, as far ahead as their speed asks (sightCue); one whose turn
 // comes in a cutting, as the rider speeds up there, waits for the open road
 function tellSights(T) {
+  // right before a line its words -- a lap's number, the finish's -- would take a sight's place: it is told past it
+  if ((((world.FIN - me.s) % T.L) + T.L) % T.L < me.v * SIGHT_SAID_S) return;
   for (const l of world.lms) {
     if (!sightTold(T, l)) continue;
     const { left, pass } = sightNext(T, l, me.s), lead = (((l.s - sightCue(T, l, me.v)) % T.L) + T.L) % T.L;

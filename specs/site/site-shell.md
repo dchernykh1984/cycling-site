@@ -1305,7 +1305,9 @@ and back, each way, the way back at the route's "back" point (the maintainer, 20
 is told ahead on the way back alone (the Cosmostation's Flow Park), on a ring a lap on; one marked as on the mountains'
 side ("told": "mountains") told so where the road runs across their way, as Granfondo's Flow Park --, 1.2 times as far
 ahead as it stands off the road where that is more, so that it is in view, and before a tunnel's cutting that would hide
-it; sights told together are said one after another, after a lap's number, none once the ride is over; a Ferris wheel's
+it; one the ride begins by is told a lap on, one whose words would come right before a line past it, the lap's number
+having taken their place; sights told together are said one after another, after a lap's number, none once the ride is
+over; a Ferris wheel's
 rim is as thick as a rider sees it from the route, thicker the further it stands off (Kok-Tobe's from Granfondo); a
 building OpenStreetMap
 outlines may be one, drawn to its outline and height with its name lit on its roof (the Royal Tulip hotel by

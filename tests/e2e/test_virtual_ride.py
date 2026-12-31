@@ -605,26 +605,32 @@ def test_a_sight_is_told_of_where_it_is_in_view_and_not_in_a_tunnel_s_cutting(pa
 _TOLD = """([ids, speeds]) => {
   const was = [world, me, rideHooks.sight], STEP = 4, wrong = [], leads = [];
   try {
+    const course = id => buildCourse(ROUTES.find(r => r.id === id));
     for (const id of ids) for (const [slow, fast, every] of speeds) {
-      const c = buildCourse(ROUTES.find(r => r.id === id)), T = c.T, told = new Map(c.lms.map(l => [l, []]));
-      world = c; me = { s: c.S0, v: 0 }; sightsFrom(T, c.S0);
+      const c = course(id), T = c.T, S0 = c.S0, told = new Map(c.lms.map(l => [l, []]));
+      world = c; c.FIN = S0 + T.L; me = { s: S0, v: 0 }; sightsFrom(T, S0);
       rideHooks.sight = l => told.get(l).push([me.s, me.v]);
-      const end = c.S0 + 2 * T.L;
+      const end = S0 + 2 * T.L;
       for (; me.s < end; me.s += STEP) { me.v = Math.floor(me.s / every) % 2 ? fast : slow; tellSights(T); }
       for (const [l, all] of told) {
         const say = what => wrong.push([id, slow, fast, l.name, Math.round(l.s), what]);
         if (!sightTold(T, l)) { if (all.length) say('told though quiet'); continue; }
-        for (const at of [l.s, l.s + T.L]) {
-          if (at > end) continue;
+        for (const at of [l.s, l.s + T.L, l.s + 2 * T.L]) {
+          if (at < S0 || at > end) continue;
           const its = all.filter(([s]) => s < at && s > at - T.L * .6);
-          if (at - c.S0 <= sightAhead(l)) { if (its.length) say('told though the ride starts by it'); continue; }
+          const by = at - S0 < sightAhead(l) - 60;
+          if (by) { if (its.length) say('told though the ride starts by it'); continue; }
           if (its.length !== 1) { say(`told ${its.length} times`); continue; }
           const [[s, v]] = its, left = at - s, rule = Math.max(Math.min(220, 25 * v), l.dist * 1.2);
           const cut = cuttingAt(T, at - rule);  // it would be told in this cutting: it is right before it
           if (cuttingAt(T, s)) say('told in a cutting');
           if (cut && left > rule) { if (cuttingAt(T, s + 20 + 2 * STEP) !== cut) say(`told ${left} m off`); continue; }
-          // the speed at once another, it is told of as soon as the new one asks
-          if (left > rule + 1 || (slow === fast && left < rule - STEP)) say(`told ${left} m ahead, not ${rule}`);
+          if (c.FIN > s && c.FIN - s < v * 4.5) say("told as the lap's number comes");
+          // begun past its place it is told of at once; at a line, past it; the speed at once another, as soon as the
+          // new one asks
+          const late = at - rule <= S0 || (at - rule < c.FIN && s >= c.FIN && s < c.FIN + STEP);
+          if (left > rule + 1 || (slow === fast && !late && left < rule - STEP))
+            say(`told ${left} m ahead, not ${rule}`);
           leads.push([v, l.dist, left]);
         }
       }
@@ -639,7 +645,8 @@ def test_a_sight_is_told_of_some_25_seconds_ahead_once_each_time_it_is_passed(pa
     """(issue #805) Told of 220 m before it at any speed, a sight of the climb to the Big Almaty Lake came up a minute
     or two after its words: the slower the ride, the nearer it is told of -- 25 seconds of riding before it, 220 m at
     most --, but one that stands off the road early enough to be in view, 1.2 times as far ahead as it stands off.
-    Once a pass, whatever the speed does meanwhile; a lap on, for one the ride starts by."""
+    Once a pass, whatever the speed does meanwhile; a lap on, for one the ride starts by; never right before a lap's
+    line, whose number took the place of its words (review)."""
     page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildCourse === 'function'")
     ids = ["center", "granfondo", "kosmostantsiya", "ushkonyr", "small-ring", "polis-reverse"]

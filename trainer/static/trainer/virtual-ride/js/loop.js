@@ -11,8 +11,7 @@ let lastWall = Date.now(), asleepS = 60;
 // how long a lap's number is said, and until when it last was -- longer under a lap's result
 const LAP_SAID_S = 2.5;
 let lapSaidTo = -Infinity;
-// how long a sight is said, and when the one said last is over
-const SIGHT_SAID_S = 4.5;
+// when the sight said last is over
 let sightSaidTo = -Infinity;
 // how long the words of a browser that froze are said, and until when they last were
 const FROZEN_SAID_S = 6;
