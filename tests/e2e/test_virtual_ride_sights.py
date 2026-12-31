@@ -427,11 +427,12 @@ def test_every_word_painted_in_the_world_is_in_the_page_s_language(page: Page, l
             const said = new Set(), fill = CanvasRenderingContext2D.prototype.fillText, seen = new Set();
             CanvasRenderingContext2D.prototype.fillText = function (text, ...at) {
                 said.add(String(text)); return fill.call(this, text, ...at); };
-            const words = l => l.sign || l.text || l.words || l.letters || l.board && l.board.text;
+            // one sight of every type, and each that tells anything but its name by languages, whatever it calls it
+            const words = l => (JSON.stringify({ ...l, names: 0 }).match(/{"ru":.*?}/g) || []).join();
             for (const r of ROUTES) {
                 const T = buildTrack(r);
-                for (const l of nearLandmarks(T).filter(words)) {
-                    const key = l.type + JSON.stringify(words(l)); if (seen.has(key)) continue; seen.add(key);
+                for (const l of nearLandmarks(T)) {
+                    const key = l.type + words(l); if (seen.has(key)) continue; seen.add(key);
                     addLandmark(new THREE.Group(), { ...l, ele: 0 }, T, null, () => 0);
                 }
             }

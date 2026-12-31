@@ -104,17 +104,35 @@ def _grades(route) -> list[tuple[float, list[float]]]:
     return [((line[i + 20][2] - line[i][2]) / 2, line[i + 10][:2]) for i in range(len(line) - 20)]
 
 
+# What a sight's data says in words nobody reads: what it is, how it is built, its side, its routes; its name has a test
+# of its own
+_UNWRITTEN = {
+    "type",
+    "id",
+    "icon",
+    "kind",
+    "figure",
+    "door",
+    "windows",
+    "cap",
+    "way",
+    "told",
+    "quiet",
+    "routes",
+    "name",
+}
+
+
 def _written(node):
-    """Every word a map's data has written in the world: a landmark's ``sign``, ``text`` or ``words``."""
-    if isinstance(node, dict):
-        for key, value in node.items():
-            if key in ("sign", "text", "words"):
-                yield value
-            else:
-                yield from _written(value)
-    elif isinstance(node, list):
+    """Every word sights and plates have written in the world, whatever key it stands under."""
+    if isinstance(node, list):
         for item in node:
             yield from _written(item)
+    elif isinstance(node, dict) and not {"ru", "kk", "en"} & set(node):
+        for key in node.keys() - _UNWRITTEN:
+            yield from _written(node[key])
+    elif isinstance(node, dict | str):
+        yield node
 
 
 class MapsTests(SimpleTestCase):
@@ -124,15 +142,16 @@ class MapsTests(SimpleTestCase):
         self.assertEqual(sorted(_listed()), folders)
 
     def test_a_word_written_in_the_world_is_in_every_language(self):
-        """A sign, a canopy, a pylon (a landmark's ``sign``, ``text`` or ``words``) is given in ru, kk and en, each in
-        its own letters, whatever language the place has it in: a rider in English read the eco-post's roof in Russian,
-        one in Russian the Alpen Rose's and Kato Platres' boards in English and the avalanche's in both (#804). Of
-        several inscriptions one may stay in another language, the arch's Kazakh wing. One string serves every language
-        only as a logo -- or as a colour, a kids' map's signpost's."""
+        """A sign, a canopy, a pylon, whatever its data calls it, is given in ru, kk and en, each in its own letters,
+        whatever language the place has it in: a rider in English read the eco-post's roof in Russian, one in Russian
+        the Alpen Rose's and Kato Platres' boards in English and the avalanche's in both (#804). Of several inscriptions
+        one may stay in another language, the arch's Kazakh wing. One string serves every language only as a logo -- or
+        as a colour."""
         foreign = {"ru": "[A-Za-z]", "kk": "[A-Za-z]", "en": "[\u0400-\u04ff]"}
 
         for folder, data in trainer_page.maps().items():
-            for word in _written(data):
+            plates = [biome.get("plates", []) for route in data["routes"] for biome in route.get("biomes", [])]
+            for word in _written([data["landmarks"], plates]):
                 with self.subTest(folder, word=word):
                     if isinstance(word, str):
                         self.assertTrue(
