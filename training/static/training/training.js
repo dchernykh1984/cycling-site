@@ -191,14 +191,16 @@
     return [low, top];
   }
   function inShare(end) { return 'pct' in end; }
+  // a half to the even watt, as the site rounds them for the ride (training/steps.py _watts, _power)
+  function whole(value) { var up = Math.round(value); return value % 1 === .5 && up % 2 ? up - 1 : up; }
+  function wattsOf(end) { return inShare(end) ? whole(end.pct * C.ftp / 100) : end.w; }
   // in watts, a share of FTP with the share after it; the share alone while there is no FTP to turn it into watts
   function powerWords(ends, joint) {
     function span(of) { var a = of(ends[0]), b = of(ends[1]); return a === b ? a : a + joint + b; }
-    function watts(end) { return Math.round(inShare(end) ? end.pct * C.ftp / 100 : end.w); }
     if (!C.ftp && inShare(ends[0]) !== inShare(ends[1])) return ends.map(function (end) { return powerWords([end, end], ''); }).join(joint);
     var share = ends.every(inShare) ? say('of_ftp', { share: span(function (end) { return Math.round(end.pct); }) + '%' }) : '';
     if (share && !C.ftp) return share;
-    return span(watts) + ' ' + say('w') + (share ? ' (' + share + ')' : '');
+    return span(wattsOf) + ' ' + say('w') + (share ? ' (' + share + ')' : '');
   }
   // a step in the ride's own order (js/workout.js): its name or its part, its length, what to ride it by
   function stepWords(step) {
@@ -217,13 +219,14 @@
   function picture(steps) {
     var rows = laid(steps), powered = rows.some(endsOf), width = 600, height = 80, x = 0;
     var shares = !C.ftp && rows.some(function (step) { return (endsOf(step) || []).some(inShare); });
-    function size(end) { return shares ? end.pct : inShare(end) ? end.pct * C.ftp / 100 : end.w; }
+    function size(end) { return shares ? end.pct : wattsOf(end); }
     function lasts(step) { return step.min ? step.min * 60 : 60; }
     function heights(step) {
       if (!powered) return step.cad ? [step.cad, step.cad] : null;
       var ends = endsOf(step), sizes = ends && ends.map(size);
       if (!ends || sizes.some(isNaN)) return null; // watts beside shares, and no FTP to measure one by the other
-      return step.kind === 'ramp' ? sizes : [(sizes[0] + sizes[1]) / 2, (sizes[0] + sizes[1]) / 2];
+      var held = (sizes[0] + sizes[1]) / 2; // a range is held at its middle
+      return step.kind === 'ramp' ? sizes : shares ? [held, held] : [whole(held), whole(held)];
     }
     var total = rows.reduce(function (sum, step) { return sum + lasts(step); }, 0);
     var timed = clock(rows.reduce(function (sum, step) { return sum + (step.min || 0) * 60; }, 0)) + (rows.every(function (step) { return step.min; }) ? '' : '+');
