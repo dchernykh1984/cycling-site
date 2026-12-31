@@ -762,7 +762,8 @@ Training's weight log keeps it (FR-712-050: a changed weight is logged there, an
 the log's) -- and bicycle type/mass, with third-person view as the
 default. A rider's bike is drawn as a bike is, on the web and at every graphics setting of the app (#803): its wheels go
 round by the metres ridden, down a hill with the pedals still too, its chainring and chain are on the rider's right, and
-its frame and fork clear the tyres of every type (`tests/e2e/test_virtual_ride_bike.py`). The rider wears UBT's orange kit unless they choose another (the maintainer, 2026-11-29): "Choose a kit" under
+its frame and fork clear the tyres of every type (`tests/e2e/test_virtual_ride_bike.py`). The rider's back is rounded a
+little, as a rider's is, a race's number clear of it (#803). The rider wears UBT's orange kit unless they choose another (the maintainer, 2026-11-29): "Choose a kit" under
 the preview -- or a tap on the preview -- opens a picture of each: the teams' first, in the maintainer's order
 (2026-11-30) -- UBT's white and orange, Alatau Racing Team, RideBikes, Sundaybike, Dakam, then Almaty BroTeam
 (2026-12-03: red under a darker red lace, "Almaty" over "BroTeam" down a dark front and high on the back) and Almaty's

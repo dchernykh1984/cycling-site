@@ -276,12 +276,20 @@ const UPV = new THREE.Vector3(0, 1, 0), _sv = new THREE.Vector3();
 function placeSeg(m, a, b) { _sv.subVectors(b, a); const L = _sv.length() || 1e-4; m.position.copy(a).addScaledVector(_sv, .5); m.quaternion.setFromUnitVectors(UPV, _sv.multiplyScalar(1 / L)); m.scale.y = L; }
 // a tube of a figure, 1 long, its top the end placeSeg puts at b -- a limb's the farther from the body and the thinner:
 // each end takes the colour its picture has at that edge. three.js squeezes the whole picture onto an end, and a
-// sleeve's cuff and flag showed on the shoulder, a jersey's word along the collar
-function tubeShape(top, bottom, sides) {
-  const shape = new THREE.CylinderGeometry(top, bottom, 1, sides), { normal, uv } = shape.attributes;
-  for (let i = 0; i < normal.count; i++) if (Math.abs(normal.getY(i)) === 1) uv.setXY(i, 0, normal.getY(i) > 0 ? 1 : 0);
+// sleeve's cuff and flag showed on the shoulder, a jersey's word along the collar. `round`: bent out behind (-z) by so
+// much in its middle, its ends where they were
+function tubeShape(top, bottom, sides, round = 0) {
+  const shape = new THREE.CylinderGeometry(top, bottom, 1, sides, round ? 8 : 1), { position, normal, uv } = shape.attributes;
+  for (let i = 0; i < normal.count; i++) {
+    const y = position.getY(i), end = Math.abs(normal.getY(i)) === 1;
+    if (end) uv.setXY(i, 0, y > 0 ? 1 : 0);
+    else { position.setZ(i, position.getZ(i) - round * (1 - 4 * y * y)); normal.setY(i, normal.getY(i) - 8 * round * y * normal.getZ(i)); }
+  }
   return shape;
 }
+// how far a rider's back is rounded out of the straight line from the hips to the shoulders, metres: a little, as a
+// rider's is (the maintainer, 2026-12-30); as straight as a board, it looked hollow over the seat
+const BACK_ROUND_M = .035;
 // a bike's wheel, tyre and all, metres: every kind of bike stands as high, a fat tyre on a smaller rim
 const WHEEL_M = .34;
 // where the page's bike has its axles, metres ahead of the rider's place on the road and behind it: the fork goes on
@@ -306,7 +314,7 @@ function makeRider(ch) {
   const mGlass = new THREE.MeshStandardMaterial({ color: ch.glass || 0x0d0f12, metalness: ch.mirror ? .9 : .2, roughness: ch.mirror ? .15 : .4, emissive: ch.mirror ? ch.glass : 0, emissiveIntensity: ch.mirror ? .25 : 0 });
   const mJersey = new THREE.MeshLambertMaterial({ map: jerseyTex(ch) });
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
-  const tube = (a, b, r, m, r2) => { const t = new THREE.Mesh(tubeShape(r, r2 == null ? r : r2, cut(12)), m); placeSeg(t, a, b); g.add(t); return t; };
+  const tube = (a, b, r, m, r2 = r, round = 0) => { const t = new THREE.Mesh(tubeShape(r, r2, cut(12), round), m); placeSeg(t, a, b); g.add(t); return t; };
   const ball = (p, r, m) => { const s = new THREE.Mesh(new THREE.SphereGeometry(r, cut(16), cut(12)), m); s.position.copy(p); g.add(s); return s; };
   // велосипед; each wheel a group of its own about its axle, turned by the road under it (poseRider)
   const tire = ch.tire || .021, wide = tire + .02; // the fork and the stays pass the tyre this far from the middle, the hubs' ends between them
@@ -345,11 +353,11 @@ function makeRider(ch) {
   const she = !!ch.female, fig = she ? FEMALE_FIGURE : MALE_FIGURE;
   const bw = ch.build || 1, hip = V(0, 1.0, -.17), sh = V(0, 1.36, .23);
   const seat = ball(hip, .14, mBib); seat.scale.set(fig.hips * bw, .9, 1.1); seat.name = 'seat';
-  const torso = tube(hip, sh, .155, mJersey, fig.chest); torso.scale.x = fig.torso * bw; torso.scale.z = .85 * bw;
+  const deep = .85 * bw, torso = tube(hip, sh, .155, mJersey, fig.chest, BACK_ROUND_M / deep); torso.scale.x = fig.torso * bw; torso.scale.z = deep; torso.name = 'torso';
   ball(sh, .135, mBody).scale.set(fig.shoulders * bw, .8, .9);
   if (she) { // the bust, on the front of the torso as it leans over the bars, in the jersey's colour there
     const up = V(0, sh.y - hip.y, sh.z - hip.z).normalize(), front = V(0, -up.z, up.y), at = hip.clone().lerp(sh, .8);
-    [-1, 1].forEach(s => { const b = ball(at.clone().addScaledVector(front, .085).add(V(s * .055, 0, 0)), .05, mBust); b.scale.set(1, .85, .9); });
+    [-1, 1].forEach(s => { const b = ball(at.clone().addScaledVector(front, .065).add(V(s * .055, 0, 0)), .05, mBust); b.scale.set(1, .85, .9); });
   }
   tube(sh, V(0, 1.47, .34), .05, mSkin);
   const hc = V(0, 1.53, .39), hr = .128; ball(hc, hr, mSkin).scale.set(1, 1.04, 1);
@@ -424,7 +432,7 @@ function setBib(model, bib) {
   });
   const plate = new THREE.Mesh(new THREE.PlaneGeometry(.24, .18), new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide }));
   const hip = new THREE.Vector3(0, 1.0, -.17), sh = new THREE.Vector3(0, 1.36, .23), d = sh.clone().sub(hip).normalize(), out = new THREE.Vector3(0, d.z, -d.y);
-  plate.position.copy(hip).add(sh).multiplyScalar(.5).addScaledVector(out, .14 * (model.ch.build || 1));
+  plate.position.copy(hip).add(sh).multiplyScalar(.5).addScaledVector(out, .14 * (model.ch.build || 1) + BACK_ROUND_M);
   plate.lookAt(plate.position.clone().add(out)); plate.name = 'bib';
   model.g.add(plate); model.bibPlate = plate;
 }
