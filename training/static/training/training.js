@@ -1033,6 +1033,7 @@
   }
   function progress() {
     var read = null; // what the week's read from intervals.icu says, once
+    var history = C.intervals && historyButton(); // under the numbers, not drawn anew with them: it goes on reading
     var renew = board(function (days) {
       // the member's own entries, each to delete when it was a mistake (FR-712-050, review)
       return Promise.all([api('/progress' + days), api('/ftp'), api('/threshold-hr'), api('/weight')]);
@@ -1045,7 +1046,7 @@
       thresholdPart(box, found[0], found[2]);
       weightPart(box, found[0], found[3], renew);
       volumePart(box, found[0]);
-      if (C.intervals) box.appendChild(historyButton());
+      if (history && !history.parentNode) main.appendChild(history);
     });
     // the week's read from intervals.icu: asked a moment ago (429) it says nothing, failed it says why -- either way the
     // rest of Progress is drawn (review)
