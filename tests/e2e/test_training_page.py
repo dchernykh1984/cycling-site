@@ -2,7 +2,6 @@
 the FTP proposed accepted, the curves in 3D -- on a phone, its fields and buttons in reach and nothing off its edge."""
 
 import datetime
-import itertools
 import json
 import re
 import threading
@@ -43,6 +42,11 @@ def _open(page: Page, live_server, member, part=""):
     inject_session(page, live_server, member)
     page.goto(f"{live_server.url}/en/training/{part}")
     expect(page.locator("#training-main")).not_to_contain_text("Loading")
+
+
+def _all_time(member):
+    # the days Progress and Records open with are the last three months: a ride of a day named in a test leaves them
+    User.objects.filter(pk=member.pk).update(training_display={"period": "all"})
 
 
 def _nothing_off_the_edge(page: Page):
@@ -748,30 +752,10 @@ def test_the_ftp_proposed_is_accepted_and_the_curves_turn_to_3d(page: Page, live
     assert FtpValue.objects.filter(user=member, kind="accepted", watts=262).exists()
     _nothing_off_the_edge(page)
     page.goto(f"{live_server.url}/en/training/records/")
-    # every text the canvas draws, with its place and width: the 3D floor's labels must not run together (review)
-    page.evaluate(
-        """() => { window.drawn = []; const draw = CanvasRenderingContext2D.prototype.fillText;
-                   CanvasRenderingContext2D.prototype.fillText = function (text, x, y) {
-                       if (this.canvas.classList.contains('training-3d'))
-                           window.drawn.push([text, x, y, this.measureText(text).width]);
-                       return draw.apply(this, arguments); }; }"""
-    )
     page.get_by_role("button", name="3D").click()
     # the same button, now offering the lines back
     expect(page.get_by_role("button", name="2D")).to_have_attribute("aria-pressed", "true")
     expect(page.locator("canvas.training-3d")).to_be_visible()
-    # (review) drawn at the size its box shows, so its 12 px words stay 12 px on a phone, in its own proportions
-    drawn = page.evaluate(
-        """() => { const c = document.querySelector('canvas.training-3d'), r = c.getBoundingClientRect();
-                   return [c.width / devicePixelRatio, r.width, r.width / r.height]; }"""
-    )
-    assert abs(drawn[0] - drawn[1]) <= 1 and abs(drawn[2] - 1.6) < 0.02, drawn
-    rows: dict = {}
-    for text, x, y, width in page.evaluate("window.drawn"):
-        rows.setdefault(round(y), []).append((x, x + width, text))
-    for row in rows.values():
-        row.sort()
-        assert all(a[1] <= b[0] for a, b in itertools.pairwise(row)), row
     _nothing_off_the_edge(page)
 
 
@@ -783,6 +767,7 @@ def test_a_record_says_the_day_and_the_time_it_was_set(page: Page, live_server, 
         route_laps=1, distance_m=10000, finished_at=at, ridden_on=at.date(), power_source="measured", avg_power_w=201,
         peak_5s_w=800,
     )  # fmt: skip
+    _all_time(member)
     _open(page, live_server, member, "records/")
     rows = page.locator("#training-main tbody tr")
     # the day and the time on a line of their own, under what the record is of
@@ -802,6 +787,7 @@ def test_a_phone_shows_every_column_of_the_records(page: Page, live_server, memb
             distance_m=30000, finished_at=at, ridden_on=at.date(), power_source="measured", avg_power_w=201,
             peak_5s_w=1200,
         )  # fmt: skip
+    _all_time(member)
     _open(page, live_server, member)
     page.set_viewport_size({"width": 360, "height": 780})
     page.goto(f"{live_server.url}/{language}/training/records/")
@@ -1045,7 +1031,7 @@ def test_what_the_browser_cannot_read_yet_counts_as_filled_in(page: Page, live_s
     ("part", "field", "value", "save", "read"),
     [
         ("", ".training-editor input[maxlength='120']", "Tempo", "Save", "**/training/workouts?today=*"),
-        ("progress/", "#training-main input[type=number]", "68.5", "Add", "**/training/progress"),
+        ("progress/", "#training-main input[type=number]", "68.5", "Add", "**/training/progress?*"),
     ],
 )
 def test_what_is_saved_is_not_asked_about_while_the_page_draws_itself_anew(
@@ -1270,13 +1256,14 @@ def test_a_part_with_nothing_in_it_yet_says_so(page: Page, live_server, member):
     """(audit, 2026-12-24) Progress and Records drew an empty frame over a table's head with no rows; the words say
     what will fill each part (the maintainer, 2026-12-26)."""
     empty = page.locator("#training-main table:not(:has(tbody tr)), #training-main canvas, #training-main p:empty")
-    said = page.locator("#training-main p", has_text=re.compile("^(Appears|Log a weight above)"))
+    of_days = "Nothing in the chosen period. "
+    said = page.locator("#training-main p", has_text=re.compile(f"^({of_days})?(Appears|Log a weight above)"))
     ridden = "Appears after a virtual ride, not in demo mode, or with"
     progress = [
-        "Appears with an FTP estimated from rides or accepted, and a weight",
+        of_days + "Appears with an FTP estimated from rides or accepted, and a weight",
         "Appears after a hard virtual ride: 20 minutes at 90% of the FTP",
-        "Log a weight above: its chart appears from the second entry on.",
-        ridden,
+        of_days + "Log a weight above: its chart appears from the second entry on.",
+        of_days + ridden,
     ]
     _open(page, live_server, member, "progress/")
     expect(said).to_contain_text(progress)  # the FTP has words of its own
@@ -1293,7 +1280,7 @@ def test_a_part_with_nothing_in_it_yet_says_so(page: Page, live_server, member):
     _open(page, live_server, member, "progress/")
     expect(said).to_contain_text(progress)
     expect(empty).to_have_count(1)  # the FTP's own chart
-    records = ["Appears once a route of the virtual ride", ridden, ridden]
+    records = [of_days + "Appears once a route of the virtual ride", of_days + ridden, ridden]  # curves: every year's
     _open(page, live_server, member, "records/")
     expect(said).to_contain_text(records)
     expect(empty).to_have_count(0)

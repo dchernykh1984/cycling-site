@@ -1,7 +1,7 @@
 """Progress and records (FR-712-070, FR-712-071, FR-712-080, FR-712-081): the volume by weeks and by months, the FTP,
 weight and threshold heart rate over time, the route records and the best peaks, each over the days asked for, and a
 power curve per calendar year -- over the site's counted rides (``trainer.records.counted``: no demo ride) and the rides
-read from services, a duplicate left out (FR-712-062); power, over those of them whose power counts (FR-712-082). Every
+read from services, a duplicate left out (FR-712-062); power, over those of them whose power counts (FR-712-083). Every
 day is the member's own (``ftp.day_of``); weeks run Monday to Sunday.
 """
 
@@ -174,7 +174,7 @@ def where(ride: VirtualRide | ServiceRide) -> str:
 
 
 def told(ride: VirtualRide | ServiceRide) -> dict:
-    """What tells a ride from the member's others where its power is judged (FR-712-082): when, where and how long it
+    """What tells a ride from the member's others where its power is judged (FR-712-083): when, where and how long it
     was, its climb, its power, and its pages at the services it is at."""
     seconds, metres, climb = _volume(ride)
     facts = {

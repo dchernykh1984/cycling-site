@@ -679,7 +679,7 @@ class CurveOut(Schema):
 
 
 class PoweredRideOut(RideKey):
-    """A ride as its power is judged by (FR-712-082)."""
+    """A ride as its power is judged by (FR-712-083)."""
 
     day: datetime.date  # its rider's own
     finished_at: datetime.datetime
@@ -763,7 +763,7 @@ def get_records(
 
 
 class PowerIn(Schema):
-    counts: bool  # false: its power leaves the peaks, the curves and the FTP (FR-712-082)
+    counts: bool  # false: its power leaves the peaks, the curves and the FTP (FR-712-083)
 
 
 @router.put(

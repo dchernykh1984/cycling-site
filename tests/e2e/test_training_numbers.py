@@ -1,0 +1,353 @@
+"""Progress and Records in a browser (issue #813): the period they are of, kept with the member; the ride a power was
+set on, its power counted no more and again; the years' curves as a surface turned about."""
+
+import datetime
+import re
+
+import pytest
+from django.utils import timezone
+from playwright.sync_api import Page, expect
+
+from accounts.models import User
+from tests.e2e.test_training_page import _nothing_off_the_edge, _open, member  # noqa: F401 -- the fixture, by name
+from trainer.models import IntervalsUpload, StravaUpload, VirtualRide
+from trainer.records import PEAK_FIELDS
+from training.models import FtpValue, ServiceRide
+
+_TOP = "e => e.getBoundingClientRect().top"
+
+
+def _day(ago: int) -> datetime.date:
+    return timezone.localdate() - datetime.timedelta(days=ago)
+
+
+def _ride(member, ago, watts, **more):  # noqa: F811
+    """An hour with a power meter ``ago`` days ago, ``watts`` its best over every length."""
+    fields = {
+        "route": "center", "route_name": f"Ride of {watts} W", "duration_s": 3600, "distance_m": 31400,
+        "avg_power_w": 201, "power_source": "measured", "finished_at": timezone.now() - datetime.timedelta(days=ago),
+        "ridden_on": _day(ago), **dict.fromkeys(PEAK_FIELDS, watts), **more,
+    }  # fmt: skip
+    return VirtualRide.objects.create(user=member, **fields)
+
+
+def _best(page: Page):
+    return page.locator("table .training-power").first
+
+
+def _choose(page: Page, period: str):
+    with page.expect_response("**/training/display") as kept:
+        page.get_by_label("Period").select_option(period)
+    assert kept.value.ok
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_period_chosen_is_both_parts_and_is_there_on_the_next_visit(page: Page, live_server, member):  # noqa: F811
+    for ago, watts in ((5, 600), (200, 800), (800, 900)):
+        _ride(member, ago, watts)
+    _open(page, live_server, member, "records/")
+    period, days = page.get_by_label("Period"), page.locator("#training-days")
+    expect(period).to_have_value("quarter")
+    expect(days).to_have_text(f"{_day(89):%d.%m.%Y} \u2013 {_day(0):%d.%m.%Y}")
+    expect(_best(page)).to_have_text("600")
+    _choose(page, "year")
+    expect(days).to_have_text(f"{_day(364):%d.%m.%Y} \u2013 {_day(0):%d.%m.%Y}")
+    expect(_best(page)).to_have_text("800")
+    page.locator(".training-parts").get_by_role("link", name="Progress").click()
+    expect(period).to_have_value("year")
+    volume = page.locator("details", has=page.get_by_role("columnheader", name="Kilometres"))
+    expect(volume.locator("tbody tr")).to_have_count(2)  # its table open unasked
+    expect(page.get_by_role("heading", name="Weekly volume")).to_be_visible()
+    # longer than a year, the volume goes by months: a history of years was a table of hundreds of weeks
+    _choose(page, "all")
+    expect(page.get_by_role("heading", name="Monthly volume")).to_be_visible()
+    expect(volume.locator("tbody tr")).to_have_count(3)
+    expect(volume.locator("tbody td").first).to_have_text(f"{_day(5):%m.%Y}")
+    _nothing_off_the_edge(page)
+    page.reload()
+    expect(period).to_have_value("all")
+    expect(volume.locator("tbody tr")).to_have_count(3)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_two_days_of_one_s_own_are_asked_for_once_both_are_there_in_their_order(page: Page, live_server, member):  # noqa: F811
+    for ago, watts in ((5, 600), (40, 700), (200, 800)):
+        _ride(member, ago, watts)
+    _open(page, live_server, member, "records/")
+    since, until, said = page.get_by_label("From date"), page.get_by_label("To date"), page.locator("#training-days")
+    expect(since).to_be_hidden()
+    _choose(page, "custom")
+    # the days to begin with are the ones looked at
+    expect(since).to_have_value(_day(89).isoformat())
+    expect(until).to_have_value(_day(0).isoformat())
+    until.fill(_day(30).isoformat())
+    expect(_best(page)).to_have_text("700")
+    asked: list = []
+    page.on("request", lambda request: asked.append(request.url))
+    since.fill(_day(1).isoformat())
+    expect(said).to_have_text("The period ends before it begins")
+    since.fill("")
+    expect(said).to_have_text("A period of your own needs its first and its last day")
+    expect(_best(page)).to_have_text("700")  # those looked at stay
+    assert [url for url in asked if "/training/records" in url] == []
+    since.fill(_day(300).isoformat())
+    expect(_best(page)).to_have_text("800")
+    expect(said).to_have_text("\u00a0", use_inner_text=True)
+    _nothing_off_the_edge(page)
+    page.reload()
+    expect(since).to_have_value(_day(300).isoformat())
+    expect(until).to_have_value(_day(30).isoformat())
+    expect(_best(page)).to_have_text("800")
+    # and after the whole history: the last three months
+    _choose(page, "all")
+    _choose(page, "custom")
+    expect(since).to_have_value(_day(89).isoformat())
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_numbers_shown_are_of_the_period_named_whenever_an_answer_comes(page: Page, live_server, member):  # noqa: F811
+    for ago, watts in ((5, 600), (200, 800)):
+        _ride(member, ago, watts)
+    _open(page, live_server, member, "records/")
+    period, held = page.get_by_label("Period"), []
+    page.route("**/training/records?since=*", lambda route: held.append(route))
+    with page.expect_request("**/training/records?since=*"):
+        period.select_option("week")
+    expect(page.locator(".training-data[inert]")).to_have_count(1)  # the old numbers wait greyed
+    _choose(page, "all")
+    expect(_best(page)).to_have_text("800")
+    with page.expect_response("**/training/records?since=*"):
+        held.pop().continue_()
+    page.wait_for_timeout(100)
+    expect(_best(page)).to_have_text("800")  # the week's, late, are not of the period named
+    # days the site did not give: said, the numbers and the period as they were
+    page.unroute_all()
+    page.route("**/training/records?since=*", lambda route: route.abort())
+    period.select_option("month")
+    expect(page.get_by_role("alert")).to_contain_text("no connection with the site")
+    expect(period).to_have_value("all")
+    expect(page.locator(".training-data[inert]")).to_have_count(0)
+    expect(_best(page)).to_have_text("800")
+    page.unroute_all()
+    assert User.objects.get(pk=member.pk).training_display == {"period": "all"}
+    _choose(page, "month")
+    expect(page.get_by_role("alert")).to_have_count(0)
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("width", [360, 1280])
+def test_a_mistaken_power_leaves_the_records_and_comes_back(page: Page, live_server, member, width):  # noqa: F811
+    wrong = _ride(member, 5, 1900, elevation_gain_m=321)
+    StravaUpload.objects.create(ride=wrong, status="done", activity_id="77")
+    IntervalsUpload.objects.create(ride=wrong, status="done", activity_id="i88")
+    _ride(member, 9, 640)
+    page.set_viewport_size({"width": width, "height": 800})
+    _open(page, live_server, member, "records/")
+    page.set_viewport_size({"width": width, "height": 800})
+    power, card = page.locator("table .training-power").nth(3), page.locator(".training-looked")
+    expect(power).to_have_text("1900")
+    power.click()
+    expect(power).to_have_attribute("aria-expanded", "true")
+    expect(card).to_contain_text("Ride of 1900 W")
+    expect(card).to_contain_text("1:00:00, 31.4 km, 321 m of climb, 201 W on average")
+    expect(card).to_contain_text("5 s \u2013 1900 W")
+    expect(card.get_by_role("link", name="View on Strava")).to_have_attribute("href", wrong.strava.activity_url)
+    expect(card.get_by_role("link", name="View on intervals.icu")).to_have_attribute(
+        "href", wrong.intervals.activity_url
+    )
+    _nothing_off_the_edge(page)
+    leave = card.get_by_role("button", name="Do not count its power")
+    before = leave.evaluate(_TOP)
+    leave.click()
+    # the next best stands there, the ride's card stays under it with the way back, and nothing moved under the finger
+    back = card.get_by_role("button", name="Count its power again")
+    expect(back).to_be_focused()
+    expect(power).to_have_text("640")
+    assert back.evaluate(_TOP) == pytest.approx(before, abs=2)
+    wrong.refresh_from_db()
+    assert wrong.power_counts is False
+    page.reload()
+    expect(power).to_have_text("640")
+    listed = page.locator(".training-uncounted li")
+    expect(listed).to_have_count(1)
+    expect(listed).to_contain_text("Ride of 1900 W")
+    listed.get_by_role("button", name="Count its power again").click()
+    expect(page.locator(".training-uncounted")).to_have_count(0)
+    expect(power).to_have_text("1900")
+    wrong.refresh_from_db()
+    assert wrong.power_counts is True
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_only_ride_of_a_period_left_out_is_still_there_to_be_given_back(page: Page, live_server, member):  # noqa: F811
+    """No power is left to stand its card under: the list at the end has it."""
+    ride = ServiceRide.objects.create(
+        user=member, service="intervals", external_id="i5", ridden_on=_day(5), measured_power=True, elapsed_s=3700,
+        started_at=timezone.now() - datetime.timedelta(days=5), duration_s=3600, distance_m=40000, climb_m=0,
+        **dict.fromkeys(PEAK_FIELDS, 1900),
+    )  # fmt: skip
+    _open(page, live_server, member, "records/")
+    _best(page).click()
+    expect(page.locator(".training-looked")).to_contain_text("A ride from intervals.icu")
+    page.get_by_role("button", name="Do not count its power").click()
+    expect(page.locator("table .training-power")).to_have_count(0)
+    expect(page.locator(".training-uncounted li")).to_have_count(1)
+    ride.refresh_from_db()
+    assert ride.power_counts is False
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_point_of_the_lines_opens_its_ride_and_a_year_hidden_stays_so(page: Page, live_server, member):  # noqa: F811
+    _ride(member, 5, 600)
+    _ride(member, 800, 900)
+    _open(page, live_server, member, "records/")
+    chart = page.locator(".training-chart canvas")
+    chart.scroll_into_view_if_needed()
+    at = chart.evaluate("c => { const p = Chart.getChart(c).getDatasetMeta(0).data[4]; return { x: p.x, y: p.y }; }")
+    chart.click(position=at)
+    expect(page.locator(".training-looked")).to_contain_text("Ride of 900 W")  # of another year than the period's
+    legend = "c => Chart.getChart(c).legend.legendHitBoxes.map(b => ({ x: b.left + b.width / 2, y: b.top + 6 }))"
+    seen = "c => [0, 1].map(k => Chart.getChart(c).isDatasetVisible(k))"
+    with page.expect_response("**/training/display"):
+        chart.click(position=chart.evaluate(legend)[1])
+    assert chart.evaluate(seen) == [True, False]
+    page.reload()
+    chart.wait_for()
+    assert chart.evaluate(seen) == [True, False]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_table_opened_or_folded_is_so_on_the_next_visit(page: Page, live_server, member):  # noqa: F811
+    for ago in (3, 2):
+        FtpValue.objects.create(user=member, day=_day(ago), watts=250, kind="estimate")
+    _ride(member, 5, 600)
+    _open(page, live_server, member, "progress/")
+    folds = page.locator("#training-main details")
+    ftp, volume = folds.first, folds.last
+    for fold in (ftp, volume):
+        with page.expect_response("**/training/display"):
+            fold.locator("summary").click()
+    page.reload()
+    expect(ftp).to_have_attribute("open", "")
+    expect(volume).to_be_visible()
+    expect(volume).not_to_have_attribute("open", "")
+
+
+# every word the surface draws, with its place: what is drawn since the canvas was last cleared
+_WORDS = """() => { window.words = []; const draw = CanvasRenderingContext2D.prototype.fillText;
+    const wide = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, 'width');
+    Object.defineProperty(HTMLCanvasElement.prototype, 'width', { get: wide.get, set(value) {
+        if (this.classList.contains('training-3d')) window.words = [];
+        wide.set.call(this, value); } });
+    CanvasRenderingContext2D.prototype.fillText = function (text, x, y) {
+        const wide = this.measureText(text).width;
+        if (this.canvas.classList.contains('training-3d')) window.words.push([text, x, y, wide]);
+        return draw.apply(this, arguments); }; }"""
+_FRAME = "() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))"
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize(("lang", "width"), [("en", 1280), ("kk", 360)])
+def test_the_surface_s_words_are_whole_and_apart_from_every_side(page: Page, live_server, member, lang, width):  # noqa: F811
+    for ago, watts in ((2, 600), (400, 1400), (800, 900), (1200, 700)):
+        _ride(member, ago, watts, peak_5s_w=watts * 2)
+    years = {str(_day(2).year), str(_day(1200).year)}
+    User.objects.filter(pk=member.pk).update(training_display={"curves": "surface", "turn": 0, "tilt": 5})
+    page.add_init_script(f"({_WORDS})()")
+    _open(page, live_server, member)
+    page.set_viewport_size({"width": width, "height": 900})
+    page.goto(f"{live_server.url}/{lang}/training/records/")
+    canvas = page.locator("canvas.training-3d")
+    canvas.wait_for()
+    size = canvas.evaluate("c => [c.clientWidth, c.clientHeight, c.width / devicePixelRatio]")
+    assert size[2] == pytest.approx(size[0], abs=1)  # its words are as large as its font says
+    left, down = page.locator(".training-surface button").nth(0), page.locator(".training-surface button").nth(3)
+    for _tilt in range(5):
+        for _turn in range(24):
+            page.evaluate(_FRAME)
+            words = page.evaluate("window.words")
+            assert years <= {word[0] for word in words}, words
+            for k, (text, x, y, wide) in enumerate(words):
+                assert x >= 0 and x + wide <= size[0] and 6 <= y <= size[1] - 6, (text, x, y, size)
+                for other, x2, y2, wide2 in words[:k]:
+                    assert x >= x2 + wide2 or x2 >= x + wide or abs(y - y2) >= 12, (text, other)
+            left.click()
+        down.click()
+        down.click()
+    _nothing_off_the_edge(page)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_surface_is_turned_by_the_mouse_the_keys_and_its_buttons_and_stays_so(page: Page, live_server, member):  # noqa: F811
+    for ago, watts in ((2, 600), (400, 1400), (800, 900)):
+        _ride(member, ago, watts, peak_5s_w=watts * 2)
+    _open(page, live_server, member, "records/")
+    page.set_viewport_size({"width": 1280, "height": 900})
+    page.get_by_role("button", name="3D").click()
+    canvas, said = page.locator("canvas.training-3d"), page.locator(".training-3d-said")
+    canvas.scroll_into_view_if_needed()
+
+    def view():
+        kept = User.objects.get(pk=member.pk).training_display
+        return kept["turn"], kept["tilt"]
+
+    box = canvas.bounding_box()
+    assert box
+    x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x + 60, y + 40, steps=4)
+    with page.expect_response("**/training/display"):
+        page.mouse.up()
+    assert view() == (355, 45)  # half a degree a pixel, from 325 and 25
+    expect(page.locator(".training-looked")).to_have_count(0)  # a turn is no press on a point
+    with page.expect_response("**/training/display"):
+        page.get_by_role("button", name="Turn to the right").click()
+    assert view() == (10, 45)
+    with page.expect_response("**/training/display"):
+        page.get_by_role("button", name="Turn to the right").press("ArrowDown")  # Safari's press gives it no focus
+    assert view() == (10, 50)
+    # the pointer over a point says it, a press opens its ride
+    box = canvas.bounding_box()  # its buttons brought into view, the page has scrolled
+    assert box
+    for step in range(40):
+        page.mouse.move(box["x"] + box["width"] * step / 40, box["y"] + box["height"] / 2)
+        if said.is_visible():
+            break
+    expect(said).to_be_visible()
+    expect(said).to_have_text(re.compile(r"^\d{4}, .+: \d+ W$"))
+    power = said.inner_text().rsplit(": ", 1)[1]
+    page.mouse.down()
+    page.mouse.up()
+    expect(page.locator(".training-looked")).to_contain_text(power)
+    page.reload()
+    expect(page.get_by_role("button", name="2D")).to_have_attribute("aria-pressed", "true")
+    assert view() == (10, 50)
+    expect(canvas).to_be_visible()
+    assert canvas.evaluate("c => getComputedStyle(c).touchAction") == "pan-y"  # a finger up or down scrolls the page
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["ru", "kk", "en"])
+@pytest.mark.parametrize("width", [320, 360])
+def test_the_period_and_a_ride_s_card_fit_a_narrow_phone(page: Page, live_server, member, lang, width):  # noqa: F811
+    _ride(member, 5, 1900)
+    _ride(member, 800, 900)
+    User.objects.filter(pk=member.pk).update(
+        training_display={"period": "custom", "since": _day(89).isoformat(), "until": _day(0).isoformat()}
+    )
+    _open(page, live_server, member)
+    page.set_viewport_size({"width": width, "height": 780})
+    page.goto(f"{live_server.url}/{lang}/training/records/")
+    _best(page).click()
+    page.locator("#training-main button[aria-pressed]").click()
+    page.locator("canvas.training-3d").wait_for()
+    small = page.evaluate(
+        """() => [...document.querySelectorAll('#training-main :is(button, summary, select, input)')]
+            .map(e => [e.textContent.trim().slice(0, 20), e.offsetWidth, e.offsetHeight])
+            .filter(([, wide, high]) => high && (wide < 44 || high < 44))"""
+    )
+    assert small == []
+    past = page.locator(".training-ride").first.evaluate("e => e.getBoundingClientRect().right - innerWidth")
+    assert past <= 0, past
+    _nothing_off_the_edge(page)

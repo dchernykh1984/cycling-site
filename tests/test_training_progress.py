@@ -169,7 +169,7 @@ def test_progress_and_records_are_read_through_the_api(client):
         later = client.get(url, {"since": "2026-12-22"}, **headers).json()
         assert not later.get("weeks") and not later.get("peaks")
         assert client.get(url, {"since": "2026-12-21", "until": "2026-12-21"}, **headers).json().keys() == later.keys()
-        refused = client.get(url, {"since": "2026-12-22", "until": "2026-12-21"}, **headers)
+        refused = client.get(url, {"since": "2026-12-22", "until": "2026-12-21"}, HTTP_ACCEPT_LANGUAGE="en", **headers)
         assert refused.status_code == 422 and "ends before it begins" in refused.json()["detail"]
 
 
