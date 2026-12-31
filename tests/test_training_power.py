@@ -39,10 +39,13 @@ def _efforts(cp, w_prime=20000):
 
 
 def _site(member, cp, off=0, hours=0, **fields):
+    ridden = {
+        "duration_s": 3600, "distance_m": 30000, "power_source": VirtualRide.PowerSource.MEASURED, **_efforts(cp),
+        "peak_20m_hr": 160,
+    }  # fmt: skip
     return VirtualRide.objects.create(
-        user=member, route="center", duration_s=3600, distance_m=30000, elevation_gain_m=200, avg_power_w=cp,
-        finished_at=NOON + datetime.timedelta(days=off, hours=hours), ridden_on=DAY + datetime.timedelta(days=off),
-        **{"power_source": VirtualRide.PowerSource.MEASURED, **_efforts(cp), "peak_20m_hr": 160, **fields},
+        user=member, route="center", elevation_gain_m=200, avg_power_w=cp, ridden_on=DAY + datetime.timedelta(days=off),
+        finished_at=NOON + datetime.timedelta(days=off, hours=hours), **{**ridden, **fields},
     )  # fmt: skip
 
 
@@ -322,7 +325,7 @@ def test_a_number_made_anew_without_the_ride_is_seen_again_and_is_none_of_the_ri
 @pytest.mark.django_db
 def test_a_day_s_threshold_of_a_later_ride_does_not_go_with_the_copy_of_the_one_before():
     member = _member()
-    first, copy = _came(member, "site", "1"), _came(member, "service", "1")
+    first, copy = _came(member, "site"), _came(member, "service")
     first.delete()  # its copy stands for it in the day's numbers
     saving.after_save(_site(member, 280, peak_20m_hr=150))
     assert _in_sight(member) == {("estimate", 0): 400, ("threshold", 0): 142}
@@ -330,49 +333,66 @@ def test_a_day_s_threshold_of_a_later_ride_does_not_go_with_the_copy_of_the_one_
     assert _in_sight(member) == {("threshold", 0): 142}
 
 
-def _came(member, kind, external_id):
-    """A copy of one ride arrived: sent by the site's own page, or read from intervals.icu."""
+def _came(member, kind, number=0):
+    """A copy of one ride arrived, sent by the site's own page or read from intervals.icu: each a twelfth longer than
+    the last, so one ride with it, and by its length no more with the one before that."""
+    length = 3600 * (13 / 12) ** number
     if kind == "site":
-        ride = _site(member, 400, hours=-7)
+        ride = _site(member, 400, hours=length / 3600 - 8, duration_s=length)
         saving.after_save(ride)
     else:
-        ride = _service(member, 400, external_id=external_id)
+        ride = _service(member, 400, external_id=str(number), elapsed_s=round(length))
         dedup.service_ride_read(ride)
+    ride.refresh_from_db()
     return ride
 
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("before", [True, False])
-@pytest.mark.parametrize("kinds", [("site", "service"), ("service", "site"), ("service", "service")])
+@pytest.mark.parametrize(
+    "kinds",
+    [
+        ("site", "service"),
+        ("service", "site"),
+        ("service", "service"),
+        ("service", "service", "service"),
+        ("service", "service", "service", "site"),
+    ],
+)
 def test_one_ride_has_one_mark_whichever_copy_of_it_came_first_and_whichever_is_left(kinds, before):
-    """Marked before its other copy came or after: the two carry the mark together and lose it together, and the site's
-    own deleted, the one read from intervals.icu, on its own again, is judged as they were."""
-    member = _member()
-    first = _came(member, kinds[0], "1")
-    if before:
-        ftp.count_power(first, False)
-    copies = [first, _came(member, kinds[1], "2")]
+    """Marked before its other copies came or after: they carry the mark together and lose it together, the FTP numbers
+    of each with it, however they hang on one another; and the site's own deleted, the one read from intervals.icu, on
+    its own again, is judged as they were."""
+    member, copies = _member(), []
+    for number, kind in enumerate(kinds):
+        copies.append(_came(member, kind, number))
+        ftp.test_ridden(member, copies[number], FtpTestRule.TWENTY)
+        if before and not number:
+            ftp.count_power(copies[0], False)
 
     def marks():
         for ride in copies:
             ride.refresh_from_db()
-        return [ride.power_counts for ride in copies]
+        return {ride.power_counts for ride in copies}
 
-    assert marks() == [not before] * 2
-    kept = next(r for r in copies if isinstance(r, VirtualRide) or not (r.duplicate_of_id or r.duplicate_of_ride_id))
+    def seen():
+        return len(_shown(member).filter(kind=FtpValue.Kind.TEST))
+
+    assert marks() == {not before} and seen() == (0 if before else len(kinds))
+    (kept,) = [r for r in copies if isinstance(r, VirtualRide) or not (r.duplicate_of_id or r.duplicate_of_ride_id)]
     if not before:
         ftp.count_power(kept, False)
-    assert marks() == [False, False] and not progress.records(member)["peaks"]
+    assert marks() == {False} and not seen() and not progress.records(member)["peaks"]
     ftp.count_power(kept, True)
-    assert marks() == [True, True] and progress.records(member)["peaks"]
+    assert marks() == {True} and seen() == len(kinds) and progress.records(member)["peaks"]
     ftp.count_power(kept, False)
     if "site" in kinds:
-        left = copies[kinds.index("service")]
+        copies.remove(kept)
         kept.delete()
-        left.refresh_from_db()
-        assert left.duplicate_of_ride is None and not left.power_counts and not progress.records(member)["peaks"]
+        assert marks() == {False} and not seen() and not progress.records(member)["peaks"]
+        (left,) = [ride for ride in copies if not (ride.duplicate_of_id or ride.duplicate_of_ride_id)]
         ftp.count_power(left, True)
-        assert progress.records(member)["peaks"]
+        assert marks() == {True} and seen() == len(copies) and progress.records(member)["peaks"]
 
 
 @pytest.mark.django_db

@@ -245,8 +245,9 @@ def count_power(ride: VirtualRide | ServiceRide, counts: bool) -> None:
         if not type(ride).objects.filter(pk=ride.pk).exclude(power_counts=counts).update(power_counts=counts):
             return
         ride.power_counts = counts
-        dedup.twins(ride).update(power_counts=counts)  # one ride, one mark
-        for copy in (ride, *dedup.twins(ride)):
+        copies = dedup.twins(ride)
+        copies.update(power_counts=counts)  # one ride, one mark
+        for copy in (ride, *copies):
             name = _name(copy)
             for number in _numbers_of(copy):
                 number.hidden_by = [*(n for n in number.hidden_by if n != name), *([] if counts else [name])]

@@ -61,9 +61,15 @@ def site_ride_saved(ride: VirtualRide) -> int:
 
 
 def twins(ride: VirtualRide | ServiceRide) -> QuerySet[ServiceRide]:
-    """The copies of the ride left out as its twins."""
+    """The copies of the ride left out as its twins, and the copies of those: of three files of one ride, each better
+    than the last, the first is left out as the second's (review)."""
     kept = "duplicate_of_ride" if isinstance(ride, VirtualRide) else "duplicate_of"
-    return ServiceRide.objects.filter(**{kept: ride})
+    found: set[int] = set()
+    more = set(ServiceRide.objects.filter(**{kept: ride}).values_list("pk", flat=True))
+    while more:
+        found |= more
+        more = set(ServiceRide.objects.filter(duplicate_of__in=more).values_list("pk", flat=True)) - found
+    return ServiceRide.objects.filter(pk__in=found)
 
 
 def _judged_as_one(kept: VirtualRide | ServiceRide) -> None:
