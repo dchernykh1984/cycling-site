@@ -293,7 +293,8 @@ def _day(raw: Any, text: str, today: datetime.date) -> tuple[datetime.date | Non
     except ValueError:
         return None, text
     off, months = (day - today).days, 12 * (day.year - today.year) + day.month - today.month
-    its = {day.day, day.month, day.year, day.year % 100, off, off // 7, months}  # "in 2 weeks on Saturday" is 16 days
+    weeks = {off // 7, (off + 6) // 7}  # "in 2 weeks on a Wednesday" may be 13 days off, or 20
+    its = {day.day, day.month, day.year, day.year % 100, off, *weeks, months}
     words = r"\s+".join(map(re.escape, said.split()))
     undated, theirs = re.subn(rf"(?<!\w){words}(?!\w)", " ", text, count=1, flags=re.IGNORECASE)
     if not theirs or not its.issuperset(map(int, re.findall(r"\d+", said))):
