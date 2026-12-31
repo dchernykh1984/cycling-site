@@ -547,8 +547,11 @@
       filling = null;
       clear(answer).appendChild(el('div', { class: 'alert alert-' + look + ' py-2 px-3 mt-2 mb-0', role: look === 'danger' ? 'alert' : 'status', text: message }));
     }
-    function setName(value) { name.value = draft.name = value; }
-    function setDate(value) { date.value = draft.date = value; }
+    var fields = { name: name, date: date }, did = {}; // what of them the words that changed the steps last have set, till it is changed
+    function set(what, value) {
+      if (draft[what] !== value) did[what] = '';
+      fields[what].value = draft[what] = value;
+    }
     // what must not move as the line under the field comes: what the member is at, or, with the line out of sight above
     // -- behind the site's menu, too -- and nothing below it in hand, all that is there
     function held() {
@@ -564,16 +567,18 @@
       filling = words;
     }
     recount = function () { if (filling !== null) filled(); };
-    date.addEventListener('input', function () { steady(date, recount); }); // another day typed: the line says the words' one no longer
+    name.addEventListener('input', function () { did.name = ''; });
+    date.addEventListener('input', function () { did.date = ''; steady(date, recount); }); // the line says the words' day no longer
     // the former steps stay a press away until an answer changes them again, whatever is said of the presses between
-    // (review). The press takes back what its own answer did and no more: ``did`` is the name and the date that one set
-    function offerUndo(before, did) {
+    // (review). The press takes back what its own answer did and no more: ``its`` is the name and the date that one set
+    function offerUndo(before, its) {
       var as = JSON.stringify(tidy(draft.steps));
+      did = its;
       clear(undo).appendChild(el('div', { class: 'mt-2' }, button(say('ask_undo'), function () {
         if (JSON.stringify(tidy(draft.steps)) !== as && !window.confirm(say('ask_undo_sure'))) return;
         draft.steps = before.steps;
-        if (did.name && draft.name === did.name) { setName(before.name); given = before.given; }
-        if (did.date && draft.date === did.date) setDate(before.date);
+        if (did.name) { set('name', before.name); given = before.given; }
+        if (did.date) set('date', before.date);
         drawSteps();
         clear(undo);
         tell('success', say('ask_undone'));
@@ -612,9 +617,9 @@
         });
         // the name is the member's as soon as they type one, while the answer is awaited too
         var named = !before.name.trim() || before.name === given ? made.name : '';
-        if (named) setName(given = named);
+        if (named) set('name', given = named);
         dated = made.date || '';
-        if (dated) setDate(dated); // over one typed before, too: the words say it
+        if (dated) set('date', dated); // over one typed before, too: the words say it
         steady(held(), function () {
           drawSteps();
           filled();

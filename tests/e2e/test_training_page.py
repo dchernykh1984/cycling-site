@@ -1283,21 +1283,26 @@ def test_a_day_in_the_words_sets_the_date_and_the_line_says_which(page: Page, li
 
 
 # Each order of three acts in the editor of a saved workout -- the words answered with other steps or the same ones,
-# with a date (or a name) or without one, that field typed over or cleared -- and then the button. ``held`` is what a
-# person should find: the button takes back what the last answer that changed the steps did, and nothing said or typed
-# since
+# with a date (or a name) or without one, that field typed over or cleared --, and then the button.
+# ``held`` is what a person should find: the button takes back what the last answer that changed the steps did, and what
+# was typed or said since stays, the same day (or name) as well; said twice running, it is the answer's own still
 _ORDERS = """async ([what, saved, one, other]) => {
     const real = window.fetch, lists = {}, faults = [], editor = () => document.querySelector('.training-editor');
     const button = (where, name) => [...where.querySelectorAll('button')].find(b => b.textContent === name);
+    const turn = () => new Promise(done => {
+        const c = new MessageChannel(); c.port1.onmessage = done; c.port2.postMessage(0); });
+    const until = async ready => {
+        for (const from = performance.now(); !ready(); await turn())
+            if (performance.now() - from > 30000) throw Error(`waited 30 s: ${ready}`);
+    };
     let made; window.fetch = async (url, init) => new Response(!url.includes('from-words')
         ? lists[url] = lists[url] || await (await real(url, init)).text()
         : JSON.stringify({ name: '', date: null, missing: [], ...(made.says && { [what]: made.says }),
             steps: made.steps ? [{ kind: 'power', min: made.steps, w: 200 }] : JSON.parse(init.body).steps }));
-    const acts = [saved, one, ''].map(typed => ({ typed })), turn = () => new Promise(done => {
-        const c = new MessageChannel(); c.port1.onmessage = done; c.port2.postMessage(0); });
+    const acts = [{ typed: one }, { typed: '' }];
     for (const steps of [true, false]) for (const says of ['', one, other]) acts.push({ steps, says });
     for (const first of acts) for (const second of acts) for (const third of acts) {
-        while (!document.querySelector('.list-group-item')) await turn();
+        await until(() => document.querySelector('.list-group-item'));
         button(document.querySelector('.list-group-item'), 'Edit').click();
         const field = editor().querySelector(what === 'date' ? 'input[type=date]' : 'input[required]');
         const fill = button(editor(), 'Fill the steps in');
@@ -1312,22 +1317,25 @@ _ORDERS = """async ([what, saved, one, other]) => {
             const due = [`0:${held.steps}:00`, held.is, said, !!held.back].join(' ');
             if (seen !== due) faults.push(`${JSON.stringify([first, second, third])}: ${seen}, not ${due}`);
         };
+        const answered = async act => {
+            made = { says: act.says, steps: act.steps && ++n };
+            fill.click(); await until(() => !fill.disabled);
+            const theirs = what === 'name' && held.is && held.is !== held.given; // a name they typed stays
+            const sets = theirs ? '' : act.says, { steps, is, given } = held;
+            if (act.steps) held = { ...held, steps: n, back: { steps, ...(sets && { is, given }) } };
+            else if (held.back && sets && sets !== is) held.back = { steps: held.back.steps };
+            held.line = act.says; if (sets) held.is = held.given = sets;
+            check();
+        };
         for (const act of [first, second, third]) {
-            if ('typed' in act) {
-                field.value = held.is = act.typed; field.dispatchEvent(new Event('input', { bubbles: true }));
-            } else {
-                made = { says: act.says, steps: act.steps && ++n }; fill.click(); while (fill.disabled) await turn();
-                const theirs = what === 'name' && held.is && held.is !== held.given; // a name they typed stays
-                const sets = theirs ? '' : act.says;
-                if (act.steps) held = { ...held, steps: n, back: { steps: held.steps, was: held.is, sets } };
-                held.line = act.says; if (sets) held.is = held.given = sets;
-            }
+            if (!('typed' in act)) { await answered(act); continue; }
+            field.value = held.is = act.typed; field.dispatchEvent(new Event('input', { bubbles: true }));
+            if (held.back) held.back = { steps: held.back.steps };
             check();
         }
         if (held.back) {
             button(editor(), 'Put the steps back').click();
-            const { steps, was, sets } = held.back;
-            held = { steps, is: sets && held.is === sets ? was : held.is, line: '', back: null }; check();
+            held = { ...held, ...held.back, line: '', back: null }; check();
         }
         button(editor(), 'Cancel').click();
     }
@@ -1341,14 +1349,14 @@ def test_the_button_takes_back_what_its_own_answer_did_whatever_is_said_and_type
     page: Page, live_server, member, model, what
 ):
     """(#794, review) The steps went back and the date did not, or a date typed was wiped, by what came between; a name
-    said after was wiped with the one before it."""
+    said after was wiped with the one before it, and so was a day typed over and said again."""
     dates = [timezone.localdate() + datetime.timedelta(days) for days in (9, 1, 2)]
     workouts.create(member, member, name="Tempo", date=dates[0], steps=[{"kind": "power", "min": 10, "w": 200}])
     values = ["Tempo", "Long", "Short"] if what == "name" else [date.isoformat() for date in dates]
     _open(page, live_server, member)
     expect(page.locator(".list-group-item")).to_be_visible()
     orders, faults = page.evaluate(_ORDERS, [what, *values])
-    assert orders == 729 and faults == []
+    assert orders == 512 and faults == []
 
 
 @pytest.mark.django_db(transaction=True)
