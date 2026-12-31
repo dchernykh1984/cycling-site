@@ -497,8 +497,10 @@ gone from the ride; the bike's gears stay in its settings.
 - **FR-712-083**: A ride whose power is wrong -- a meter that lied -- can be left out of every power by the member or
   their mentor (the maintainer, issue #813). A power pressed in the list of peaks, in the curves' table, on the lines or
   on the surface shows the ride it was set on: when it ended, its route and kind, its time, distance, climb, average and
-  peak powers, its pages at Strava and intervals.icu; and a button that counts its power no more. Records lists the
-  rides left out so, whatever the period, each with a button that counts its power again: then all is as it was.
+  peak powers, its pages at Strava and intervals.icu; and a button that counts its power no more. The next ride that
+  counts is then shown there, of that length and period or year, its own button where the one pressed was: one after
+  another they are left out with no page loaded anew (the maintainer, 2026-12-31). Records lists the rides left out so,
+  whatever the period, each with a button that counts its power again: then all is as it was.
   - Its power leaves the peaks and the curves, the best average power of its route, the records said after a ride, the
     estimates of the FTP and the threshold heart rate (`trainer.records.powered`, `training.ftp.standing`). Its time,
     kilometres, climb and calories stay in the volume, and its time on the route stays a record.
