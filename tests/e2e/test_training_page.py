@@ -44,6 +44,15 @@ def _open(page: Page, live_server, member, part=""):
     expect(page.locator("#training-main")).not_to_contain_text("Loading")
 
 
+def _tab(page: Page, name: str):
+    return page.get_by_role("tab", name=name, exact=True)
+
+
+def _editor(page: Page):
+    """The editor on screen: over a workout there is, the new one's waits under it with what is typed there."""
+    return page.locator(".training-editor:visible")
+
+
 def _all_time(member):
     # the days Progress and Records open with are the last three months: a ride of a day named in a test leaves them
     User.objects.filter(pk=member.pk).update(training_display={"period": "all"})
@@ -57,7 +66,6 @@ def _nothing_off_the_edge(page: Page):
 @pytest.mark.django_db(transaction=True)
 def test_a_member_makes_a_workout_in_the_editor_and_deletes_it(page: Page, live_server, member):
     _open(page, live_server, member)
-    page.get_by_role("button", name="New workout").click()
     page.get_by_label("Name", exact=True).fill("Tempo 2 x 15")
     page.get_by_role("button", name="Add a block").click()
     _nothing_off_the_edge(page)
@@ -78,10 +86,11 @@ def test_a_step_lasts_a_time_typed_as_hours_minutes_and_seconds_or_a_distance(pa
     workouts.create(member, member, name="Tempo", steps=[{"kind": "power", "min": 290 / 60, "w": 150, "cues": cues}])
     _open(page, live_server, member)
     page.locator(".list-group-item").get_by_role("button", name="Edit").click()
-    length, lasts = page.get_by_label("Length"), page.get_by_label(_LASTS)
+    editor = _editor(page)
+    length, lasts = editor.get_by_label("Length"), editor.get_by_label(_LASTS)
     expect(length.locator("option")).to_have_text(["Time", "Distance", "Until the rider goes on"])
     expect(lasts).to_have_value("0:04:50")
-    expect(page.get_by_label("Into the step, h:mm:ss")).to_have_value("0:01:30")
+    expect(editor.get_by_label("Into the step, h:mm:ss")).to_have_value("0:01:30")
     lasts.click()  # taken whole: typed over
     for digit, shown in zip("13000", ("0:00:01", "0:00:13", "0:01:30", "0:13:00", "1:30:00"), strict=True):
         page.keyboard.press(digit)  # a phone's number pad has no colon
@@ -112,12 +121,12 @@ def test_a_step_lasts_a_time_typed_as_hours_minutes_and_seconds_or_a_distance(pa
         expect(lasts).to_have_value(left)
         assert lasts.evaluate("field => field.validationMessage") == why
     page.get_by_role("button", name="Save").click()
-    expect(page.locator(".list-group-item")).to_contain_text("Tempo")
+    expect(page.locator(".list-group-item")).to_be_visible()  # the plan is back in the editor's place
     (step,) = Workout.objects.get(owner=member).steps
     assert round(step["min"] * 60, 6) == 5420 and step["cues"] == cues
     page.locator(".list-group-item").get_by_role("button", name="Edit").click()
     length.select_option("dist_m")
-    expect(page.get_by_label("Distance, m")).to_have_value("1000")
+    expect(editor.get_by_label("Distance, m")).to_have_value("1000")
     expect(lasts).to_have_count(0)
 
 
@@ -127,7 +136,6 @@ def test_the_editor_stops_a_wrong_number_at_its_field_and_says_the_rest_in_the_p
 ):
     _open(page, live_server, member)
     page.goto(f"{live_server.url}/ru/training/")
-    page.locator("#training-main .btn-primary").first.click()
     editor = page.locator(".training-editor")
     numbers, save = editor.locator("fieldset input[type=number]"), editor.locator("button[type=submit]")
     lasts, watts, top = editor.locator("fieldset input[inputmode=numeric]").first, numbers.nth(0), numbers.nth(1)
@@ -167,7 +175,6 @@ def test_a_save_without_the_site_or_the_sign_in_says_so_in_the_page_s_words(page
     expect(page.get_by_role("alert")).to_contain_text(gone)
     page.unroute(lists)
     page.goto(f"{live_server.url}/ru/training/")
-    page.locator("#training-main .btn-primary").first.click()
     editor = page.locator(".training-editor")
     editor.locator("input").first.fill("Tempo")
     save = "**/api/v1/training/workouts"
@@ -197,7 +204,6 @@ def test_a_save_the_site_did_is_not_told_as_lost_when_its_answer_is_cut_off(page
         route.fulfill(response=answer, body=answer.body()[:20])
 
     _open(page, live_server, member)
-    page.locator("#training-main .btn-primary").first.click()
     page.locator(".training-editor input").first.fill("Tempo")
     page.route("**/api/v1/training/workouts", half)
     page.locator(".training-editor button[type=submit]").click()
@@ -225,7 +231,6 @@ def test_what_was_deleted_meanwhile_is_told_so_in_the_page_s_words(page: Page, l
 def test_a_cue_left_empty_is_dropped_when_the_workout_is_saved(page: Page, live_server, member):
     # (review) a cue added and left without words made the save refused
     _open(page, live_server, member)
-    page.get_by_role("button", name="New workout").click()
     page.get_by_label("Name", exact=True).fill("Steady")
     page.get_by_role("button", name="Add a cue").first.click()
     page.get_by_role("button", name="Save").click()
@@ -241,20 +246,21 @@ def test_a_ready_workout_is_taken_and_a_plan_file_taken_in(page: Page, live_serv
         steps=[{"kind": "power", "min": 45, "pct": 50}],
     )  # fmt: skip
     _open(page, live_server, member)
-    page.get_by_role("button", name="Ready workouts").click()
+    _tab(page, "Ready workouts").click()
     page.get_by_role("button", name="Take").click()
     expect(page.locator(".list-group-item")).to_contain_text("Recovery")
     plan = tmp_path / "plan.json"
     day = (timezone.localdate() + datetime.timedelta(days=1)).isoformat()
     easy = {"type": "interval", "duration_seconds": 2100, "targets": [{"type": "power", "low": 125, "high": 135}]}
     plan.write_text(json.dumps([{"name": "Easy spin", "sport": "cycling", "date": day, "steps": [easy]}]))
+    _tab(page, "Plan file").click()
     held: list[Route] = []
     page.route("**/workouts/import", lambda route: held.append(route))
     with page.expect_request("**/workouts/import"):
         page.locator("input[type=file]").set_input_files(str(plan))
     expect(page.get_by_role("button", name="Load a plan file")).to_be_disabled()  # chosen again, it was taken in twice
     held[0].continue_()
-    expect(page.get_by_role("status")).to_contain_text("1")
+    expect(page.get_by_role("status")).to_have_text("Taken in from the plan file: 1")
     expect(page.locator(".list-group-item")).to_contain_text(["Easy spin"])
     assert Workout.objects.get(owner=member, name="Easy spin").steps[0]["w_hi"] == 135
 
@@ -271,16 +277,16 @@ def test_a_ready_workout_hidden_far_down_the_list_leaves_the_page_where_it_is(pa
         ReadyWorkout.objects.create(group="base", name=f"R{number}", name_en=f"Ready {number}", steps=steps)
     _open(page, live_server, member)
     page.set_viewport_size({"width": width, "height": 664})
-    page.get_by_role("button", name="Ready workouts").click()
+    _tab(page, "Ready workouts").click()
     for number in (2, 9):  # looked at, they stand open in the list drawn anew (issue #800)
-        page.locator(".card .border-top", has_text=f"Ready {number}").locator("summary").click()
+        page.locator(".training-ready .border-top", has_text=f"Ready {number}").locator("summary").click()
     expect(page.locator(".training-steps")).to_have_count(2)
-    hide = page.locator(".card .border-top", has_text="Ready 9").get_by_role("button", name="Hide")
+    hide = page.locator(".training-ready .border-top", has_text="Ready 9").get_by_role("button", name="Hide")
     hide.scroll_into_view_if_needed()
     before = page.evaluate("scrollY")
     assert before > 500
     hide.click()
-    row = page.locator(".card .border-top", has_text="Ready 9")
+    row = page.locator(".training-ready .border-top", has_text="Ready 9")
     expect(row.get_by_role("button", name="Show")).to_be_visible()
     assert page.evaluate("scrollY") == pytest.approx(before, abs=100)
     expect(page.locator(".training-steps")).to_have_count(2)
@@ -289,48 +295,27 @@ def test_a_ready_workout_hidden_far_down_the_list_leaves_the_page_where_it_is(pa
 
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("width", [360, 1280])
-def test_on_a_phone_a_list_opens_under_its_button(page: Page, live_server, member, width):
-    # over the page the ready workouts threw their button three screens down (the maintainer, 2026-12-24)
+def test_a_copy_opens_under_its_workout_s_buttons_one_at_a_time(page: Page, live_server, member, width):
+    # over the page it threw its button screens down (the maintainer, 2026-12-24), and a second one stood beside the
+    # first (2026-12-29)
     kid = User.objects.create_user(username="kid", email="kid@example.com", password="pw", first_name="Kid")
     ManagedMember.objects.create(manager=member, member=kid, accepted_at=timezone.now())
     steps = [{"kind": "power", "min": 30, "w": 150}]
     for number in range(9):
-        ReadyWorkout.objects.create(group="base", name=f"R{number}", name_en=f"Ready {number}", steps=steps)
         Workout.objects.create(owner=member, author=member, name=f"Mine {number}", steps=steps)
     _open(page, live_server, member)
     page.set_viewport_size({"width": width, "height": 780})
-    on_page = "e => e.getBoundingClientRect().top + scrollY"
-    for pressed, opened in (("Ready workouts", "Ready 0"), ("Copy to a member", "Copy to a member: Mine")):
-        button = page.get_by_role("button", name=pressed).last
-        button.evaluate("e => e.scrollIntoView({block: 'end'})")  # at the window's very edge: the box opens under it
-        before = button.evaluate(on_page)
+    boxes = page.locator(".training-copy")
+    for number in (0, 8, 4, 4):
+        row = page.locator(".list-group-item", has_text=f"Mine {number}")
+        button = row.get_by_role("button", name="Copy to a member")
         button.click()
-        box = page.locator(".card", has_text=opened)
-        expect(box).to_be_visible()
-        top, now = box.evaluate(on_page), button.evaluate(on_page)
-        if width < 992:
-            assert now == pytest.approx(before, abs=1) and now < top < now + 150
-            expect(box.locator("h2").first).to_be_in_viewport()  # else the press seems to do nothing (review)
-        else:
-            assert top < now
-        box.get_by_role("button", name=re.compile("Close|Cancel")).click()
-
-
-@pytest.mark.django_db(transaction=True)
-def test_the_ready_workouts_opened_again_come_into_sight(page: Page, live_server, member):
-    """(review) Under another box opened since, the list was drawn anew where it stood, below a phone's edge."""
-    from tests.test_virtual_ride_intervals import _connected
-
-    _connected(member)
-    planned = [{"id": n, "date": "2030-05-06", "name": f"Planned {n}", "workout_id": None} for n in range(12)]
-    page.route("**/api/v1/training/intervals/workouts", lambda route: route.fulfill(json=planned))
-    ReadyWorkout.objects.create(group="base", name="R", name_en="Ready 0", steps=[{"kind": "power", "min": 9, "w": 90}])
-    _open(page, live_server, member)
-    for pressed, opened in {"Ready workouts": "Ready 0", "From intervals.icu": "Planned 11"}.items():
-        page.get_by_role("button", name=pressed).click()
-        expect(page.locator(".card", has_text=opened)).to_be_visible()
-    page.get_by_role("button", name="Ready workouts").click()
-    expect(page.locator(".card", has_text="Ready 0").locator("h2")).to_be_in_viewport()
+        expect(row.locator(".training-copy")).to_contain_text(f"Copy to a member: Mine {number}")
+        expect(boxes).to_have_count(1)
+        expect(boxes).to_be_in_viewport(ratio=1)
+        expect(button).to_be_in_viewport(ratio=1)  # above it, neither left out of sight
+    boxes.get_by_role("button", name="Cancel").click()
+    expect(boxes).to_have_count(0)
 
 
 _LOOKED_AT = [  # every kind of a step, of a length and of a target
@@ -362,7 +347,8 @@ def test_workouts_unfold_in_their_places_any_number_of_them_at_once(page: Page, 
     Workout.objects.create(owner=member, author=member, name="Test", steps=free, date=timezone.localdate())
     _open(page, live_server, member)
     page.set_viewport_size({"width": 320, "height": 780})
-    page.get_by_role("button", name="Ready workouts").click()
+    _tab(page, "Ready workouts").click()
+    page.locator(".training-ready").wait_for()
     expect(page.locator(".training-steps")).to_have_count(0)
     folds = page.locator(".training-fold")
     mine, test, pyramid = (folds.filter(has=page.get_by_text(name, exact=True)) for name in ("Mine", "Test", "Pyramid"))
@@ -463,7 +449,7 @@ def test_a_workout_planned_in_intervals_icu_is_looked_at_before_it_is_brought(pa
 
     page.route("**/training/intervals/workouts/*", one)
     _open(page, live_server, member)
-    page.get_by_role("button", name="From intervals.icu").click()
+    _tab(page, "From intervals.icu").click()
     hills, spin = (page.locator(".training-planned", has_text=name) for name in names.values())
     hills.locator("summary").click()
     expect(hills.get_by_role("alert")).to_have_text("Something went wrong: intervals.icu answered 500")
@@ -484,7 +470,7 @@ def test_a_workout_planned_in_intervals_icu_is_looked_at_before_it_is_brought(pa
 
 
 def _with_every_list(page: Page, live_server, member, width: int):
-    """The plan of a member who has all that its buttons open: ready workouts by the dozen, intervals.icu, a mentee."""
+    """The plan of a member who has all that it opens: ready workouts by the dozen, intervals.icu, a mentee."""
     from tests.test_virtual_ride_intervals import _connected
 
     _connected(member)
@@ -499,77 +485,222 @@ def _with_every_list(page: Page, live_server, member, width: int):
 
 
 _PLANNED = [{"id": n, "date": "2030-05-06", "name": f"Planned {n}", "workout_id": None} for n in range(6)]
-_FRAME_SEEN = """box => {
-  const r = box.getBoundingClientRect(), over = document.elementFromPoint(r.left + 20, r.top + 1);
-  return box.contains(over);
-}"""
-_OPENS = {  # what each button opens, by words of its own
+_SHOWS = {  # what each tab shows, by words of its own
+    "New workout": "Add a step",
     "Ready workouts": "Ready 11",
     "From intervals.icu": "Planned 5",
-    "Copy to a member": "Copy to a member: Mine",
+    "Plan file": "Load a plan file",
 }
 
 
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("width", [360, 1280])
-def test_what_a_button_opens_takes_the_place_of_what_another_did(page: Page, live_server, member, width):
-    """(the maintainer, 2026-12-29) With the ready workouts open, "From intervals.icu" drew its list over them out of
-    sight, once more at every press: the same section stood there several times, the ready workouts under them all."""
+def test_the_ways_to_add_a_workout_are_tabs_over_what_each_shows(page: Page, live_server, member, width):
+    """(the maintainer, issue #813) Buttons under what they opened, none of them marked: which of them was looked at had
+    to be guessed. The new workout's form is open on every visit, a plan file is the last."""
     page.route("**/api/v1/training/intervals/workouts", lambda route: route.fulfill(json=_PLANNED))
     _with_every_list(page, live_server, member, width)
-    ready, planned, copy = _OPENS
-    boxes, top = page.locator("#training-main .card"), "e => e.getBoundingClientRect().top"
-    for name in (ready, planned, planned, copy, copy, ready, copy, planned):
-        button = page.get_by_role("button", name=name)
-        button.evaluate("e => e.scrollIntoView({block: 'center'})")
-        before = button.evaluate(top)
-        button.click()
-        expect(boxes.filter(has_text=_OPENS[name]).last).to_be_visible()
-        expect(boxes).to_have_count(1)
-        expect(boxes.locator("h2").first).to_be_in_viewport()  # else the press seems to do nothing
-        page.wait_for_function(_FRAME_SEEN, arg=boxes.first.element_handle(), timeout=5000)  # and no menu on it
-        if width < 992:  # under the finger still, whatever stood open above it
-            assert button.evaluate(top) == pytest.approx(before, abs=2), name
+    tabs, panels = page.get_by_role("tab"), page.get_by_role("tabpanel")
+    expect(tabs).to_have_text(list(_SHOWS))
+    box = tabs.first.bounding_box()
+    assert box and box["height"] >= 44
+    where = [tab.bounding_box() for tab in tabs.all()]
+    page.locator(".training-editor input").first.fill("Typed")
+    for name in ("Ready workouts", "Plan file", "From intervals.icu", "Ready workouts", "New workout"):
+        _tab(page, name).click()
+        expect(page.get_by_role("tab", selected=True)).to_have_text(name)
+        expect(panels).to_have_count(1)  # the others are hidden
+        expect(panels).to_contain_text(_SHOWS[name])
+        assert [tab.bounding_box() for tab in tabs.all()] == where  # nothing under the finger moves
+        _nothing_off_the_edge(page)
+    expect(page.locator(".training-editor input").first).to_have_value("Typed")  # it waited in its tab
+    page.keyboard.press("ArrowRight")
+    expect(page.get_by_role("tab", selected=True)).to_have_text("Ready workouts")
+    expect(page.get_by_role("tab", selected=True)).to_be_focused()
+    # the member's own list stands beside them all, on a phone under them, a link there
+    mine, link = page.locator("#training-list"), page.get_by_role("link", name="List of workouts: 1")
+    expect(mine).to_contain_text("Mine")
+    ready, listed = panels.bounding_box(), mine.bounding_box()
+    assert ready and listed
+    if width < 992:
+        assert listed["y"] >= ready["y"] + ready["height"]
+        link.click()
+        expect(mine.get_by_role("heading", name="List of workouts")).to_be_in_viewport()
+    else:
+        expect(link).to_have_count(0)
+        assert listed["x"] >= ready["x"] + ready["width"] and listed["y"] < where[0]["y"] + 10  # type: ignore[index]
+    page.reload()
+    expect(page.get_by_role("tab", selected=True)).to_have_text("New workout")
 
 
 @pytest.mark.django_db(transaction=True)
-@pytest.mark.parametrize("what", ["Ready workouts", "From intervals.icu", "Save", "Take", "Copy"])
+@pytest.mark.parametrize("lang", ["ru", "kk", "en"])
+@pytest.mark.parametrize("width", [320, 360])
+def test_the_tabs_stand_whole_in_one_row_on_a_phone(page: Page, live_server, member, lang, width):
+    _with_every_list(page, live_server, member, width)
+    page.goto(f"{live_server.url}/{lang}/training/")
+    page.locator(".training-ride").wait_for()
+    tabs = page.locator(".training-tabs .btn").evaluate_all(
+        """all => all.map(e => { const words = document.createRange(); words.selectNodeContents(e);
+            const frame = e.getBoundingClientRect(), text = words.getBoundingClientRect(), look = getComputedStyle(e);
+            return { name: e.textContent, top: frame.top, height: frame.height, left: text.left - frame.left,
+                right: frame.right - text.right, lines: Math.round(text.height / parseFloat(look.lineHeight)),
+                size: parseFloat(look.fontSize) }; })"""
+    )
+    assert len(tabs) == 4 and len({tab["top"] for tab in tabs}) == 1
+    for tab in tabs:
+        assert tab["lines"] <= 2 and tab["size"] >= 12 and tab["height"] >= 44, tab
+        assert min(tab["left"], tab["right"]) >= (8 if width >= 360 else 0), tab
+    _nothing_off_the_edge(page)
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("width", [360, 1280])
+def test_a_workout_added_is_said_where_it_was_with_the_way_to_it(page: Page, live_server, member, width):
+    """The list may be screens below on a phone: a press that showed nothing there was taken for one not felt."""
+    _with_every_list(page, live_server, member, width)
+    page.route("**/api/v1/training/intervals/workouts", lambda route: route.fulfill(json=_PLANNED))
+    editor = page.locator(".training-editor")
+    editor.locator("input").first.fill("Tempo")
+    editor.get_by_role("button", name="Add a step").click()
+    editor.get_by_role("button", name="Save").click()
+    said = page.locator("#training-panel-new").get_by_role("status")
+    expect(said).to_have_text("Added to the list: Tempo")
+    expect(said).to_be_in_viewport()
+    way = said.get_by_role("link", name="Tempo")
+    expect(way).to_be_focused()
+    expect(editor.locator("input").first).to_have_value("")  # the next one's
+    expect(editor.locator("fieldset")).to_have_count(1)
+    way.click()
+    expect(page.locator(".list-group-item", has_text="Tempo")).to_be_in_viewport()
+    # a ready one, twice: the line under its own row, once
+    _tab(page, "Ready workouts").click()
+    row = page.locator(".training-ready .border-top", has_text="Ready 9")
+    day = (timezone.localdate() + datetime.timedelta(days=3)).isoformat()
+    for typed in (day, ""):
+        row.locator("input[type=date]").fill(typed or "")
+        with page.expect_response("**/training/workouts?today=*"):
+            row.get_by_role("button", name="Take").click()
+        expect(row.get_by_role("status")).to_have_text("Added to the list: Ready 9")
+        expect(row.get_by_role("status")).to_be_in_viewport()
+        expect(row.locator("input[type=date]")).to_have_value("")  # its day was for the one taken
+    taken = Workout.objects.filter(owner=member, name="Ready 9").order_by("pk")
+    assert [str(workout.date) for workout in taken] == [day, "None"]
+    # one planned in intervals.icu: its button becomes the way to it
+    made = {"id": taken[1].pk, "name": "Ready 9"}
+    page.route("**/api/v1/training/intervals/fetch/3", lambda route: route.fulfill(status=201, json=made))
+    _tab(page, "From intervals.icu").click()
+    planned = page.locator(".training-planned", has_text="Planned 3")
+    planned.get_by_role("button", name="Bring here").click()
+    here = planned.get_by_role("link", name="Already here")
+    expect(here).to_be_focused()
+    expect(planned.get_by_role("button")).to_have_count(0)
+    here.press("Enter")
+    expect(page.locator(f"#training-workout-{taken[1].pk}")).to_be_in_viewport()
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("width", [360, 1280])
+def test_a_workout_edited_is_come_back_to_and_what_was_typed_beside_it_is_there(page: Page, live_server, member, width):
+    steps = [{"kind": "power", "min": 30, "w": 150}]
+    for number in range(9):
+        Workout.objects.create(owner=member, author=member, name=f"Mine {number}", steps=steps)
+    _open(page, live_server, member)
+    page.set_viewport_size({"width": width, "height": 780})
+    page.locator(".training-editor input").first.fill("Typed")
+    row, editor = page.locator(".list-group-item", has_text="Mine 4"), _editor(page)
+    for pressed, name in (("Cancel", "Mine 4"), ("Save", "Mine 4, longer")):
+        row.get_by_role("button", name="Edit").click()
+        expect(page.locator(".training-plan")).to_be_hidden()  # one thing at a time
+        expect(editor).to_have_count(1)
+        expect(editor.locator("input").first).to_have_value("Mine 4")
+        editor.locator("input").first.fill("Mine 4, longer")
+        editor.get_by_role("button", name=pressed, exact=True).click()
+        expect(editor.locator("input").first).to_have_value("Typed")
+        expect(row.locator("summary")).to_contain_text(name)
+        expect(row.locator("summary")).to_be_focused()
+        expect(row).to_be_in_viewport()
+    assert Workout.objects.filter(name="Mine 4, longer").count() == 1
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_new_workout_is_begun_again_once_asked(page: Page, live_server, member):
+    _open(page, live_server, member)
+    editor = page.locator(".training-editor")
+    clear, name = editor.get_by_role("button", name="Clear"), editor.locator("input").first
+    assert _asked(page, "accept", clear.click) == []  # nothing in it to lose
+    name.fill("Tempo")
+    assert _asked(page, "dismiss", clear.click) == [_LOST]
+    expect(name).to_have_value("Tempo")
+    assert _asked(page, "accept", clear.click) == [_LOST]
+    expect(name).to_have_value("")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_tab_of_a_service_not_connected_says_how_to_connect_it(page: Page, live_server, member):
+    _open(page, live_server, member)
+    _tab(page, "From intervals.icu").click()
+    way = page.get_by_role("tabpanel").get_by_role("link")
+    expect(way).to_contain_text("Connect intervals.icu: bring the workouts planned there into your plan")
+    expect(way).to_have_attribute("href", re.compile("#service-intervals$"))
+    # another's is not the mentor's to connect
+    page.context.clear_cookies()
+    _open(page, live_server, _mentor_of(member), f"?member={member.pk}")
+    expect(page.get_by_role("tab")).to_have_text(["New workout", "Ready workouts", "Plan file"])
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("what", ["Save", "Take", "Copy"])
 def test_a_button_pressed_again_before_the_site_has_answered_asks_it_once(page: Page, live_server, member, what):
-    """(the maintainer, 2026-12-29) Nothing told that the press was taken, and each further one did the same again: the
-    list drawn anew, a day typed in it gone (review), or one more of the same workout in the plan."""
+    """(the maintainer, 2026-12-29) Nothing told that the press was taken, and each further one made one more of the
+    same workout."""
     _with_every_list(page, live_server, member, 390)
     if what == "Save":
-        page.get_by_role("button", name="New workout").click()
         page.locator(".training-editor input").first.fill("Mine")
-    elif what != "From intervals.icu":
-        page.get_by_role("button", name={"Copy": "Copy to a member"}.get(what, "Ready workouts")).click()
+    elif what == "Take":
+        _tab(page, "Ready workouts").click()
+    else:
+        page.get_by_role("button", name="Copy to a member").click()
     button = page.get_by_role("button", name=what, exact=True).last
     expect(button).to_be_enabled()
     asked: list[Route] = []
     page.route("**/api/v1/training/**", lambda route: asked.append(route))
+    pressed = button.element_handle()
 
     def pressed_in_vain():
-        button.evaluate("e => { e.click(); e.click(); }")
+        pressed.evaluate("e => { e.click(); e.click(); }")
         page.wait_for_timeout(100)  # what it would ask
-        expect(button).to_be_disabled()
         return len(asked)
 
     assert pressed_in_vain() == 1
-    if what in _OPENS:
-        asked[0].fulfill(json=[])
-        expect(button).to_be_enabled()
-        button.press("Enter")
-        expect(button).to_be_disabled()
-        asked[1].fulfill(json=[])
-        expect(button).to_be_focused()  # the keyboard goes on from where it was: greyed, a button drops the focus
-        return
-    with page.expect_request("**/api/v1/training/workouts*"):  # the plan with what was made
+    assert pressed.is_disabled()
+    with page.expect_request("**/api/v1/training/workouts*"):  # the list with what was made
         asked[0].continue_()
-    assert pressed_in_vain() == 2  # the button stands till it is drawn
+    assert pressed_in_vain() == 2  # nor till that is drawn
     asked[1].continue_()
-    expect(page.get_by_role("button", name="New workout")).to_be_visible()
-    expect(page.locator("#training-main .card")).to_have_count(0)
+    expect(page.get_by_role("link", name=f"List of workouts: {1 if what == 'Copy' else 2}")).to_be_visible()
     assert Workout.objects.count() == 2  # the one there was and the one made
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_tab_s_list_is_asked_for_once_at_a_time(page: Page, live_server, member):
+    """The ready workouts are read once a visit, those planned in intervals.icu each time: more may be planned there."""
+    _with_every_list(page, live_server, member, 390)
+    held: dict[str, list[Route]] = {"Ready workouts": [], "From intervals.icu": []}
+    page.route("**/api/v1/training/ready", lambda route: held["Ready workouts"].append(route))
+    page.route("**/api/v1/training/intervals/workouts", lambda route: held["From intervals.icu"].append(route))
+    for name, times in {"Ready workouts": 1, "From intervals.icu": 2}.items():
+        for _again in range(3):
+            _tab(page, name).click()
+            _tab(page, "New workout").click()
+        page.wait_for_timeout(100)  # what it would ask
+        assert len(held[name]) == 1
+        held[name][0].fulfill(json=_PLANNED if times == 2 else [])
+        page.wait_for_timeout(100)  # its drawing: in a tab not on screen, it takes nothing's place
+        expect(page.locator(".training-editor")).to_be_visible()
+        _tab(page, name).click()
+        page.wait_for_timeout(100)
+        assert len(held[name]) == times
 
 
 @pytest.mark.django_db(transaction=True)
@@ -578,19 +709,32 @@ def test_a_failure_is_said_once_and_goes_as_the_next_press_works(page: Page, liv
     answers = [{"status": 502, "json": down}] * 3 + [{"json": _PLANNED}]
     page.route("**/api/v1/training/intervals/workouts", lambda route: route.fulfill(**answers.pop(0)))
     _with_every_list(page, live_server, member, 1280)
+    said = page.locator(".alert-danger")
     for _press in range(3):
+        _tab(page, "New workout").click()
         with page.expect_response("**/api/v1/training/intervals/workouts"):
-            page.get_by_role("button", name="From intervals.icu").click()
-        page.wait_for_timeout(100)  # its drawing
-        expect(page.locator(".alert-danger")).to_have_count(1)
-        expect(page.locator(".alert-danger")).to_contain_text(down["detail"])
-    page.get_by_role("button", name="From intervals.icu").click()
-    expect(page.locator("#training-main .card")).to_contain_text("Planned 5")
-    expect(page.locator(".alert-danger")).to_have_count(0)
-    page.get_by_role("button", name="New workout").click()
-    page.route("**/api/v1/training/workouts*", lambda route: route.abort())
-    page.get_by_role("button", name="Cancel").click()
-    expect(page.locator(".alert-danger")).to_have_count(1)  # the press did nothing and said nothing
+            _tab(page, "From intervals.icu").click()
+        expect(page.get_by_role("tabpanel").locator(".alert-danger")).to_contain_text(down["detail"])
+        expect(said).to_have_count(1)
+    _tab(page, "New workout").click()
+    _tab(page, "From intervals.icu").click()
+    expect(page.get_by_role("tabpanel")).to_contain_text("Planned 5")
+    expect(said).to_have_count(0)
+    page.on("dialog", lambda dialog: dialog.accept())
+    delete = page.locator(".list-group-item").get_by_role("button", name="Delete")
+    page.route("**/api/v1/training/workouts/*", lambda route: route.abort())
+    for _press in range(2):
+        delete.click()
+        page.wait_for_timeout(100)
+        expect(said).to_have_count(1)
+    _tab(page, "New workout").click()  # gone on from: no word of the former press
+    expect(said).to_have_count(0)
+    delete.click()
+    expect(said).to_have_count(1)
+    page.unroute("**/api/v1/training/workouts/*")
+    delete.click()
+    expect(said).to_have_count(0)
+    expect(page.locator(".list-group-item")).to_have_count(0)
 
 
 @pytest.mark.django_db(transaction=True)
@@ -626,114 +770,69 @@ def test_the_history_read_anew_says_its_years_once(page: Page, live_server, memb
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("late", ["what was made", "the plan with it"])
 def test_what_is_typed_in_the_editor_stays_as_an_earlier_press_is_answered(page: Page, live_server, member, late):
-    """(review, 2026-12-29) "Take", then "New workout": the plan was drawn over the editor as the answer came."""
+    """(review, 2026-12-29) "Take", then a new workout begun: the plan was drawn over the editor as the answer came."""
     _with_every_list(page, live_server, member, 390)
-    page.get_by_role("button", name="Ready workouts").click()
+    _tab(page, "Ready workouts").click()
     held, asked = list[Route](), "**/take*" if late == "what was made" else "**/training/workouts?*"
     page.route(asked, lambda route: held.append(route))
     with page.expect_request(asked):
         page.get_by_role("button", name="Take").first.click()
-    page.get_by_role("button", name="New workout").click()
+    _tab(page, "New workout").click()
     page.locator(".training-editor input").first.fill("Mine")
     page.unroute(asked)
     with page.expect_response(asked):
         held[0].continue_()
     page.wait_for_timeout(300)  # what would be drawn of it
     expect(page.locator(".training-editor input").first).to_have_value("Mine")
-    page.get_by_role("button", name="Cancel").click()
     expect(page.locator(".list-group-item")).to_have_count(2)  # the one there was and the one taken
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_workout_saved_is_not_made_again_as_the_plan_after_it_was_not_read(page: Page, live_server, member):
+def test_a_workout_saved_is_not_made_again_as_the_list_after_it_was_not_read(page: Page, live_server, member):
     """(review, 2026-12-29) The page said "try again in a minute", and "Save" pressed again made one more."""
     _open(page, live_server, member)
-    page.get_by_role("button", name="New workout").click()
     page.locator(".training-editor input").first.fill("Mine")
     page.route("**/training/workouts?*", lambda route: route.abort())
     page.get_by_role("button", name="Save", exact=True).click()
     expect(page.locator(".alert-danger")).to_be_visible()
+    expect(page.get_by_role("status")).to_have_text("Added to the list: Mine")  # done, and said so
     page.unroute("**/training/workouts?*")
-    page.locator(".training-editor input").first.fill("Mine, longer")
+    page.get_by_role("button", name="Save", exact=True).click()  # of the empty editor: nothing without a name
+    page.locator(".training-editor input").first.fill("The next one")
     page.get_by_role("button", name="Save", exact=True).click()
-    expect(page.locator(".list-group-item")).to_have_count(1)
-    assert [workout.name for workout in Workout.objects.all()] == ["Mine, longer"]
+    expect(page.locator(".list-group-item")).to_have_count(2)
+    expect(page.locator(".alert-danger")).to_have_count(0)
+    assert sorted(workout.name for workout in Workout.objects.all()) == ["Mine", "The next one"]
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_late_answer_opens_nothing_over_what_was_pressed_after_it(page: Page, live_server, member):
-    _with_every_list(page, live_server, member, 1280)
-    ready, planned, copy = _OPENS
-    lists = {ready: "**/api/v1/training/ready", planned: "**/api/v1/training/intervals/workouts"}
-    held: list[Route] = []
-    for address in lists.values():
-        page.route(address, lambda route: held.append(route))
-
-    def pressed(name: str):
-        with page.expect_request(lists[name]):
-            page.get_by_role("button", name=name).click()
-
-    def answered(name: str, status: int = 200):
-        route = next(one for one in held if one.request.url.split("?")[0].endswith(lists[name][2:]))
-        held.remove(route)
-        with page.expect_response(lists[name]):
-            if status == 200 and name == ready:
-                route.continue_()
-            else:
-                route.fulfill(status=status, json=_PLANNED if status == 200 else {"detail": "no answer"})
-        page.wait_for_timeout(200)  # its drawing, if any
-
-    boxes = page.locator("#training-main .card")
-    pressed(planned)
-    pressed(ready)
-    answered(ready)
-    answered(planned)
-    expect(boxes).to_have_count(1)
-    expect(boxes).to_contain_text(_OPENS[ready])
-    pressed(ready)
-    pressed(planned)
-    answered(ready)
-    answered(planned)
-    expect(boxes).to_have_count(1)
-    expect(boxes).to_contain_text(_OPENS[planned])
-    pressed(ready)
-    page.get_by_role("button", name=copy).click()
-    answered(ready)
-    expect(boxes).to_have_count(1)
-    expect(boxes).to_contain_text(_OPENS[copy])
-    for name in lists:
-        pressed(name)
-        page.get_by_role("button", name="New workout").click()
-        answered(name)
-        expect(page.locator(".training-editor")).to_be_visible()
-        expect(boxes).to_have_count(1)
-        page.get_by_role("button", name="Cancel").click()
-        pressed(name)
-        page.get_by_role("button", name="New workout").click()
-        answered(name, 502)  # nor is the form thrown out of sight by a refusal of what was left
-        expect(page.locator(".alert-danger")).to_have_count(0)
-        page.get_by_role("button", name="Cancel").click()
-
-
-@pytest.mark.django_db(transaction=True)
-def test_a_list_asked_for_opens_though_the_owner_s_was_drawn_anew_meanwhile(page: Page, live_server, member):
-    """(review) The ready workouts drawn anew after "Hide", the answer of intervals.icu was dropped: a press lost."""
+def test_an_owner_adds_and_edits_a_ready_workout_and_is_back_at_it(page: Page, live_server, member):
     User.objects.filter(pk=member.pk).update(role=User.Role.OWNER)
-    _with_every_list(page, live_server, member, 1280)
-    ready, planned, _copy = _OPENS
-    boxes, address = page.locator("#training-main .card"), "**/api/v1/training/intervals/workouts"
-    page.get_by_role("button", name=ready).click()
-    held: list[Route] = []
-    page.route(address, lambda route: held.append(route))
-    row = boxes.locator(".border-top", has_text=_OPENS[ready])
-    row.get_by_role("button", name="Hide").wait_for()
-    with page.expect_request(address):
-        page.get_by_role("button", name=planned).click()
-    row.get_by_role("button", name="Hide").click()
-    expect(row.get_by_role("button", name="Show")).to_be_visible()
-    held.pop().fulfill(json=_PLANNED)
-    expect(boxes.filter(has_text=_OPENS[planned])).to_be_visible()
-    expect(boxes).to_have_count(1)
+    ReadyWorkout.objects.all().delete()  # a new database still holds the site's own
+    steps = [{"kind": "power", "min": 30, "w": 150}]
+    for number in range(9):
+        ReadyWorkout.objects.create(group="base", name=f"R{number}", name_en=f"Ready {number}", steps=steps)
+    _open(page, live_server, member)
+    _tab(page, "Ready workouts").click()
+    editor, rows = _editor(page), page.locator(".training-ready .border-top")
+    rows.filter(has_text="Ready 5").get_by_role("button", name="Edit").click()
+    editor.get_by_label("Name (en)", exact=True).fill("Ready 5, longer")
+    for lang in ("ru", "kk"):
+        editor.get_by_label(f"Name ({lang})", exact=True).fill("Longer")
+    editor.get_by_role("button", name="Save").click()
+    expect(rows.filter(has_text="Ready 5, longer").locator("summary")).to_be_focused()
+    expect(rows.filter(has_text="Ready 5, longer")).to_be_in_viewport()
+    expect(page.get_by_role("tab", selected=True)).to_have_text("Ready workouts")
+    add = page.get_by_role("button", name="Add a ready workout")
+    add.click()
+    editor.get_by_role("button", name="Cancel").click()
+    expect(add).to_be_focused()
+    add.click()
+    for lang in ("ru", "kk", "en"):
+        editor.get_by_label(f"Name ({lang})", exact=True).fill("One more")
+    editor.get_by_role("button", name="Save").click()
+    expect(rows.filter(has_text="One more").locator("summary")).to_be_focused()
+    expect(rows).to_have_count(10)
 
 
 @pytest.mark.django_db(transaction=True)
@@ -989,10 +1088,10 @@ def _asked(page: Page, answer: str, press) -> list[str]:
 @pytest.mark.parametrize(
     ("part", "opened", "field", "value"),
     [
-        ("", "New workout", ".training-editor textarea", "Easy"),
-        ("", "Edit", ".training-editor textarea", "Easy"),
-        ("", "Ready workouts", ".card input[type=date]", "2030-05-06"),
-        ("", "Copy to a member", ".card input[type=date]", "2030-05-06"),
+        ("", "", ".training-editor textarea", "Easy"),
+        ("", "Edit", ".training-editor:visible textarea", "Easy"),
+        ("", "Ready workouts", ".training-ready input[type=date]", "2030-05-06"),
+        ("", "Copy to a member", ".training-copy input[type=date]", "2030-05-06"),
         ("progress/", "", "#training-main input[type=number]", "68.5"),
     ],
 )
@@ -1007,7 +1106,7 @@ def test_another_person_chosen_asks_before_what_is_filled_in_is_lost(
     _open(page, live_server, mentor, part)
     own, whose = page.url, page.get_by_label("Whose training")
     if opened:
-        page.get_by_role("button", name=opened).click()
+        page.get_by_role("button", name=opened).or_(_tab(page, opened)).click()
     page.locator(field).fill(value)
     assert _asked(page, "dismiss", lambda: whose.select_option(str(member.pk))) == [_LOST]
     expect(whose).to_have_value("")  # the one whose training stays under it
@@ -1030,7 +1129,7 @@ def test_what_the_browser_cannot_read_yet_counts_as_filled_in(page: Page, live_s
 @pytest.mark.parametrize(
     ("part", "field", "value", "save", "read"),
     [
-        ("", ".training-editor input[maxlength='120']", "Tempo", "Save", "**/training/workouts?today=*"),
+        ("", ".training-editor:visible input[maxlength='120']", "Tempo", "Save", "**/training/workouts?today=*"),
         ("progress/", "#training-main input[type=number]", "68.5", "Add", "**/training/progress?*"),
     ],
 )
@@ -1038,9 +1137,10 @@ def test_what_is_saved_is_not_asked_about_while_the_page_draws_itself_anew(
     page: Page, live_server, member, part, field, value, save, read
 ):
     """(review) Till the answers it is drawn from had come, the page said of a saved weight that it was not."""
+    Workout.objects.create(owner=member, author=member, name="Old", steps=[{"kind": "power", "min": 9, "w": 90}])
     _open(page, live_server, member, part)
     if not part:
-        page.get_by_role("button", name="New workout").click()
+        page.get_by_role("button", name="Edit").click()
     page.locator(field).fill(value)
     held: list = []
     page.route(read, lambda route: held.append(route))  # what the page reads anew, once the save is answered
@@ -1059,15 +1159,14 @@ def test_with_nothing_to_lose_another_person_comes_unasked(page: Page, live_serv
     Workout.objects.create(owner=mentor, author=mentor, name="Mine", steps=steps)
     _open(page, live_server, mentor)
     whose = page.get_by_label("Whose training")
-    for opened, box in {"Ready workouts": "Ready 0", "Copy to a member": "Copy to a member: Mine"}.items():
-        page.get_by_role("button", name=opened).click()
-        expect(page.locator(".card", has_text=box)).to_be_visible()  # opened and left as it was
+    _tab(page, "Ready workouts").click()  # opened and left as they were
+    expect(page.locator(".training-ready")).to_contain_text("Ready 0")
+    page.get_by_role("button", name="Copy to a member").click()
+    expect(page.locator(".training-copy")).to_be_visible()
     assert _asked(page, "dismiss", lambda: whose.select_option(str(member.pk))) == []
     page.wait_for_url(f"**/en/training/?member={member.pk}")
-    page.get_by_role("button", name="New workout").click()
     page.get_by_label("Description").fill("Easy")
-    page.get_by_role("button", name="Cancel").click()  # given up already
-    page.get_by_role("button", name="New workout").click()
+    assert _asked(page, "accept", page.get_by_role("button", name="Clear").click) == [_LOST]  # given up already
     page.get_by_label("Description").fill("Easy")
     page.get_by_label("Description").fill("")
     page.get_by_role("button", name="Add a step").click()
@@ -1079,7 +1178,6 @@ def test_with_nothing_to_lose_another_person_comes_unasked(page: Page, live_serv
 @pytest.mark.django_db(transaction=True)
 def test_another_part_of_training_asks_the_same_unless_it_opens_in_a_tab_of_its_own(page: Page, live_server, member):
     _open(page, live_server, member)
-    page.get_by_role("button", name="New workout").click()
     page.get_by_role("button", name="Add a step").click()  # nothing typed: the button's change counts too
     progress = page.locator(".training-parts").get_by_role("link", name="Progress")
     with page.context.expect_page():
@@ -1166,14 +1264,14 @@ def test_a_mentor_s_copy_with_its_date_cleared_is_undated_and_a_refusal_says_its
     Workout.objects.create(owner=member, author=member, name="Spin", steps=[{"kind": "power", "min": 30, "w": 150}])
     _open(page, live_server, member)
     page.get_by_role("button", name="Copy to a member").click()
-    page.locator("input[type=date]").first.fill("")
+    page.locator(".training-copy input[type=date]").fill("")
     page.get_by_role("button", name="Copy", exact=True).click()
     for _ in range(50):
         if Workout.objects.filter(owner=mentee).exists():
             break
         page.wait_for_timeout(100)
     assert list(Workout.objects.filter(owner=mentee).values_list("date", flat=True)) == [None]
-    # the plan is drawn anew after the copy, its box gone: one opened before that went with it on a slow machine
+    # the list is drawn anew after the copy, its box gone: one opened before that went with it on a slow machine
     expect(page.get_by_role("button", name="Copy", exact=True)).to_have_count(0)
     expect(page.locator(".alert-danger")).to_have_count(0)
     page.route(
@@ -1305,12 +1403,12 @@ def test_a_step_whose_kind_is_changed_keeps_its_length_part_and_name(page: Page,
     workouts.create(member, member, name="Tempo", steps=steps)
     _open(page, live_server, member)
     page.locator(".list-group-item").get_by_role("button", name="Edit").click()
-    cards = page.locator(".training-editor fieldset")
+    cards = _editor(page).locator("fieldset")
     cards.nth(0).get_by_label("Kind").select_option("power")
     cards.nth(1).get_by_label("Kind").select_option("ramp")  # over minutes alone: its five kilometres go
     cards.nth(2).get_by_label("Kind").select_option("power")
     page.get_by_role("button", name="Save").click()
-    expect(page.locator(".list-group-item")).to_contain_text("Tempo")
+    expect(page.locator(".list-group-item")).to_be_visible()  # the plan is back in the editor's place
     power, ramp, once_gear = Workout.objects.get(owner=member).steps
     assert power == {**rest, "kind": "power", "w": 150}
     assert once_gear == {"kind": "power", "min": 5, "w": 150, "cad": 85, "cad_hi": 95}
@@ -1362,7 +1460,6 @@ def model(settings, monkeypatch):
 @pytest.mark.django_db(transaction=True)
 def test_the_words_fill_the_steps_and_what_they_do_not_name_is_set_by_hand(page: Page, live_server, member, model):
     _open(page, live_server, member)
-    page.get_by_role("button", name="New workout").click()
     ask, fill = page.locator(".training-ask"), page.get_by_role("button", name="Fill the steps in")
     fill.click()
     expect(ask.get_by_role("alert")).to_have_text("Describe the workout first.")  # a press is never left unanswered
@@ -1394,7 +1491,6 @@ def test_a_day_in_the_words_sets_the_date_and_the_line_says_which(page: Page, li
     day = {"said": "tomorrow", "date": tomorrow.isoformat()}
     model.answers = [{**model.answers[0], "day": day}, {"steps": _ASKED}, {"steps": _ASKED, "day": day}]
     _open(page, live_server, member)
-    page.get_by_role("button", name="New workout").click()
     ask, date = page.locator(".training-ask"), page.locator(".training-editor input[type=date]")
     fill, line = page.get_by_role("button", name="Fill the steps in"), ask.get_by_role("status")
     in_words = f"The date is set: {tomorrow.day} {tomorrow:%B %Y}."
@@ -1511,12 +1607,13 @@ def test_a_saved_workout_is_changed_by_words_and_the_steps_are_put_back(page: Pa
     model.answers = [{"name": "Longer", "steps": [{"kind": "power", "min": least, "w": 250}]} for least in (30, 30.33)]
     _open(page, live_server, member)
     page.locator(".list-group-item").get_by_role("button", name="Edit").click()
-    ask, lasts = page.locator(".training-ask"), page.get_by_label(_LASTS)
+    editor = _editor(page)
+    ask, lasts = editor.locator(".training-ask"), editor.get_by_label(_LASTS)
     ask.locator("textarea").fill("make it 30 minutes")
     page.get_by_role("button", name="Fill the steps in").click()
     expect(lasts).to_have_value("0:30:00")
     assert '"w": 250' in model.asked[0]  # the workout they have goes with the words
-    expect(page.get_by_label("Name", exact=True)).to_have_value("Tempo")  # its name is theirs
+    expect(editor.get_by_label("Name", exact=True)).to_have_value("Tempo")  # its name is theirs
     lasts.fill("0:30:20")
     ask.locator("textarea").fill("no, as it was")  # the model has not what was: the workout comes back unchanged
     page.get_by_role("button", name="Fill the steps in").click()
@@ -1537,7 +1634,6 @@ def test_while_the_answer_is_awaited_nothing_is_saved_and_a_name_typed_stays(pag
     model.may_answer.clear()
     _open(page, live_server, member)
     page.set_viewport_size({"width": 360, "height": 640})
-    page.get_by_role("button", name="New workout").click()
     ask, name = page.locator(".training-ask"), page.get_by_label("Name", exact=True)
     save, fill = page.get_by_role("button", name="Save"), page.get_by_role("button", name="Fill the steps in")
     ask.locator("textarea").fill(_WORDS)
@@ -1575,7 +1671,7 @@ def test_while_the_answer_is_awaited_nothing_is_saved_and_a_name_typed_stays(pag
     expect(held).to_have_count(0)
     back.click()
     expect(name).to_have_value("Tuesday with Aliya")  # theirs, not the assistant's to take away
-    lasts, cancel = page.get_by_label(_LASTS).first, page.get_by_role("button", name="Cancel")
+    lasts, clear = page.get_by_label(_LASTS).first, page.get_by_role("button", name="Clear")
     words, line = ask.locator("textarea"), page.locator("#training-ask-answer")
     under_the_menu = "line => window.scrollBy({top: line.getBoundingClientRect().bottom - 30, behavior: 'instant'})"
 
@@ -1591,7 +1687,7 @@ def test_while_the_answer_is_awaited_nothing_is_saved_and_a_name_typed_stays(pag
         (lasts, read_the_steps, "no description"),
         (lasts, read_them_with_the_words_in_hand, "no description"),
         (name, lambda: line.evaluate(under_the_menu), "no description"),
-        (cancel, cancel.focus, "look them over"),
+        (clear, clear.focus, "look them over"),
     ):
         model.may_answer.clear()
         fill.click()
@@ -1608,7 +1704,6 @@ def test_while_the_answer_is_awaited_nothing_is_saved_and_a_name_typed_stays(pag
 def test_the_former_steps_stay_a_press_away_after_a_press_that_brought_none(page: Page, live_server, member, model):
     model.answers = [{"name": "5 x 4 min at 300 W", "steps": _ASKED}, {"no": "other"}]
     _open(page, live_server, member)
-    page.get_by_role("button", name="New workout").click()
     lasts, fill = page.get_by_label(_LASTS), page.get_by_role("button", name="Fill the steps in")
     lasts.fill("0:37:00")  # set by hand and saved nowhere
     ask = page.locator(".training-ask")
@@ -1642,7 +1737,6 @@ def test_a_step_that_comes_back_as_it_was_keeps_its_note_after_a_second_request(
         {"name": "the intervals", "steps": []},
     ]
     _open(page, live_server, member)
-    page.get_by_role("button", name="New workout").click()
     ask, fill = page.locator(".training-ask"), page.get_by_role("button", name="Fill the steps in")
     notes = page.locator(".training-editor fieldset .alert-warning")
     ask.locator("textarea").fill(
@@ -1708,7 +1802,6 @@ def test_a_note_goes_with_its_block(page: Page, live_server, member, model):
     )
     model.answers = [{"steps": steps} for _words, steps, _watts, _noted in turns]
     _open(page, live_server, member)
-    page.get_by_role("button", name="New workout").click()
     blocks = page.locator(".training-editor fieldset:has(fieldset)")
     for words, _steps, watts, noted in turns:
         page.locator(".training-ask textarea").fill(words)
@@ -1739,7 +1832,6 @@ def test_of_two_steps_alike_each_keeps_its_own_note(page: Page, live_server, mem
     )
     model.answers = [{"steps": steps} for _words, steps, _noted in turns]
     _open(page, live_server, member)
-    page.get_by_role("button", name="New workout").click()
     cards = page.locator(".training-editor fieldset:not(:has(fieldset))")
     fill = page.get_by_role("button", name="Fill the steps in")
     for words, _steps, noted in turns:
@@ -1756,7 +1848,6 @@ def test_of_two_steps_alike_each_keeps_its_own_note(page: Page, live_server, mem
 @pytest.mark.django_db(transaction=True)
 def test_words_not_filled_in_and_words_cut_are_told_of(page: Page, live_server, member, model):
     _open(page, live_server, member)
-    page.get_by_role("button", name="New workout").click()
     page.get_by_label("Name", exact=True).fill("Tuesday")
     text = page.locator(".training-ask textarea")
     text.fill("9 " * 500)
@@ -1790,7 +1881,6 @@ def test_a_note_goes_once_its_step_is_set_and_nothing_moves_under_the_finger(pag
     model.answers = [{"name": "", "steps": [{"kind": "power", "w": 140}, block, {"min": 5}, {"min": 3}]}]
     _open(page, live_server, member)
     page.set_viewport_size({"width": 360, "height": 640})
-    page.get_by_role("button", name="New workout").click()
     page.locator(".training-ask textarea").fill(
         "warm up at 140 W, some 4 min intervals at 300 W, 5 min easy, 3 min easy"
     )
@@ -1832,7 +1922,6 @@ def test_a_note_goes_with_the_cue_it_was_of(page: Page, live_server, member, mod
     model.answers = [{"name": "", "steps": steps}]
     _open(page, live_server, member)
     page.set_viewport_size({"width": 360, "height": 640})
-    page.get_by_role("button", name="New workout").click()
     page.locator(".training-ask textarea").fill("20 min easy, halfway say stand up, then 5 min at 300 W")
     page.get_by_role("button", name="Fill the steps in").click()
     card = page.locator(".training-editor > div > fieldset").first
@@ -1861,7 +1950,6 @@ def test_a_refusal_stands_by_the_field_and_the_steps_stay(
     _open(page, live_server, member)
     page.set_viewport_size({"width": width, "height": 640})
     page.goto(f"{live_server.url}/{lang}/training/")
-    page.locator("#training-main .btn-primary").first.click()
     ask = page.locator(".training-ask")
     ask.locator("textarea").fill("something new for 20 rides")
     text = ask.locator("textarea")
@@ -1890,7 +1978,6 @@ def test_a_refusal_stands_by_the_field_and_the_steps_stay(
 @pytest.mark.django_db(transaction=True)
 def test_without_the_model_s_key_there_is_no_such_field(page: Page, live_server, member):
     _open(page, live_server, member)
-    page.get_by_role("button", name="New workout").click()
     expect(page.locator(".training-editor")).to_be_visible()
     expect(page.locator(".training-ask")).to_have_count(0)
 
@@ -1906,7 +1993,7 @@ def test_a_press_in_the_steps_editor_leaves_the_page_where_it_is(page: Page, liv
     _open(page, live_server, member)
     page.set_viewport_size({"width": width, "height": 640})
     page.get_by_role("button", name="Edit").first.click()
-    editor = page.locator(".training-editor")
+    editor = _editor(page)
     cards = editor.locator("> div > fieldset")
     expect(cards).to_have_count(7)
     inside = cards.nth(5).locator("fieldset")
