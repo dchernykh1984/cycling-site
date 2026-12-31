@@ -400,7 +400,8 @@
       if (C.mine && workouts.length) box.appendChild(el('a', { class: 'training-ride d-inline-block py-2 mt-2', href: C.ride, text: say('ride_them') }));
     }).catch(failed);
   }
-  // what a press has added, said where it was pressed, with the way to it in the list
+  // what a press has added, said where it was pressed, with the way to it in the list -- once the list has it: pressed
+  // before, that way led nowhere
   function added(name, made) {
     return el('div', { class: 'alert alert-success py-2 px-3 my-2 training-added', role: 'status' }, [say('added') + ' ',
       made ? el('a', { class: 'alert-link', href: '#training-workout-' + made.id, text: made.name }) : name]);
@@ -414,8 +415,8 @@
       (said && said.querySelector('a') || tab).focus({ preventScroll: true });
     }
     var form = editor(null, false, function (made, name) {
-      anew(added(name, made));
-      return list();
+      keep(form); // saved: nothing to ask about while the list is read
+      return list().then(function () { anew(added(name, made)); });
     }, function () { if (fieldsOf(form) === form.dataset.drawn || window.confirm(say('unsaved'))) anew(); });
     clear(panel);
     if (said) panel.appendChild(said);
@@ -523,11 +524,12 @@
             ready.active ? button(say('take'), function () {
               var query = '?lang=' + lang + (date.value ? '&date=' + date.value : '');
               return api('/ready/' + ready.id + '/take' + query, { method: 'POST' }).then(function (made) {
-                var said = row.querySelector('.training-added');
-                if (said) said.remove();
-                row.appendChild(added(name, made)).scrollIntoView({ block: 'nearest' });
                 date.value = ''; // it was for the workout taken
-                return list();
+                return list().then(function () {
+                  var said = row.querySelector('.training-added');
+                  if (said) said.remove();
+                  row.appendChild(added(name, made)).scrollIntoView({ block: 'nearest' });
+                });
               }).catch(failed);
             }, 'btn-primary') : null,
             C.edits_ready ? button(say('edit'), function (pressed) { overPlan(pressed, ready, true, again); }) : null,
