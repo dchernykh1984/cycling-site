@@ -374,6 +374,7 @@ def test_workouts_unfold_in_their_places_any_number_of_them_at_once(page: Page, 
     bar, picture = mine.locator("polygon").first, mine.locator("svg")
     expect(bar).to_have_css("fill-opacity", "1")  # its colour stands out as it is, in every skin
     assert ratio(drawn(picture, "colour:" + bar.evaluate("e => getComputedStyle(e).fill")), drawn(picture, "fill")) >= 3
+    expect(mine.get_by_role("img")).to_have_count(0)  # a screen reader says it once: the words under the picture
     range_ = "100\u2013300 W" if ftp else "50\u201375% of FTP"
     expect(mine.locator("figcaption")).to_have_text(f"Power by step: {range_}, 15:45+ in all")
     expect(test.locator("polygon")).to_have_count(0)  # nothing to draw: its length and its steps
