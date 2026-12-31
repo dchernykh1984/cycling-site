@@ -1,6 +1,7 @@
-"""A service outside that refuses or does not answer -- Strava, intervals.icu -- is no failure of the site's: every
-operation that asks one answers 503 with what it said, the log keeps those words, and no admin is mailed. A Strava
-segment refused once mailed them "Bad Gateway" with no word of why, and the log had none either (2026-12-31)."""
+"""A service outside that does not answer -- Strava, intervals.icu -- is no failure of the site's: an operation that
+reads from one or writes a workout there answers 503 with why, the log keeps those words, and no admin is mailed. A
+Strava segment refused once mailed them "Bad Gateway" with no word of why, and the log had none either (2026-12-31).
+A ride on its way to one is `test_services_sending.py`'s."""
 
 from unittest import mock
 
