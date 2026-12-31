@@ -359,6 +359,7 @@ def test_workouts_unfold_in_their_places_any_number_of_them_at_once(page: Page, 
     expect(page.locator(".training-steps")).to_have_count(0)
     folds = page.locator(".training-fold")
     mine, test, pyramid = (folds.filter(has=page.get_by_text(name, exact=True)) for name in ("Mine", "Test", "Pyramid"))
+    expect(pyramid).to_be_visible()  # the list has come: over the other two, it takes them from under a press
     for fold in (mine, test, pyramid):
         fold.locator("summary").click()
     ramp, home = "100 \u2192 150 W (50 \u2192 75% of FTP)", "120\u2013140 W (60\u201370% of FTP)"
