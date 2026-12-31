@@ -8,7 +8,7 @@ description: A team's kit for the virtual ride's riders - drawn from the team's 
 The kits a rider wears in the virtual ride are `KITS` in `trainer/static/trainer/virtual-ride/data/riders.js`. The jersey
 is painted by `jerseyTex` in `js/riders.js`, the sleeves by `sleeveTex`, the shorts by `legTex` and the socks by
 `shinTex`. The teams' kits come first, in the maintainer's order; a new one goes where the maintainer says (Almaty
-BroTeam after Dakam, 2026-12-03). Each kit is offered on a woman's figure and a man's.
+BroTeam after Dakam, 2026-12-03; Almaty's own team after it, 2026-12-31). Each kit is offered on a woman's figure and a man's.
 
 ## What a team's kit carries
 
@@ -25,6 +25,13 @@ BroTeam after Dakam, 2026-12-03). Each kit is offered on a woman's figure and a 
   dark; every kit's are among the colours offered -- a new kit's colour that the eye tells from all of them joins the
   list, with its name in three languages. An id is never renamed: it is kept in members' settings and goes to the riders
   beside.
+- **Letters and ornament of its own.** A name in no known typeface, or an ornament, is traced off the photo, never put into
+  the nearest font: the photo's part straightened, its colour cut out, `potrace`, the outline rounded to whole units of 400
+  across and kept in `js/riders.js` (`LETTERED`, `HEART`), painted by `paintLettered` and `heartStrip`. Hold it over the photo
+  before it goes in: a zip had cut Almaty's "m" in two.
+- **One side alone.** What one leg or each arm's outside alone carries -- Almaty's word down the right leg, its flags -- is
+  that limb's own picture: `legTex(ch, right)`, `sleeveTex(ch, right)`. In the app the right one is made a part of its own
+  (`desktop/page/riders.js` `RIGHT`, `rightApart`): the figures' files have both in one.
 
 ## The canvas
 
@@ -32,6 +39,11 @@ The 512 x 256 canvas wraps the torso: its middle (256) is the chest, its two edg
 the rider's left lies right of the middle. A word on the back is painted at both edges (x 0 and 512), so it is whole
 across the seam. Paint words with `paintWord`; a kit that needs a new look gets a case of its own in `jerseyTex` and
 its fields listed in the comment above `KITS`.
+
+The app's figures lay the canvas otherwise than the page's: down the back it is squeezed toward the spine, to a half
+between the shoulders and to a sixth at the waist, and what is drawn down the spine runs out in a wedge. A kit with a
+strip or a picture there says `trueBack` (`acrossBack` in `desktop/page/riders.js`). On a leg, the last third toward the hip
+stretches: a word ends before 90 px of the 128.
 
 ## Tests
 
@@ -47,6 +59,7 @@ In `tests/e2e/test_virtual_ride_kits.py`:
 - `test_every_colour_the_riders_and_kits_wear_is_offered` (`tests/e2e/test_virtual_ride_colours.py`)
   fails where a new kit's bike or helmet, or a rider's lens, has no like among the colours offered.
 - A kit's own test names what its photos asked for (Almaty BroTeam's: "Almaty" over "BroTeam", front and back).
+- A name drawn as an outline is no text to the canvas: the tests of the words on the back catch `paintLettered` too.
 
-Look at the kit before calling it done. Take a picture of the preview turned to show the front and the back, and the
-kit picker, on both figures.
+Look at the kit before calling it done, on the page and in the desktop app alike: their figures differ. Take a picture of
+the preview turned to show the front, the back and both sides, and the kit picker, on both figures, beside the photos.
