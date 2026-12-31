@@ -219,7 +219,8 @@ once; confirming the address unlocks everything that writes.
    30 and 60 min (the maintainer, 2026-12-18: the lengths interval sessions are made of; 4 and 15 min, 2026-12-19;
    rides saved before them given theirs from their tracks by `manage.py peaks_from_tracks`), a race's cool-down in them
    as in the totals (the maintainer, 2026-12-31; the races saved before given theirs by `manage.py
-   cooldowns_from_tracks`) are. No top speed is
+   cooldowns_from_tracks`) and a ride whose power its rider or their mentor counts no more left out of them (FR-712-083)
+   are. No top speed is
    shown, which a second of a steep descent makes and says nothing of the rider (the maintainer, 2026-12-13; the ride
    page's own records keep it). The latest rides are each named by what it was -- a race, a workout, a free ride, or its group's kind: a ride
    together, a group race, a time trial, an event's race with the event's title in quotes; demo rides are listed
@@ -629,7 +630,7 @@ an account of their own, or to another mentor, staying without one (8 and 9 belo
 
 ## Key Entities
 
-- **User**: the cabinet's folds (`cabinet_sections`), role, profile data (names, gender, birth date, team, city, Strava link, sports achievements), preferred
+- **User**: the cabinet's folds (`cabinet_sections`), how they like Training shown (`training_display`), role, profile data (names, gender, birth date, team, city, Strava link, sports achievements), preferred
   locations / directions / disciplines / event types, autosave flag, skin (`theme`), preferred
   language, API token, dismissed setup hints and reminders, whether others may repeat their events
   (`forbid_repeats`) and whether they are mailed about repeats (`repeat_mail`), time of the last mail sent on their
@@ -640,8 +641,8 @@ an account of their own, or to another mentor, staying without one (8 and 9 belo
   first name, gender, date of birth, team, city, Strava link, sports achievements; deleted with that member's account.
 - **E-mail address / social account** (allauth): the ways a member signs in.
 - **Virtual ride** (`trainer.VirtualRide`): one finished ride with its route key and name, kind
-  (race, cadence plan, free ride), times, distance, power and its source, place, peak powers; the
-  records are computed from these, never stored. Its track -- a point a second: time, the route's
+  (race, cadence plan, free ride), times, distance, power and its source, place, peak powers, whether its power
+  counts; the records are computed from these, never stored. Its track -- a point a second: time, the route's
   place on the map, height, distance, speed, power, cadence, pulse, the gear a shifter told, and
   the heart's RR intervals when the page wrote them -- is a packed file on the media disk's private part
   (`trainer.tracks`),
