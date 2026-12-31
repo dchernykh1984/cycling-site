@@ -763,8 +763,10 @@ the log's) -- and bicycle type/mass, with third-person view as the
 default. The rider wears UBT's orange kit unless they choose another (the maintainer, 2026-11-29): "Choose a kit" under
 the preview -- or a tap on the preview -- opens a picture of each: the teams' first, in the maintainer's order
 (2026-11-30) -- UBT's white and orange, Alatau Racing Team, RideBikes, Sundaybike, Dakam, then Almaty BroTeam
-(2026-12-03: red under a darker red lace, "Almaty" over "BroTeam" down a dark front and high on the back) -- each as
-its riders' photos show it, with the team's name on the back above a race's number (UBT's orange's flag moved down to where the number hangs, its
+(2026-12-03: red under a darker red lace, "Almaty" over "BroTeam" down a dark front and high on the back) and Almaty's
+own team (2026-12-31: graphite with yellow cuffs and hems, "Almaty" in the jersey's own letters across the chest, high on
+the back and down the right leg, the city's arms on the chest, a yellow Kazakh ornament down the spine, the country's flag
+on the outside of either sleeve; helmet and bike graphite) -- each as its riders' photos show it, with the team's name on the back above a race's number (UBT's orange's flag moved down to where the number hangs, its
 name up where the flag was; the white kit carries the same flag there, the maintainer, 2026-12-04) and no sponsor's
 logo, then each bot's twelve, named by their patterns, all different: a
 profile that says a woman offers them on a woman's figure, one that says a man on a man's, and one that says neither --

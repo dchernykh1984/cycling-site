@@ -16,6 +16,37 @@ function paintWord(g, word, x, y, px, turn = 0, { outline = '', face = KIT_FONT,
 function kzFlag(g, x0) {
   g.save(); g.fillStyle = '#00AFCA'; g.fillRect(x0 - 26, 112, 52, 32); g.fillStyle = '#FFD21F'; g.beginPath(); g.arc(x0, 128, 8, 0, 7); g.fill(); g.restore();
 }
+// Almaty's team's own (the maintainer, 2026-12-31), traced off the photos of its jersey. The word in the letters it has
+// there, 400 across, its middle at 0, 0; and the right half of one heart of the ornament down its back, the strip 200
+// across, from the line where two hearts meet, 0, to its foot, HEART_H, where the next heart begins upside down
+const LETTERED = { Almaty: 'M-129-65c-4 5-4 5-1 10l2 4 2 16c1 9 2 27 3 39 2 25 4 30 9 36l3 3 3-4c4-5 4-6 2-11l-2-4-2-23c-5-58-5-58-11-66-4-6-3-6-8 0zM98-56l-4 4 2 3c1 3 1 5 1 9l0 6-4 1-5 0 0 4c-1 6 0 8 3 8 2 0 4 0 4 0l1 1-1 12c0 7-1 18-1 25l0 12 2 3c3 6 14 9 18 6l2-1-1-4-1-5-2 0c-2 0-4-1-4-3l-2-2 1-9c0-5 1-14 1-21l1-13 8 0 7 0 0-1c0-7-5-11-10-11l-3 0 0-8c0-7-1-11-5-17-3-3-4-3-8 1zM-194-45c-2 6-2 8 2 10 4 3 4-1-1 41-3 19-5 30-6 33l-1 2 1 5c1 3 1 6 2 6 1 1 5-9 7-16l2-7 3-1c1-1 28-6 31-6 1 0 3 3 5 6 5 7 12 15 13 15 1 0 4-7 4-10 0-1-1-3-3-5-2-2-4-6-5-8-4-8-33-53-38-59-3-4-11-11-13-11 0 0-2 2-3 5zM-176-14c11 15 16 24 16 25 0 0-6 2-12 3l-12 2 0-1c0 0 0-6 1-12 1-6 2-13 3-16 0-6 1-6 4-1zM37-34c-5 0-14 3-15 4l-1 1 2 5c3 6 2 6 9 4 2-1 6-2 9-2l4 0 2 2c1 1 2 3 2 5l0 3-3 3c-1 1-5 3-8 4-19 7-27 20-21 33 6 13 26 14 38 3 5-4 5-4 8 0 2 3 9 9 11 8 3-2 5-12 2-14-5-3-8-12-10-27-3-25-11-34-29-32zM54 7l1 7-2 4c-7 11-25 12-25 1 0-4 3-7 12-12 4-2 8-5 9-6 4-4 4-3 5 6zM-80-32c-13 2-14 2-11 9l1 4 3 0c3 0 3 0 4 19 1 22 1 25-1 28-2 4-2 5 2 9 5 6 6 5 9-2l3-6 0-9c0-5 0-16 0-25l0-16 5 0 6 0 3 1c2 1 4 3 5 5l2 3 0 18c1 19 2 25 6 31 3 5 5 5 9 1 4-5 4-5 1-9l-2-3 0-21-1-20 1-2c2-2 9-5 11-4l3 1 2 3 1 3 1 16c1 19 1 22 6 31 4 7 4 8 9 3l2-4-1-4-1-3 0-19c0-28-3-36-15-38l-5-2-5 2c-4 0-8 2-10 3-5 4-4 4-9 1-6-5-20-6-34-4zM138-28c-3 2-4 3-4 4 0 1 2 5 4 10 4 11 8 26 10 41 2 13 2 13 7 13 8 0 1 12-10 17l-4 2 0 4c-1 8-1 8 8 5l5-2 6-6c8-8 9-12 12-25l2-11 4-7c5-11 12-22 18-28 2-3 4-6 4-7 0-1-6-7-8-6-1 0-10 12-16 22l-5 7-5 15c-2 9-5 15-6 15 0 0-1-4-1-11-1-15-3-25-7-38-6-17-6-18-14-14z' };
+const HEART_H = 283, HEART = 'M31 1c0 0-4 3-8 5-5 2-11 6-15 10-4 4-8 7-9 7-1-1-1 11-1 74 0 76 0 76 2 76 11 0 18-20 16-40-1-3 0-3 6-5 16-5 23-22 8-21-14 2-18-2-17-24 0-25-1-24 17-21 13 2 14 3 16 9 2 7 2 7 4 7 2 0 8-6 8-8 0-2 3-5 6-8 8-7 8-9 1-16-3-3-7-7-8-9-4-7-8-6-11 2-3 11-19 8-19-3 0-16 31-23 44-10 12 12 11 17-16 73-16 32-24 47-41 85-13 28-13 27-15 26-1 0-1 4-1 29 0 30 0 30 2 30 1 0 5 2 8 5 10 9 12 9 39 10 24 0 24 0 25-6 0-4 2-10 4-15 8-15 8-25 2-50-4-22-5-43-1-54 8-20 4-24-9-12-8 7-10 10-11 20-1 7-1 9-5 12-2 2-4 4-4 5 0 13-3 20-10 22-2 1-6 3-9 5-3 2-5 3-6 3-1-2 35-76 61-128 20-38 21-62 4-76-3-3-7-6-8-7-3-3-49-5-49-2zM54 225c9 8 6 35-4 35 0 0-2 1-4 3-15 12-36-11-30-33 1-5 3-4 3 3 0 11 6 19 15 21 2 0 6 1 8 3 5 3 5 3 10-6 5-8 5-9 1-15-6-10-5-9-10-5-4 5-7 6-9 3-4-10 12-17 20-9z';
+// such a word, `wide` across, in the colour set before, centred at (x, y) and turned by `turn`
+function paintLettered(g, word, x, y, wide, turn = 0) {
+  g.save(); g.translate(x, y); g.rotate(turn); g.scale(wide / 400, wide / 400); g.fill(new Path2D(LETTERED[word])); g.restore();
+}
+// a strip of the ornament, `wide` across, from a heart's foot at (x, y) and `long` down, or up
+function heartStrip(g, x, y, long, wide, up = false) {
+  const s = wide / 200, half = new Path2D(HEART);
+  g.save(); g.translate(x, y); g.scale(s, up ? -s : s); g.beginPath(); g.rect(-110, 0, 220, long / s); g.clip();
+  for (let k = 0; k * HEART_H < long / s; k++) for (const side of [-1, 1]) {
+    g.save(); g.translate(0, (k % 2 ? k : k + 1) * HEART_H); g.scale(side, k % 2 ? 1 : -1); g.fill(half); g.restore();
+  }
+  g.restore();
+}
+// Almaty's arms, r their radius: a snow leopard before the mountains, a red ring round them and a green one round that
+function almatyArms(g, x, y, r) {
+  const disc = (c, k) => { g.fillStyle = c; g.beginPath(); g.arc(0, 0, k, 0, 7); g.fill(); };
+  g.save(); g.translate(x, y); g.scale(r / 100, r / 100);
+  disc('#a9d8c6', 100); disc('#2f7f6c', 95); disc('#f6d978', 88); disc('#e8663c', 84); disc('#f6d978', 67); disc('#3a78c0', 64);
+  g.fillStyle = '#ffffff';
+  g.beginPath(); g.moveTo(-40, -40); g.lineTo(-10, -50); g.lineTo(1, -60); g.lineTo(12, -54); g.lineTo(38, -38); g.lineTo(20, -40); g.lineTo(2, -46); g.closePath(); g.fill();
+  g.beginPath(); LEOPARD.forEach(([px, py]) => g.lineTo(px, py)); g.closePath(); g.fill();
+  g.strokeStyle = '#ffffff'; g.lineWidth = 8; g.beginPath(); g.moveTo(46, 26); g.bezierCurveTo(66, 12, 62, -20, 42, -20); g.bezierCurveTo(26, -20, 26, 2, 40, 0); g.stroke();
+  g.restore();
+}
+const LEOPARD = [[-23, -19], [-36, -30], [-52, -23], [-61, -5], [-60, 14], [-50, 31], [-72, 38], [-69, 47], [-54, 41], [-42, 47], [-28, 51], [-18, 70], [-22, 82], [-6, 84], [-5, 76], [-13, 51], [2, 50],
+  [21, 42], [24, 54], [30, 64], [15, 86], [29, 88], [39, 68], [41, 53], [60, 54], [66, 71], [74, 69], [70, 50], [46, 42], [48, 26], [32, 19], [-8, 18], [-24, 13], [-33, 1], [-38, -8], [-27, -13]];
 // a member's team on the back of a bot's kit, in the site's narrower text face, as large as it fits across the back --
 // 180 px of the 512 round the torso, the part seen from behind -- down to 24 px, the smallest still read from the
 // saddle behind; a name too long even then loses its last words, or a single word its last letters, with no mark of it
@@ -162,6 +193,16 @@ function jerseyTex(ch) {
         for (const x0 of [0, w]) ch.nameLines.forEach((word, k) => paintWord(g, word, x0, h * (.12 + k * .14), 24));
         break;
       }
+      case 'city': // the team's word in its own letters across the chest, the city's arms on the left of it; down the
+        // back, from the collar to the pockets, a strip of ornament in the second colour, the word over it above a
+        // race's number (Almaty's team)
+        g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(cx - 1, 0, 2, h); // the zip
+        g.fillStyle = hexs(ch.ink); paintLettered(g, ch.word, cx, h * .39, 124); almatyArms(g, cx + 64, h * .155, 15);
+        for (const x0 of [0, w]) {
+          g.fillStyle = hexs(ch.b); heartStrip(g, x0, 50, 50, 36, true); heartStrip(g, x0, 76, 115, 36);
+          g.fillStyle = hexs(ch.ink); paintLettered(g, ch.word, x0, 62, 96);
+        }
+        break;
       case 'stripes': for (let i = 0; i < 4; i++) g.fillRect(0, 32 + i * 56, w, 18); break;
       case 'hoops': g.fillRect(0, h * .4, w, h * .22); break;
       case 'split': g.fillRect(0, 0, w / 2, h); break;
@@ -196,17 +237,21 @@ function ramHorn(g, x, y, s, col) {
   g.beginPath(); g.moveTo(0, -18); g.lineTo(0, 58); g.stroke();
   g.restore();
 }
-function sleeveTex(ch) {
+function sleeveTex(ch, right = false) {
   return canvasTex(128, 128, (g, w, h) => {
-    g.fillStyle = hexs(ch.a); g.fillRect(0, 0, w, h);
+    g.fillStyle = hexs(ch.sleeve || ch.a); g.fillRect(0, 0, w, h);
     if (ch.lace) lace(g, w, h, hexs(ch.b), 3);
     g.fillStyle = hexs(ch.cuff); g.fillRect(0, 0, w, h * .26);
     if (ch.orn) { ramHorn(g, w * .25, h * .62, .55, hexs(ch.orn)); ramHorn(g, w * .75, h * .62, .55, hexs(ch.orn)); }
+    if (ch.sleeveFlag) { // the country's flag on the arm's outside alone, over the cuff: the elbow is at the top, so upside down
+      g.save(); g.translate(w * (right ? .75 : .25), h * .43); g.rotate(Math.PI); g.scale(.8, .8); g.translate(0, -128); kzFlag(g, 0);
+      g.fillStyle = '#FFD21F'; g.fillRect(-23, 114, 4, 28); g.restore(); // the ornament by its staff
+    }
   });
 }
-// the shorts' legs, the knee at the top: a band at the hem, two stripes across, a word down the outside of either leg,
-// or a lace all over
-function legTex(ch) {
+// the shorts' legs, the knee at the top: a band at the hem, two stripes across, a word down the outside of either leg
+// or, in the team's own letters, of the right one alone, or a lace all over
+function legTex(ch, right = false) {
   return canvasTex(128, 128, (g, w, h) => {
     g.fillStyle = hexs(ch.bib); g.fillRect(0, 0, w, h);
     if (ch.lace) lace(g, w, h, hexs(ch.b), 5);
@@ -216,6 +261,7 @@ function legTex(ch) {
       g.fillStyle = hexs(ch.ink); paintWord(g, ch.legText, x, h * .52, 12, -Math.PI / 2);
       g.strokeStyle = hexs(ch.ink); g.lineWidth = 2; g.strokeRect(x - 10, h * .1, 20, h * .84);
     }
+    if (ch.rightLegWord && right) { g.fillStyle = hexs(ch.ink); paintLettered(g, ch.rightLegWord, w * .75, h * .465, 58, -Math.PI / 2); }
   });
 }
 // a shin with its sock up from the shoe (the foot at the top)
@@ -225,7 +271,7 @@ function shinTex(ch) {
 const UPV = new THREE.Vector3(0, 1, 0), _sv = new THREE.Vector3();
 function placeSeg(m, a, b) { _sv.subVectors(b, a); const L = _sv.length() || 1e-4; m.position.copy(a).addScaledVector(_sv, .5); m.quaternion.setFromUnitVectors(UPV, _sv.multiplyScalar(1 / L)); m.scale.y = L; }
 // a tube of a figure, 1 long: each end takes the colour its picture has at that edge. three.js squeezes the whole picture
-// onto an end, and a sleeve's cuff showed on the shoulder, a jersey's word along the collar
+// onto an end, and a sleeve's cuff and flag showed on the shoulder, a jersey's word along the collar
 function tubeShape(top, bottom, sides) {
   const shape = new THREE.CylinderGeometry(top, bottom, 1, sides), { normal, uv } = shape.attributes;
   for (let i = 0; i < normal.count; i++) if (Math.abs(normal.getY(i)) === 1) uv.setXY(i, 0, normal.getY(i) > 0 ? 1 : 0);
@@ -244,6 +290,9 @@ function makeRider(ch) {
   // a long sleeve down to the glove, the shorts' legs and the socks where the kit has them
   const mForearm = ch.longSleeve ? L(ch.sleeve || ch.a) : mSkin, mShin = ch.sock ? new THREE.MeshLambertMaterial({ map: shinTex(ch) }) : mSkin;
   const mThigh = ch.legBand || ch.legStripe || ch.legText || ch.lace ? new THREE.MeshLambertMaterial({ map: legTex(ch) }) : mBib;
+  // the right arm's and the right leg's own where the kit has them apart: a flag on each outside, a word on that leg alone
+  const mRightSleeve = ch.sleeveFlag ? new THREE.MeshLambertMaterial({ map: sleeveTex(ch, true) }) : mSleeve;
+  const mRightThigh = ch.rightLegWord ? new THREE.MeshLambertMaterial({ map: legTex(ch, true) }) : mThigh;
   const mGlass = new THREE.MeshStandardMaterial({ color: ch.glass || 0x0d0f12, metalness: ch.mirror ? .9 : .2, roughness: ch.mirror ? .15 : .4, emissive: ch.mirror ? ch.glass : 0, emissiveIntensity: ch.mirror ? .25 : 0 });
   const mJersey = new THREE.MeshLambertMaterial({ map: jerseyTex(ch) });
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -308,10 +357,10 @@ function makeRider(ch) {
   }
   [-1, 1].forEach(s => {
     const so = V(s * .2 * bw, 1.33, .23), el = V(s * .21, 1.12, .34), ha = V(s * .21, .97, .5);
-    tube(so, el, .055 * fig.limbs * bw, mSleeve, .048 * fig.limbs * bw); ball(el, .045 * fig.limbs, mForearm); tube(el, ha, .042 * fig.limbs * bw, mForearm, .036 * fig.limbs); ball(ha, .045, mDark);
+    tube(so, el, .055 * fig.limbs * bw, s < 0 ? mRightSleeve : mSleeve, .048 * fig.limbs * bw); ball(el, .045 * fig.limbs, mForearm); tube(el, ha, .042 * fig.limbs * bw, mForearm, .036 * fig.limbs); ball(ha, .045, mDark);
   });
   const legs = [-1, 1].map(s => {
-    const thigh = new THREE.Mesh(tubeShape(.08 * fig.limbs * bw, .062 * fig.limbs, cut(10)), mThigh), shin = new THREE.Mesh(tubeShape(.056 * fig.limbs * bw, .04 * fig.limbs, cut(10)), mShin);
+    const thigh = new THREE.Mesh(tubeShape(.08 * fig.limbs * bw, .062 * fig.limbs, cut(10)), s < 0 ? mRightThigh : mThigh), shin = new THREE.Mesh(tubeShape(.056 * fig.limbs * bw, .04 * fig.limbs, cut(10)), mShin);
     const knee = new THREE.Mesh(new THREE.SphereGeometry(.058, cut(10), cut(8)), mSkin), shoe = new THREE.Mesh(new THREE.BoxGeometry(.085, .065, .25), mShoe), crank = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, 1, cut(6)), mDark);
     [thigh, shin, knee, shoe, crank].forEach(m => g.add(m));
     return { s, thigh, shin, knee, shoe, crank, hip: V(s * .1, .99, -.17) };
