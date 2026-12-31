@@ -29,11 +29,12 @@ def test_the_arrows_stay_under_the_finger_when_a_period_takes_two_lines(page: Pa
     arrow, label = page.locator("[data-period-step='1']"), page.locator("#period-label")
     tops, heights = set(), set()
     for _ in range(6):
+        # a skin's own font comes after its page, and the wider one before it put more lines over the arrows
+        page.evaluate("() => document.fonts.ready")
         tops.add(round(arrow.evaluate("b => b.getBoundingClientRect().top")))
         heights.add(round(label.evaluate("b => b.getBoundingClientRect().height")))
-        said = label.inner_text()
-        arrow.click()
-        expect(label).not_to_have_text(said)
+        with page.expect_navigation():
+            arrow.click()
     assert len(heights) > 1, "no label of these weeks takes two lines any more"
     assert len(tops) == 1, tops
 
