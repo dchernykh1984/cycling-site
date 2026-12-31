@@ -24,8 +24,6 @@ function sightsFrom(T, s) { for (const l of world.lms) { const { left, pass } = 
 // The sights the rider comes up to, each told of once a pass, as far ahead as their speed asks (sightCue); one whose turn
 // comes in a cutting, as the rider speeds up there, waits for the open road
 function tellSights(T) {
-  // right before a line its words -- a lap's number, the finish's -- would take a sight's place: it is told past it
-  if ((((world.FIN - me.s) % T.L) + T.L) % T.L < me.v * SIGHT_SAID_S) return;
   for (const l of world.lms) {
     if (!sightTold(T, l)) continue;
     const { left, pass } = sightNext(T, l, me.s), lead = (((l.s - sightCue(T, l, me.v)) % T.L) + T.L) % T.L;

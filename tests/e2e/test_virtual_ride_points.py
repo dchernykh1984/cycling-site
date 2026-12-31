@@ -552,12 +552,8 @@ def test_a_place_on_the_road_itself_is_told_as_ahead(page: Page, live_server):
     side it stands."""
     _trainer_in_its_menu(page, live_server, lang="ru")
     told = page.evaluate(
-        """() => { const T = buildTrack(ROUTES.find(r => r.id === 'kosmostantsiya')), said = [], was = toast;
-            toast = text => said.push(text);
-            try { nearLandmarks(T).filter(l => ['place', 'visitorcentre'].includes(l.type))
-                    .forEach(l => { sightSaidTo = -Infinity; rideHooks.sight(l); }); }
-            finally { toast = was; }
-            return said; }"""
+        """() => nearLandmarks(buildTrack(ROUTES.find(r => r.id === 'kosmostantsiya')))
+            .filter(l => ['place', 'visitorcentre'].includes(l.type)).map(sightWords)"""
     )
     kommunalnik, ayusai = page.evaluate(
         "['kommunalnik', 'ayusai-visitor-centre'].map(id => LANDMARKS.find(l => l.id === id).name)"
@@ -575,13 +571,9 @@ def test_a_road_ridden_there_and_back_tells_its_sights_both_ways_each_on_its_sid
     the U-turn's sign as the turn ahead, not as the side it stands on."""
     _trainer_in_its_menu(page, live_server)
     told = page.evaluate(
-        """() => { const c = buildCourse(ROUTES.find(r => r.id === 'kosmostantsiya')), said = [], was = toast;
+        """() => { const c = buildCourse(ROUTES.find(r => r.id === 'kosmostantsiya'));
             const ids = ['alpen-rose-hotel', 'border-guards-checkpoint', 'u-turn-by-the-cosmostation'];
-            toast = text => said.push(text);
-            try { c.lms.filter(l => ids.includes(l.id)).sort((a, b) => a.s - b.s)
-                    .forEach(l => { sightSaidTo = -Infinity; rideHooks.sight(l); }); }
-            finally { toast = was; }
-            return said; }"""
+            return c.lms.filter(l => ids.includes(l.id)).sort((a, b) => a.s - b.s).map(sightWords); }"""
     )
     assert told == [
         "Ahead on the left: Alpen Rose hotel",
@@ -592,32 +584,62 @@ def test_a_road_ridden_there_and_back_tells_its_sights_both_ways_each_on_its_sid
     ], told
 
 
+# A ride of the page's own begun: [route, kind -- a free ride, or a group's ride or race --, laps, a finish of its own]
+_BEGUN = """([id, kind, laps, finishM]) => {
+    const at = Date.now() + 500, title = { ru: 'Kubok', kk: 'Kubok', en: 'Cup' };
+    const race = { event: { id: 3, title, url: '/ru/calendar/3/' }, mode: 'group', draftBetween: true,
+        me: { laps, bib: '', group: '' } };
+    settings.mode = 'free'; routeSel = id;
+    groupRide = kind === 'free' ? null : { gid: 9, startAt: at, raceAt: at, wind: null, kind, startM: 0, finishM,
+        controls: [], race: kind === 'race' ? race : null };
+    startRace();
+}"""
+# It ridden whole from its start by the page's own steps, nothing drawn, at v metres a second: a free ride and a ride
+# together for two laps and a kilometre, a race till a kilometre past its finish. How many sights were come up to, and
+# every word said: [the ride's clock, the words, the seconds they are to stand, the metres to the sight they are of]
+_RIDDEN = """v => {
+    const was = [toast, readInput, sightWords, rideHooks.sight], said = [], T = world.T; let of = null, due = 0;
+    toast = (text, s) => {
+        said.push([clockT, text, s || 2.5, of && sightNext(T, of, me.s).left]); of = null; };
+    sightWords = l => { of = l; return was[2](l); };
+    rideHooks.sight = l => { due++; was[3](l); };
+    readInput = () => ({ P: 0, cad: 0, mode: 'wheel', direct: true, wheelKmh: v * 3.6, rr: [] });
+    try {
+        Object.assign(me, { s: world.S0, v, finishT: null, cooling: false, lap: 0 }); me.stats.dist = 0;
+        world.coolSayAt = 0; sightSaidTo = -Infinity; sightsFrom(T, me.s); phase = 'race'; cdT = -1;
+        const end = (groupRide && groupRide.race ? world.FIN : world.S0 + 2 * T.L) + 1000;
+        while (me.s < end) {
+            takeTime(100); rideStep(performance.now());
+            if (world.coolSayAt && clockT >= world.coolSayAt) updateHUD(readInput(), 0); // the reminder, a frame's
+        }
+        return [due, said];
+    } finally { [toast, readInput, sightWords, rideHooks.sight] = was; }
+}"""
+
+
 @pytest.mark.django_db(transaction=True)
-def test_sights_told_together_are_said_one_after_another(page: Page, live_server):
-    """Nurly Tau and the Almaty Museum of Arts are told together on the Central loop, before Al-Farabi's tunnel: the
-    second took the first's place at once. Each is said in turn, after the lap's number."""
+def test_a_sight_s_words_take_no_other_s_place_and_lose_theirs_to_none(page: Page, live_server):
+    """Whatever the ride, a sight's words stand their 4.5 s, and so do a lap's number, a race's finish and its reminder
+    to cool down, whichever of them come together: two sights told together by Al-Farabi's tunnel, one right before the
+    line a lap is said at, one right before a finish, one right past it (review). Each sight come up to is said, and
+    before it is passed."""
     _trainer_in_its_menu(page, live_server)
-    waits, said = page.evaluate(
-        """() => { const c = buildCourse(ROUTES.find(r => r.id === 'center')), waits = [], said = [];
-            const was = [toast, setTimeout], cue = l => Math.round(sightCue(c.T, l));
-            const told = c.lms.filter(l => sightTold(c.T, l));
-            const two = told.filter(l => told.some(m => m !== l && cue(m) === cue(l)));
-            toast = text => said.push(text); setTimeout = (f, ms) => { waits.push(Math.round(ms)); f(); };
-            try { phase = 'race'; sightSaidTo = -Infinity; lapSaidTo = clockT + LAP_SAID_S;
-                  two.forEach(l => rideHooks.sight(l)); }
-            finally { [toast, setTimeout] = was; phase = 'menu'; }
-            return [waits, said]; }"""
-    )
-    assert waits == [2500, 7000] and len(set(said)) == 2, (waits, said)
-    # one still waiting when the ride is over is not said over its results
-    late = page.evaluate(
-        """() => { const said = [], was = [toast, setTimeout]; let later = null;
-            toast = text => said.push(text); setTimeout = f => { later = f; };
-            try { phase = 'race'; rideHooks.sight({ said: 'ahead', name: 'X' }); phase = 'done'; later(); }
-            finally { [toast, setTimeout] = was; phase = 'menu'; }
-            return said; }"""
-    )
-    assert late == []
+    together, by_the_line = 4100, 5000  # a finish right after two sights come up to together; any other, on two laps
+    rides = [("free", 1, None), ("ride", 1, None), ("race", 1, None), ("race", 1, together), ("race", 2, by_the_line)]
+    cases = [("center", *ride) for ride in rides] + [
+        ("kyrbaltabay-tuganbay", "race", 2, None)
+    ]  # it finishes going back
+    for route, kind, laps, finish in cases:
+        page.evaluate(_BEGUN, [route, kind, laps, finish])
+        page.wait_for_function("phase === 'countdown'", polling=30)
+        length = page.evaluate("world.T.L")
+        for v in (8, 14):
+            due, said = page.evaluate(_RIDDEN, v)
+            where, left = (route, kind, laps, finish, v), [row[3] for row in said if row[3] is not None]
+            cut = [(one, by) for one, by in itertools.pairwise(said) if by[0] - one[0] < one[2] - 0.15]
+            assert not cut, (where, cut)
+            assert len(left) == due > 3 and max(left) < length / 2, (where, due, said)  # none passed: a lap ahead then
+        page.evaluate("startMenu()")
 
 
 @pytest.mark.django_db(transaction=True)

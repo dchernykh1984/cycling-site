@@ -1305,11 +1305,12 @@ and back, each way, the way back at the route's "back" point (the maintainer, 20
 is told ahead on the way back alone (the Cosmostation's Flow Park), on a ring a lap on; one marked as on the mountains'
 side ("told": "mountains") told so where the road runs across their way, as Granfondo's Flow Park --, 1.2 times as far
 ahead as it stands off the road where that is more, so that it is in view, and before a tunnel's cutting that would hide
-it; one the ride begins by, or a rider comes back to a race by, is told a lap on, one whose words would come right
-before a line past it, the lap's number having taken their place; sights told together are said one after another,
-after a lap's number and a race's reminder to cool down, none once the ride is over; a Ferris wheel's
-rim is as thick as a rider sees it from the route, thicker the further it stands off (Kok-Tobe's from Granfondo); a
-building OpenStreetMap
+it; one the ride begins by, or a rider comes back to a race by, is told a lap on. A sight's words are said once they can
+stand their 4.5 seconds: one sight's after another's, after a lap's number, a frozen browser's words and a race's last
+ones, and not right before a race's finish or a lap's line, whose own words would take their place. A sight passed
+meanwhile is told a lap on; none is told of over another rider's ride watched, over a pause or over the results. A
+Ferris wheel's rim is as thick as a rider sees it from the route, thicker the further it stands off (Kok-Tobe's from
+Granfondo); a building OpenStreetMap
 outlines may be one, drawn to its outline and height with its name lit on its roof (the Royal Tulip hotel by
 Medeu's way). Tests:
 `tests/test_virtual_ride_maps.py`, `tests/e2e/test_virtual_ride.py`, `tests/e2e/test_virtual_ride_surroundings.py`,

@@ -198,18 +198,14 @@ def test_a_sight_waits_for_the_words_of_a_frozen_browser_and_anew_for_those_of_o
     still waiting for them when the browser froze again, it was said over the second freeze's (review)."""
     _trainer_in_its_menu(page, live_server)
     _riding(page)
-    first, second, last = page.evaluate(
-        """() => { const was = window.setTimeout, waits = [], sight = world.lms.find(l => sightTold(world.T, l));
-            const said = () => [$('#toast').textContent, waits.at(-1)[1]];
-            window.setTimeout = (f, ms) => { waits.push([f, Math.round(ms)]); return 0; };
-            try {
-                drawFrame(60000); rideHooks.sight(sight); const first = said();
-                drawFrame(70000); waits.at(-1)[0](); const second = said();  // its turn comes over the second's words
-                waits.at(-1)[0](); return [first, second, $('#toast').textContent.includes(sight.name)];
-            } finally { window.setTimeout = was; } }"""
+    said = page.evaluate(
+        """() => { const step = ms => { takeTime(ms); rideStep(performance.now()); };
+            const after = s => { for (let i = 0; i < s * 5; i++) step(200); return $('#toast').textContent; };
+            world.lms = []; step(60000); rideHooks.sight({ name: 'Tower', side: 'right', s: me.s + 900 });
+            const first = after(5); step(70000); return [first, after(5), after(1.2)]; }"""
     )
     frozen = [page.evaluate("s => t('ride.frozen', { t: fmtTime(s) })", s) for s in (60, 70)]
-    assert [first, second, last] == [[frozen[0], 6000], [frozen[1], 6000], True]
+    assert said == [*frozen, page.evaluate("t('sight.right', { name: 'Tower' })")], said
 
 
 @pytest.mark.django_db(transaction=True)
