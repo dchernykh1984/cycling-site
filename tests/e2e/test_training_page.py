@@ -218,6 +218,23 @@ def test_a_save_that_failed_is_told_on_once_the_list_it_did_not_wait_for_has_com
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_list_that_did_not_come_is_not_told_of_once_it_was_asked_for_again(page: Page, live_server, member):
+    """(review) The page's first list, slow, failed after a save had asked for another: "no connection" stood over the
+    list with the workout in it."""
+    lists, late = "**/training/workouts?today=*", list[Route]()
+    _open(page, live_server, member)
+    page.route(lists, lambda route: late.append(route), times=1)
+    page.goto(f"{live_server.url}/en/training/")
+    page.locator(".training-editor input").first.fill("Tempo")
+    page.get_by_role("button", name="Save", exact=True).click()
+    expect(page.locator(".list-group-item")).to_contain_text("Tempo")
+    with page.expect_event("requestfailed"):
+        late.pop().abort()
+    page.wait_for_timeout(100)  # what would be said of it
+    expect(page.get_by_role("alert")).to_have_count(0)
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_save_the_site_did_is_not_told_as_lost_when_its_answer_is_cut_off(page: Page, live_server, member):
     """(review, 2026-12-25) Told "no connection, try again", its member pressed Save once more: two workouts."""
 
