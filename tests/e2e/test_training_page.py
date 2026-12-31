@@ -1283,10 +1283,10 @@ def test_a_day_in_the_words_sets_the_date_and_the_line_says_which(page: Page, li
 
 
 # Each order of three acts in the editor of a saved workout -- the words answered with other steps or the same ones,
-# with a date (or a name) or without one, that field typed over or cleared --, and then the button.
+# with a date (or a name) or without one, that field typed over or cleared --, then the button and one answer more.
 # ``held`` is what a person should find: the button takes back what the last answer that changed the steps did, and what
 # was typed or said since stays, the same day (or name) as well; said twice running, it is the answer's own still
-_ORDERS = """async ([what, saved, one, other]) => {
+_ORDERS = """async ([what, saved, one, other, last]) => {
     const real = window.fetch, lists = {}, faults = [], editor = () => document.querySelector('.training-editor');
     const button = (where, name) => [...where.querySelectorAll('button')].find(b => b.textContent === name);
     const turn = () => new Promise(done => {
@@ -1336,6 +1336,7 @@ _ORDERS = """async ([what, saved, one, other]) => {
         if (held.back) {
             button(editor(), 'Put the steps back').click();
             held = { ...held, ...held.back, line: '', back: null }; check();
+            await answered({ says: last });
         }
         button(editor(), 'Cancel').click();
     }
@@ -1350,9 +1351,9 @@ def test_the_button_takes_back_what_its_own_answer_did_whatever_is_said_and_type
 ):
     """(#794, review) The steps went back and the date did not, or a date typed was wiped, by what came between; a name
     said after was wiped with the one before it, and so was a day typed over and said again."""
-    dates = [timezone.localdate() + datetime.timedelta(days) for days in (9, 1, 2)]
+    dates = [timezone.localdate() + datetime.timedelta(days) for days in (9, 1, 2, 3)]
     workouts.create(member, member, name="Tempo", date=dates[0], steps=[{"kind": "power", "min": 10, "w": 200}])
-    values = ["Tempo", "Long", "Short"] if what == "name" else [date.isoformat() for date in dates]
+    values = ["Tempo", "Long", "Short", "Last"] if what == "name" else [date.isoformat() for date in dates]
     _open(page, live_server, member)
     expect(page.locator(".list-group-item")).to_be_visible()
     orders, faults = page.evaluate(_ORDERS, [what, *values])
