@@ -238,31 +238,26 @@ def count_power(ride: VirtualRide | ServiceRide, counts: bool) -> None:
 
 def ride_deleted(ride: VirtualRide) -> None:
     """A ride whose power does not count is about to be deleted: what hangs on it out of sight (standing) must not come
-    back into sight for want of it. Its copies from the services, judged as it was, are on their own from now on: an
-    estimate goes over to them or to another ride passed over, a test's result to its copy; what has none of these to
-    hang on goes with the ride."""
+    back into sight for want of it. It goes with the ride, or over to its copy from a service, left out as it was."""
+    # shortcut: a day's estimate another ride left out would make by itself goes too, and is not back once that one
+    # counts again; to hang it there, know the rides deleted together: each took the other's (review)
     if ride.power_counts:
         return
     User.objects.select_for_update(no_key=True).get(pk=ride.user_id)
-    copy = dedup.twins(ride).first()
-    dedup.twins(ride).update(duplicate_of_ride=None)
-    _estimates_anew(ride, gone=True)
-    left = FtpValue.objects.filter(ride=ride)
+    hidden, copy = FtpValue.objects.filter(ride=ride), dedup.twins(ride).first()
     if copy:
-        left.update(**_fed(copy))
+        hidden.update(**_fed(copy))
     else:
-        left.delete()
+        hidden.delete()
     ThresholdHr.objects.filter(ride=ride).delete()
 
 
-def _estimates_anew(ride: VirtualRide | ServiceRide, *, gone: bool = False) -> None:
+def _estimates_anew(ride: VirtualRide | ServiceRide) -> None:
     """The estimates of the 90 days the ride's efforts count in, each against the FTP in use as it was made. One that
     nothing makes without a ride that does not count hangs on that ride, out of sight with it and back with it
-    (standing); the ride ``gone``, one the rides left would not make with all their power goes too. An accepted FTP
-    stays, chosen by its rider or their mentor."""
+    (standing); an accepted FTP stays, chosen by its rider or their mentor."""
     user, first = ride.user, day_of(ride)
-    estimates = FtpValue.objects.filter(user=user, kind=Kind.ESTIMATE, day__range=(first, first + WINDOW))
-    values, seen = list(estimates), set(standing(estimates))
+    values = list(FtpValue.objects.filter(user=user, kind=Kind.ESTIMATE, day__range=(first, first + WINDOW)))
     if not values:
         return
     rides, not_counted = (
@@ -271,17 +266,13 @@ def _estimates_anew(ride: VirtualRide | ServiceRide, *, gone: bool = False) -> N
     )
     for value in values:
         read, passed_over = (
-            [r for r in among if value.day - WINDOW <= day_of(r) <= value.day and not (gone and r == ride)]
-            for among in (rides, not_counted)
+            [r for r in among if value.day - WINDOW <= day_of(r) <= value.day] for among in (rides, not_counted)
         )
-        ref, kg = reference(user, value.at), weight_on(user, value.day)
-        found = _fitted(read, ref, kg) if ref else None
+        ref = reference(user, value.at)
+        found = _fitted(read, ref, weight_on(user, value.day)) if ref else None
         if found:
             value.watts, value.w_prime_j = found
             hangs_on = read[-1] if day_of(read[-1]) == value.day else None  # the day's last ride, as its save links it
-        elif gone and value not in seen and not (ref and _fitted([*read, *passed_over], ref, kg)):
-            value.delete()
-            continue
         elif passed_over:
             hangs_on = passed_over[-1]
         else:
