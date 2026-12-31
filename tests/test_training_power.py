@@ -175,6 +175,18 @@ def test_a_marked_ride_deleted_leaves_all_as_if_it_had_never_been_ridden():
 
 
 @pytest.mark.django_db
+def test_an_account_goes_whole_with_a_ride_left_out_in_it():
+    member = _member()
+    ride = _site(member, 420, hours=-7)
+    _service(member, 420)
+    saving.after_save(ride)
+    ftp.test_ridden(member, ride, FtpTestRule.TWENTY)
+    ftp.count_power(ride, False)
+    member.delete()
+    assert not any(kept.objects.exists() for kept in (VirtualRide, ServiceRide, FtpValue, ThresholdHr))
+
+
+@pytest.mark.django_db
 def test_a_ride_s_power_not_counted_leaves_the_records_and_stays_in_the_volume():
     member = _member()
     broken = _site(member, 400, route_time_s=1500)
