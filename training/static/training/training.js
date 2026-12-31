@@ -197,11 +197,12 @@
   // a half to the even watt, as the site rounds them for the ride (training/steps.py _watts, _power)
   function whole(value) { var up = Math.round(value); return value % 1 === .5 && up % 2 ? up - 1 : up; }
   function wattsOf(end) { return inShare(end) ? whole(end.pct * C.ftp / 100) : end.w; }
-  // in watts, a share of FTP with the share after it; the share alone while there is no FTP to turn it into watts
+  // in watts, a share of FTP with the share after it; the share alone while there is no FTP to turn it into watts; a ramp
+  // between watts and a share tells each of its ends by itself
   function powerWords(ends, joint) {
     function span(of) { var a = of(ends[0]), b = of(ends[1]); return a === b ? a : a + joint + b; }
-    if (!C.ftp && inShare(ends[0]) !== inShare(ends[1])) return ends.map(function (end) { return powerWords([end, end], ''); }).join(joint);
-    var share = ends.every(inShare) ? say('of_ftp', { share: span(function (end) { return figure(end.pct); }) + '%' }) : '';
+    if (inShare(ends[0]) !== inShare(ends[1])) return ends.map(function (end) { return powerWords([end, end], ''); }).join(joint);
+    var share = inShare(ends[0]) ? say('of_ftp', { share: span(function (end) { return figure(end.pct); }) + '%' }) : '';
     if (share && !C.ftp) return share;
     return span(wattsOf) + ' ' + say('w') + (share ? ' (' + share + ')' : '');
   }

@@ -337,6 +337,7 @@ _LOOKED_AT = [  # every kind of a step, of a length and of a target
     ]},
     {"kind": "gear", "min": 5, "f": 1, "r": 3, "cad": 80},
     {"kind": "free", "dist_m": 1250, "role": "rest"},
+    {"kind": "ramp", "min": 2, "from": {"w": 100}, "to": {"pct": 90}},
     {"kind": "power", "open": True, "pct": 42.5, "pct_hi": 50, "hr": 120, "name": "Home"},
 ]  # fmt: skip
 
@@ -365,21 +366,22 @@ def test_workouts_unfold_in_their_places_any_number_of_them_at_once(page: Page, 
     for fold in (mine, test, pyramid):
         fold.locator("summary").click()
     ramp, home = "100 \u2192 150 W (50 \u2192 75% of FTP)", "85\u2013100 W (42.5\u201350% of FTP)"
+    mixed = f"2:00, 100 W \u2192 {'180 W (90% of FTP)' if ftp else '90% of FTP'}"
     if not ftp:
         ramp, home = "50 \u2192 75% of FTP", "42.5\u201350% of FTP"
     assert mine.locator(".training-steps").first.inner_text().split("\n") == [
         f"Warm-up, 10:00, {ramp}", "3 \u00d7", "0:15, 300 W, 85\u201395 rpm", "0:05 Stand up", "500 m, Free",
-        "5:00, Gear 1\u00d73, 80 rpm", "Rest, 1.25 km, Free", f"Home, Until the rider goes on, {home}, 120 bpm",
+        "5:00, Gear 1\u00d73, 80 rpm", "Rest, 1.25 km, Free", mixed, f"Home, Until the rider goes on, {home}, 120 bpm",
     ]  # fmt: skip
     # a bar a step with a power, the repeats laid out; with no FTP the watts have nothing to be measured against
-    expect(mine.locator("polygon")).to_have_count(5 if ftp else 2)
+    expect(mine.locator("polygon")).to_have_count(6 if ftp else 2)
     expect(mine.locator("polygon title").first).to_have_text(f"Warm-up, 10:00, {ramp}")
     bar, picture = mine.locator("polygon").first, mine.locator("svg")
     expect(bar).to_have_css("fill-opacity", "1")  # its colour stands out as it is, in every skin
     assert ratio(drawn(picture, "colour:" + bar.evaluate("e => getComputedStyle(e).fill")), drawn(picture, "fill")) >= 3
     expect(mine.get_by_role("img")).to_have_count(0)  # a screen reader says it once: the words under the picture
     range_ = "92\u2013300 W" if ftp else "46.25\u201375% of FTP"  # a range by its middle, as the ride holds it
-    expect(mine.locator("figcaption")).to_have_text(f"Power by step: {range_}, 15:45+ in all")
+    expect(mine.locator("figcaption")).to_have_text(f"Power by step: {range_}, 17:45+ in all")
     expect(test.locator("polygon")).to_have_count(0)  # nothing to draw: its length and its steps
     expect(test).to_contain_text("1:08:00 in all")
     assert test.locator(".training-steps").inner_text().split("\n") == ["Interval, 8:00, Free", "1:00:00, Free"]
