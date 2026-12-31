@@ -540,11 +540,11 @@
   // lands in the editor, nothing is saved. ``hold`` keeps the steps and the save as they are while the answer is awaited
   function askBox(draft, workout, name, date, drawSteps, hold) {
     var untouched = JSON.stringify(tidy([fresh('power')])); // a new workout's first step is the editor's, not theirs
-    var sent = '', given = '', dated = '', left = null; // how many steps the line under the field says are marked; null: it says something else
+    var sent = '', given = '', dated = '', filling = null; // the day the last answer set; what the line under the field says of it, null: something else
     var text = el('textarea', { class: 'form-control form-control-sm', rows: 3, maxlength: C.words_max, placeholder: say(workout ? 'ask_change_example' : 'ask_example'), 'aria-describedby': 'training-ask-hint training-ask-answer' });
     var answer = el('div', { id: 'training-ask-answer' }), undo = el('div', {});
     function tell(look, message) {
-      left = null;
+      filling = null;
       clear(answer).appendChild(el('div', { class: 'alert alert-' + look + ' py-2 px-3 mt-2 mb-0', role: look === 'danger' ? 'alert' : 'status', text: message }));
     }
     function setName(value) { name.value = draft.name = value; }
@@ -557,20 +557,23 @@
     }
     function filled() {
       var now = flat(draft.steps).filter(function (step) { return marksOf(step).length; }).length;
-      if (now === left) return; // a screen reader reads the line out each time it is drawn
       var day = dated && draft.date === dated ? ' ' + say('ask_dated', { day: inWords(dated) }) : '';
-      tell(now ? 'warning' : 'success', say('ask_done') + day + (now ? ' ' + say('ask_marked', { n: now }) : ''));
-      left = now;
+      var words = say('ask_done') + day + (now ? ' ' + say('ask_marked', { n: now }) : '');
+      if (words === filling) return; // a screen reader reads the line out each time it is drawn
+      tell(now ? 'warning' : 'success', words);
+      filling = words;
     }
-    recount = function () { if (left !== null) filled(); };
-    // the former steps stay a press away until the next answer, whatever is said of the presses between (review)
-    function offerUndo(before) {
+    recount = function () { if (filling !== null) filled(); };
+    date.addEventListener('input', function () { steady(date, recount); }); // another day typed: the line says the words' one no longer
+    // the former steps stay a press away until an answer changes them again, whatever is said of the presses between
+    // (review). The press takes back what its own answer did and no more: ``day`` is the date that one set
+    function offerUndo(before, day) {
       var as = JSON.stringify(tidy(draft.steps));
       clear(undo).appendChild(el('div', { class: 'mt-2' }, button(say('ask_undo'), function () {
         if (JSON.stringify(tidy(draft.steps)) !== as && !window.confirm(say('ask_undo_sure'))) return;
         draft.steps = before.steps;
         if (given && draft.name === given) setName(before.name);
-        if (dated && draft.date === dated) setDate(before.date);
+        if (day && draft.date === day) setDate(before.date);
         given = before.given;
         drawSteps();
         clear(undo);
@@ -615,7 +618,7 @@
         steady(held(), function () {
           drawSteps();
           filled();
-          if (changed || dated && dated !== before.date) offerUndo(before); // "put it back", say, changes nothing: the former steps stay a press away
+          if (changed) offerUndo(before, dated); // "put it back", say, changes nothing: the former steps stay a press away
         });
       }).catch(function (error) {
         // a refusal is the site's own whole sentence; a connection lost, a sign-in gone are said as everywhere here
