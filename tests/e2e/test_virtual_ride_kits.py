@@ -327,7 +327,7 @@ def test_the_ends_of_a_figure_s_tubes_show_no_piece_of_a_kit_s_picture(page: Pag
     _trainer_in_its_menu(page, live_server)
     shown = page.evaluate(
         """() => Object.keys(KITS).flatMap(id => makeRider(kitted(PLAYER_CH, id)).g.children
-            .filter(o => o.material.map && o.geometry.type === 'CylinderGeometry').map(o => {
+            .filter(o => o.material && o.material.map && o.geometry.type === 'CylinderGeometry').map(o => {
                 // the colours of the picture on each end, at the end's points
                 const { normal, uv } = o.geometry.attributes, map = o.material.map, { width, height } = map.image;
                 const g = map.image.getContext('2d'), seen = { 1: new Set(), '-1': new Set() };

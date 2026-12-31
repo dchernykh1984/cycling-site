@@ -66,7 +66,7 @@ function updateCamera(dt, cad, speed) {
   // the own figure where its rider is: on the road as any other's while another is watched
   const at = watched ? riderPos(own, _po) : o;
   playerAvatar.g.position.set(at.px, at.py, at.pz); playerAvatar.g.rotation.y = watched ? riderHeading(own) : head; playerAvatar.g.rotation.x = -Math.atan(slopeAt(T, own.s));
-  poseRider(playerAvatar, me.phase);
+  poseRider(playerAvatar, me.phase, own.s);
   sky.position.copy(camera.position);
 }
 // the camera put at the view's pose (_lp, _lq, fov) -- or, flying there after a switch, eased between the pose it left,
