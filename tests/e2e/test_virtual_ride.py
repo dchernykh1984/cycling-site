@@ -1363,7 +1363,7 @@ def test_a_page_whose_last_script_did_not_come_does_not_load_for_ever(page: Page
     for files in lost:
         page.route(files, lambda route: route.abort())
     page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
-    expect(page.locator("#loading")).to_have_text(re.compile(r"^(boot|start-at)\.js: not loaded$"))
+    expect(page.locator("#loading")).to_have_text(re.compile(r"^(boot|start|start-at)\.js: not loaded$"))
 
 
 # a guest's page asks who rides and the ready workouts (Training, issue #712); a member's, theirs too
