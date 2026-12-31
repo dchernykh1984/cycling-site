@@ -20,6 +20,7 @@ _TOP = "e => e.getBoundingClientRect().top"
 # the second press of a double one: on the button that has come in the pressed one's place, as soon as it is there
 _TWICE = """which => new MutationObserver(() => setTimeout(() => { const next = document.querySelector(which);
     if (next) next.click(); })).observe(document.getElementById('training-main'), { childList: true })"""
+_LEFT_OUT = '[data-fold="uncounted"]'
 
 
 def _day(ago: int) -> datetime.date:
@@ -60,7 +61,7 @@ def test_the_period_chosen_is_both_parts_and_is_there_on_the_next_visit(page: Pa
     expect(_best(page)).to_have_text("800")
     page.locator(".training-parts").get_by_role("link", name="Progress").click()
     expect(period).to_have_value("year")
-    volume = page.locator("details", has=page.get_by_role("columnheader", name="Kilometres"))
+    volume = page.locator('[data-fold="volume_table"]')
     expect(volume.locator("tbody tr")).to_have_count(2)  # its table open unasked
     expect(page.get_by_role("heading", name="Weekly volume")).to_be_visible()
     # longer than a year, the volume goes by months: a history of years was a table of hundreds of weeks
@@ -134,7 +135,7 @@ def test_the_numbers_shown_are_of_the_period_named_whenever_an_answer_comes(page
     expect(page.locator(".training-data[inert]")).to_have_count(0)
     expect(_best(page)).to_have_text("800")
     page.unroute_all()
-    assert User.objects.get(pk=member.pk).training_display == {"period": "all"}
+    assert User.objects.get(pk=member.pk).training_display["period"] == "all"
     _choose(page, "month")
     expect(page.get_by_role("alert")).to_have_count(0)
 
@@ -279,10 +280,16 @@ def test_a_mistaken_power_leaves_the_records_and_comes_back(page: Page, live_ser
         assert ride.power_counts is still
     page.reload()
     expect(power).to_have_text("640")
-    listed = page.locator(".training-uncounted li")
-    expect(listed).to_have_count(2)
+    head, listed = page.locator(f"{_LEFT_OUT} > summary"), page.locator(f"{_LEFT_OUT} li")
+    expect(head).to_have_text("Rides whose power is not counted 2")
+    expect(listed.first).to_be_hidden()  # folded till it is asked for (the maintainer, 2026-12-31)
+    with page.expect_response("**/training/display"):
+        head.click()
+    page.reload()
+    expect(listed.first).to_be_visible()
     power.click()
     expect(name).to_contain_text("Ride of 640 W")
+    page.evaluate(_TWICE, f"{_LEFT_OUT} button")
     for left, watts in ((1, 1500), (0, 1900)):  # and back: the ride of the power pressed is always the one it is set on
         listed.filter(has_text=f"Ride of {watts} W").get_by_role("button", name="Count its power again").click()
         expect(listed).to_have_count(left)
@@ -343,11 +350,19 @@ def test_the_only_ride_of_a_period_left_out_is_still_there_to_be_given_back(page
     expect(page.locator(".training-looked")).to_contain_text("A ride from intervals.icu")
     page.get_by_role("button", name="Do not count its power").press("Enter")
     expect(page.locator("table .training-power")).to_have_count(0)
-    back = page.locator(".training-uncounted li").get_by_role("button", name="Count its power again")
-    expect(back).to_be_focused()
-    expect(back).to_be_in_viewport()
+    head = page.locator(f"{_LEFT_OUT} > summary")
+    expect(head).to_be_focused()
+    expect(head).to_be_in_viewport()
     ride.refresh_from_db()
     assert ride.power_counts is False
+    page.keyboard.press("Enter")
+    back = page.get_by_role("button", name="Count its power again")
+    expect(back).to_be_enabled()
+    back.press("Enter")
+    expect(head).to_have_count(0)
+    expect(page.get_by_text("As a table")).to_be_focused()  # the list gone, the curves over it
+    ride.refresh_from_db()
+    assert ride.power_counts is True
 
 
 @pytest.mark.django_db(transaction=True)
@@ -376,8 +391,7 @@ def test_a_table_opened_or_folded_is_so_on_the_next_visit(page: Page, live_serve
         FtpValue.objects.create(user=member, day=_day(ago), watts=250, kind="estimate")
     _ride(member, 5, 600)
     _open(page, live_server, member, "progress/")
-    folds = page.locator("#training-main details")
-    ftp, volume = folds.first, folds.last
+    ftp, volume = (page.locator(f'[data-fold="{key}_table"]') for key in ("ftp", "volume"))
     for fold in (ftp, volume):
         with page.expect_response("**/training/display"):
             fold.locator("summary").click()

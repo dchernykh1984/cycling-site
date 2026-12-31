@@ -72,7 +72,7 @@ training/                     new app
   calories.py                 work, the source's count, Keytel
   sync.py                     intervals.icu: rides' sums and peaks, dedup, send and fetch workouts
   progress.py                 volume by weeks and months, charts' series, records, year curves, a ride's own facts
-  display.py                  how a member likes Training shown: the period, the curves, the tables (FR-712-074)
+  display.py                  how a member likes Training shown: the period, the curves, the folds (FR-712-074)
   signals.py                  a ride deleted: its copies stand for it in its numbers (FR-712-083)
   access.py                   whose training a reader sees and may change (on accounts.managing)
   views.py, urls.py, templates/training/*.html, static/training/{training.js,curve3d.js}

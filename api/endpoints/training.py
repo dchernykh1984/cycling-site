@@ -792,7 +792,7 @@ class DisplayOut(Schema):
     turn: int  # the surface's, in degrees
     tilt: int
     hidden_years: list[int]
-    open_tables: list[display.Table]
+    folds: dict[display.Fold, bool]  # every one's key: open (true) or folded (false)
 
 
 Year = Annotated[int, Field(ge=1990, le=2100)]
@@ -806,7 +806,7 @@ class DisplayPatch(Schema):
     turn: int | None = Field(None, ge=0, lt=360)
     tilt: int | None = Field(None, ge=display.TILT[0], le=display.TILT[1])
     hidden_years: list[Year] | None = Field(None, max_length=100)
-    open_tables: list[display.Table] | None = Field(None, max_length=len(display.Table))
+    folds: dict[display.Fold, bool] | None = None  # those changed alone; the others stay as they are
 
 
 @router.get("/display", response=DisplayOut, auth=member_auth, summary="How I like Training shown")

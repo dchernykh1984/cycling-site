@@ -112,9 +112,11 @@
   // how the reader likes Training shown, whoever's is open (FR-712-074): each choice goes to their account as it is made, one
   // call at a time and the rest in the next; with no connection it waits for the next choice
   var D = C.display, unkept = null, keeping = false;
+  // each choice over the one before it, each fold by itself (training/display.py _over)
+  function over(was, chosen) { return Object.assign(was, chosen, chosen && chosen.folds && { folds: Object.assign({}, was.folds, chosen.folds) }); }
   function like(chosen) {
-    Object.assign(D, chosen);
-    unkept = Object.assign(unkept || {}, chosen);
+    over(D, chosen);
+    unkept = over(unkept || {}, chosen);
     if (keeping) return;
     var going = unkept;
     unkept = null;
@@ -124,16 +126,24 @@
       if (unkept) like({});
     }, function (error) {
       keeping = false;
-      if (!error.status) unkept = Object.assign(going, unkept);
+      if (!error.status) unkept = over(going, unkept);
     });
   }
-  // a table under its chart, folded or open as the reader left it
-  function fold(key, words, inside) {
-    function kept() { return D.open_tables.indexOf(key) >= 0; }
-    return el('details', { class: 'mb-3', open: kept(), on: { toggle: function (event) {
-      var open = event.target.open;
-      if (open !== kept()) like({ open_tables: D.open_tables.filter(function (one) { return one !== key; }).concat(open ? key : []) });
-    } } }, [el('summary', { text: words }), inside]);
+  // folded or open as the reader left it: a table by the line over it, a section by its header (training/display.py Fold)
+  function folds(key, look, head, inside) {
+    return el('details', { class: look, 'data-fold': key, open: D.folds[key], on: { toggle: function (event) {
+      var one = {};
+      one[key] = event.target.open;
+      if (one[key] !== D.folds[key]) like({ folds: one });
+    } } }, [head, inside]);
+  }
+  function fold(key, words, inside) { return folds(key, 'mb-3', el('summary', { text: words }), inside); }
+  // a section of Progress or Records, drawn as the cabinet's are, a list's with its count; gives the box for what is in it
+  function section(box, key, title, count) {
+    var inside = el('div', { class: 'card-body' });
+    box.appendChild(folds(key, 'card mb-4 cabinet-section', el('summary', { class: 'card-header' }, [el('h2', { class: 'cabinet-section-title', text: title })].concat(
+      count ? [' ', el('span', { class: 'badge bg-secondary', text: String(count) })] : [])), inside));
+    return inside;
   }
   function table(head, rows) {
     return el('div', { class: 'table-responsive' }, el('table', { class: 'table table-sm' }, [
@@ -1031,7 +1041,7 @@
         return { label: name, data: points.map(function (p) { return p[k + 1]; }), borderColor: looks[k % 3][0], borderDash: looks[k % 3][1], backgroundColor: 'transparent', borderWidth: 2, pointRadius: 2, spanGaps: true };
       }) }, options: { maintainAspectRatio: false, animation: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { display: names.length > 1 } } } });
     }
-    holder.appendChild(fold(key, say('as_table'), whole || table([say('day')].concat(names), points.map(function (p) {
+    holder.appendChild(fold(key + '_table', say('as_table'), whole || table([say('day')].concat(names), points.map(function (p) {
       return p.map(function (v, k) { return k ? (v === null || v === undefined ? '' : figure(v)) : v; });
     }))));
     return holder;
@@ -1185,9 +1195,14 @@
   function drawRecords(box, r, renew) {
     var rides = {}, powers = [], places = {}, card = null, days = daysOf(D);
     r.rides.forEach(function (ride) { rides[ride.source + '/' + ride.id] = ride; });
-    function counts(ride, anchor, onward) {
-      return api('/rides/' + ride.source + '/' + ride.id + '/power', { method: 'PUT', body: { counts: !ride.power_counts } }).then(function () { return renew(anchor, onward); }).then(function () {
-        // greyed a moment more: a double press's second is meant for the ride that stood here before
+    // a ride's power counted no more, or again. The next one ``there`` stands in its place, its button where the pressed one
+    // was, to be pressed again, and the keyboard and a screen reader go on from its name; with none left, from the header
+    // of the section ``otherwise``
+    function counts(ride, there, otherwise) {
+      function next(what) { return function () { return main.querySelector(there + ' ' + what) || main.querySelector('[data-fold="' + otherwise + '"] > summary'); }; }
+      return api('/rides/' + ride.source + '/' + ride.id + '/power', { method: 'PUT', body: { counts: !ride.power_counts } }).then(function () {
+        return renew(next('button'), next('.training-ride-name'));
+      }).then(function () { // greyed a moment more: a double press's second is meant for the ride that stood here before
         main.querySelectorAll('.training-ride button').forEach(function (one) { waits(one, new Promise(function (done) { setTimeout(done, TWICE_MS); })); });
       }).catch(failed);
     }
@@ -1206,12 +1221,7 @@
       looked = ride ? place : null;
       powers.forEach(function (one) { one.node.setAttribute('aria-expanded', String(!!same(one.place, looked))); });
       if (!looked) return;
-      var inside = rideCard(ride, function () {
-        // the next ride's button stands where this one was, to be pressed again; the keyboard and a screen reader go on
-        // from its name. No ride with power left there, the list of those left out has this one
-        function next(what) { return function () { return main.querySelector('.training-looked ' + what) || main.querySelector('[data-ride="' + ride.source + '/' + ride.id + '"] button'); }; }
-        return counts(ride, next('button'), next('.training-ride-name'));
-      });
+      var inside = rideCard(ride, function () { return counts(ride, '.training-looked', 'uncounted'); });
       if (place.at === 'curves') { places.curves.box.appendChild(card = el('div', { class: 'training-looked mb-3' }, inside)); return; }
       var rows = places[place.at].box.querySelector('tbody').rows;
       card = el('tr', { class: 'training-looked' }, el('td', { colspan: rows[0].cells.length }, inside));
@@ -1246,11 +1256,8 @@
     if (years.length) box.appendChild(curves(years)); else box.appendChild(nothing('empty_powers', true));
     var uncounted = r.rides.filter(function (ride) { return !ride.power_counts; });
     if (uncounted.length) {
-      box.appendChild(el('h2', { class: 'h5 mt-3', text: say('uncounted_rides') }));
-      // one counted again leaves the list; the last one, to the curves over it
-      function left() { return main.querySelector('.training-uncounted button') || main.querySelector('.training-data > div > details > summary'); }
-      box.appendChild(el('ul', { class: 'list-group training-uncounted' }, uncounted.map(function (ride) {
-        return el('li', { class: 'list-group-item', 'data-ride': ride.source + '/' + ride.id }, rideCard(ride, function () { return counts(ride, left); }));
+      section(box, 'uncounted', say('uncounted_rides'), uncounted.length).appendChild(el('ul', { class: 'list-group training-uncounted' }, uncounted.map(function (ride) {
+        return el('li', { class: 'list-group-item' }, rideCard(ride, function () { return counts(ride, '.training-uncounted', 'curves_table'); }));
       })));
     }
     look(looked && looked.days === days ? looked : null);
@@ -1296,7 +1303,7 @@
       holder.appendChild(el('div', { class: 'mb-2' }, swap));
       holder.appendChild(drawn);
       holder.appendChild(under);
-      holder.appendChild(fold('curves', say('as_table'), byLength('table', [say('effort')].concat(years.map(function (y) { return String(y.year); })), lengths, lengths.map(function (s) {
+      holder.appendChild(fold('curves_table', say('as_table'), byLength('table', [say('effort')].concat(years.map(function (y) { return String(y.year); })), lengths, lengths.map(function (s) {
         return [seconds(s)].concat(years.map(function (y) { return power(peak(y, s), 'table', y.year); }));
       }))));
       return holder;
