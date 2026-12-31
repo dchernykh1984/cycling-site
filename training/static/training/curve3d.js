@@ -183,13 +183,15 @@ window.curveSurface = function (of) {
     }
     draw();
   }
+  // held by the one that took it: a second finger turns nothing (review)
   canvas.addEventListener('pointerdown', function (event) {
-    if (event.button) return;
-    held = { x: event.clientX, y: event.clientY, turn: turn, tilt: tilt, moved: false };
+    if (event.button || held) return;
+    held = { by: event.pointerId, x: event.clientX, y: event.clientY, turn: turn, tilt: tilt, moved: false };
     canvas.setPointerCapture(event.pointerId);
   });
   canvas.addEventListener('pointermove', function (event) {
     if (!held) { if (event.pointerType !== 'touch') tell(nearest(event.offsetX, event.offsetY)); return; }
+    if (event.pointerId !== held.by) return;
     var dx = event.clientX - held.x, dy = event.pointerType === 'touch' ? 0 : event.clientY - held.y; // up and down, a finger scrolls the page
     if (!held.moved && Math.hypot(dx, dy) < STILL) return;
     held.moved = true;
@@ -198,15 +200,16 @@ window.curveSurface = function (of) {
   });
   canvas.addEventListener('pointerup', function (event) {
     var was = held;
+    if (!was || event.pointerId !== was.by) return;
     held = null;
-    if (!was) return;
     if (was.moved) { of.moved({ turn: turn, tilt: tilt }); canvas.style.cursor = 'grab'; return; }
     var hit = nearest(event.offsetX, event.offsetY);
     tell(hit);
     if (hit) of.picked(years[hit[1]], of.lengths[hit[0]], canvas);
   });
-  canvas.addEventListener('pointercancel', function () { // the page's scroll took the finger
-    if (held && held.moved) of.moved({ turn: turn, tilt: tilt });
+  canvas.addEventListener('pointercancel', function (event) { // the page's scroll took the finger
+    if (!held || event.pointerId !== held.by) return;
+    if (held.moved) of.moved({ turn: turn, tilt: tilt });
     held = null;
   });
   canvas.addEventListener('pointerleave', function () { if (!held) tell(null); });
