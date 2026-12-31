@@ -266,6 +266,26 @@ def test_almaty_broteam_s_kit_says_almaty_over_broteam_front_and_back_and_its_la
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_ends_of_a_figure_s_tubes_show_no_piece_of_a_kit_s_picture(page: Page, live_server):
+    """three.js lays a tube's whole picture on its ends too: at the shoulder a sleeve showed its cuff, small and askew,
+    and round a neck ran the jersey's words (#811)."""
+    _trainer_in_its_menu(page, live_server)
+    shown = page.evaluate(
+        """() => Object.keys(KITS).flatMap(id => makeRider(kitted(PLAYER_CH, id)).g.children
+            .filter(o => o.material.map && o.geometry.type === 'CylinderGeometry').map(o => {
+                // the colours of the picture on each end, at the end's points
+                const { normal, uv } = o.geometry.attributes, map = o.material.map, { width, height } = map.image;
+                const g = map.image.getContext('2d'), seen = { 1: new Set(), '-1': new Set() };
+                for (let i = 0; i < uv.count; i++) if (Math.abs(normal.getY(i)) === 1) {
+                    const at = [((uv.getX(i) + map.offset.x) % 1) * (width - 1), (1 - uv.getY(i)) * (height - 1)];
+                    seen[normal.getY(i)].add([...g.getImageData(...at.map(Math.round), 1, 1).data].join()); }
+                return [id, ...Object.values(seen).map(s => s.size)]; }))"""
+    )
+    assert len(shown) > _KITS, shown  # every kit's torso, and the limbs that have a picture
+    assert [end for end in shown if end[1:] != [1, 1]] == []
+
+
+@pytest.mark.django_db(transaction=True)
 def test_no_team_s_word_on_the_back_hangs_where_a_race_s_number_covers_it(page: Page, live_server):
     """A race's number hangs on the middle third of the back, 0.24 m wide (setBib): the teams' names stay above it."""
     _trainer_in_its_menu(page, live_server)
