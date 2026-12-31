@@ -135,11 +135,18 @@ def test_rides_marked_and_returned_in_any_order_leave_the_ftp_as_without_them_an
     assert _state(member) == before
 
 
+def _some(of):
+    """Every set of them but the empty one."""
+    return [some for size in range(1, len(of) + 1) for some in itertools.combinations(of, size)]
+
+
 @pytest.mark.django_db
-def test_a_marked_ride_deleted_leaves_all_as_if_it_had_never_been_ridden():
+def test_rides_left_out_bring_nothing_back_by_being_deleted_in_any_order_or_at_once():
     """Two hard rides, the first an FTP test with a copy in intervals.icu, one no effort of which counts, one read from
-    there: whichever of them are marked, one of the site's deleted, all is as the rides left make it -- and once they
-    count again too, the copy as well. Nothing of the deleted one's power is seen again, nothing of the others' lost."""
+    there: whichever of them are left out and whichever of the site's of those deleted -- one after another either way
+    round, or together, as the admin's list deletes them --, nothing comes into sight by it. Once those left count
+    again, the copy as well, each day's estimate is as they make it, and the test's result is there with its ride or
+    its copy; no day's estimate is missed but one that hung on a ride deleted (the known limit in ``ride_deleted``)."""
     member = _member()
     rides = [
         _site(member, 250, hours=-7), _site(member, 270, off=10), _site(member, 120, off=40),
@@ -151,27 +158,44 @@ def test_a_marked_ride_deleted_leaves_all_as_if_it_had_never_been_ridden():
     ftp.estimate(member, rides[3].ridden_on, fed_by=rides[3])
     dedup.service_ride_read(copy)
     ftp.test_ridden(member, tested, FtpTestRule.TWENTY)
-    days, checked = _days(member), 0
-    assert len(days) == 4
-    for marked in (some for size in range(1, 5) for some in itertools.combinations(rides, size)):
-        for deleted in (ride for ride in marked if isinstance(ride, VirtualRide)):
-            with transaction.atomic():
-                for ride in marked:
-                    ftp.count_power(ride, False)
-                left = [ride for ride in marked if ride != deleted] + [copy] * (deleted == tested)
-                VirtualRide.objects.get(pk=deleted.pk).delete()
-                for not_counted in (left, []):
-                    for ride in [] if not_counted else left:
+    assert len(_days(member)) == 4
+
+    def seen():
+        return {name: of for name, of in _state(member).items() if name != "summary"}  # its kilometres go with a ride
+
+    def one_by_one(pks):
+        for pk in pks:
+            VirtualRide.objects.get(pk=pk).delete()
+
+    ways = {
+        "one by one": one_by_one,
+        "the last first": lambda pks: one_by_one(pks[::-1]),
+        "together": lambda pks: VirtualRide.objects.filter(pk__in=pks).delete(),
+    }
+    checked = 0
+    for marked in _some(rides):
+        for deleted in _some([ride for ride in marked if isinstance(ride, VirtualRide)]):
+            for way in ways if len(deleted) > 1 else ["together"]:
+                case = [ride.pk for ride in marked], [ride.pk for ride in deleted], way
+                with transaction.atomic():
+                    for ride in marked:
+                        ftp.count_power(ride, False)
+                    before, days = seen(), _days(member)
+                    hung = FtpValue.objects.filter(ride__in=[ride for ride in deleted if ride != tested])
+                    missed = {value.day for value in hung}
+                    ways[way]([ride.pk for ride in deleted])
+                    assert seen() == before, case
+                    for ride in [r for r in marked if r not in deleted] + [copy] * (tested in deleted):
                         ftp.count_power(ride, True)
-                    shown = _shown(member)
-                    estimates = {v.day: v.watts for v in shown.filter(kind=FtpValue.Kind.ESTIMATE)}
-                    assert estimates == _estimates_without(member, not_counted, days), (marked, deleted, not_counted)
-                    assert shown.filter(kind=FtpValue.Kind.TEST).exists() == (tested not in marked or not not_counted)
-                    hard = {r.ridden_on for r in rides[:2] if r != deleted and r not in not_counted}
-                    assert {v.day for v in ftp.standing(ThresholdHr.objects.filter(user=member))} == hard
-                checked += 1
-                transaction.set_rollback(True)
-    assert checked == 24
+                    made = {v.day: v.watts for v in _shown(member).filter(kind=FtpValue.Kind.ESTIMATE)}
+                    afresh = _estimates_without(member, [], days)
+                    assert {day: afresh.get(day) for day in made} == made and {*afresh} - {*made} <= missed, case
+                    assert _shown(member).filter(kind=FtpValue.Kind.TEST).count() == 1, case
+                    thresholds = {v.day for v in ftp.standing(ThresholdHr.objects.filter(user=member))}
+                    assert thresholds == {ride.ridden_on for ride in rides[:2] if ride not in deleted}, case
+                    checked += 1
+                    transaction.set_rollback(True)
+    assert checked == 66
 
 
 @pytest.mark.django_db

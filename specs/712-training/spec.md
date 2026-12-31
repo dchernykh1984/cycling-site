@@ -508,9 +508,10 @@ gone from the ride; the bike's gears stay in its settings.
   - The mark is the ride's: every copy of it, the site's own and a service's (FR-712-062), has it and loses it with the
     others, whichever came first, and it stays on a ride read again from its service. A copy that comes later feeds no
     estimate and proposes nothing.
-  - A ride deleted while it is left out takes along what was made of its power: the estimates no other ride makes, its
-    test's result, its threshold heart rate. Its copy from a service, on its own from then on, stays left out, and the
-    test's result with it.
+  - A ride deleted while it is left out, alone or with others, takes along what went out of sight with it: the estimates
+    no ride that counts makes, its test's result, its threshold heart rate. Its copy from a service, on its own from
+    then on, stays left out and keeps those estimates and that result. Known limit: a day's estimate that another ride
+    left out would make by itself goes too, and is not back once that one counts again.
 
 ### API
 
