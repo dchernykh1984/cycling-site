@@ -39,6 +39,7 @@ const TEXT_KK = {
     "colour.bike": "Велосипед түсі",
     "colour.helmet": "Дулыға түсі",
     "colour.glasses": "Көзілдірік түсі",
+    "colour.gloves": "Қолғап түсі",
     "colour.kit": "Формадағыдай",
     "colour.dark": "Кәдімгі күңгірт",
     "sec.friends": "Бірге заездтер",

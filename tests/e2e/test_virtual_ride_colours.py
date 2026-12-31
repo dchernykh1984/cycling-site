@@ -1,4 +1,5 @@
-"""The bike's, the helmet's and the glasses' colours, chosen over their own (the maintainer, 2026-12-25)."""
+"""The bike's, the helmet's, the glasses' (the maintainer, 2026-12-25) and the gloves' (#803) colours, chosen over
+their own."""
 
 from math import dist
 
@@ -12,6 +13,9 @@ _WORN = "[prev.model, playerAvatar].map(m => [m.ch.bike, m.ch.helmet, m.ch.glass
 _DRAWN = """() => { const all = new Set();
     prev.model.g.traverse(o => { if (o.isMesh && !o.material.map) all.add(o.material.color.getHex()); });
     return [...all]; }"""
+# the colours of the hands of the figure in the menu, of the rider's own on the road, and before the eyes on the bars
+_HANDS = """() => [prev.model.g, playerAvatar.g, bars].map(o => { const seen = [];
+    o.traverse(h => { if (h.name === 'hand') seen.push(h.material.color.getHex()); }); return seen; })"""
 
 
 def _lab(colour: int) -> tuple[float, float, float]:
@@ -71,6 +75,26 @@ def test_the_bike_the_helmet_and_the_glasses_take_a_colour_of_their_own_and_give
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_gloves_take_a_colour_of_their_own_on_the_figure_and_before_the_eyes(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    dark = page.evaluate(_HANDS)
+    lime = page.evaluate("RIDE_COLOURS.lime.c")
+    assert [len(hands) for hands in dark] == [2, 2, 2] and all(lime not in hands for hands in dark)
+    expect(page.locator("#glovesColourNow")).to_have_text(page.evaluate("t('colour.dark')"))
+    page.click("#glovesColourBtn")
+    page.click("#glovesColourPick [data-colour='lime']")
+    expect(page.locator("#glovesColourNow")).to_have_text(page.evaluate("RIDE_COLOURS.lime.name"))
+    assert page.evaluate(_HANDS) == [[lime] * 2] * 3
+    # over another kit too, and kept for the next visit
+    page.evaluate("pickKit('sundaybike', 'male')")
+    assert page.evaluate(_HANDS) == [[lime] * 2] * 3
+    assert '"glovesColour":"lime"' in page.evaluate("localStorage.getItem('virtual-ride:settings')")
+    page.click("#glovesColourPick [data-colour='']")
+    expect(page.locator("#glovesColourNow")).to_have_text(page.evaluate("t('colour.dark')"))
+    assert page.evaluate(_HANDS) == dark
+
+
+@pytest.mark.django_db(transaction=True)
 def test_every_colour_the_riders_and_kits_wear_is_offered(page: Page, live_server):
     """Among the colours offered each rider's and kit's own is found, or one no eye tells from it: of two blacks one."""
     _trainer_in_its_menu(page, live_server)
@@ -90,7 +114,8 @@ def test_every_colour_the_riders_and_kits_wear_is_offered(page: Page, live_serve
 def test_the_riders_beside_get_the_colours_and_are_drawn_in_theirs(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
     page.evaluate(
-        """() => { Object.assign(settings, { bikeColour: 'sky', helmetColour: 'nosuch', glassesColour: 'flame' });
+        """() => { Object.assign(settings, { bikeColour: 'sky', helmetColour: 'nosuch', glassesColour: 'flame',
+                glovesColour: 'lime' });
             Object.assign(settings, { mode: 'free', bots: 0 });
             startRace(); }"""
     )
@@ -99,25 +124,25 @@ def test_the_riders_beside_get_the_colours_and_are_drawn_in_theirs(page: Page, l
         """async () => { let body = null; const post = Site.post;
             Site.post = async (path, b) => { if (path.startsWith('/presence')) body = b; throw new Error('off'); };
             MP.status = 'on'; await mpPoll(); Site.post = post;  // the site is not asked here
-            return body && [body.bike_colour, body.helmet_colour, body.glasses_colour]; }"""
+            return body && [body.bike_colour, body.helmet_colour, body.glasses_colour, body.gloves_colour]; }"""
     )
-    assert sent == ["sky", "", "flame"], sent
+    assert sent == ["sky", "", "flame", "lime"], sent
     drawn = page.evaluate(
         """() => {
-            const chosen = [['gold', 'pink', 'scarlet'], ['', '', ''], ['toString', undefined, undefined]];
-            MP.riders = chosen.map(([bike_colour, helmet_colour, glasses_colour], i) => ({
+            const chosen = [['gold', 'pink', 'scarlet', 'white'], ['', '', '', ''], ['toString']];
+            MP.riders = chosen.map(([bike_colour, helmet_colour, glasses_colour, gloves_colour], i) => ({
                 user_id: 7 + i, name: 'R' + i, route: world.route.id, distance_m: me.s + 10, lane_m: 2,
                 speed_ms: 8, power_w: 200, cadence_rpm: 90, age_s: 0, kit: '', female: false, team: '',
-                bike_colour, helmet_colour, glasses_colour }));
+                bike_colour, helmet_colour, glasses_colour, gloves_colour }));
             mpSyncRemotes();
             return [7, 8, 9].map(uid => { const ch = riderModels.get(bots.find(x => x.remote && x.uid === uid)).ch;
-                return [ch.bike, ch.helmet, ch.glass]; });
+                return [ch.bike, ch.helmet, ch.glass, ch.glove ?? null]; });
         }"""
     )
     # one who chose none, or an id this page does not know, as before: the kit's bike, their own colour on the helmet
     assert drawn == page.evaluate(
-        """[["gold", "pink", "scarlet"].map(id => RIDE_COLOURS[id].c),
-            ...[8, 9].map(uid => [PLAYER_CH.bike, mpColor(uid), PLAYER_CH.glass])]"""
+        """[["gold", "pink", "scarlet", "white"].map(id => RIDE_COLOURS[id].c),
+            ...[8, 9].map(uid => [PLAYER_CH.bike, mpColor(uid), PLAYER_CH.glass, null])]"""
     ), drawn
 
 
@@ -129,9 +154,10 @@ def test_the_colours_fit_a_320_px_phone_and_each_takes_a_finger(page: Page, live
     page.click("#bikeColourBtn")
     page.click("#helmetColourBtn")
     page.click("#glassesColourBtn")
+    page.click("#glovesColourBtn")
     wide, room, sticking_out = page.evaluate(_SIDEWAYS)
     assert wide <= room and not sticking_out, (wide, room, sticking_out)
-    sizes = page.locator(".swatch, #bikeColourBtn, #helmetColourBtn, #glassesColourBtn").evaluate_all(
+    sizes = page.locator(".swatch, #bikeColourBtn, #helmetColourBtn, #glassesColourBtn, #glovesColourBtn").evaluate_all(
         "bs => bs.map(b => { const r = b.getBoundingClientRect(); return Math.min(r.width, r.height); })"
     )
     assert min(sizes) >= 44, min(sizes)

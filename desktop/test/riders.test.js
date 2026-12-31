@@ -83,7 +83,8 @@ test('a rider\'s colours dress the model as they dress the page\'s figure', () =
   assert.equal(plain.shin, 0xe0b090); // no socks: the shin bare
   assert.equal(plain.thigh, 0x16191d); // plain shorts
   assert.equal(plain.frame, 0x111111);
-  const kit = paints({ a: 0x0000ff, sleeve: 0x00ff00, sleeveTex: true, longSleeve: true, sock: 0xffffff, legBand: 0xff0000, bib: 0x222222, skin: 0xe0b090, rim: 0x333333, hairC: 0x101010 });
+  assert.equal(plain.glove, 0x1c1f23); // dark until the rider chooses a colour (#803)
+  const kit = paints({ a: 0x0000ff, sleeve: 0x00ff00, sleeveTex: true, longSleeve: true, sock: 0xffffff, legBand: 0xff0000, bib: 0x222222, skin: 0xe0b090, rim: 0x333333, hairC: 0x101010, glove: 0xa8d03c });
   assert.equal(kit.sleeve, 'sleeveTex');
   assert.equal(kit.forearm, 0x00ff00); // a long sleeve down to the glove
   assert.equal(kit.shin, 'shinTex');
@@ -91,6 +92,7 @@ test('a rider\'s colours dress the model as they dress the page\'s figure', () =
   assert.equal(kit.rim, 0x333333); // the rims in the kit's colour, the spokes and cranks metal
   assert.equal(kit.metal, 0xb9bec4);
   assert.equal(kit.hair, 0x101010);
+  assert.equal(kit.glove, 0xa8d03c);
   // a right leg and a right sleeve apart are the left ones' like, but the leg of a kit with a word on that one alone
   for (const worn of [plain, kit]) assert.deepEqual([worn[RIGHT.sleeve], worn[RIGHT.thigh]], [worn.sleeve, worn.thigh]);
   const word = paints({ a: 1, bib: 0x222222, rightLegWord: 'Almaty' });

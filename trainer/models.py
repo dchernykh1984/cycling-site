@@ -299,11 +299,12 @@ class LiveRider(models.Model):
     # the kit they wear, by the page's id, and the figure chosen by a member whose profile names no gender
     kit = models.CharField(max_length=16, blank=True, default="")
     figure_female = models.BooleanField(default=False)
-    # the bike's, the helmet's and the glasses' colours they chose, by the page's ids (the maintainer, 2026-12-25);
-    # empty, the kit's own and the glasses dark
+    # the bike's, the helmet's, the glasses' (the maintainer, 2026-12-25) and the gloves' (#803) colours they chose, by
+    # the page's ids; empty, the kit's own, the glasses and the gloves dark
     bike_colour = models.CharField(max_length=16, blank=True, default="", db_default="")
     helmet_colour = models.CharField(max_length=16, blank=True, default="", db_default="")
     glasses_colour = models.CharField(max_length=16, blank=True, default="", db_default="")
+    gloves_colour = models.CharField(max_length=16, blank=True, default="", db_default="")
     # the desktop app's headlight, "on" or "off" (issue #618); unknown -- a web page's rider -- the others' apps draw
     # on auto
     headlight = models.CharField(max_length=3, blank=True, default="", db_default="")

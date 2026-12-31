@@ -312,7 +312,7 @@ function makeRider(ch) {
   const mRightSleeve = ch.sleeveFlag ? new THREE.MeshLambertMaterial({ map: sleeveTex(ch, true) }) : mSleeve;
   const mRightThigh = ch.rightLegWord ? new THREE.MeshLambertMaterial({ map: legTex(ch, true) }) : mThigh;
   const mGlass = new THREE.MeshStandardMaterial({ color: ch.glass || 0x0d0f12, metalness: ch.mirror ? .9 : .2, roughness: ch.mirror ? .15 : .4, emissive: ch.mirror ? ch.glass : 0, emissiveIntensity: ch.mirror ? .25 : 0 });
-  const mJersey = new THREE.MeshLambertMaterial({ map: jerseyTex(ch) });
+  const mJersey = new THREE.MeshLambertMaterial({ map: jerseyTex(ch) }), mGlove = ch.glove ? L(ch.glove) : mDark;
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
   const tube = (a, b, r, m, r2 = r, round = 0) => { const t = new THREE.Mesh(tubeShape(r, r2, cut(12), round), m); placeSeg(t, a, b); g.add(t); return t; };
   const ball = (p, r, m) => { const s = new THREE.Mesh(new THREE.SphereGeometry(r, cut(16), cut(12)), m); s.position.copy(p); g.add(s); return s; };
@@ -386,7 +386,7 @@ function makeRider(ch) {
   }
   [-1, 1].forEach(s => {
     const so = V(s * .2 * bw, 1.33, .23), el = V(s * .21, 1.12, .34), ha = V(s * .21, .97, .5);
-    tube(so, el, .048 * fig.limbs * bw, s < 0 ? mRightSleeve : mSleeve, .055 * fig.limbs * bw); ball(el, .045 * fig.limbs, mForearm); tube(el, ha, .036 * fig.limbs, mForearm, .042 * fig.limbs * bw); ball(ha, .045, mDark);
+    tube(so, el, .048 * fig.limbs * bw, s < 0 ? mRightSleeve : mSleeve, .055 * fig.limbs * bw); ball(el, .045 * fig.limbs, mForearm); tube(el, ha, .036 * fig.limbs, mForearm, .042 * fig.limbs * bw); ball(ha, .045, mGlove).name = 'hand';
   });
   const legs = [-1, 1].map(s => {
     const thigh = new THREE.Mesh(tubeShape(.062 * fig.limbs, .08 * fig.limbs * bw, cut(10)), s < 0 ? mRightThigh : mThigh), shin = new THREE.Mesh(tubeShape(.04 * fig.limbs, .056 * fig.limbs * bw, cut(10)), mShin);
