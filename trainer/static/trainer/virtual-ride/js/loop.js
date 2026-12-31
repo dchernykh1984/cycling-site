@@ -8,28 +8,20 @@ let last = performance.now(), clockT = 0;
 // (macOS's does), and only the real one shows the sleep then; a minute and more of it counts (review, 2026-12-05) --
 // none where a test drives the page's clock itself (tests/e2e/test_virtual_ride.py _trainer_in_its_menu)
 let lastWall = Date.now(), asleepS = 60;
-// how long a lap's number is said, and until when it last was -- longer under a lap's result
-const LAP_SAID_S = 2.5;
-let lapSaidTo = -Infinity;
-// when the sight said last is over, and those whose words still wait their turn (saySights), each with its pass
-let sightSaidTo = -Infinity, sightsDue = [];
-// how long the words of a browser that froze are said, and until when they last were
-const FROZEN_SAID_S = 6;
-let frozenSaidTo = -Infinity;
+// how long a lap's number is said -- longer under a lap's result --, and the words of a browser that froze
+const LAP_SAID_S = 2.5, FROZEN_SAID_S = 6;
 Object.assign(rideHooks, {
   // the pause stays open over a group's start, which it does not stop: its Save comes alive with it
   go: () => { updateModeUI(); pauseButtons(); },
   lap: n => {
     // the member's own lap is not said over another's ride: read there as the watched rider's (js/watch.js; review)
     if (Watch.who) return;
-    // a lap's own window said its result in this step: the new lap's number said under it, not in its place (task 26),
-    // and a sight waits for both (review)
+    // a lap's own window said its result in this step: the new lap's number said under it, not in its place (task 26)
     const el = $('#toast'), along = Segs.saidAt === raceT && el.classList.contains('show'), said = t('hud.lapToast', { n });
-    lapSaidTo = clockT + (along ? SEG_SAID_S : LAP_SAID_S);
     toast(along ? el.textContent + '\n' + said : said, along ? SEG_SAID_S : LAP_SAID_S);
   },
   // a sight, or a kids' map's plate, come up to: s metres along the lap
-  sight: l => { sightsDue.push({ l, pass: sightNext(world.T, l, me.s).pass }); },
+  sight: l => { me.sightsDue.push({ l, pass: sightNext(world.T, l, me.s).pass }); },
   finish: () => finishRace(),
   crossing: (point, last, ago) => mpCrossing(point, last, ago),
   control: (i, s, ago) => controlPassed(i, s, ago),
@@ -46,20 +38,17 @@ function sightWords(l) {
   return l.said === 'ahead' ? t('sight.ahead', { name }) : l.said === 'mountains' ? t('sight.mountains', { name })
     : l.side === 'right' ? t('sight.right', { name }) : t('sight.left', { name });
 }
-// The sights come up to, said one at a time, and only while their words can stand to their end: after a lap's number, the
-// sight before, a frozen browser's words and a race's last ones, never right before a line, whose own words would take
-// their place. Asked at every step, by the ride's clock: by a timer's, words said late were cut by a sight put off till
-// before they came (review). One passed meanwhile is told a lap on; none is said over another's ride (js/watch.js), a
-// pause or the results
-function saySights() {
-  if (phase !== 'race') sightsDue = [];
-  sightsDue = sightsDue.filter(due => sightNext(world.T, due.l, me.s).pass === due.pass);
-  if (!sightsDue.length || Watch.who || clockT < Math.max(lapSaidTo, sightSaidTo, frozenSaidTo)) return;
+// What can wait to be said waits here, the rider's own: a race's reminder to cool down, then the sights come up to, one
+// at a time, each once no other words are on the screen -- a sight's not right before a line, whose own would take their
+// place; one passed meanwhile is told a lap on. None is said over another's ride (js/watch.js), to a page nobody sees, in
+// a pause the ride stands in or over the results. Each kept to a time of its own, they cut one another (review)
+function sayWaiting() {
+  if (phase !== 'race' || document.hidden || Watch.who || toastT > 0 || toastKept.length) return;
+  if (me.coolDue) { me.coolDue = false; toast(t('race.coolDown'), COOL_SAID_S); return; }
+  me.sightsDue = me.sightsDue.filter(due => sightNext(world.T, due.l, me.s).pass === due.pass);
   // a race's finish, and the line a race of several laps says each of them at
   const lines = [world.FIN, world.S0 - (world.finBack || 0)].map(s => sightNext(world.T, { s }, me.s).left);
-  if (Math.min(...lines) < me.v * SIGHT_SAID_S) return;
-  toast(sightWords(sightsDue.shift().l), SIGHT_SAID_S);
-  sightSaidTo = clockT + SIGHT_SAID_S;
+  if (me.sightsDue.length && Math.min(...lines) >= me.v * SIGHT_SAID_S) toast(sightWords(me.sightsDue.shift().l), SIGHT_SAID_S);
 }
 // The ride's own step, seen or not (tmp/tasks.txt task 2: another app over the screen stopped the ride, its rider 30 s
 // behind the group): its devices read, its road and time ridden, its trainer told the road, its track written. A frame
@@ -87,7 +76,7 @@ function rideStep(now) {
   // zeros beside the step's last average). Only the demo, which rides by itself, stands with the ride
   const read = readInput(), still = { P: 0, cad: 0, mode: 'demo' };
   const inp = frozen ? still : read, shown = frozen && read.mode !== 'demo' ? read : inp;
-  if (!frozen) { advanceRide(dt, inp, clockT); showCount(); saySights(); }
+  if (!frozen) { advanceRide(dt, inp, clockT); showCount(); sayWaiting(); }
   // the strap's RR intervals since the last step, kept once: kept in each of its 50 ms steps, a hidden page's every tick
   // wrote them two or three times; and a pause's too -- its track keeps the pause, and the beats laid end to end in the
   // FIT file came short of it after one (review, 2026-12-05)
@@ -115,7 +104,6 @@ function standStill(gap) {
   if (phase === 'race') { raceT += gap; for (let i = 0; i < Math.floor(gap); i++) me.powerLog.push(0); }
   me.v = 0;
   toast(t('ride.frozen', { t: fmtTime(gap) }), FROZEN_SAID_S);
-  frozenSaidTo = clockT + FROZEN_SAID_S;
 }
 // While the page is hidden its frames stop -- another app over a full-screen browser, a window minimised: the ride goes
 // on from a worker's ticks (js/ticker-worker.js), nothing drawn, and the site hears from it as often as before -- a
@@ -177,5 +165,5 @@ function frame(now) {
   // интерфейс
   hudAcc += dt; if (hudAcc > .1) { hudAcc = 0; updateHUD(step.shown, grade); }
   placeTags();
-  if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('#toast').classList.remove('show'); } else if (toastKept.length) toast(...toastKept.shift(), true);
+  toastTick(dt);
 }

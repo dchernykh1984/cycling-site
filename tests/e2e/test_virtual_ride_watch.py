@@ -280,12 +280,15 @@ def test_a_sight_by_the_member_s_own_road_waits_for_them_to_look_at_it_again(pag
     #820): it waits, and one still ahead is said to the member back at their own ride, one passed meanwhile is not."""
     _riding_beside_them(page, live_server)
     page.evaluate(
-        """() => { world.lms = []; toast('', 0.01);
+        """() => { world.lms = []; me.sightsDue = []; toast('', 0.01);
             rideHooks.sight({ name: 'Passed', side: 'right', s: me.s + 3 });
-            rideHooks.sight({ name: 'Tower', side: 'right', s: me.s + 400 }); sightSaidTo = clockT + 1; }"""
+            rideHooks.sight({ name: 'Tower', side: 'right', s: me.s + 400 }); }"""
     )
     page.locator("#boardList button.row").click()
-    page.evaluate("() => { me.v = 8; for (let i = 0; i < 10; i++) { takeTime(200); rideStep(performance.now()); } }")
+    page.evaluate(
+        """() => { me.v = 8;
+            for (let i = 0; i < 10; i++) { takeTime(200); rideStep(performance.now()); toastTick(.2); } }"""
+    )
     assert page.evaluate("$('#toast').textContent") not in page.evaluate(
         "['Passed', 'Tower'].map(name => t('sight.right', { name }))"
     )

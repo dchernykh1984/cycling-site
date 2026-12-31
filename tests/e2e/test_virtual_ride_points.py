@@ -600,17 +600,16 @@ _BEGUN = """([id, kind, laps, finishM]) => {
 _RIDDEN = """v => {
     const was = [toast, readInput, sightWords, rideHooks.sight], said = [], T = world.T; let of = null, due = 0;
     toast = (text, s) => {
-        said.push([clockT, text, s || 2.5, of && sightNext(T, of, me.s).left]); of = null; };
+        said.push([clockT, text, s || 2.5, of && sightNext(T, of, me.s).left]); of = null; was[0](text, s); };
     sightWords = l => { of = l; return was[2](l); };
     rideHooks.sight = l => { due++; was[3](l); };
     readInput = () => ({ P: 0, cad: 0, mode: 'wheel', direct: true, wheelKmh: v * 3.6, rr: [] });
     try {
-        Object.assign(me, { s: world.S0, v, finishT: null, cooling: false, lap: 0 }); me.stats.dist = 0;
-        world.coolSayAt = 0; sightSaidTo = -Infinity; sightsFrom(T, me.s); phase = 'race'; cdT = -1;
+        Object.assign(me, { s: world.S0, v, finishT: null, cooling: false, coolDue: false, sightsDue: [], lap: 0 });
+        me.stats.dist = 0; toastT = 0; sightsFrom(T, me.s); phase = 'race'; cdT = -1;
         const end = (groupRide && groupRide.race ? world.FIN : world.S0 + 2 * T.L) + 1000;
         while (me.s < end) {
-            takeTime(100); rideStep(performance.now());
-            if (world.coolSayAt && clockT >= world.coolSayAt) updateHUD(readInput(), 0); // the reminder, a frame's
+            takeTime(100); rideStep(performance.now()); toastTick(.1);
         }
         return [due, said];
     } finally { [toast, readInput, sightWords, rideHooks.sight] = was; }

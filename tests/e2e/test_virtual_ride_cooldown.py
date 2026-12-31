@@ -8,9 +8,9 @@ from playwright.sync_api import Page, expect
 from tests.e2e.test_virtual_ride import _trainer_in_its_menu
 from trainer import cooldown
 
-# a ride or a race gathered on the page, its start a moment away
-_GATHERED = """([kind, route, event, finishM]) => {
-    const at = Date.now() + 500;
+# a ride or a race gathered on the page, its start `wait` ms away: a moment, or a while ago
+_GATHERED = """([kind, route, event, finishM, wait = 500]) => {
+    const at = Date.now() + wait;
     groupRide = { gid: 9, startAt: at, raceAt: at, wind: null, kind,
         ...(finishM ? { startM: 0, finishM, controls: [] } : {}),
         race: event ? { event: { id: 3, title: { ru: 'Kubok', kk: 'Kubok', en: 'Cup' }, url: '/ru/calendar/3/' },
@@ -106,34 +106,83 @@ def test_a_race_on_a_loop_says_its_finish_and_is_saved_from_the_pause_with_its_c
     expect(link).to_have_text(page.evaluate("t('res.eventLink')"))
 
 
+# A race just over, its rider doing something else for `away` seconds and then riding on for twenty-five: what is read
+# on their own ride's screen, line after line, and for how many seconds. Two sights were come up to at the line, one of
+# them passed within the first second; steps of the page's own, nothing drawn
+_READ_PAST_THE_LINE = """([doing, away]) => {
+    const hide = on => Object.defineProperty(document, 'hidden', { configurable: true, get: () => on });
+    const look = { watching: on => { Watch.who = on ? {} : null; }, hidden: hide,
+        paused: on => { paused = on; } }[doing];
+    const read = new Map(), step = (ms, seen, frame) => {
+        takeTime(ms); const { dt } = rideStep(performance.now()); if (frame) toastTick(dt);
+        const el = $('#toast'), text = el.textContent.split('\\n')[0];
+        if (seen && el.classList.contains('show')) read.set(text, (read.get(text) || 0) + dt); };
+    toast('', .01); toastTick(1); world.lms = [];
+    Object.assign(me, { s: world.FIN - 1, v: 10, finishT: null, cooling: false, coolDue: false, sightsDue: [] });
+    while (me.finishT == null) step(100, true, true);
+    for (const [name, m] of [['Passed', 5], ['Tower', 900]]) rideHooks.sight({ name, side: 'right', s: me.s + m });
+    if (doing === 'frozen') step(away * 1000, true, true);
+    else {
+        if (look) look(true);
+        for (let i = 0; i < away * 5; i++) step(200, !look, doing !== 'hidden');
+        if (look) look(false);
+    }
+    for (let i = 0; i < 125; i++) step(200, true, true);
+    return [...read];
+}"""
+
+
 @pytest.mark.django_db(transaction=True)
-def test_a_reminder_to_cool_down_said_late_is_read_before_a_sight(page: Page, live_server):
-    """Said once its rider is back from watching another, it stood 1.7 s of its 6: the next sight took its place, and
-    3.8 s with the sight come up to before it was said (review)."""
+def test_a_race_s_last_words_its_reminder_and_the_sights_are_each_read_whole(page: Page, live_server):
+    """Whatever the rider does past the line, for however long, the reminder to cool down is read whole on their own
+    ride's screen, and then a sight still ahead: said late, once back from watching another, the reminder was cut by the
+    sight; later still, it cut the sight in the frame that said it; said to a hidden page, neither was read (review,
+    three times)."""
     _trainer_in_its_menu(page, live_server)
     _riding(page, "race", "center")
-    page.evaluate(_OVER)
-    # the old TV tower come up to right past the line; another rider watched for 8.4 s from there, the clock going on
-    said = page.evaluate(
-        """() => { const step = () => { takeTime(200); rideStep(performance.now()); updateHUD(readInput(), 0); };
-            const after = s => { for (let i = 0; i < s * 5; i++) step(); return $('#toast').textContent; };
-            clockT += 8.4; return [after(.2), after(5.4), after(1)]; }"""
+    page.evaluate("() => { groupRide = null; }")  # a race of one's own from here: a pause stops it
+    over, reminder, tower, frozen_from = page.evaluate(
+        "[t('race.over').split('\\n')[0], t('race.coolDown'), t('sight.right', { name: 'Tower' }), FROZEN_S]"
     )
-    reminder = page.evaluate("t('race.coolDown')")
-    assert said == [reminder, reminder, "Ahead on the right: old TV tower"], said
+    for doing in ("riding", "watching", "hidden", "paused", "frozen"):
+        for away in (3, 8.4, 13, 22):
+            read = page.evaluate(_READ_PAST_THE_LINE, [doing, away])
+            frozen = [[page.evaluate("s => t('ride.frozen', { t: fmtTime(s) })", away), 6]]
+            # its first words may be gone by while another ride, or the pause's window, is on the screen
+            said = [line for line in read if line[0] != over]
+            froze = doing == "frozen" and away > frozen_from
+            wanted = [*(frozen if froze else []), [reminder, 6], [tower, 4.5]]
+            assert [line for line, _ in said] == [line for line, _ in wanted], (doing, away, read)
+            assert all(abs(a[1] - b[1]) < 0.35 for a, b in zip(said, wanted, strict=True)), (doing, away, read)
+            if doing in ("riding", "hidden"):
+                assert read[0][0] == over and abs(read[0][1] - 6) < 0.35, (doing, away, read)
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_sight_still_waiting_its_turn_is_not_said_over_the_results(page: Page, live_server):
+def test_a_sight_still_waiting_its_turn_is_said_neither_over_the_results_nor_in_the_next_ride(page: Page, live_server):
+    """Left waiting as its ride was left for the menu, it was told of in a ride together entered after its start, on a
+    route that has no such sight (review)."""
     _trainer_in_its_menu(page, live_server)
+    said = """() => { const said = []; for (let i = 0; i < 100; i++) {
+        takeTime(200); rideStep(performance.now()); toastTick(.2); said.push($('#toast').textContent); }
+        return said.some(words => words.includes('TV tower')); }"""
     _riding(page, "race", "center")
     page.evaluate(_OVER)  # the old TV tower come up to right past the line, waiting for the race's last words
-    assert page.evaluate("sightsDue.length") == 1
+    assert page.evaluate("me.sightsDue.length") == 1
     page.click("#btnPause")
     page.click("#btnFinish")
     expect(page.locator("#resM")).to_be_visible()
-    page.evaluate("() => { for (let i = 0; i < 100; i++) { takeTime(200); rideStep(performance.now()); } }")
-    assert "TV tower" not in page.evaluate("$('#toast').textContent")
+    assert not page.evaluate(said)
+    page.evaluate("startMenu()")
+    _riding(page, "race", "center")
+    page.evaluate(_OVER)
+    assert page.evaluate("me.sightsDue.length") == 1
+    page.click("#btnPause")
+    page.click("#btnQuit")
+    page.evaluate(_GATHERED, ["ride", "small-ring", False, None, -60_000])
+    page.wait_for_function("phase === 'countdown'", polling=100)  # its first step rides on: no countdown for it
+    assert not page.evaluate(said)
+    assert page.evaluate("phase") == "race"
 
 
 @pytest.mark.django_db(transaction=True)
