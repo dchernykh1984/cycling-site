@@ -408,7 +408,8 @@ _SECTIONS = {
     "records/": ["routes", "peaks", "curves", "uncounted"],
 }
 # a chart as wide as its box, in the screen's own pixels, with something drawn on it
-_WHOLE = """all => all.map(c => c.offsetWidth === c.parentNode.clientWidth && c.width >= c.offsetWidth
+_WHOLE = """all => all.map(c => c.offsetWidth === c.parentNode.clientWidth
+    && Math.abs(c.width - c.offsetWidth * devicePixelRatio) < 3
     && c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some(one => one))"""
 
 
@@ -419,8 +420,8 @@ _WHOLE = """all => all.map(c => c.offsetWidth === c.parentNode.clientWidth && c.
 def test_every_section_folds_with_its_chart_and_is_so_on_the_next_visit(
     page: Page, live_server, member, part, curves, charts  # noqa: F811
 ):  # fmt: skip
-    """The maintainer, 2026-12-31: the charts too, not the tables alone. One folded as the page opens has no size to be
-    drawn at till it is unfolded."""
+    """The maintainer, 2026-12-31: the charts too, not the tables alone. One folded as the page opens, the phone turned
+    on its side since, is as wide as its box once it is unfolded."""
     WeightEntry.objects.create(user=member, day=_day(40), kg="70", where="training")
     for ago, watts in ((3, 600), (20, 800)):  # of two weeks whatever the day today is
         _ride(member, ago, watts)
@@ -439,6 +440,8 @@ def test_every_section_folds_with_its_chart_and_is_so_on_the_next_visit(
     page.reload()
     expect(parts).to_have_count(len(_SECTIONS[part]))
     assert parts.evaluate_all("all => all.map(one => one.open)") == [key == "uncounted" for key in _SECTIONS[part]]
+    page.evaluate(_FRAME)
+    page.set_viewport_size({"width": 844, "height": 390})
     drawn = page.locator("#training-main canvas")
     for head in heads.all()[: 5 if part == "progress/" else 3]:
         head.click()
