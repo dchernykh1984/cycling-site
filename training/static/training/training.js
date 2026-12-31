@@ -70,10 +70,11 @@
     }, lost);
   }
   // what the last press failed with goes as the next one fails, comes off or opens another tab: pressed again, it stood
-  // there twice
-  function unsay() { var said = main.querySelector(':scope > .alert-danger'); if (said) said.remove(); }
+  // there twice. One that comes off takes away what stood there as it asked the site, not what has failed since
+  function failure() { return main.querySelector(':scope > .alert-danger'); }
+  function unsay(said) { if (said) said.remove(); }
   function failed(error) {
-    unsay();
+    unsay(failure());
     var box = el('div', { class: 'alert alert-danger', role: 'alert', text: say('failed', { why: error.message }) });
     var waiting = main.querySelector('.training-loading');
     if (waiting) waiting.remove();
@@ -367,7 +368,7 @@
     });
     var tabs = ways.map(function (way, k) {
       return el('button', { id: 'training-tab-' + way[0], type: 'button', class: 'btn btn-outline-secondary' + (k ? '' : ' active'), role: 'tab', text: way[1],
-        'data-bs-toggle': 'tab', 'data-bs-target': '#' + panels[k].id, on: { 'show.bs.tab': function () { unsay(); if (k) way[2](panels[k]); } } });
+        'data-bs-toggle': 'tab', 'data-bs-target': '#' + panels[k].id, on: { 'show.bs.tab': function () { unsay(failure()); if (k) way[2](panels[k]); } } });
     });
     clear(main).appendChild(el('div', { class: 'training-plan', 'aria-live': 'off' }, [ // read out whole, a list drawn anew would be too much: what comes of a press says so itself
       el('div', {}, [
@@ -386,12 +387,12 @@
   }
   var listed = 0;
   function list() {
-    var mine = ++listed;
+    var mine = ++listed, before = failure();
     return api('/workouts?today=' + today()).then(function (workouts) {
       if (mine !== listed) return; // read again since
       var box = clear(main.querySelector('.training-workouts'));
       main.querySelector('.training-to-list').textContent = say('workouts_list') + ': ' + workouts.length;
-      unsay();
+      unsay(before);
       if (!workouts.length) box.appendChild(el('p', { class: 'text-body-secondary', text: say('no_workouts') }));
       [[say('dated'), workouts.filter(function (w) { return w.date; })], [say('undated'), workouts.filter(function (w) { return !w.date; })]].forEach(function (group) {
         if (!group[1].length) return;
@@ -440,7 +441,7 @@
       keep(form); // saved: nothing to ask about while the list is read
       return read().then(function () { close(made); });
     }, function () { close(); });
-    unsay();
+    unsay(failure());
     under.hidden = true;
     main.insertBefore(form, under);
     form.scrollIntoView({ block: 'start' });
@@ -968,12 +969,12 @@
       renew().catch(failed);
     }
     function renew(anchor) {
-      var mine = ++turn, days = asked;
+      var mine = ++turn, days = asked, before = failure();
       letGo(); // what was typed is saved by now, or given up
       return read(daysOf(days)).then(function (found) {
         if (mine !== turn) return; // asked for again since
         if (days !== shown) like(shown = days);
-        unsay();
+        unsay(before);
         // drawn again they are not read out whole: the days are, over them, and where the keyboard goes on from (review)
         var made = el('div', { class: 'training-data', 'aria-live': mine > 1 && 'off' });
         draw(made, found, renew);
