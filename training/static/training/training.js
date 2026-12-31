@@ -238,7 +238,7 @@
       return node;
     }
     function y(value) { return height - value / high * (height - 4); }
-    var svg = shape('svg', { viewBox: '0 0 ' + width + ' ' + height, preserveAspectRatio: 'none', role: 'img', 'aria-label': words });
+    var svg = shape('svg', { viewBox: '0 0 ' + width + ' ' + height, preserveAspectRatio: 'none', 'aria-hidden': 'true' }); // the words under it say it
     rows.forEach(function (step) {
       var long = lasts(step) / total * width, ends = heights(step), gap = Math.min(2, long / 4); // a sprint keeps most of its bar
       if (ends) {
