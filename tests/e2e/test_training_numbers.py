@@ -146,6 +146,8 @@ def test_a_mistaken_power_leaves_the_records_and_comes_back(page: Page, live_ser
     page.set_viewport_size({"width": width, "height": 800})
     power, card = page.locator("table .training-power").nth(3), page.locator(".training-looked")
     expect(power).to_have_text("1900")
+    # as dark as the column's words, not in a link's colour: 3.8:1 on the dark skin
+    assert power.evaluate("e => getComputedStyle(e).color === getComputedStyle(e.closest('tr').cells[0]).color")
     power.click()
     expect(power).to_have_attribute("aria-expanded", "true")
     expect(card).to_contain_text("Ride of 1900 W")
