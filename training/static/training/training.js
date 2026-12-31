@@ -401,7 +401,7 @@
       });
       // where they are ridden is said nowhere else on the page (the maintainer, 2026-12-24); a mentor rides their own
       if (C.mine && workouts.length) box.appendChild(el('a', { class: 'training-ride d-inline-block py-2 mt-2', href: C.ride, text: say('ride_them') }));
-    }).catch(failed);
+    }).catch(function (error) { if (mine === listed) failed(error); });
   }
   // what a press has added, said where it was pressed, with the way to it in the list -- once the list has it: pressed
   // before, that way led nowhere
