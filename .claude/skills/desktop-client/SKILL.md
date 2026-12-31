@@ -218,6 +218,10 @@ worked out anew every 40 m.
   bent out beside it (`finer` first: a stay of two points a side does not bend), disc brakes for the rim's.
   `desktop/test/bikes.test.js` measures it for every kind. After a rebuild look at each kind from both sides, from the
   front, and close at the hub, the cranks and the fork's crown.
+- The page's own figure -- the web's, the lower presets', everybody's past 90 m -- keeps the same rules
+  (`makeRider` in `js/riders.js`, `tests/e2e/test_virtual_ride_bike.py`): a flaw found on a model is looked for on it
+  too, and the other way round. How far round the wheels are is one rule for both, `wheelTurn`: by the metres ridden,
+  which `poseRider` is given last; only a picture, where nobody rides, turns them by the pedals.
 - A rider's figure pedals as a rider does (the maintainer, 2026-12-13; `scripts/virtual_ride/build_rider.py`): the
   seat still on the saddle -- the pelvis holds the body's points round the hips, `steady_hips`, and the build prints
   how far they stray over a turn (`SEAT strays`, centimetres: 0.4 for the man, 0.6 for the woman) -- and each leg in one plane, the knee never thrown out
