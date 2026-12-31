@@ -483,7 +483,7 @@ def test_a_workout_planned_in_intervals_icu_is_looked_at_before_it_is_brought(pa
     def one(route: Route):
         asked.append(route.request.url.rsplit("/", 1)[1])
         if asked == ["3"]:
-            return route.fulfill(status=502, json={"detail": "intervals.icu answered 500"})
+            return route.fulfill(status=503, json={"detail": "intervals.icu answered 500"})
         return route.fulfill(json={"id": 3, "name": "Hills", **listed, "description": "Up the hill", "steps": steps})
 
     page.route("**/training/intervals/workouts/*", one)
@@ -754,7 +754,7 @@ def test_a_tab_s_list_is_asked_for_once_at_a_time(page: Page, live_server, membe
 @pytest.mark.django_db(transaction=True)
 def test_a_failure_is_said_once_and_goes_as_the_next_press_works(page: Page, live_server, member):
     down = {"detail": "intervals.icu did not answer"}
-    answers = [{"status": 502, "json": down}] * 3 + [{"json": _PLANNED}]
+    answers = [{"status": 503, "json": down}] * 3 + [{"json": _PLANNED}]
     page.route("**/api/v1/training/intervals/workouts", lambda route: route.fulfill(**answers.pop(0)))
     _with_every_list(page, live_server, member, 1280)
     said = page.locator(".alert-danger")
@@ -796,7 +796,7 @@ def test_the_history_read_anew_says_its_years_once(page: Page, live_server, memb
     def read(route: Route):
         year = int(route.request.url.rsplit("/", 1)[1])
         if year == this_year - 1 and fails and fails.pop():
-            route.fulfill(status=502, json={"detail": "intervals.icu did not answer"})
+            route.fulfill(status=503, json={"detail": "intervals.icu did not answer"})
         else:
             route.fulfill(json={"came": 1, "already": 0, "failed": [], "older": year > this_year - 2})
 
@@ -970,7 +970,7 @@ def test_progress_is_drawn_when_the_week_s_read_from_intervals_icu_fails(page: P
     FtpValue.objects.create(user=member, day=timezone.localdate(), watts=262, kind="estimate", proposed=True)
     page.route(
         "**/api/v1/training/sync/week",
-        lambda route: route.fulfill(status=502, json={"detail": "intervals.icu did not answer"}),
+        lambda route: route.fulfill(status=503, json={"detail": "intervals.icu did not answer"}),
     )
     _open(page, live_server, member, "progress/")
     expect(page.get_by_role("status")).to_contain_text("intervals.icu did not answer")

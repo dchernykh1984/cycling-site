@@ -1664,7 +1664,7 @@ def _from_strava(read):
             raise HttpError(
                 HTTPStatus.CONFLICT, _("Strava no longer accepts this connection: connect it again")
             ) from None
-        raise HttpError(HTTPStatus.BAD_GATEWAY, str(exc)) from None
+        raise HttpError(HTTPStatus.SERVICE_UNAVAILABLE, str(exc)) from None
 
 
 @router.get(

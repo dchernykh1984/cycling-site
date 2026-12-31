@@ -243,14 +243,14 @@ class SegmentsApiTests(MemberClientMixin, TestCase):
     @mock.patch("trainer.strava.requests.request")
     def test_streams_in_another_shape_are_strava_s_trouble(self, call):
         call.return_value = _answer(200, [{"type": "latlng", "data": []}])
-        self.assertEqual(self.client_m.get(f"{API}/strava/segments/101").status_code, 502)
+        self.assertEqual(self.client_m.get(f"{API}/strava/segments/101").status_code, 503)
 
     @mock.patch("trainer.strava.requests.request")
     def test_an_answer_that_is_not_strava_s_is_strava_s_trouble(self, call):
         call.return_value = _answer(200)
         call.return_value.json.side_effect = ValueError("not JSON")
         answer = self.client_m.get(f"{API}/strava/segments")
-        self.assertEqual((answer.status_code, answer.json()["detail"]), (502, "Strava answered without JSON"))
+        self.assertEqual((answer.status_code, answer.json()["detail"]), (503, "Strava answered without JSON"))
 
     @mock.patch("trainer.strava.requests.request")
     def test_a_long_line_is_thinned_to_what_the_page_draws_with_its_end_kept(self, call):
@@ -277,7 +277,7 @@ class SegmentsApiTests(MemberClientMixin, TestCase):
     def test_strava_s_trouble_is_said_and_the_grant_kept(self, call):
         call.return_value = _answer(429)
         answer = self.client_m.get(f"{API}/strava/segments")
-        self.assertEqual((answer.status_code, answer.json()["detail"]), (502, "Strava answered 429"))
+        self.assertEqual((answer.status_code, answer.json()["detail"]), (503, "Strava answered 429"))
         self.assertTrue(StravaConnection.objects.exists())
 
     def test_a_guest_reads_nothing(self):

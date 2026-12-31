@@ -259,7 +259,7 @@ and protocols with the event's upload token. The API has no language prefix.
    climb's category -- and
    `GET /strava/segments/{id}` gives one's line with heights, the member's own times on it (none without Strava's
    subscription) and their best effort's pace, read from Strava each time and kept nowhere; without it both answer
-   409, Strava's trouble 502 (`tests/test_virtual_ride_segments.py`). The page's
+   409, Strava's trouble 503 (`tests/test_virtual_ride_segments.py`). The page's
    settings are kept with the member: `GET /settings` hands back the copy kept and the site's stamp of it,
    `PUT /settings` keeps the page's object (64 KB at most; the setup's folded sections are its `folded`, a list of
    their keys -- `route`, `mode`, `friends`, `rider`, `devices`) under a new stamp when the page names the copy
