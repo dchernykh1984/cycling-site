@@ -106,6 +106,22 @@ def test_a_race_on_a_loop_says_its_finish_and_is_saved_from_the_pause_with_its_c
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_reminder_to_cool_down_said_late_is_read_before_a_sight(page: Page, live_server):
+    """Said once its rider is back from watching another, it stood 1.7 s of its 6: the next sight took its place
+    (review)."""
+    _trainer_in_its_menu(page, live_server)
+    _riding(page, "race", "center")
+    page.evaluate(_OVER)
+    said = page.evaluate(
+        """() => { clockT += 20; drawFrame(200);  // another rider watched meanwhile, the clock going on
+            const late = document.querySelector('#toast').textContent;
+            rideHooks.sight({ name: 'Tower', side: 'right' });
+            return [late, document.querySelector('#toast').textContent]; }"""
+    )
+    assert said == [page.evaluate("t('race.coolDown')")] * 2, said
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_race_over_and_left_unsaved_keeps_nothing(page: Page, live_server):
     """Leaving a race over without saving it keeps neither the race nor its cool-down, as with any other ride."""
     _trainer_in_its_menu(page, live_server)
