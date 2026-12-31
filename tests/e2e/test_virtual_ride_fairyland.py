@@ -393,6 +393,8 @@ def test_a_plate_by_the_road_is_told_as_the_rider_comes_to_it(page: Page, live_s
     name = page.evaluate(
         """() => {
           const p = world.fair.plates[0];
+          // the free ride's word read out first: a plate's, as a sight's, wait till no others are on the screen
+          for (let i = 0; i < 200 && toastT > 0; i++) drawFrame(50);
           me.s = p.s - 60; me.v = 8;
           for (let i = 0; i < 400 && me.s < p.s - 30; i++) drawFrame(50);
           return p.name;
