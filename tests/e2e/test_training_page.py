@@ -23,6 +23,7 @@ from trainer.models import VirtualRide
 from trainer.records import route_names_by_language
 from training import workouts
 from training.models import FtpValue, ReadyWorkout, Workout
+from training.steps import expand
 
 _LASTS = "Time, h:mm:ss"  # the field of a step that lasts a time
 
@@ -391,6 +392,24 @@ def test_workouts_unfold_in_their_places_any_number_of_them_at_once(page: Page, 
     mine.locator("summary").click()
     expect(mine.locator(".training-steps").first).to_be_hidden()
     expect(test.locator(".training-steps")).to_be_visible()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_share_of_ftp_is_told_in_the_watts_the_ride_gives(page: Page, live_server, member):
+    """(#825 review) Half a watt went up on the Plan and to the even one in the ride: 85% of 250 is 212 W there."""
+    FtpValue.objects.create(user=member, day=timezone.localdate(), watts=250, kind="accepted")
+    steps = [{"kind": "power", "min": 1, "pct": share, "pct_hi": share + 4} for share in range(41, 152, 2)]
+    Workout.objects.create(owner=member, author=member, name="Mine", steps=steps)
+    _open(page, live_server, member)
+    fold = page.locator(".training-fold").filter(has=page.get_by_text("Mine", exact=True))
+    fold.locator("summary").click()
+    ridden = expand(steps, 250)["steps"]
+    assert fold.locator(".training-steps").inner_text().split("\n") == [
+        f"1:00, {ride['w_lo']}\u2013{ride['w_hi']} W ({step['pct']}\u2013{step['pct_hi']}% of FTP)"
+        for step, ride in zip(steps, ridden, strict=True)
+    ]
+    held = [ride["w"] for ride in ridden]  # the middles, by which its picture is drawn
+    expect(fold.locator("figcaption")).to_contain_text(f"{min(held)}\u2013{max(held)} W")
 
 
 @pytest.mark.django_db(transaction=True)

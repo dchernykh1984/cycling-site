@@ -199,9 +199,9 @@ gone from the ride; the bike's gears stay in its settings.
   It shows the picture of its steps, as the ride's plan screen draws it: a bar a step, as long as the step and as high
   as its power, or its cadence in a workout with no power, the range and the whole length told under it. Then its steps
   in words: the name or the part, the length, the power, the cadence, the heart rate; a block's steps once, under how
-  many times it is repeated; each step's cues under it. A share of FTP is told in watts with the share after it, and as
-  the share alone to a member without an FTP. A workout planned in intervals.icu is read there as it is unfolded,
-  nothing saved; one that could not be read says why and is asked for again the next time.
+  many times it is repeated; each step's cues under it. A share of FTP is told in the watts the ride gives with the
+  share after it, and as the share alone to a member without an FTP. A workout planned in intervals.icu is read there as
+  it is unfolded, nothing saved; one that could not be read says why and is asked for again the next time.
 
 ### Workouts
 
