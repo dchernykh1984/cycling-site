@@ -229,33 +229,33 @@ def count_power(ride: VirtualRide | ServiceRide, counts: bool) -> None:
     with transaction.atomic():
         # two rides marked at once, one after the other: each would miss the other's mark in what it makes anew
         User.objects.select_for_update(no_key=True).get(pk=ride.user_id)
+        estimates = FtpValue.objects.filter(user=ride.user, kind=Kind.ESTIMATE)
+        in_sight = set(standing(estimates).values_list("pk", flat=True))
         if type(ride).objects.filter(pk=ride.pk).exclude(power_counts=counts).update(power_counts=counts):
             ride.power_counts = counts
             dedup.twins(ride).update(power_counts=counts)  # one ride, one mark
-            _estimates_anew(ride)
+            _estimates_anew(ride, in_sight)
             _threshold_anew(ride)
 
 
 def ride_deleted(ride: VirtualRide) -> None:
-    """A ride whose power does not count is about to be deleted: what hangs on it out of sight (standing) must not come
-    back into sight for want of it. It goes with the ride, or over to its copy from a service, left out as it was."""
-    # shortcut: a day's estimate another ride left out would make by itself goes too, and is not back once that one
-    # counts again; to hang it there, know the rides deleted together: each took the other's (review)
+    """A ride whose power does not count is about to be deleted: what hangs on it out of sight (standing) goes with it,
+    or it would be seen again for want of the ride. Its copy from a service, left out as it was, takes none of it over:
+    that one may have another power, or none, and count again (review)."""
+    # shortcut: a day's estimate its copy or another ride left out would make by itself goes too, and is not back once
+    # that one counts again; to hang it there, know the rides deleted together: each took the other's (review)
     if ride.power_counts:
         return
     User.objects.select_for_update(no_key=True).get(pk=ride.user_id)
-    hidden, copy = FtpValue.objects.filter(ride=ride), dedup.twins(ride).first()
-    if copy:
-        hidden.update(**_fed(copy))
-    else:
-        hidden.delete()
+    FtpValue.objects.filter(ride=ride).delete()
     ThresholdHr.objects.filter(ride=ride).delete()
 
 
-def _estimates_anew(ride: VirtualRide | ServiceRide) -> None:
+def _estimates_anew(ride: VirtualRide | ServiceRide, in_sight: set[int]) -> None:
     """The estimates of the 90 days the ride's efforts count in, each against the FTP in use as it was made. One that
-    nothing makes without a ride that does not count hangs on that ride, out of sight with it and back with it
-    (standing); an accepted FTP stays, chosen by its rider or their mentor."""
+    only rides left out would make hangs on the last of them, out of sight with it (standing). One that no ride there
+    makes was made of a ride deleted since: it stays if it was ``in_sight`` before, else it goes, never seen again of
+    itself (review). An accepted FTP stays, chosen by its rider or their mentor."""
     user, first = ride.user, day_of(ride)
     values = list(FtpValue.objects.filter(user=user, kind=Kind.ESTIMATE, day__range=(first, first + WINDOW)))
     if not values:
@@ -268,14 +268,16 @@ def _estimates_anew(ride: VirtualRide | ServiceRide) -> None:
         read, passed_over = (
             [r for r in among if value.day - WINDOW <= day_of(r) <= value.day] for among in (rides, not_counted)
         )
-        ref = reference(user, value.at)
-        found = _fitted(read, ref, weight_on(user, value.day)) if ref else None
-        if found:
-            value.watts, value.w_prime_j = found
-            hangs_on = read[-1] if day_of(read[-1]) == value.day else None  # the day's last ride, as its save links it
-        elif passed_over:
+        ref, kg = reference(user, value.at), weight_on(user, value.day)
+        found, with_them = (_fitted(some, ref, kg) if ref else None for some in (read, read + passed_over))
+        if with_them and not found:
             hangs_on = passed_over[-1]
+        elif found or value.pk in in_sight:
+            value.watts, value.w_prime_j = found or (value.watts, value.w_prime_j)
+            # the day's last ride that counts, as its save links it
+            hangs_on = read[-1] if read and day_of(read[-1]) == value.day else None
         else:
+            value.delete()
             continue
         for field, of in _fed(hangs_on).items():
             setattr(value, field, of)
