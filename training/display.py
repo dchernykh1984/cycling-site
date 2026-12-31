@@ -6,6 +6,7 @@ their account whatever they open Training on; a mentor's own is the same over ev
 from __future__ import annotations
 
 from django.db import models, transaction
+from django.utils.translation import gettext_lazy as _
 
 from accounts.models import User
 
@@ -13,13 +14,13 @@ from accounts.models import User
 class Period(models.TextChoices):
     """The days Progress and Records are of, up to the reader's own today; the page counts them (``span`` there)."""
 
-    WEEK = "week"
-    MONTH = "month"
-    QUARTER = "quarter"
-    YTD = "ytd"
-    YEAR = "year"
-    ALL = "all"
-    CUSTOM = "custom"  # the two days kept beside it, ``since`` and ``until``
+    WEEK = "week", _("Week")
+    MONTH = "month", _("Month")
+    QUARTER = "quarter", _("3 months")
+    YTD = "ytd", _("Since the start of the year")
+    YEAR = "year", _("Year")
+    ALL = "all", _("All time")
+    CUSTOM = "custom", _("Chosen dates")  # the two days kept beside it, ``since`` and ``until``
 
 
 class Curves(models.TextChoices):
@@ -43,7 +44,7 @@ class Table(models.TextChoices):
 TILT = (5, 85)
 DEFAULTS: dict = {
     "period": Period.QUARTER.value, "since": None, "until": None,
-    "curves": Curves.LINES.value, "turn": 325, "tilt": 25, "hidden_years": [], "open_tables": [],
+    "curves": Curves.LINES.value, "turn": 325, "tilt": 25, "hidden_years": [], "open_tables": [Table.VOLUME.value],
 }  # fmt: skip
 
 

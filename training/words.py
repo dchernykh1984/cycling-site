@@ -23,6 +23,13 @@ def words() -> dict[str, str]:
         "as_table": _("As a table"),
         "day": _("Day"),
         "none_yet": _("Nothing here yet."),
+        # the days Progress and Records are of (FR-712-074)
+        "period": _("Period"),
+        "since": _("From date"),
+        "until": _("To date"),
+        "both_days": _("A period of your own needs its first and its last day"),
+        "days_reversed": _("The period ends before it begins"),
+        "empty_period": _("Nothing in the chosen period."),
         # Plan
         "new_workout": _("New workout"),
         "ready": _("Ready workouts"),
@@ -159,7 +166,9 @@ def words() -> dict[str, str]:
         "len_h": _("%(hours)s h"),
         "add": _("Add"),
         "volume": _("Weekly volume"),
+        "volume_months": _("Monthly volume"),
         "week": _("Week"),
+        "month": _("Month"),
         "rides": _("Rides"),
         "hours": _("Hours"),
         "km": _("Kilometres"),
@@ -193,9 +202,28 @@ def words() -> dict[str, str]:
         "attempts": _("Attempts"),
         "best_power": _("Best average power, W"),
         "peaks": _("Peak powers"),
+        "peaks_why": _("Press a power to see the ride it was set on: a mistaken one need not be counted."),
+        # the ride a power was set on, its power counted or not (FR-712-083)
+        "ride_intervals": _("A ride from intervals.icu"),
+        "ride_climb": _("%(n)s m of climb"),
+        "ride_power": _("%(n)s W on average"),
+        "view_intervals": _("View on intervals.icu"),
+        "uncount": _("Do not count its power"),
+        "uncount_why": _(
+            "Its power leaves the records, the power curves and the FTP estimate; its hours and kilometres stay in the "
+            "volume."
+        ),
+        "count": _("Count its power again"),
+        "uncounted": _("Its power is not counted in the records, the power curves and the FTP estimate."),
+        "uncounted_rides": _("Rides whose power is not counted"),
         "effort": _("Effort"),
         "curves": _("Power curves by year"),
         "year": _("Year"),
         "show_3d": _("3D"),
         "show_2d": _("2D"),
+        "turn_left": _("Turn to the left"),
+        "turn_right": _("Turn to the right"),
+        "turn_up": _("Tilt up"),
+        "turn_down": _("Tilt down"),
+        "turn_drag": _("Drag the chart to turn it."),
     }

@@ -39,7 +39,7 @@
     var parts = day.split('-'), text = Number(parts[2]) + ' ' + C.date_words.months[parts[1] - 1];
     return C.date_words.year_first ? parts[0] + ' ' + text : text + ' ' + parts[0];
   }
-  function inFigures(day) { return day.split('-').reverse().join('.'); }
+  function inFigures(day) { return day.split('-').reverse().join('.'); } // a month too: 10.2026
   // Chrome has no Kazakh numbers and would write them the English way
   var NUMBERS = document.documentElement.lang.slice(0, 2) === 'en' ? 'en' : 'ru';
   function figure(n) { return n.toLocaleString(NUMBERS, { useGrouping: false, maximumFractionDigits: 2 }); }
@@ -50,7 +50,7 @@
     options = options || {};
     var url = C.api + path;
     if (C.member && !options.own) url += (url.indexOf('?') < 0 ? '?' : '&') + 'member=' + C.member;
-    var init = { method: options.method || 'GET', credentials: 'same-origin', headers: { 'X-CSRFToken': csrf(), 'Accept-Language': document.documentElement.lang } };
+    var init = { method: options.method || 'GET', credentials: 'same-origin', keepalive: !!options.keepalive, headers: { 'X-CSRFToken': csrf(), 'Accept-Language': document.documentElement.lang } };
     if (options.body !== undefined) { init.headers['Content-Type'] = 'application/json'; init.body = JSON.stringify(options.body); }
     // no connection, an answer cut off: the browser's own error is a program's English
     function lost() { throw new Error(say('no_site')); }
@@ -76,7 +76,7 @@
     var box = el('div', { class: 'alert alert-danger', role: 'alert', text: say('failed', { why: error.message }) });
     var waiting = main.querySelector('.training-loading');
     if (waiting) waiting.remove();
-    main.insertBefore(box, main.firstChild);
+    main.insertBefore(box, main.querySelector(':scope > .training-data') || main.firstChild);
     box.scrollIntoView({ block: 'nearest' });
   }
   // what a button opens: over the page on a computer; on a phone under the button's own row, or it leaves the
@@ -122,6 +122,32 @@
       node.disabled = false;
       if (had && document.activeElement === document.body) node.focus({ preventScroll: true });
     });
+  }
+  // how the reader likes Training shown, whoever's is open (FR-712-074): each choice goes to their account as it is made, one
+  // call at a time and the rest in the next; with no connection it waits for the next choice
+  var D = C.display, unkept = null, keeping = false;
+  function like(chosen) {
+    Object.assign(D, chosen);
+    unkept = Object.assign(unkept || {}, chosen);
+    if (keeping) return;
+    var going = unkept;
+    unkept = null;
+    keeping = true;
+    api('/display', { method: 'PATCH', own: true, keepalive: true, body: going }).then(function () {
+      keeping = false;
+      if (unkept) like({});
+    }, function (error) {
+      keeping = false;
+      if (!error.status) unkept = Object.assign(going, unkept);
+    });
+  }
+  // a table under its chart, folded or open as the reader left it
+  function fold(key, words, inside) {
+    function kept() { return D.open_tables.indexOf(key) >= 0; }
+    return el('details', { class: 'mb-3', open: kept(), on: { toggle: function (event) {
+      var open = event.target.open;
+      if (open !== kept()) like({ open_tables: D.open_tables.filter(function (one) { return one !== key; }).concat(open ? key : []) });
+    } } }, [el('summary', { text: words }), inside]);
   }
   function table(head, rows) {
     return el('div', { class: 'table-responsive' }, el('table', { class: 'table table-sm' }, [
@@ -550,11 +576,11 @@
   function flat(steps) { return steps.reduce(function (all, step) { return all.concat(step, step.steps || []); }, []); }
   // what comes or goes above ``control`` as ``draw`` runs moves the page by as much: the control, or the one drawn in its
   // place, stays where it was
-  function steady(control, draw) {
+  function steady(control, draw, anew) {
     var same = main.getElementsByTagName(control.tagName), place = [].indexOf.call(same, control);
     var top = control.getBoundingClientRect().top;
     draw();
-    var now = control.isConnected ? control : same[place];
+    var now = control.isConnected ? control : anew ? anew() : same[place];
     if (now) window.scrollBy({ top: now.getBoundingClientRect().top - top, behavior: 'instant' });
   }
   // the member has set it, at ``control``: its line goes
@@ -811,14 +837,107 @@
     form.scrollIntoView({ block: 'start' });
   }
 
+  // --------------------------------------------- the days of Progress and Records
+  // a period goes on to the reader's own today, as the statistics' do (stats/report.py), but for the two days they chose;
+  // nothing is cut off there: east of the reader a member's rides and weight are a day ahead
+  var LASTS = { week: 7, month: 30, quarter: 90, year: 365 };
+  function spanOf(chosen) {
+    if (chosen.period === 'custom') return [chosen.since, chosen.until];
+    if (chosen.period === 'all') return ['', ''];
+    var first = new Date();
+    if (chosen.period === 'ytd') first.setMonth(0, 1); else first.setDate(first.getDate() - LASTS[chosen.period] + 1);
+    return [dayOf(first), ''];
+  }
+  function daysOf(chosen) {
+    var span = spanOf(chosen);
+    return (span[0] && '?since=' + span[0]) + (span[1] && '&until=' + span[1]);
+  }
+  // Progress or Records (issue #813): the period over them and, under it, what ``draw`` makes of what ``read`` gives for its
+  // days. Another period reads those numbers alone anew: the control stays as it stands, the old numbers wait greyed for the
+  // new ones, and the choice is kept once they are here. Gives what reads them again after a change -- the page held still by
+  // ``anchor()``, which finds the control pressed, or the one now in its place
+  function board(read, draw) {
+    var shown = { period: D.period, since: D.since, until: D.until }, asked = shown, turn = 0;
+    var data = el('div', { class: 'training-data' }, el('p', { class: 'text-body-secondary training-loading', text: say('loading') }));
+    var period = el('select', { class: 'form-select', autocomplete: 'off', on: { change: function () {
+      // the days to begin with are those looked at, of the whole history its last three months
+      var span = spanOf(asked.period === 'all' ? { period: 'quarter' } : asked);
+      choose(period.value === 'custom' ? { period: 'custom', since: span[0], until: span[1] || today() } : { period: period.value });
+    } } }, C.periods.map(function (one) { return el('option', { value: one[0], text: one[1] }); }));
+    // a year half typed is before the first day there can be: nothing is asked for it
+    var ends = ['since', 'until'].map(function (key) {
+      return el('input', { type: 'date', class: 'form-control', min: '1990-01-01', max: '2100-12-31', autocomplete: 'off', 'aria-describedby': 'training-days', on: { change: function () {
+        choose({ period: 'custom', since: ends[0].value, until: ends[1].value });
+      } } });
+    });
+    var typed = ends.map(function (end, k) { return el('label', { class: 'form-label mb-0' }, [say(k ? 'until' : 'since'), end]); });
+    var line = el('p', { id: 'training-days', class: 'small mb-3', 'aria-live': 'polite' });
+    function put(chosen) {
+      var span = spanOf(chosen), custom = chosen.period === 'custom';
+      period.value = chosen.period;
+      typed.forEach(function (label, k) { label.hidden = !custom; if (custom && ends[k].value !== span[k]) ends[k].value = span[k]; });
+      tell(custom || !span[0] ? '' : inFigures(span[0]) + ' \u2013 ' + inFigures(today()));
+    }
+    function tell(text, wrong) {
+      line.textContent = text || '\u00a0'; // the line holds its place
+      line.className = 'small mb-3 ' + (wrong ? 'text-danger' : 'text-body-secondary');
+    }
+    function choose(chosen) {
+      if (!mayGo()) return put(asked);
+      if (chosen.period === 'custom') {
+        var wrong = !chosen.since || !chosen.until ? 'both_days' : chosen.since > chosen.until ? 'days_reversed' : '';
+        if (wrong || ends.some(function (end) { return !typed[0].hidden && !end.validity.valid; })) {
+          if (typed[0].hidden) put(chosen);
+          return tell(wrong && say(wrong), true);
+        }
+      }
+      put(asked = chosen);
+      data.inert = true;
+      renew().catch(failed);
+    }
+    function renew(anchor) {
+      var mine = ++turn, days = asked;
+      letGo(); // what was typed is saved by now, or given up
+      return read(daysOf(days)).then(function (found) {
+        if (mine !== turn) return; // asked for again since
+        if (days !== shown) like(shown = days);
+        unsay();
+        var made = el('div', { class: 'training-data' }), held = anchor && anchor();
+        draw(made, found, renew);
+        // whole, off the page, and shown in one step: drawn piece by piece, Chromium threw a mentor up the page (review)
+        function swap() { data.replaceWith(made); data = keep(made); }
+        if (!held) return swap();
+        steady(held, swap, anchor);
+        var now = anchor();
+        if (now && document.activeElement === document.body) now.focus({ preventScroll: true }); // the pressed one is gone
+      }, function (error) {
+        if (mine !== turn) return;
+        data.inert = false;
+        put(asked = shown);
+        throw error;
+      });
+    }
+    clear(main).appendChild(el('div', { class: 'training-period d-flex flex-wrap align-items-end gap-2 mb-1' }, [el('label', { class: 'form-label mb-0' }, [say('period'), period])].concat(typed)));
+    main.appendChild(line);
+    main.appendChild(data);
+    put(shown);
+    return renew;
+  }
+
   // ------------------------------------------------------------- Progress
   function skin(name) { return getComputedStyle(document.body).getPropertyValue(name).trim(); }
-  if (window.Chart) Chart.defaults.color = skin('--bs-body-color'); // its own grey is lost on a dark skin
-  // a part with nothing in it yet says what will fill it (FR-712-073)
-  function nothing(empty) { return el('p', { class: 'text-body-secondary', text: say(empty) }); }
-  function chart(points, names, empty) {
-    // a chart and the same numbers as a table beside it (FR-712-072), as the owner's dashboard draws them; with no
-    // number at all -- watts per kilogram without a weight --, words, not an empty frame over a head without rows
+  if (window.Chart) {
+    Chart.defaults.color = skin('--bs-body-color'); // its own grey is lost on a dark skin
+    Chart.defaults.locale = NUMBERS;
+  }
+  // a part with nothing in it yet says what will fill it (FR-712-073), one of chosen days that they are what is empty
+  function nothing(empty, always) {
+    var ofDays = always || D.period === 'all' ? [] : [say('empty_period')];
+    return el('p', { class: 'text-body-secondary', text: ofDays.concat(empty ? say(empty) : []).join(' ') });
+  }
+  // a chart and, folded under it, the same numbers as a table (FR-712-072), or the ``whole`` one they are of; with no
+  // number at all -- watts per kilogram without a weight --, words, not an empty frame over a head without rows
+  function chart(key, points, names, empty, whole) {
     if (!points.some(function (p) { return p.slice(1).some(function (v) { return v !== null && v !== undefined; }); })) return nothing(empty);
     points = points.map(function (p) { return [inFigures(p[0])].concat(p.slice(1)); });
     var holder = el('div', {});
@@ -831,87 +950,100 @@
         return { label: name, data: points.map(function (p) { return p[k + 1]; }), borderColor: looks[k % 3][0], borderDash: looks[k % 3][1], backgroundColor: 'transparent', borderWidth: 2, pointRadius: 2, spanGaps: true };
       }) }, options: { maintainAspectRatio: false, animation: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { display: names.length > 1 } } } });
     }
-    holder.appendChild(el('details', { class: 'mb-3' }, [el('summary', { text: say('as_table') }), table([say('day')].concat(names), points.map(function (p) { return p.map(function (v) { return v === null || v === undefined ? '' : String(v); }); }))]));
+    holder.appendChild(fold(key, say('as_table'), whole || table([say('day')].concat(names), points.map(function (p) {
+      return p.map(function (v, k) { return k ? (v === null || v === undefined ? '' : figure(v)) : v; });
+    }))));
     return holder;
   }
-  var entriesOpen = false; // the weight entries' list, open again after a delete from it
   function progress() {
-    letGo();
+    var read = null; // what the week's read from intervals.icu says, once
+    var renew = board(function (days) {
+      // the member's own entries, each to delete when it was a mistake (FR-712-050, review)
+      return Promise.all([api('/progress' + days), api('/ftp'), api('/threshold-hr'), api('/weight')]);
+    }, function (box, found, renew) {
+      if (read && read.came) box.appendChild(el('div', { class: 'alert alert-success', role: 'status', text: say('week_read', { came: read.came }) }));
+      // a read that went well answers its failures as an empty list: nothing to say then (review)
+      if (read && read.failed && read.failed.length) box.appendChild(el('div', { class: 'alert alert-warning', role: 'status', text: say('failed', { why: read.failed.join('; ') }) }));
+      read = null;
+      ftpPart(box, found[0], found[1], renew);
+      thresholdPart(box, found[0], found[2]);
+      weightPart(box, found[0], found[3], renew);
+      volumePart(box, found[0]);
+      if (C.intervals) box.appendChild(historyButton());
+    });
     // the week's read from intervals.icu: asked a moment ago (429) it says nothing, failed it says why -- either way the
     // rest of Progress is drawn (review)
     var synced = C.intervals ? api('/sync/week', { method: 'POST' }).catch(function (error) { return error.status === 429 ? null : { failed: [error.message] }; }) : Promise.resolve(null);
-    return synced.then(function (read) {
-      // the member's own entries, each to delete when it was a mistake (FR-712-050, review)
-      return Promise.all([api('/progress'), api('/ftp'), api('/threshold-hr'), api('/weight')]).then(function (found) {
-        var p = found[0], ftp = found[1], hr = found[2], entries = found[3];
-        // made whole off the page, in one element, and shown in one step: drawn piece by piece, or put up as many pieces
-        // at once, Chromium threw a mentor up the page (review)
-        var shown = document.getElementById('training-main'), main = el('div', {});
-        if (read && read.came) main.appendChild(el('div', { class: 'alert alert-success', role: 'status', text: say('week_read', { came: read.came }) }));
-        // a read that went well answers its failures as an empty list: nothing to say then (review)
-        if (read && read.failed && read.failed.length) main.appendChild(el('div', { class: 'alert alert-warning', role: 'status', text: say('failed', { why: read.failed.join('; ') }) }));
-        // FTP: the one the ride uses, the one waiting, the history in watts and per kilogram
-        main.appendChild(el('h2', { class: 'h5', text: say('ftp') }));
-        main.appendChild(el('p', { text: ftp.reference ? say('ftp_now', { w: ftp.reference }) : say('no_ftp') }));
-        if (ftp.waiting) main.appendChild(el('div', { class: 'd-flex gap-2 align-items-center mb-2' }, [
-          el('span', { text: say('waiting', { w: ftp.waiting.watts }) + ' (' + say('kind_' + ftp.waiting.kind) + ', ' + inFigures(ftp.waiting.day) + ')' }),
-          button(say('accept'), function () { return api('/ftp/' + ftp.waiting.id + '/accept', { method: 'POST' }).then(progress).catch(failed); }, 'btn-primary')
-        ]));
-        var estimates = p.ftp.filter(function (v) { return v.kind === 'estimate'; });
-        var accepted = p.ftp.filter(function (v) { return v.kind === 'accepted'; });
-        // another service's FTP, as a point beside them where the site shows it (FR-712-042)
-        var services = p.ftp.filter(function (v) { return v.kind === 'service'; });
-        var days = Array.from(new Set(estimates.concat(accepted, services).map(function (v) { return v.day; }))).sort();
-        function on(list, day, key) { var hit = list.filter(function (v) { return v.day === day; }).pop(); return hit ? hit[key] : null; }
-        var withServices = services.length ? [say('kind_service') + ', ' + say('w')] : [];
-        if (days.length) main.appendChild(chart(days.map(function (d) { return [d, on(estimates, d, 'watts'), on(accepted, d, 'watts')].concat(services.length ? [on(services, d, 'watts')] : []); }), [say('kind_estimate') + ', ' + say('w'), say('kind_accepted') + ', ' + say('w')].concat(withServices)));
-        main.appendChild(el('h3', { class: 'h6', text: say('w_per_kg') }));
-        main.appendChild(chart(days.map(function (d) { return [d, on(estimates, d, 'w_per_kg'), on(accepted, d, 'w_per_kg')]; }), [say('kind_estimate'), say('kind_accepted')], 'empty_w_per_kg'));
-        // threshold heart rate and its zones
-        main.appendChild(el('h2', { class: 'h5 mt-3', text: say('threshold') }));
-        if (hr.length) {
-          var last = hr[hr.length - 1];
-          main.appendChild(el('p', { text: last.bpm + ' ' + say('bpm') + ' (' + inFigures(last.day) + ')' }));
-          // a zone runs from its start to below the next one's: no beat in two zones (review)
-          main.appendChild(table([say('zones'), say('bpm')], last.zones.map(function (z, k) { return [say('zone', { n: k + 1 }), z[0] === null ? '<' + z[1] : z[1] === null ? z[0] + '+' : z[0] + '\u2013' + (z[1] - 1)]; })));
-          main.appendChild(chart(hr.map(function (v) { return [v.day, v.bpm]; }), [say('threshold')]));
-        } else main.appendChild(nothing('empty_threshold'));
-        // weight: the member types it, or their mentor
-        main.appendChild(el('h2', { class: 'h5 mt-3', text: say('weight') }));
-        // nothing logged yet: the ride's kept weight, for one press of the member's (FR-712-051); with none kept, typed
-        if (C.mine && !p.weight.length && p.ride_kg !== null) main.appendChild(el('div', { class: 'd-flex flex-wrap gap-2 align-items-center mb-2' }, [
-          el('span', { text: say('weight_confirm', { kg: p.ride_kg }) }),
-          button(say('weight_yes'), function () { return api('/weight', { method: 'POST', body: { kg: p.ride_kg, day: today() } }).then(progress).catch(failed); }, 'btn-primary')
-        ]));
-        var kg = el('input', { type: 'number', step: '0.1', min: 10, max: 160, inputmode: 'decimal', class: 'form-control form-control-sm', required: true });
-        var day = el('input', { type: 'date', class: 'form-control form-control-sm', value: today(), max: today(), required: true });
-        var add = el('button', { type: 'submit', class: 'btn btn-sm btn-primary mb-1', text: say('add') });
-        main.appendChild(el('form', { class: 'd-flex gap-2 mb-2 align-items-end', on: { submit: function (event) {
-          event.preventDefault();
-          waits(add, api('/weight', { method: 'POST', body: { kg: Number(kg.value), day: day.value } }).then(progress).catch(failed));
-        } } }, [field(say('weight') + ', ' + say('kg'), kg), field(say('day'), day), add]));
-        main.appendChild(chart(p.weight.map(function (v) { return [v.day, v.value]; }), [say('weight') + ', ' + say('kg')], 'empty_weight'));
-        // a delete asks first, as a workout's does, and the list stays open for the next one (review)
-        if (entries.length) main.appendChild(el('details', { class: 'mb-3', open: entriesOpen }, [el('summary', { text: say('weight_entries') }),
-          table([say('day'), say('weight') + ', ' + say('kg'), ''], entries.slice().sort(function (a, b) { return a.day < b.day ? 1 : -1; }).map(function (entry) {
-            return [inFigures(entry.day), String(entry.kg), button(say('delete'), function () {
-              if (!window.confirm(say('confirm_delete_weight', { day: inFigures(entry.day) }))) return;
-              entriesOpen = true;
-              return api('/weight/' + entry.id, { method: 'DELETE' }).then(progress).catch(failed);
-            }, 'btn-outline-danger')];
-          }))]));
-        entriesOpen = false;
-        // the weekly volume
-        main.appendChild(el('h2', { class: 'h5 mt-3', text: say('volume') }));
-        // hours alone on the chart: kilometres on the same axis flattened them; every sum is in the table
-        main.appendChild(chart(p.weeks.map(function (w) { return [w.week, w.hours]; }), [say('hours')], 'empty_volume'));
-        if (p.weeks.length) main.appendChild(table([say('week'), say('rides'), say('hours'), say('km'), say('climb'), say('kcal')], p.weeks.slice().reverse().map(function (w) {
-          return [inFigures(w.week), String(w.rides), String(w.hours), String(w.km), String(w.climb_m), w.kcal + (w.estimate ? ' (' + say('estimate') + ')' : '')];
-        })));
-        if (C.intervals) main.appendChild(historyButton());
-        clear(shown).appendChild(keep(main));
-      });
-    });
+    return synced.then(function (said) { read = said; return renew(); });
+  }
+  // the FTP the ride uses and the one waiting, whatever the days; under them the days' own in watts and per kilogram
+  function ftpPart(box, p, ftp, renew) {
+    box.appendChild(el('h2', { class: 'h5', text: say('ftp') }));
+    box.appendChild(el('p', { text: ftp.reference ? say('ftp_now', { w: ftp.reference }) : say('no_ftp') }));
+    if (ftp.waiting) box.appendChild(el('div', { class: 'd-flex gap-2 align-items-center mb-2' }, [
+      el('span', { text: say('waiting', { w: ftp.waiting.watts }) + ' (' + say('kind_' + ftp.waiting.kind) + ', ' + inFigures(ftp.waiting.day) + ')' }),
+      button(say('accept'), function () { return api('/ftp/' + ftp.waiting.id + '/accept', { method: 'POST' }).then(function () { return renew(); }).catch(failed); }, 'btn-primary')
+    ]));
+    var estimates = p.ftp.filter(function (v) { return v.kind === 'estimate'; });
+    var accepted = p.ftp.filter(function (v) { return v.kind === 'accepted'; });
+    // another service's FTP, as a point beside them where the site shows it (FR-712-042)
+    var services = p.ftp.filter(function (v) { return v.kind === 'service'; });
+    var days = Array.from(new Set(estimates.concat(accepted, services).map(function (v) { return v.day; }))).sort();
+    function on(list, day, key) { var hit = list.filter(function (v) { return v.day === day; }).pop(); return hit ? hit[key] : null; }
+    var withServices = services.length ? [say('kind_service') + ', ' + say('w')] : [];
+    if (days.length) box.appendChild(chart('ftp', days.map(function (d) { return [d, on(estimates, d, 'watts'), on(accepted, d, 'watts')].concat(services.length ? [on(services, d, 'watts')] : []); }), [say('kind_estimate') + ', ' + say('w'), say('kind_accepted') + ', ' + say('w')].concat(withServices)));
+    else if (ftp.history.length && D.period !== 'all') box.appendChild(nothing());
+    box.appendChild(el('h3', { class: 'h6', text: say('w_per_kg') }));
+    box.appendChild(chart('w_per_kg', days.map(function (d) { return [d, on(estimates, d, 'w_per_kg'), on(accepted, d, 'w_per_kg')]; }), [say('kind_estimate'), say('kind_accepted')], 'empty_w_per_kg'));
+  }
+  // the threshold heart rate and its zones as they are now; under them the days' own
+  function thresholdPart(box, p, all) {
+    box.appendChild(el('h2', { class: 'h5 mt-3', text: say('threshold') }));
+    if (!all.length) { box.appendChild(nothing('empty_threshold', true)); return; }
+    var last = all[all.length - 1];
+    box.appendChild(el('p', { text: last.bpm + ' ' + say('bpm') + ' (' + inFigures(last.day) + ')' }));
+    // a zone runs from its start to below the next one's: no beat in two zones (review)
+    box.appendChild(table([say('zones'), say('bpm')], last.zones.map(function (z, k) { return [say('zone', { n: k + 1 }), z[0] === null ? '<' + z[1] : z[1] === null ? z[0] + '+' : z[0] + '\u2013' + (z[1] - 1)]; })));
+    box.appendChild(chart('threshold', p.threshold_hr.map(function (v) { return [v.day, v.value]; }), [say('threshold')]));
+  }
+  // the weight: the member types it, or their mentor
+  function weightPart(box, p, entries, renew) {
+    box.appendChild(el('h2', { class: 'h5 mt-3', text: say('weight') }));
+    function log(kg, day) { return api('/weight', { method: 'POST', body: { kg: kg, day: day } }).then(function () { return renew(); }).catch(failed); }
+    // nothing logged yet: the ride's kept weight, for one press of the member's (FR-712-051); with none kept, typed
+    if (C.mine && !entries.length && p.ride_kg !== null) box.appendChild(el('div', { class: 'd-flex flex-wrap gap-2 align-items-center mb-2' }, [
+      el('span', { text: say('weight_confirm', { kg: figure(p.ride_kg) }) }),
+      button(say('weight_yes'), function () { return log(p.ride_kg, today()); }, 'btn-primary')
+    ]));
+    var kg = el('input', { type: 'number', step: '0.1', min: 10, max: 160, inputmode: 'decimal', class: 'form-control form-control-sm', required: true });
+    var day = el('input', { type: 'date', class: 'form-control form-control-sm', value: today(), max: today(), required: true });
+    var add = el('button', { type: 'submit', class: 'btn btn-sm btn-primary mb-1', text: say('add') });
+    box.appendChild(el('form', { class: 'd-flex gap-2 mb-2 align-items-end', on: { submit: function (event) {
+      event.preventDefault();
+      waits(add, log(Number(kg.value), day.value));
+    } } }, [field(say('weight') + ', ' + say('kg'), kg), field(say('day'), day), add]));
+    box.appendChild(chart('weight', p.weight.map(function (v) { return [v.day, v.value]; }), [say('weight') + ', ' + say('kg')], 'empty_weight'));
+    var span = spanOf(D);
+    entries = entries.filter(function (entry) { return (!span[0] || entry.day >= span[0]) && (!span[1] || entry.day <= span[1]); });
+    // a delete asks first, as a workout's does
+    if (entries.length) box.appendChild(fold('weight_entries', say('weight_entries'),
+      table([say('day'), say('weight') + ', ' + say('kg'), ''], entries.sort(function (a, b) { return a.day < b.day ? 1 : -1; }).map(function (entry) {
+        return [inFigures(entry.day), figure(entry.kg), button(say('delete'), function () {
+          if (!window.confirm(say('confirm_delete_weight', { day: inFigures(entry.day) }))) return;
+          return api('/weight/' + entry.id, { method: 'DELETE' }).then(function () { return renew(); }).catch(failed);
+        }, 'btn-outline-danger')];
+      }))));
+  }
+  // the volume by weeks; over more than a year, by months (issue #813): five years of weeks were a table of 260 rows
+  function volumePart(box, p) {
+    var weeks = p.weeks, long = weeks.length && new Date(weeks[weeks.length - 1].week) - new Date(weeks[0].week) > 366 * 864e5;
+    var by = long ? 'month' : 'week', rows = long ? p.months.map(function (m) { return Object.assign({}, m, { month: m.month.slice(0, 7) }); }) : weeks;
+    box.appendChild(el('h2', { class: 'h5 mt-3', text: say(long ? 'volume_months' : 'volume') }));
+    // hours alone on the chart: kilometres on the same axis flattened them; every sum is in the table
+    box.appendChild(chart('volume', rows.map(function (w) { return [w[by], w.hours]; }), [say('hours')], 'empty_volume',
+      table([say(by), say('rides'), say('hours'), say('km'), say('climb'), say('kcal')], rows.slice().reverse().map(function (w) {
+        return [inFigures(w[by]), String(w.rides), figure(w.hours), figure(w.km), figure(w.climb_m), w.kcal + (w.estimate ? ' (' + say('estimate') + ')' : '')];
+      }))));
   }
   // the whole history, a year at a time, newest first, until intervals.icu has nothing older (FR-712-060)
   function historyButton() {
@@ -940,46 +1072,137 @@
   // what a record is of, and when it was set under it, small: a column of its own put a phone's last one out of sight
   // (#778 review), and this first column is wide enough for both
   function setAt(what, iso) { return [what, el('div', { class: 'small text-body-secondary', text: atTime(iso) })]; }
+  // a ride as its power is judged by (FR-712-083): where and when it was, how long, how high and how hard, its pages at the
+  // services and, pressed, its power counted no more or again
+  function rideCard(ride, count) {
+    function link(url, text) { return url ? el('a', { href: url, class: 'fw-semibold text-nowrap', target: '_blank', rel: 'noopener', text: text }) : null; }
+    var facts = [ride.kind.toLowerCase(), clock(ride.duration_s), figure(Math.round(ride.distance_m / 100) / 10) + ' ' + say('unit_km'),
+      ride.climb_m ? say('ride_climb', { n: ride.climb_m }) : '', ride.avg_power_w ? say('ride_power', { n: ride.avg_power_w }) + (ride.measured ? '' : ' (' + say('estimate') + ')') : ''];
+    return el('div', { class: 'training-ride small' }, [
+      el('div', {}, [el('strong', { text: ride.name || say('ride_intervals') }), ' ', el('span', { class: 'text-body-secondary', text: atTime(ride.finished_at) })]),
+      el('div', { text: facts.filter(Boolean).join(', ') }),
+      el('div', {}, ride.peaks.reduce(function (all, p, k) { return all.concat(k ? ', ' : ' ', el('span', { class: 'text-nowrap', text: seconds(p.seconds) + ' \u2013 ' + p.watts + ' ' + say('w') })); }, [say('peaks') + ':'])),
+      el('div', { class: 'd-flex flex-wrap align-items-center gap-3 mt-1' }, [
+        button(say(ride.power_counts ? 'uncount' : 'count'), count),
+        link(ride.strava_url, 'View on Strava'), link(ride.intervals_url, say('view_intervals'))
+      ]),
+      el('div', { class: 'form-text mt-1', text: say(ride.power_counts ? 'uncount_why' : 'uncounted') })
+    ]);
+  }
+  var looked = null; // the ride a power pressed was set on, and where its card stands: kept as its power is counted or not
   function records() {
-    return api('/records').then(function (r) {
-      clear(main);
-      main.appendChild(el('h2', { class: 'h5', text: say('route_records') }));
-      main.appendChild(r.routes.length ? table([say('route'), say('time'), say('attempts'), say('best_power')], r.routes.map(function (x) {
-        return [setAt(x.route_name, x.finished_at), clock(x.duration_s), String(x.attempts), x.best_avg_power_w === null ? '' : String(x.best_avg_power_w)];
-      })) : nothing('empty_routes'));
-      main.appendChild(el('h2', { class: 'h5 mt-3', text: say('peaks') }));
-      main.appendChild(r.peaks.length ? table([say('effort'), say('w')], r.peaks.map(function (x) { return [setAt(seconds(x.seconds), x.finished_at), String(x.watts)]; })) : nothing('empty_powers'));
-      main.appendChild(el('h2', { class: 'h5 mt-3', text: say('curves') }));
-      r.years = r.years.filter(function (y) { return y.peaks.length; }); // rides without power draw no curve (review)
-      if (!r.years.length) { main.appendChild(nothing('empty_powers')); return; }
-      var lengths = Array.from(new Set([].concat.apply([], r.years.map(function (y) { return y.peaks.map(function (p) { return p.seconds; }); })))).sort(function (a, b) { return a - b; });
-      function watts(year, s) { var hit = year.peaks.filter(function (p) { return p.seconds === s; })[0]; return hit ? hit.watts : null; }
-      var flat = el('div', {});
-      var canvas = el('canvas', { role: 'img', 'aria-label': say('curves') });
-      flat.appendChild(el('div', { class: 'training-chart mb-2' }, canvas));
-      if (window.Chart) new Chart(canvas, { type: 'line', data: { labels: lengths.map(seconds), datasets: r.years.map(function (year, k) {
-        return { label: String(year.year), data: lengths.map(function (s) { return watts(year, s); }), borderWidth: 2, pointRadius: 2, spanGaps: true, borderColor: 'hsl(' + (k * 67 % 360) + ' 60% 45%)', backgroundColor: 'transparent' };
-      }) }, options: { maintainAspectRatio: false, animation: false, interaction: { mode: 'index', intersect: false } } });
-      var solid = el('div', { class: 'd-none' }, el('canvas', { class: 'training-3d', role: 'img', 'aria-label': say('curves') }));
-      var toggle = button(say('show_3d'), function () {
-        var three = solid.classList.contains('d-none');
-        solid.classList.toggle('d-none', !three); flat.classList.toggle('d-none', three);
-        toggle.textContent = three ? say('show_2d') : say('show_3d');
-        toggle.setAttribute('aria-pressed', three ? 'true' : 'false');
-        if (three && window.drawCurve3d) window.drawCurve3d(solid.firstChild, r.years, lengths, { length: seconds, w: say('w') });
+    return board(function (days) { return api('/records' + days); }, drawRecords)();
+  }
+  function drawRecords(box, r, renew) {
+    var rides = {}, powers = [], places = {}, card = null, days = daysOf(D);
+    r.rides.forEach(function (ride) { rides[ride.source + '/' + ride.id] = ride; });
+    function counts(ride, anchor) {
+      return api('/rides/' + ride.source + '/' + ride.id + '/power', { method: 'PUT', body: { counts: !ride.power_counts } }).then(function () { return renew(anchor); }).catch(failed);
+    }
+    function same(a, b) { return a && b && a.ride === b.ride && a.at === b.at && a.seconds === b.seconds; }
+    // the card under the row of the effort it was asked for at -- where that row was, if no ride is left in it -- or under
+    // the curves
+    function look(place) {
+      if (card) card.remove();
+      card = null;
+      looked = place && places[place.at] && rides[place.ride] ? place : null;
+      powers.forEach(function (one) { one.node.setAttribute('aria-expanded', String(!!same(one.place, looked))); });
+      if (!looked) return;
+      var lengths = places[place.at].lengths, inside = rideCard(rides[place.ride], function () {
+        return counts(rides[place.ride], function () { return main.querySelector('.training-looked button'); });
       });
-      // drawn again at the box's new size when the window changes (a phone turned)
-      window.addEventListener('resize', function () {
-        if (!solid.classList.contains('d-none') && document.body.contains(solid) && window.drawCurve3d) window.drawCurve3d(solid.firstChild, r.years, lengths, { length: seconds, w: say('w') });
-      });
-      toggle.setAttribute('aria-pressed', 'false');
-      main.appendChild(el('div', { class: 'mb-2' }, toggle));
-      main.appendChild(flat);
-      main.appendChild(solid);
-      main.appendChild(el('details', { class: 'mb-3' }, [el('summary', { text: say('as_table') }), table([say('effort')].concat(r.years.map(function (y) { return String(y.year); })), lengths.map(function (s) {
-        return [seconds(s)].concat(r.years.map(function (y) { var w = watts(y, s); return w === null ? '' : String(w); }));
-      }))]));
-    });
+      if (!lengths) { places[place.at].box.appendChild(card = el('div', { class: 'training-looked mb-3' }, inside)); return; }
+      var rows = places[place.at].box.querySelector('tbody'), longer = lengths.findIndex(function (s) { return s > place.seconds; });
+      card = el('tr', { class: 'training-looked' }, el('td', { colspan: rows.rows[0].cells.length }, inside));
+      rows.insertBefore(card, longer < 0 ? null : rows.rows[longer]);
+    }
+    // pressed again, it closes; what is pressed stays where it was, the card of another ride gone from above it
+    function toggle(place, pressed) {
+      steady(pressed, function () { look(same(place, looked) ? null : place); });
+      if (card) card.scrollIntoView({ block: 'nearest' });
+    }
+    function power(peak, at) {
+      if (!peak) return '';
+      var place = { ride: peak.ride.source + '/' + peak.ride.id, at: at, seconds: peak.seconds, days: days };
+      var node = el('button', { type: 'button', class: 'btn btn-link training-power', 'aria-expanded': 'false', text: String(peak.watts), on: { click: function () { toggle(place, node); } } });
+      powers.push({ node: node, place: place });
+      return node;
+    }
+    function byLength(at, head, lengths, rows) { places[at] = { box: table(head, rows), lengths: lengths }; return places[at].box; }
+
+    box.appendChild(el('h2', { class: 'h5', text: say('route_records') }));
+    box.appendChild(r.routes.length ? table([say('route'), say('time'), say('attempts'), say('best_power')], r.routes.map(function (x) {
+      return [setAt(x.route_name, x.finished_at), clock(x.duration_s), String(x.attempts), x.best_avg_power_w === null ? '' : String(x.best_avg_power_w)];
+    })) : nothing('empty_routes'));
+    box.appendChild(el('h2', { class: 'h5 mt-3', text: say('peaks') }));
+    if (r.peaks.length) {
+      box.appendChild(el('p', { class: 'small text-body-secondary mb-1', text: say('peaks_why') }));
+      box.appendChild(byLength('peaks', [say('effort'), say('w')], r.peaks.map(function (x) { return x.seconds; }),
+        r.peaks.map(function (x) { return [setAt(seconds(x.seconds), x.finished_at), power(x, 'peaks')]; })));
+    } else box.appendChild(nothing('empty_powers'));
+    box.appendChild(el('h2', { class: 'h5 mt-3', text: say('curves') }));
+    var years = r.years.filter(function (y) { return y.peaks.length; }); // rides without power draw no curve (review)
+    if (years.length) box.appendChild(curves(years)); else box.appendChild(nothing('empty_powers', true));
+    var uncounted = r.rides.filter(function (ride) { return !ride.power_counts; });
+    if (uncounted.length) {
+      box.appendChild(el('h2', { class: 'h5 mt-3', text: say('uncounted_rides') }));
+      // one counted again leaves the list; the last one, to the curves over it
+      function left() { return main.querySelector('.training-uncounted button') || main.querySelector('.training-data > div > details > summary'); }
+      box.appendChild(el('ul', { class: 'list-group training-uncounted' }, uncounted.map(function (ride) {
+        return el('li', { class: 'list-group-item' }, rideCard(ride, function () { return counts(ride, left); }));
+      })));
+    }
+    look(looked && looked.days === days ? looked : null);
+
+    // every year's best of each length, whatever the days: as lines, or as the surface of them all; and as a table
+    function curves(years) {
+      var lengths = Array.from(new Set([].concat.apply([], years.map(function (y) { return y.peaks.map(function (p) { return p.seconds; }); })))).sort(function (a, b) { return a - b; });
+      function peak(year, s) { return year.peaks.filter(function (p) { return p.seconds === s; })[0]; }
+      function pick(year, s, pressed) {
+        var hit = peak(year, s);
+        if (hit) toggle({ ride: hit.ride.source + '/' + hit.ride.id, at: 'curves', seconds: s, days: days }, pressed);
+      }
+      var holder = el('div', {}), drawn = el('div', {}), under = el('div', {});
+      places.curves = { box: under };
+      function lines() {
+        var canvas = el('canvas', { role: 'img', 'aria-label': say('curves') });
+        function near(event, of) { // the point under the finger or the pointer, if there is one
+          var hit = of.getElementsAtEventForMode(event, 'nearest', { intersect: false }, true)[0];
+          return hit && Math.hypot(hit.element.x - event.x, hit.element.y - event.y) <= 24 ? hit : null;
+        }
+        if (window.Chart) new Chart(canvas, { type: 'line', data: { labels: lengths.map(seconds), datasets: years.map(function (year, k) {
+          return { label: String(year.year), hidden: D.hidden_years.indexOf(year.year) >= 0, data: lengths.map(function (s) { var hit = peak(year, s); return hit ? hit.watts : null; }),
+            borderWidth: 2, pointRadius: 2, spanGaps: true, borderColor: 'hsl(' + (k * 67 % 360) + ' 60% 45%)', backgroundColor: 'transparent' };
+        }) }, options: { maintainAspectRatio: false, animation: false, interaction: { mode: 'index', intersect: false },
+          onHover: function (event, _all, of) { canvas.style.cursor = near(event, of) ? 'pointer' : ''; },
+          onClick: function (event, _all, of) { var hit = near(event, of); if (hit) pick(years[hit.datasetIndex], lengths[hit.index], canvas); },
+          plugins: { legend: { onClick: function (event, item, legend) {
+            Chart.defaults.plugins.legend.onClick.call(this, event, item, legend);
+            var told = years.map(function (y) { return y.year; }); // a year of another member's stays as it was
+            like({ hidden_years: D.hidden_years.filter(function (y) { return told.indexOf(y) < 0; }).concat(told.filter(function (_y, k) { return !legend.chart.isDatasetVisible(k); })) });
+          } } } } });
+        return el('div', { class: 'training-chart mb-2' }, canvas);
+      }
+      function surface() {
+        return window.curveSurface({ years: years, lengths: lengths, view: { turn: D.turn, tilt: D.tilt }, words: { name: say('curves'), length: seconds, w: say('w'),
+          left: say('turn_left'), right: say('turn_right'), up: say('turn_up'), down: say('turn_down'), drag: say('turn_drag') }, moved: like, picked: pick });
+      }
+      function show() {
+        var solid = D.curves === 'surface' && !!window.curveSurface;
+        clear(drawn).appendChild(solid ? surface() : lines());
+        swap.textContent = say(solid ? 'show_2d' : 'show_3d');
+        swap.setAttribute('aria-pressed', String(solid));
+      }
+      var swap = button('', function () { like({ curves: D.curves === 'surface' ? 'lines' : 'surface' }); show(); });
+      show();
+      holder.appendChild(el('div', { class: 'mb-2' }, swap));
+      holder.appendChild(drawn);
+      holder.appendChild(under);
+      holder.appendChild(fold('curves', say('as_table'), byLength('table', [say('effort')].concat(years.map(function (y) { return String(y.year); })), lengths, lengths.map(function (s) {
+        return [seconds(s)].concat(years.map(function (y) { return power(peak(y, s), 'table'); }));
+      }))));
+      return holder;
+    }
   }
 
   ({ plan: plan, progress: progress, records: records })[C.part]().catch(failed);

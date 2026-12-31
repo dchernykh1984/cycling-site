@@ -15,7 +15,8 @@ def _member(name="rider"):
 
 
 def _patch(client, member, **chosen):
-    return client.patch(API, chosen, content_type="application/json", HTTP_AUTHORIZATION=f"Bearer {member.api_token}")
+    headers = {"Authorization": f"Bearer {member.api_token}", "Accept-Language": "en"}
+    return client.patch(API, chosen, content_type="application/json", headers=headers)
 
 
 @pytest.mark.django_db

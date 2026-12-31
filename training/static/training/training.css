@@ -1,7 +1,21 @@
 /* The Training page (issue #712): its charts' room held before they are drawn, so nothing below them moves. */
 .training-chart { position: relative; height: 16rem; }
-/* the 3D curves' box: its own proportions at any width, drawn at its size (curve3d.js), never stretched */
-.training-3d { display: block; width: 100%; max-width: 48rem; aspect-ratio: 8 / 5; }
+/* the days Progress and Records are of (issue #813), as the statistics' period; the numbers wait greyed for the next ones */
+.training-period .form-select, .training-period .form-control { width: auto; min-height: 2.75rem; margin-top: .25rem; }
+.training-data[inert] { opacity: .5; transition: opacity .2s .3s; }
+/* a power pressed for the ride it was set on: a finger's size, its figures where the column's are; the ride under it, as wide
+   as the table's box however far that is scrolled */
+#training-main .btn.training-power { min-width: 2.75rem; padding: 0; justify-content: flex-start; font-size: inherit; font-variant-numeric: tabular-nums; }
+#training-main .table-responsive { container-type: inline-size; }
+#training-main .table .training-looked > td { padding-inline: 0; }
+.training-looked .training-ride { padding: .5rem .75rem; border: 1px solid var(--bs-border-color); border-radius: var(--bs-border-radius); }
+.table .training-ride { position: sticky; left: 0; width: 100cqi; }
+/* the years' curves as a surface (curve3d.js), at the size of its box: a finger moved sideways turns it, up and down it
+   scrolls the page */
+.training-surface { position: relative; max-width: 48rem; }
+.training-3d { display: block; width: 100%; height: clamp(18rem, 60vw, 28rem); cursor: grab; touch-action: pan-y; }
+.training-3d-said { position: absolute; padding: .125rem .5rem; font-size: .875rem; white-space: nowrap; pointer-events: none; color: var(--bs-body-bg); background: var(--bs-emphasis-color); border-radius: var(--bs-border-radius); }
+#training-main .training-surface .btn { min-width: 2.75rem; }
 .training-description { white-space: pre-line; }
 /* a workout looked at in its list (issue #800): its head, pressed anywhere along it, a day at its right end; the picture
    of its steps, as the ride's plan screen draws it; the steps in as many columns as fit */

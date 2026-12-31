@@ -1,4 +1,4 @@
-"""A ride whose power does not count (issue #813, FR-712-082): marked by the member or their mentor, it leaves the
+"""A ride whose power does not count (issue #813, FR-712-083): marked by the member or their mentor, it leaves the
 peaks, the curves, the new records' comparison and the FTP, stays in the volume, and comes back whole."""
 
 import datetime

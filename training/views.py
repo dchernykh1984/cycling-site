@@ -20,7 +20,7 @@ from accounts.roles import EDIT_READY_WORKOUTS, at_least
 from calendar_app.views import calendar_date_words
 from trainer.models import IntervalsConnection
 
-from . import access, assistant, ftp, own_plan
+from . import access, assistant, display, ftp, own_plan
 from .models import FtpTestRule, OwnPlanMoved, ReadyWorkout
 from .words import words
 
@@ -74,6 +74,9 @@ def training(request, part: str = "plan"):
             "intervals": IntervalsConnection.objects.filter(user=member).exists(),
             "ftp": ftp.reference(member),  # the shares of FTP of a workout looked at are told in watts with it
             "ride": reverse("virtual_ride"),
+            # how the reader likes it shown, whoever's Training is open (FR-712-074)
+            "display": display.kept(request.user),
+            "periods": [[value, str(label)] for value, label in display.Period.choices],
             "mentees": [{"id": m.pk, "name": m.public_display_name} for m in mentees],
             "groups": [[value, str(label)] for value, label in ReadyWorkout.Group.choices],
             "test_rules": [[value, str(label)] for value, label in FtpTestRule.choices if value],

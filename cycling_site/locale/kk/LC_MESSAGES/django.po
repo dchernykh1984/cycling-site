@@ -9547,3 +9547,77 @@ msgstr "Кезеңнің соңғы күні алғашқы күнінен бұ�
 #: api/endpoints/training.py
 msgid "A period of your own needs its first and its last day"
 msgstr "Өз кезеңіңіздің алғашқы және соңғы күнін көрсетіңіз"
+
+#: training/display.py
+msgid "3 months"
+msgstr "3 ай"
+
+#: training/display.py
+msgid "Chosen dates"
+msgstr "Таңдалған күндер"
+
+#: training/words.py
+msgid "Nothing in the chosen period."
+msgstr "Таңдалған кезеңде ештеңе жоқ."
+
+#: training/words.py
+msgid "Monthly volume"
+msgstr "Айлық көлем"
+
+#: training/words.py
+msgid "Press a power to see the ride it was set on: a mistaken one need not be counted."
+msgstr "Қуатты басыңыз: ол көрсетілген заезд ашылады, ал қате қуатты есепке алмауға болады."
+
+#: training/words.py
+msgid "A ride from intervals.icu"
+msgstr "intervals.icu-дан алынған заезд"
+
+#: training/words.py
+#, python-format
+msgid "%(n)s m of climb"
+msgstr "биіктік жинау %(n)s м"
+
+#: training/words.py
+#, python-format
+msgid "%(n)s W on average"
+msgstr "орташа %(n)s Вт"
+
+#: training/words.py
+msgid "Do not count its power"
+msgstr "Қуатын есепке алмау"
+
+#: training/words.py
+msgid "Its power leaves the records, the power curves and the FTP estimate; its hours and kilometres stay in the volume."
+msgstr "Заездтің қуаты рекордтардан, қуат қисықтарынан және FTP бағалауынан шығады, ал сағаттары мен километрлері көлемде қалады."
+
+#: training/words.py
+msgid "Count its power again"
+msgstr "Қуатын қайта есепке алу"
+
+#: training/words.py
+msgid "Its power is not counted in the records, the power curves and the FTP estimate."
+msgstr "Заездтің қуаты рекордтарда, қуат қисықтарында және FTP бағалауында есепке алынбайды."
+
+#: training/words.py
+msgid "Rides whose power is not counted"
+msgstr "Қуаты есепке алынбайтын заездтер"
+
+#: training/words.py
+msgid "Turn to the left"
+msgstr "Солға бұру"
+
+#: training/words.py
+msgid "Turn to the right"
+msgstr "Оңға бұру"
+
+#: training/words.py
+msgid "Tilt up"
+msgstr "Жоғары қарай еңкейту"
+
+#: training/words.py
+msgid "Tilt down"
+msgstr "Төмен қарай еңкейту"
+
+#: training/words.py
+msgid "Drag the chart to turn it."
+msgstr "Графикті бұру үшін оны сүйреңіз."

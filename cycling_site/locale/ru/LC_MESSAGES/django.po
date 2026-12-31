@@ -9559,3 +9559,77 @@ msgstr "Период заканчивается раньше, чем начин�
 #: api/endpoints/training.py
 msgid "A period of your own needs its first and its last day"
 msgstr "Для своего периода укажите первый и последний день"
+
+#: training/display.py
+msgid "3 months"
+msgstr "3 месяца"
+
+#: training/display.py
+msgid "Chosen dates"
+msgstr "Выбранные даты"
+
+#: training/words.py
+msgid "Nothing in the chosen period."
+msgstr "За выбранный период ничего нет."
+
+#: training/words.py
+msgid "Monthly volume"
+msgstr "Объём за месяц"
+
+#: training/words.py
+msgid "Press a power to see the ride it was set on: a mistaken one need not be counted."
+msgstr "Нажмите на мощность, чтобы увидеть её заезд: ошибочную можно не засчитывать."
+
+#: training/words.py
+msgid "A ride from intervals.icu"
+msgstr "Заезд из intervals.icu"
+
+#: training/words.py
+#, python-format
+msgid "%(n)s m of climb"
+msgstr "набор %(n)s м"
+
+#: training/words.py
+#, python-format
+msgid "%(n)s W on average"
+msgstr "в среднем %(n)s Вт"
+
+#: training/words.py
+msgid "Do not count its power"
+msgstr "Не засчитывать мощность"
+
+#: training/words.py
+msgid "Its power leaves the records, the power curves and the FTP estimate; its hours and kilometres stay in the volume."
+msgstr "Мощность заезда уйдёт из рекордов, кривых мощности и оценки FTP, а его часы и километры останутся в объёме."
+
+#: training/words.py
+msgid "Count its power again"
+msgstr "Снова засчитывать мощность"
+
+#: training/words.py
+msgid "Its power is not counted in the records, the power curves and the FTP estimate."
+msgstr "Мощность заезда не засчитывается в рекордах, кривых мощности и оценке FTP."
+
+#: training/words.py
+msgid "Rides whose power is not counted"
+msgstr "Заезды, мощность которых не засчитывается"
+
+#: training/words.py
+msgid "Turn to the left"
+msgstr "Повернуть влево"
+
+#: training/words.py
+msgid "Turn to the right"
+msgstr "Повернуть вправо"
+
+#: training/words.py
+msgid "Tilt up"
+msgstr "Наклонить вверх"
+
+#: training/words.py
+msgid "Tilt down"
+msgstr "Наклонить вниз"
+
+#: training/words.py
+msgid "Drag the chart to turn it."
+msgstr "Потяните график, чтобы повернуть его."
