@@ -95,7 +95,7 @@
   // all at once: one by one, Chromium moved the page by the height of those already out as the pressed button went
   function clear(node) { node.textContent = ''; return node; }
   function button(text, onClick, look) {
-    var node = el('button', { type: 'button', class: 'btn btn-sm ' + (look || 'btn-outline-secondary'), on: { click: function () { waits(node, onClick(node)); } }, text: text });
+    var node = el('button', { type: 'button', class: 'btn btn-sm ' + (look || 'btn-outline-secondary'), on: { click: function (event) { waits(node, onClick(node, event)); } }, text: text });
     return node;
   }
   // a button that asked the site waits, greyed, till what came of it is drawn: pressed again before that, "Save",
@@ -927,7 +927,8 @@
   // Progress or Records (issue #813): the period over them and, under it, what ``draw`` makes of what ``read`` gives for its
   // days. Another period reads those numbers alone anew: the control stays as it stands, the old numbers wait greyed for the
   // new ones, and the choice is kept once they are here. Gives what reads them again after a change -- the page held still by
-  // ``anchor()``, which finds the control pressed, or the one now in its place; with neither, by the period over the numbers
+  // ``anchor()``, which finds the control pressed, or the one now in its place; with neither, by the period over the numbers.
+  // The keyboard goes on from there too, or from ``onward()``
   function board(read, draw) {
     var shown = { period: D.period, since: D.since, until: D.until }, asked = shown, turn = 0;
     var data = el('div', { class: 'training-data' }, el('p', { class: 'text-body-secondary training-loading', text: say('loading') }));
@@ -968,7 +969,7 @@
       else like(shown = chosen); // no numbers here yet to wait greyed, nor days of theirs to go back to
       renew().catch(failed);
     }
-    function renew(anchor) {
+    function renew(anchor, onward) {
       var mine = ++turn, days = asked, before = failure();
       letGo(); // what was typed is saved by now, or given up
       return read(daysOf(days)).then(function (found) {
@@ -983,7 +984,7 @@
         if (mine === 1) return swap(); // the first: the browser puts a reader who comes back where they were
         // held still all the same: Safari lays an open table out with no height at first and goes up to the end of what is left
         steady(anchor && anchor() || period, swap, anchor);
-        var now = anchor && document.activeElement === document.body && anchor(); // the pressed one is gone
+        var now = anchor && document.activeElement === document.body && (onward || anchor)(); // the pressed one is gone
         if (now) now.focus({ preventScroll: true });
       }, function (error) {
         if (mine !== turn) return;
@@ -1166,7 +1167,7 @@
     var facts = [ride.kind.toLowerCase(), clock(ride.duration_s), figure(Math.round(ride.distance_m / 100) / 10) + ' ' + say('unit_km'),
       ride.climb_m ? say('ride_climb', { n: ride.climb_m }) : '', ride.avg_power_w ? say('ride_power', { n: ride.avg_power_w }) + (ride.measured ? '' : ' (' + say('estimate') + ')') : ''];
     return el('div', { class: 'training-ride small' }, [
-      el('div', {}, [el('strong', { text: ride.name || say('ride_intervals') }), ' ', el('span', { class: 'text-body-secondary', text: atTime(ride.finished_at) })]),
+      el('div', { class: 'training-ride-name', tabindex: '-1' }, [el('strong', { text: ride.name || say('ride_intervals') }), ' ', el('span', { class: 'text-body-secondary', text: atTime(ride.finished_at) })]),
       el('div', { text: facts.filter(Boolean).join(', ') }),
       el('div', {}, ride.peaks.reduce(function (all, p, k) { return all.concat(k ? ', ' : ' ', el('span', { class: 'text-nowrap', text: seconds(p.seconds) + ' \u2013 ' + p.watts + ' ' + say('w') })); }, [say('peaks') + ':'])),
       el('div', { class: 'd-flex flex-wrap align-items-center gap-3 mt-1' }, [
@@ -1176,42 +1177,51 @@
       el('div', { class: 'form-text mt-1', text: say(ride.power_counts ? 'uncount_why' : 'uncounted') })
     ]);
   }
-  var looked = null; // the ride a power pressed was set on, and where its card stands: kept as its power is counted or not
+  var looked = null; // the power pressed, the ride it was set on under it: that one left out, the next one is there
   function records() {
     return board(function (days) { return api('/records' + days); }, drawRecords)();
   }
   function drawRecords(box, r, renew) {
     var rides = {}, powers = [], places = {}, card = null, days = daysOf(D);
     r.rides.forEach(function (ride) { rides[ride.source + '/' + ride.id] = ride; });
-    function counts(ride, anchor) {
-      return api('/rides/' + ride.source + '/' + ride.id + '/power', { method: 'PUT', body: { counts: !ride.power_counts } }).then(function () { return renew(anchor); }).catch(failed);
+    function counts(ride, anchor, onward) {
+      return api('/rides/' + ride.source + '/' + ride.id + '/power', { method: 'PUT', body: { counts: !ride.power_counts } }).then(function () { return renew(anchor, onward); }).catch(failed);
     }
-    function same(a, b) { return a && b && a.ride === b.ride && a.at === b.at && a.seconds === b.seconds; }
-    // the card under the row of the effort it was asked for at -- where that row was, if no ride is left in it -- or under
-    // the curves
+    function same(a, b) { return a && b && a.at === b.at && a.year === b.year && a.seconds === b.seconds; }
+    // the ride that has the power of a place now: one left out, the next that counts (the maintainer, 2026-12-31)
+    function rideAt(place) {
+      var year = r.years.filter(function (y) { return y.year === place.year; })[0];
+      var peak = (place.at === 'peaks' ? r.peaks : year ? year.peaks : []).filter(function (p) { return p.seconds === place.seconds; })[0];
+      return peak && rides[peak.ride.source + '/' + peak.ride.id];
+    }
+    // the ride's card under the row of the effort it was asked for at, or under the curves
     function look(place) {
       if (card) card.remove();
       card = null;
-      looked = place && places[place.at] && rides[place.ride] ? place : null;
+      var ride = place && rideAt(place);
+      looked = ride ? place : null;
       powers.forEach(function (one) { one.node.setAttribute('aria-expanded', String(!!same(one.place, looked))); });
       if (!looked) return;
-      var lengths = places[place.at].lengths, inside = rideCard(rides[place.ride], function () {
-        // with no power left to stand the card under, the ride is in the list of those left out
-        return counts(rides[place.ride], function () { return main.querySelector('.training-looked button') || main.querySelector('[data-ride="' + place.ride + '"] button'); });
+      var inside = rideCard(ride, function (_pressed, event) {
+        if (event.detail > 1) return; // a double click's second: the next ride's button is under it by now
+        // the next ride's button stands where this one was, to be pressed again; the keyboard and a screen reader go on
+        // from its name. No ride with power left there, the list of those left out has this one
+        function next(what) { return function () { return main.querySelector('.training-looked ' + what) || main.querySelector('[data-ride="' + ride.source + '/' + ride.id + '"] button'); }; }
+        return counts(ride, next('button'), next('.training-ride-name'));
       });
-      if (!lengths) { places[place.at].box.appendChild(card = el('div', { class: 'training-looked mb-3' }, inside)); return; }
-      var rows = places[place.at].box.querySelector('tbody'), longer = lengths.findIndex(function (s) { return s > place.seconds; });
-      card = el('tr', { class: 'training-looked' }, el('td', { colspan: rows.rows[0].cells.length }, inside));
-      rows.insertBefore(card, longer < 0 ? null : rows.rows[longer]);
+      if (place.at === 'curves') { places.curves.box.appendChild(card = el('div', { class: 'training-looked mb-3' }, inside)); return; }
+      var rows = places[place.at].box.querySelector('tbody').rows;
+      card = el('tr', { class: 'training-looked' }, el('td', { colspan: rows[0].cells.length }, inside));
+      rows[places[place.at].lengths.indexOf(place.seconds)].after(card);
     }
     // pressed again, it closes; what is pressed stays where it was, the card of another ride gone from above it
     function toggle(place, pressed) {
       steady(pressed, function () { look(same(place, looked) ? null : place); });
       if (card) card.scrollIntoView({ block: 'nearest' });
     }
-    function power(peak, at) {
+    function power(peak, at, year) {
       if (!peak) return '';
-      var place = { ride: peak.ride.source + '/' + peak.ride.id, at: at, seconds: peak.seconds, days: days };
+      var place = { at: at, year: year, seconds: peak.seconds, days: days };
       var node = el('button', { type: 'button', class: 'btn btn-link training-power', 'aria-expanded': 'false', text: String(peak.watts), on: { click: function () { toggle(place, node); } } });
       powers.push({ node: node, place: place });
       return node;
@@ -1246,10 +1256,7 @@
     function curves(years) {
       var lengths = Array.from(new Set([].concat.apply([], years.map(function (y) { return y.peaks.map(function (p) { return p.seconds; }); })))).sort(function (a, b) { return a - b; });
       function peak(year, s) { return year.peaks.filter(function (p) { return p.seconds === s; })[0]; }
-      function pick(year, s, pressed) {
-        var hit = peak(year, s);
-        if (hit) toggle({ ride: hit.ride.source + '/' + hit.ride.id, at: 'curves', seconds: s, days: days }, pressed);
-      }
+      function pick(year, s, pressed) { if (peak(year, s)) toggle({ at: 'curves', year: year.year, seconds: s, days: days }, pressed); }
       var holder = el('div', {}), drawn = el('div', {}), under = el('div', {});
       places.curves = { box: under };
       function lines() {
@@ -1287,7 +1294,7 @@
       holder.appendChild(drawn);
       holder.appendChild(under);
       holder.appendChild(fold('curves', say('as_table'), byLength('table', [say('effort')].concat(years.map(function (y) { return String(y.year); })), lengths, lengths.map(function (s) {
-        return [seconds(s)].concat(years.map(function (y) { return power(peak(y, s), 'table'); }));
+        return [seconds(s)].concat(years.map(function (y) { return power(peak(y, s), 'table', y.year); }));
       }))));
       return holder;
     }

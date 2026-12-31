@@ -237,10 +237,12 @@ def test_the_history_goes_on_being_read_as_another_period_is_chosen(page: Page, 
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("width", [360, 1280])
 def test_a_mistaken_power_leaves_the_records_and_comes_back(page: Page, live_server, member, width):  # noqa: F811
+    """The next ride that counts stands in the place of the one left out, and may be left out in its turn: the page had
+    to be loaded anew for every one of them (the maintainer, 2026-12-31)."""
     wrong = _ride(member, 5, 1900, elevation_gain_m=321)
     StravaUpload.objects.create(ride=wrong, status="done", activity_id="77")
     IntervalsUpload.objects.create(ride=wrong, status="done", activity_id="i88")
-    _ride(member, 9, 640)
+    second, right = _ride(member, 7, 1500), _ride(member, 9, 640)
     page.set_viewport_size({"width": width, "height": 800})
     _open(page, live_server, member, "records/")
     page.set_viewport_size({"width": width, "height": 800})
@@ -258,26 +260,71 @@ def test_a_mistaken_power_leaves_the_records_and_comes_back(page: Page, live_ser
         "href", wrong.intervals.activity_url
     )
     _nothing_off_the_edge(page)
-    leave = card.get_by_role("button", name="Do not count its power")
+    leave, name = card.get_by_role("button", name="Do not count its power"), card.locator(".training-ride-name")
     before = leave.evaluate(_TOP)
-    leave.click()
-    # the next best stands there, the ride's card stays under it with the way back, and nothing moved under the finger
-    back = card.get_by_role("button", name="Count its power again")
-    expect(back).to_be_focused()
-    expect(power).to_have_text("640")
-    assert back.evaluate(_TOP) == pytest.approx(before, abs=2)
-    wrong.refresh_from_db()
-    assert wrong.power_counts is False
+    for watts in (1500, 640):
+        leave.click()
+        expect(name).to_contain_text(f"Ride of {watts} W")
+        expect(name).to_be_focused()  # read out, and no key held down goes on to the next ride's button
+        expect(power).to_have_text(str(watts))
+        expect(power).to_have_attribute("aria-expanded", "true")
+        assert leave.evaluate(_TOP) == pytest.approx(before, abs=2)  # nothing moved under the finger
+    leave.dispatch_event("click", {"detail": 2})  # a double click's second, the next ride's button under it by now
+    page.wait_for_timeout(200)
+    for ride, still in ((wrong, False), (second, False), (right, True)):
+        ride.refresh_from_db()
+        assert ride.power_counts is still
     page.reload()
     expect(power).to_have_text("640")
     listed = page.locator(".training-uncounted li")
-    expect(listed).to_have_count(1)
-    expect(listed).to_contain_text("Ride of 1900 W")
-    listed.get_by_role("button", name="Count its power again").click()
-    expect(page.locator(".training-uncounted")).to_have_count(0)
-    expect(power).to_have_text("1900")
+    expect(listed).to_have_count(2)
+    power.click()
+    expect(name).to_contain_text("Ride of 640 W")
+    for left, watts in ((1, 1500), (0, 1900)):  # and back: the ride of the power pressed is always the one it is set on
+        listed.filter(has_text=f"Ride of {watts} W").get_by_role("button", name="Count its power again").click()
+        expect(listed).to_have_count(left)
+        expect(power).to_have_text(str(watts))
+        expect(name).to_contain_text(f"Ride of {watts} W")
     wrong.refresh_from_db()
     assert wrong.power_counts is True
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("pressed", ["the table", "the lines", "the surface"])
+def test_a_year_s_next_ride_stands_in_the_place_of_the_one_left_out(page: Page, live_server, member, pressed):  # noqa: F811
+    for ago, watts in ((800, 1900), (800, 700), (5, 900)):  # the year's next best, not the best of any other
+        _ride(member, ago, watts)
+    if pressed == "the surface":
+        User.objects.filter(pk=member.pk).update(training_display={"curves": "surface", "turn": 0, "tilt": 30})
+    _open(page, live_server, member, "records/")
+    card = page.locator(".training-looked")
+    if pressed == "the table":
+        page.get_by_text("As a table").click()
+        page.get_by_role("button", name="1900", exact=True).first.click()
+    elif pressed == "the lines":
+        lines = page.locator(".training-chart canvas")
+        lines.scroll_into_view_if_needed()
+        lines.click(
+            position=lines.evaluate(
+                "c => { const p = Chart.getChart(c).getDatasetMeta(0).data[4]; return { x: p.x, y: p.y }; }"
+            )
+        )
+    else:
+        canvas, said = page.locator("canvas.training-3d"), page.locator(".training-3d-said")
+        canvas.scroll_into_view_if_needed()
+        box = canvas.bounding_box()
+        assert box
+        places = [(x / 20, y / 20) for y in range(1, 20) for x in range(1, 20)]
+        for x, y in places:
+            page.mouse.move(box["x"] + box["width"] * x, box["y"] + box["height"] * y)
+            if said.is_visible() and said.inner_text().endswith(": 1900 W"):
+                break
+        page.mouse.down()
+        page.mouse.up()
+    expect(card).to_contain_text("Ride of 1900 W")
+    card.get_by_role("button", name="Do not count its power").click()
+    expect(card).to_contain_text("Ride of 700 W")
+    expect(card.get_by_role("button", name="Do not count its power")).to_be_in_viewport()
 
 
 @pytest.mark.django_db(transaction=True)
