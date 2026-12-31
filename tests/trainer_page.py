@@ -9,6 +9,8 @@ from django.conf import settings
 
 PAGE = Path(settings.BASE_DIR) / "trainer" / "static" / "trainer" / "virtual-ride.html"
 MAPS = PAGE.parent / "virtual-ride" / "maps"
+# The words of the world that stand as they are in every language: logos
+LOGOS = {"FLOW PARK", "DOMILLION", "HISAN", "Royal Tulip", "compass"}
 # The page's folder under an address of its own, for a test that loads some of its files on a blank page
 ADDRESS = "https://trainer.test"
 

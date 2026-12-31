@@ -8,7 +8,7 @@
      flags [[x, z, { stripes, spot }], ...]     poles lm.pole metres tall, a flag waving on each that has one: its stripes' colours
                                                 from the top down, the middle's spot
      bowl [x, y, z]                             a dark bowl for a fire
-     board { text, w, h, x, y, z, c, ink }      an oval board with the village's greeting, as it is written there */
+     board { text, w, h, x, y, z, c, ink }      an oval board with the village's greeting, { ru, kk, en }, on a line or two ("\n") */
 const MEMORIAL_FLAG = [1.5, .95], MEMORIAL_WAVE = .5;
 addObject('memorial', (G, lm, T, { stone, figure, sink }) => {
   (lm.stones || []).forEach(([w, h, d, x, y, z, turn = 0]) => { stone(w, h, d, lm.stone, lm.joint, x, y, z).rotation.y = turn; });
@@ -31,7 +31,8 @@ addObject('memorial', (G, lm, T, { stone, figure, sink }) => {
   if (!lm.board) return;
   const { text, w, h, x, y, z, c, ink } = lm.board, tex = canvasTex(512, Math.round(512 * h / w), (g, cw, ch) => {
     g.fillStyle = c; g.fillRect(0, 0, cw, ch); g.strokeStyle = g.fillStyle = ink; g.lineWidth = ch * .05; g.beginPath(); g.ellipse(cw / 2, ch / 2, cw * .46, ch * .43, 0, 0, Math.PI * 2); g.stroke();
-    g.font = '700 ' + Math.round(ch * .36) + 'px Golos Text, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, cw / 2, ch * .52, cw * .78);
+    const rows = written(text).split('\n'), size = Math.round(ch * (rows.length > 1 ? .18 : .36)); g.font = '700 ' + size + 'px Golos Text, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    rows.forEach((row, i) => g.fillText(row, cw / 2, ch * .52 + (i - (rows.length - 1) / 2) * size * 1.3, cw * .78));
   });
   // the greeting on both its faces, neither read in a mirror
   const face = printed(new THREE.MeshBasicMaterial({ map: tex })), oval = new THREE.CircleGeometry(.5, 24).scale(w, h, 1);

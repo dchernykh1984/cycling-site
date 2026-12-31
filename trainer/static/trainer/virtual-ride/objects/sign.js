@@ -1,6 +1,6 @@
 'use strict';
-/* A sign by the road: lm.text as the place writes it -- or { ru, kk, en } in the page's language, a sign of the ride's
-   own such as a U-turn's -- lm.ink on a board of lm.c, lm.w metres wide (from the text when not given), on two posts
+/* A sign by the road: lm.text, { ru, kk, en } in the page's language (a logo as the place writes it, #804), lm.ink on a
+   board of lm.c, lm.w metres wide (from the text when not given), on two posts
    with its lower edge lm.up metres over the ground (2.2 unless given) -- its face turned by lm.rot, else to the route
    SIGN_FACE_M before its nearest point. A place's sign gives its turn and has its words on both faces: a road ridden out
    and back passes it twice. The ride's own, a U-turn's, is for those coming to it alone. Words of several lines ("\n") stand one under another, with no frame, the

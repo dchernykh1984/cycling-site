@@ -3,7 +3,7 @@
    a wing from each of its ends, turned a little back, with a gilded openwork panel of green and red stones between its
    columns -- all on a low terrace of granite, the same from both its faces. lm.line: the middles of its first wing's far
    end, of the pavilion's two ends and of the last wing's; lm.deep, metres through the pavilion and through a wing;
-   lm.h its height; lm.words, gilded over the left wing and over the right one as whoever looks at a face has them. */
+   lm.h its height; lm.words, { ru, kk, en }, each the two gilded over the left wing and over the right one as whoever looks at a face has them. */
 const PORTICO = { stone: 0xe2d7be, shade: 0xc9bb9b, granite: 0x7f4c42, gold: 0xcfa02f, bronze: 0x8f6c22, post: 0x9a5a33, terrace: .45, step: .15, pedestal: 1.1, beam: .95, wing: .84, hang: .35, stones: ['#1f7a58', '#8e2f2f'] };
 addObject('portico', (G, lm, T, { land }) => {
   const { at, part } = sightParts(G, lm, T, land), C = PORTICO, pts = lm.line.map(at), [deep, thin] = lm.deep, floor = Math.max(...pts.map(p => p.y)) + C.terrace;
@@ -38,7 +38,7 @@ addObject('portico', (G, lm, T, { land }) => {
     }, true);
     panel.position.set(out * .3, .5 + C.hang + ph / 2, 0); wing.add(panel);
     [1, -1].forEach(s => { // the words over it on both its faces: from behind, its left wing is its right
-      const said = face(L - 1, .5, (c, cw, ch) => { c.fillStyle = '#b98a2c'; c.textAlign = 'center'; c.textBaseline = 'middle'; let size = ch * 1.1; c.font = '700 ' + size + 'px Golos Text, sans-serif'; const word = lm.words[s > 0 ? i : 1 - i]; size *= Math.min(1, cw * .96 / c.measureText(word).width); c.font = '700 ' + size + 'px Golos Text, sans-serif'; c.fillText(word, cw / 2, ch / 2); });
+      const said = face(L - 1, .5, (c, cw, ch) => { c.fillStyle = '#b98a2c'; c.textAlign = 'center'; c.textBaseline = 'middle'; let size = ch * 1.1; c.font = '700 ' + size + 'px Golos Text, sans-serif'; const word = written(lm.words)[s > 0 ? i : 1 - i]; size *= Math.min(1, cw * .96 / c.measureText(word).width); c.font = '700 ' + size + 'px Golos Text, sans-serif'; c.fillText(word, cw / 2, ch / 2); });
       said.position.set(0, top + C.beam * .36, s * (thin * .31 + .03)); if (s < 0) said.rotation.y = Math.PI; wing.add(said);
     });
   });

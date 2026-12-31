@@ -3,10 +3,12 @@ gate beside him, the filling station the city's cyclists meet at, its footbridge
 and told nobody of, and what moves in life: a lift's cabins, a Ferris wheel, a chimney's smoke."""
 
 import math
+import re
 
 import pytest
 from playwright.sync_api import Page
 
+from tests import trainer_page
 from tests.e2e.test_virtual_ride import _STILL, _trainer_in_its_menu
 
 pytestmark = pytest.mark.scenes
@@ -59,8 +61,8 @@ SIGHTS = """async ([type, check]) => {
 }"""
 
 
-def _opened(page: Page, live_server) -> None:
-    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
+def _opened(page: Page, live_server, lang: str = "en") -> None:
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang={lang}")
     page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildWorld === 'function'")
     page.evaluate(OPENED)
 
@@ -411,6 +413,37 @@ def test_a_place_s_sign_is_read_each_time_the_road_goes_by_it(page: Page, live_s
       if (!(seen > .3)) out.push('its words are turned away at km ' + (s / 1000).toFixed(2));
     });"""
     _check(page, live_server, type_, check)
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["ru", "kk", "en"])
+def test_every_word_painted_in_the_world_is_in_the_page_s_language(page: Page, live_server, lang):
+    """(#804) the Alpen Rose's board and the pine's were in English for everyone, the arch of a thousand years in Kazakh
+    and Russian: whatever language a board has in life, it is drawn in the page's. A logo stands as it is, and so does
+    the arch's Kazakh wing."""
+    _opened(page, live_server, lang)
+    said = page.evaluate(
+        """() => {
+            const said = new Set(), fill = CanvasRenderingContext2D.prototype.fillText, seen = new Set();
+            CanvasRenderingContext2D.prototype.fillText = function (text, ...at) {
+                said.add(String(text)); return fill.call(this, text, ...at); };
+            const words = l => l.sign || l.text || l.words || l.letters || l.board && l.board.text;
+            for (const r of ROUTES) {
+                const T = buildTrack(r);
+                for (const l of nearLandmarks(T).filter(words)) {
+                    const key = l.type + JSON.stringify(words(l)); if (seen.has(key)) continue; seen.add(key);
+                    addLandmark(new THREE.Group(), { ...l, ele: 0 }, T, null, () => 0);
+                }
+            }
+            buildWorld(ROUTES.find(r => r.id === 'flower-kitties')); // a kids' map's plates and signposts
+            return [...said];
+        }"""
+    )
+    cyrillic, latin = "[\u0400-\u04ff]", "[A-Za-z]"
+    own, foreign = (latin, cyrillic) if lang == "en" else (cyrillic, latin)
+    assert sum(bool(re.search(own, word)) for word in said) > 20, said
+    kept = {*trainer_page.LOGOS, "\u0410\u041b\u041c\u0410\u0422\u042b-1000 \u0416\u042b\u041b"}
+    assert [word for word in said if re.search(foreign, word) and word not in kept] == []
 
 
 @pytest.mark.django_db(transaction=True)
