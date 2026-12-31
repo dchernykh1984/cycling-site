@@ -159,29 +159,32 @@ def test_a_race_s_last_words_its_reminder_and_the_sights_are_each_read_whole(pag
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_sight_still_waiting_its_turn_is_said_neither_over_the_results_nor_in_the_next_ride(page: Page, live_server):
-    """Left waiting as its ride was left for the menu, it was told of in a ride together entered after its start, on a
-    route that has no such sight (review)."""
+def test_what_still_waits_its_turn_is_said_neither_over_the_results_nor_in_the_next_ride(page: Page, live_server):
+    """A sight left waiting as its ride was left for the menu was told of in a ride together entered after its start, on
+    a route that has no such sight (review); a race's reminder to cool down is the race's own, too."""
     _trainer_in_its_menu(page, live_server)
     said = """() => { const said = []; for (let i = 0; i < 100; i++) {
         takeTime(200); rideStep(performance.now()); toastTick(.2); said.push($('#toast').textContent); }
-        return said.some(words => words.includes('TV tower')); }"""
+        return { tower: said.some(words => words.includes('TV tower')),
+            reminder: said.includes(t('race.coolDown')) }; }"""
+    nothing = {"tower": False, "reminder": False}
     _riding(page, "race", "center")
     page.evaluate(_OVER)  # the old TV tower come up to right past the line, waiting for the race's last words
     assert page.evaluate("me.sightsDue.length") == 1
     page.click("#btnPause")
     page.click("#btnFinish")
     expect(page.locator("#resM")).to_be_visible()
-    assert not page.evaluate(said)
+    assert page.evaluate(said) == nothing
     page.evaluate("startMenu()")
-    _riding(page, "race", "center")
+    _riding(page, "race", "center")  # the same route, its world the one just ridden: the tower is by its start, too
+    assert page.evaluate(said) == {"tower": True, "reminder": False}
     page.evaluate(_OVER)
     assert page.evaluate("me.sightsDue.length") == 1
     page.click("#btnPause")
     page.click("#btnQuit")
     page.evaluate(_GATHERED, ["ride", "small-ring", False, None, -60_000])
     page.wait_for_function("phase === 'countdown'", polling=100)  # its first step rides on: no countdown for it
-    assert not page.evaluate(said)
+    assert page.evaluate(said) == nothing
     assert page.evaluate("phase") == "race"
 
 
