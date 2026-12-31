@@ -8397,7 +8397,7 @@ msgstr "Ең жоғары қуат"
 
 #: training/words.py:135
 msgid "Effort"
-msgstr "Кезең"
+msgstr "Ұзақтығы"
 
 #: training/words.py:136
 msgid "Power curves by year"
