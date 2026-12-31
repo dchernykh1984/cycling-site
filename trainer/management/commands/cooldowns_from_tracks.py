@@ -1,7 +1,8 @@
 """Give the races saved before 2026-12-31 their cool-down from their tracks (trainer/cooldown.py), as a race saved now
 has it -- and their tops the whole ride's, as its page sends them now: the power peaks, the top speed and the top
-pulse, each where the cool-down's was the higher. Run after the deploy that brings the cool-down's columns; run again,
-it finds nothing more. A ride in demo mode keeps no track to read.
+pulse, each where the cool-down's was the higher; one the ride keeps no value for is read off its whole track. Run after
+the deploy that brings the cool-down's columns; run again, it finds nothing more. A ride in demo mode keeps no track to
+read.
 
 shortcut: a race an older page or app sends after the deploy gets its cool-down as it is saved, its tops the race's
 alone, and is passed over here; read them at the save if such pages turn out to live on.
@@ -23,10 +24,10 @@ SPEED_MS, HR_BPM = 5, 8
 
 
 def tops(points: list, line: int) -> dict[str, float | None]:
-    """The fields of a ride that keep a most of it, as its cool-down has them, the track's points from ``line`` on: its
-    top speed and pulse, and the best average power of the seconds running that end in it, those before the line among
-    them. None of them runs over a stop: a browser that froze in the race counted noughts there (js/loop.js standStill),
-    a pause nothing, and a track does not tell the one from the other."""
+    """The fields of a ride that keep a most of it, as the track's points from ``line`` on have them -- its cool-down's,
+    or from 0 the whole ride's: its top speed and pulse, and the best average power of the seconds running that end in
+    them, those before the line among them. None of them runs over a stop: a browser that froze in the race counted
+    noughts there (js/loop.js standStill), a pause nothing, and a track does not tell the one from the other."""
     watts = [point[POWER_W] for point in points]
     stops = [
         i for i, (a, b) in enumerate(pairwise(points), 1) if b[cooldown.T_S] - a[cooldown.T_S] > tracks.PAUSE_FROM_S
@@ -66,8 +67,13 @@ class Command(BaseCommand):
             found: dict[str, float | None] = {**cooldown.ridden(ride.kind, ride.distance_m, points)}
             if not found["cooldown_m"]:
                 continue
-            most = tops(points, len(points) - len(cooldown.after_line(ride.distance_m, points)))
-            found.update({field: top for field, top in most.items() if top and top > (getattr(ride, field) or 0)})
+            line = len(points) - len(cooldown.after_line(ride.distance_m, points))
+            whole, after = tops(points, 0), tops(points, line)
+            for field in whole:
+                kept = getattr(ride, field)
+                top = whole[field] if kept is None else after[field]
+                if top and top > (kept or 0):
+                    found[field] = top
             given += 1
             self.stdout.write(f"ride {ride.pk}: " + ", ".join(f"{field}={value}" for field, value in found.items()))
             if not dry_run:
