@@ -191,7 +191,14 @@ window.curveSurface = function (of) {
     held = { by: event.pointerId, x: event.clientX, y: event.clientY, turn: turn, tilt: tilt, moved: false };
     canvas.setPointerCapture(event.pointerId);
   });
+  // its end not told: the page's scroll took the finger, a menu of the browser's (ctrl and a click on a Mac) the mouse
+  function lost(event) {
+    if (!held || event.pointerId !== held.by) return;
+    if (held.moved) of.moved({ turn: turn, tilt: tilt });
+    held = null;
+  }
   canvas.addEventListener('pointermove', function (event) {
+    if (!event.buttons) lost(event);
     if (!held) { if (event.pointerType !== 'touch') tell(nearest(event.offsetX, event.offsetY)); return; }
     if (event.pointerId !== held.by) return;
     var dx = event.clientX - held.x, dy = event.pointerType === 'touch' ? 0 : event.clientY - held.y; // up and down, a finger scrolls the page
@@ -209,11 +216,7 @@ window.curveSurface = function (of) {
     tell(hit);
     if (hit) of.picked(years[hit[1]], of.lengths[hit[0]], canvas);
   });
-  canvas.addEventListener('pointercancel', function (event) { // the page's scroll took the finger
-    if (!held || event.pointerId !== held.by) return;
-    if (held.moved) of.moved({ turn: turn, tilt: tilt });
-    held = null;
-  });
+  canvas.addEventListener('pointercancel', lost);
   canvas.addEventListener('pointerleave', function () { if (!held) tell(null); });
   box.addEventListener('keydown', function (event) {
     var by = { ArrowLeft: [-5, 0], ArrowRight: [5, 0], ArrowUp: [0, -5], ArrowDown: [0, 5] }[event.key];
