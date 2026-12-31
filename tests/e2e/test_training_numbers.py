@@ -156,35 +156,35 @@ def test_a_chart_drawn_anew_leaves_none_behind(page: Page, live_server, member, 
 
 
 @pytest.mark.django_db(transaction=True)
-@pytest.mark.parametrize("typed", ["before the week's rides came", "as the numbers with them were read"])
-def test_a_weight_being_typed_stays_as_the_week_s_rides_come(page: Page, live_server, member, typed):  # noqa: F811
-    """(review) The week is read from intervals.icu as Progress opens. Another period chosen meanwhile, its numbers are
-    there to type among already: the read answered, they were drawn over what was typed."""
+def test_the_numbers_of_any_period_are_drawn_once_with_the_week_s_rides_in_them(page: Page, live_server, member):  # noqa: F811
+    """(review) The week is read from intervals.icu as Progress opens. Another period chosen meanwhile, its numbers were
+    drawn at once, and again as the read was answered: a weight typed went, the keyboard with it, and the page moved."""
     _connected(member)
+    _ride(member, 100, 300)
     week: list = []
-    numbers: list = []
+    asked: list[str] = []
     page.route("**/training/sync/week*", lambda route: week.append(route))
+    page.on("request", lambda request: asked.append(request.url) if "/training/progress?" in request.url else None)
     page.set_viewport_size({"width": 390, "height": 844})
     inject_session(page, live_server, member)
     page.goto(f"{live_server.url}/en/training/progress/")
-    _choose(page, "year")
-    kg, came = page.locator(".training-data form input[type=number]"), {"came": 2, "already": 0, "failed": []}
-    if typed == "before the week's rides came":
-        kg.fill("71.5")
-        week.pop().fulfill(json=came)
-    else:
-        page.route("**/training/progress?since=*", lambda route: numbers.append(route))
-        with page.expect_request("**/training/progress?since=*"):
-            week.pop().fulfill(json=came)
-        kg.fill("71.5")
-        numbers.pop().continue_()
-    page.wait_for_timeout(300)  # what would be drawn of it
-    expect(kg).to_have_value("71.5")
-    page.unroute_all()
-    page.locator(".training-data form button").press("Enter")
-    # added, all is drawn anew, and what came is said
+    _choose(page, "year")  # kept at once, for whoever goes on to Records before the week is read
+    page.wait_for_timeout(200)  # what would be asked for and drawn
+    assert not asked and not page.locator(".training-ftp, .training-data[inert]").count()
+    page.evaluate("""() => { window.drawn = 0; new MutationObserver(() => { drawn += 1; })
+      .observe(document.querySelector('.training-data').parentNode, { childList: true }); }""")
+    week.pop().fulfill(json={"came": 2, "already": 0, "failed": []})
     expect(page.locator(".training-data .alert-success")).to_have_text("From intervals.icu: 2 new rides.")
-    expect(kg).to_have_value("")
+    expect(page.get_by_label("Period")).to_have_value("year")
+    expect(page.locator(".training-data")).to_contain_text(re.compile(r"31\.4"))  # the year's ride is in them
+    kg = page.locator(".training-data form input[type=number]")
+    kg.click()
+    drawn = page.evaluate("drawn")
+    page.keyboard.type("71.5")
+    page.wait_for_timeout(300)
+    expect(kg).to_be_focused()
+    expect(kg).to_have_value("71.5")
+    assert page.evaluate("drawn") == drawn
 
 
 @pytest.mark.django_db(transaction=True)
