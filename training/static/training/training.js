@@ -1182,7 +1182,8 @@
       powers.forEach(function (one) { one.node.setAttribute('aria-expanded', String(!!same(one.place, looked))); });
       if (!looked) return;
       var lengths = places[place.at].lengths, inside = rideCard(rides[place.ride], function () {
-        return counts(rides[place.ride], function () { return main.querySelector('.training-looked button'); });
+        // with no power left to stand the card under, the ride is in the list of those left out
+        return counts(rides[place.ride], function () { return main.querySelector('.training-looked button') || main.querySelector('[data-ride="' + place.ride + '"] button'); });
       });
       if (!lengths) { places[place.at].box.appendChild(card = el('div', { class: 'training-looked mb-3' }, inside)); return; }
       var rows = places[place.at].box.querySelector('tbody'), longer = lengths.findIndex(function (s) { return s > place.seconds; });
@@ -1222,7 +1223,7 @@
       // one counted again leaves the list; the last one, to the curves over it
       function left() { return main.querySelector('.training-uncounted button') || main.querySelector('.training-data > div > details > summary'); }
       box.appendChild(el('ul', { class: 'list-group training-uncounted' }, uncounted.map(function (ride) {
-        return el('li', { class: 'list-group-item' }, rideCard(ride, function () { return counts(ride, left); }));
+        return el('li', { class: 'list-group-item', 'data-ride': ride.source + '/' + ride.id }, rideCard(ride, function () { return counts(ride, left); }));
       })));
     }
     look(looked && looked.days === days ? looked : null);

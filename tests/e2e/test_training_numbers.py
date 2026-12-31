@@ -216,7 +216,7 @@ def test_a_mistaken_power_leaves_the_records_and_comes_back(page: Page, live_ser
 
 @pytest.mark.django_db(transaction=True)
 def test_the_only_ride_of_a_period_left_out_is_still_there_to_be_given_back(page: Page, live_server, member):  # noqa: F811
-    """No power is left to stand its card under: the list at the end has it."""
+    """No power is left to stand its card under: the list at the end has it, and a keyboard goes on from there."""
     ride = ServiceRide.objects.create(
         user=member, service="intervals", external_id="i5", ridden_on=_day(5), measured_power=True, elapsed_s=3700,
         started_at=timezone.now() - datetime.timedelta(days=5), duration_s=3600, distance_m=40000, climb_m=0,
@@ -225,9 +225,11 @@ def test_the_only_ride_of_a_period_left_out_is_still_there_to_be_given_back(page
     _open(page, live_server, member, "records/")
     _best(page).click()
     expect(page.locator(".training-looked")).to_contain_text("A ride from intervals.icu")
-    page.get_by_role("button", name="Do not count its power").click()
+    page.get_by_role("button", name="Do not count its power").press("Enter")
     expect(page.locator("table .training-power")).to_have_count(0)
-    expect(page.locator(".training-uncounted li")).to_have_count(1)
+    back = page.locator(".training-uncounted li").get_by_role("button", name="Count its power again")
+    expect(back).to_be_focused()
+    expect(back).to_be_in_viewport()
     ride.refresh_from_db()
     assert ride.power_counts is False
 
