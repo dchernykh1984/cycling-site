@@ -205,13 +205,14 @@
     if (share && !C.ftp) return share;
     return span(wattsOf) + ' ' + say('w') + (share ? ' (' + share + ')' : '');
   }
+  function far(metres) { return metres < 1000 ? metres + ' ' + say('m') : figure(metres / 1000) + ' ' + say('unit_km'); }
   // a step in the ride's own order (js/workout.js): its name or its part, its length, what to ride it by
   function stepWords(step) {
     var ends = endsOf(step);
     function asked(key, unit) { return step[key] ? (step[key + '_hi'] && step[key + '_hi'] !== step[key] ? step[key] + '\u2013' + step[key + '_hi'] : step[key]) + ' ' + unit : ''; }
     return [
       saidIn(step, 'name') || (step.role ? say(step.role) : ''),
-      step.min ? clock(step.min * 60) : step.dist_m ? step.dist_m + ' ' + say('m') : say('open'),
+      step.min ? clock(step.min * 60) : step.dist_m ? far(step.dist_m) : say('open'),
       ends ? powerWords(ends, step.kind === 'ramp' ? ' \u2192 ' : '\u2013') : step.kind === 'gear' ? say('kind_gear') + ' ' + step.f + '\u00d7' + step.r : say('kind_free'),
       asked('cad', say('rpm')), asked('hr', say('bpm'))
     ].filter(Boolean).join(', ');
