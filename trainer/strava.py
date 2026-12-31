@@ -305,14 +305,15 @@ def upload(ride: VirtualRide) -> StravaUpload | None:
     files = {"file": ride_file(ride, points, rr)}
     try:
         response = _call(connection, "POST", UPLOADS_URL, data=data, files=files)
+        if response.status_code != HTTPStatus.CREATED:
+            return _fail(record, response.text or f"Strava answered {response.status_code}")
+        body = _json(response, HTTPStatus.CREATED)
     except StravaError as exc:
         if exc.revoked:
             connection.revoked = True
             connection.delete()
         return _fail(record, str(exc))
-    if response.status_code != HTTPStatus.CREATED:
-        return _fail(record, response.text or f"Strava answered {response.status_code}")
-    return _apply(record, response.json())
+    return _apply(record, body)
 
 
 def refresh(record: StravaUpload) -> StravaUpload:
@@ -332,18 +333,17 @@ def refresh(record: StravaUpload) -> StravaUpload:
         return record  # asked again once Strava's limits let the rides go
     try:
         response = _call(connection, "GET", f"{UPLOADS_URL}/{record.upload_id}")
+        if response.status_code == HTTPStatus.NOT_FOUND:
+            # Strava no longer knows the upload: sent again, Strava names the activity it made of it, if any (_apply)
+            return _fail(record, "Strava no longer knows this upload")
+        body = _json(response)
     except StravaError as exc:
         if exc.revoked:
             connection.revoked = True
             connection.delete()
             return _fail(record, str(exc))
-        return record  # Strava unreachable for now: ask again later
-    if response.status_code == HTTPStatus.NOT_FOUND:
-        # Strava no longer knows the upload: sent again, Strava names the activity it made of it, if any (_apply)
-        return _fail(record, "Strava no longer knows this upload")
-    if response.status_code != HTTPStatus.OK:
-        return record
-    return _apply(record, response.json())
+        return record  # no answer of Strava's for now: ask again later
+    return _apply(record, body)
 
 
 # -- Live segments: the member's starred segments and their own efforts on them, read for their own ride -----------
@@ -362,8 +362,8 @@ def _read(connection: StravaConnection, url: str, **params) -> requests.Response
         raise
 
 
-def _json(response: requests.Response):
-    if response.status_code != HTTPStatus.OK:
+def _json(response: requests.Response, wanted: HTTPStatus = HTTPStatus.OK):
+    if response.status_code != wanted:
         raise StravaError(f"Strava answered {response.status_code}")
     try:
         return response.json()
