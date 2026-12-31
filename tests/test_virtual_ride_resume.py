@@ -11,6 +11,7 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from tests.test_virtual_ride_api import API, MemberClientMixin, _ride, _user
+from tests.test_virtual_ride_colours import COLOURS
 from trainer import live
 from trainer.models import GroupRide, GroupRideMember, LiveRider
 
@@ -56,6 +57,16 @@ class ResumeTests(MemberClientMixin, TestCase):
         anna = self.seen_by_boris()
         self.assertTrue(anna["away"])
         self.assertEqual(anna["cda"], 0.41)
+
+    def test_an_away_rider_goes_out_with_the_colours_they_chose(self):
+        # (review of #803) a page that comes to the ride meanwhile draws them in these once they are back
+        chosen = dict(zip(COLOURS, ("mint", "raspberry", "lemon", "lime"), strict=True))
+        body = {"status": "ride", "route": "center", "group_id": self.group.pk, "distance_m": 5230.5}
+        self.assertEqual(self.post(self.anna, "/presence", {**body, **chosen}).status_code, 200)
+        self.gone_off(self.anna_user)
+        anna = self.seen_by_boris()
+        self.assertTrue(anna["away"])
+        self.assertEqual({name: anna[name] for name in COLOURS}, chosen)
 
     def test_a_member_s_last_place_is_kept_and_offered_back_to_them_alone(self):
         self.ride(self.anna, 5230.5)
