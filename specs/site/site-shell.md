@@ -1305,10 +1305,11 @@ and back, each way, the way back at the route's "back" point (the maintainer, 20
 is told ahead on the way back alone (the Cosmostation's Flow Park), on a ring a lap on; one marked as on the mountains'
 side ("told": "mountains") told so where the road runs across their way, as Granfondo's Flow Park --, 1.2 times as far
 ahead as it stands off the road where that is more, so that it is in view, and before a tunnel's cutting that would hide
-it; one the ride begins by, or a rider comes back to a race by, is told a lap on. A sight's words are said once they can
-stand their 4.5 seconds: one sight's after another's, after a lap's number, a frozen browser's words and a race's last
-ones, and not right before a race's finish or a lap's line, whose own words would take their place. A sight passed
-meanwhile is told a lap on; none is told of over another rider's ride watched, over a pause or over the results. A
+it; one the ride begins by, or a rider comes back to a race by, is told a lap on. A sight's words, 4.5 seconds of them,
+wait until no other words are on the ride's screen -- a race's reminder to cool down waits so too, and goes before them
+--, and are not said right before a race's finish or a lap's line, whose own words would take their place. A sight passed
+meanwhile is told a lap on; none is told of over another rider's ride watched, to a hidden page, in a pause the ride
+stands in or over the results. A
 Ferris wheel's rim is as thick as a rider sees it from the route, thicker the further it stands off (Kok-Tobe's from
 Granfondo); a building OpenStreetMap
 outlines may be one, drawn to its outline and height with its name lit on its roof (the Royal Tulip hotel by

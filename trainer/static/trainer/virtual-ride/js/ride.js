@@ -60,6 +60,7 @@ function airAround(r, y) {
 function startRider(r) {
   r.stats = { dist: 0, gain: 0, sumP: 0, sumCad: 0, nCad: 0, maxV: 0, t: 0, sumHR: 0, nHR: 0, maxHR: 0, real: false, demoT: 0 };
   r.powerLog = []; r.pAcc = 0; r.pT = 0; r.track = []; r.rr = []; r.lap = 0;
+  r.sightsDue = []; // the sights come up to whose words still wait their turn, each with its pass (js/loop.js sayWaiting)
   return r;
 }
 // The ride's time on its route for its result, t its whole time: null for a ride that never covered the route from

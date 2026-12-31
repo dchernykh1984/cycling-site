@@ -199,13 +199,39 @@ def test_a_sight_waits_for_the_words_of_a_frozen_browser_and_anew_for_those_of_o
     _trainer_in_its_menu(page, live_server)
     _riding(page)
     said = page.evaluate(
-        """() => { const step = ms => { takeTime(ms); rideStep(performance.now()); };
+        """() => { const step = ms => {
+                takeTime(ms); rideStep(performance.now()); toastTick(ms > 1000 ? 0 : ms / 1000); };
             const after = s => { for (let i = 0; i < s * 5; i++) step(200); return $('#toast').textContent; };
-            world.lms = []; step(60000); rideHooks.sight({ name: 'Tower', side: 'right', s: me.s + 900 });
+            world.lms = []; me.sightsDue = [];
+            step(60000); rideHooks.sight({ name: 'Tower', side: 'right', s: me.s + 900 });
             const first = after(5); step(70000); return [first, after(5), after(1.2)]; }"""
     )
     frozen = [page.evaluate("s => t('ride.frozen', { t: fmtTime(s) })", s) for s in (60, 70)]
     assert said == [*frozen, page.evaluate("t('sight.right', { name: 'Tower' })")], said
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_sight_is_said_after_a_line_kept_for_its_turn_and_never_to_a_page_nobody_sees(page: Page, live_server):
+    """Said to a hidden page, a sight's words stood there till its rider was back, long past it (review)."""
+    _trainer_in_its_menu(page, live_server)
+    _riding(page)
+    read, passed, ahead = page.evaluate(
+        """() => { const read = [];
+            const hide = on => Object.defineProperty(document, 'hidden', { configurable: true, get: () => on });
+            const step = shown => { takeTime(200); rideStep(performance.now()); if (shown) toastTick(.2);
+                const el = $('#toast'), text = el.classList.contains('show') ? el.textContent : '';
+                if (shown && read.at(-1) !== text) read.push(text); };
+            const tower = m => rideHooks.sight({ name: 'Tower', side: 'right', s: me.s + m });
+            const quiet = () => { toast('', .01); toastTick(1); me.sightsDue = []; read.length = 0; };
+            world.lms = []; quiet(); toast('One', 2, true); toast('Two', 2, true); tower(900);
+            for (let i = 0; i < 30; i++) step(true);
+            const away = m => { quiet(); hide(true); tower(m); const from = me.s;
+                while (me.s < from + 60) step(false);
+                hide(false); step(true); return [...read]; };
+            return [[...read].filter(Boolean), away(30), away(900)]; }"""
+    )
+    tower = page.evaluate("t('sight.right', { name: 'Tower' })")
+    assert (read, passed, ahead) == (["One", "Two", tower], [""], [tower])
 
 
 @pytest.mark.django_db(transaction=True)

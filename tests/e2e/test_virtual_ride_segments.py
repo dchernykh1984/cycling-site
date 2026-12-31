@@ -962,7 +962,7 @@ def test_a_sight_waits_for_a_lap_s_result_and_its_number_said_together(page: Pag
     page.evaluate("rideHooks.lap(2)")
     together = page.evaluate("$('#toast').textContent")
     page.evaluate(
-        "() => { clockT += 3; rideHooks.sight({ name: 'Test sight', side: 'left', s: me.s + 200 }); saySights(); }"
+        "() => { toastTick(3); rideHooks.sight({ name: 'Test sight', side: 'left', s: me.s + 200 }); sayWaiting(); }"
     )
     expect(page.locator("#toast")).to_have_text(together)
 

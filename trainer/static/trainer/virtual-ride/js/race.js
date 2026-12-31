@@ -208,7 +208,6 @@ function startRace() {
     world.onceM = world.onceFromM + world.onceLenM;
     me.laps = laps; me.bib = mine ? mine.bib : ''; me.group = mine ? mine.group : ''; setBib(playerAvatar, me.bib);
     // a ride or race whose page went off in the middle of it: back where its rider last was (mpResume)
-    world.coolSayAt = 0; // a race over and left before its reminder was said has none to say in this one
     if (groupRide && groupRide.resumeM != null && groupRide.resumeM > world.S0) { mpResume(groupRide.resumeM); Segs.resumed(); }
     stravaShow(null, null); intervalsShow(null, null);
     const planMode = rideMode === 'plan', freeMode = rideMode === 'free';
@@ -269,8 +268,7 @@ function finishRace() {
   const over = world.result.over = t('race.over', { t: fmtTime(me.finishT), place: bots.length && placesKnown(list) ? t('res.place', { p: place, n: list.length }) : '' });
   const el = $('#toast'), along = Segs.saidAt === raceT && el.classList.contains('show');
   toast(along ? el.textContent + '\n' + over : over, RACE_OVER_S);
-  sightSaidTo = Math.max(sightSaidTo, clockT + RACE_OVER_S + COOL_SAID_S); // the sights wait for these two
-  world.coolSayAt = clockT + RACE_OVER_S; // then the reminder, on the ride's clock (updateHUD)
+  me.coolDue = true; // then the reminder (js/loop.js sayWaiting)
 }
 // the race over at its line and its rider cooling down: what the screen and the pause say
 function coolDownOn() { me.cooling = true; $('#pauseHint').textContent = t('pause.cool'); notLeaving(); }
@@ -356,7 +354,7 @@ function saveRace(wait = 0) {
   // and the ride's own screen say
   const ride = raceRide(), t = ride.time, whole = { speed: fmt1(ride.maxSpeed), pulse: ride.avgHR + ' / ' + ride.maxHR, stars: world.fair && world.fair.starsGot };
   const sx = [...world.result.sx.map(([v, name, own]) => [own ? whole[own] : v, name]), ...(coolKm(ride) ? [[coolKm(ride), tr('role.cooldown')]] : [])];
-  me.cooling = false; phase = 'done'; world.coolSayAt = 0; $('#coolBanner').classList.add('hidden'); // saved from the pause too
+  me.cooling = false; phase = 'done'; $('#coolBanner').classList.add('hidden'); // saved from the pause too
   // its time on its route as it stands now: a lap of its cool-down counts as any lap ridden (the maintainer, 2026-12-14)
   ride.routeTime = routeTimeOf(t); ride.routeLaps = routeLapsOf();
   if ($('#toast').textContent === tr('race.coolDown')) { toastT = 0; $('#toast').classList.remove('show'); } // reminded of nothing now
