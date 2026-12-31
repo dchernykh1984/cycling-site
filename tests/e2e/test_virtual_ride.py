@@ -4322,7 +4322,8 @@ def test_a_search_from_the_ride_the_browser_refuses_says_so_where_it_is_seen(pag
     stored = {"devices": [{"id": "hr-1", "name": "HRM Pro"}], "btAuto": True}
     page.add_init_script(_bluetooth(reopens=True, stored=stored, found=False, refuses="chooser"))
     _trainer_in_its_menu(page, live_server)
-    page.evaluate("() => { pickRoute('center'); settings.mode = 'free'; $('#bots').value = '0'; startRace(); }")
+    # a race alone: a free ride's own word, said 5 s on, takes the toast from the one looked for on a slow runner
+    page.evaluate("() => { pickRoute('center'); settings.mode = 'race'; $('#bots').value = '0'; startRace(); }")
     page.wait_for_function("phase === 'countdown'", polling=100)
     page.evaluate("takeTime(9000)")
     # how long the ride's words are shown, each as it is said

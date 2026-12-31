@@ -24,6 +24,11 @@ _TRAINER = """([mode, ergo]) => {
 def _riding(page: Page, live_server, watts: int, mode: str = "free", ergo=(0, 2000)) -> None:
     """A ride on the Central loop at the demo's power, under way for 5 s: the trainer's ERG taken (3 s of pedalling)."""
     _trainer_in_its_menu(page, live_server)
+    # each word the ride says, kept: a free ride's own, 5 s on, took the place of the one a test reads on a slow runner
+    page.evaluate(
+        """() => { window.said = []; const say = toast;
+            toast = (words, ...how) => { said.push(words); say(words, ...how); }; }"""
+    )
     page.evaluate(_TRAINER, [mode, list(ergo) if ergo else None])
     page.wait_for_function("phase === 'countdown'", polling=100)
     page.evaluate("updateModeUI()")
@@ -126,7 +131,7 @@ def test_below_20_w_the_lock_asks_for_pedalling_a_child_s_40_w_it_holds_and_abov
     """From 20 W, not 50: a child rides at some 40 W, and the lock is a child's too (the maintainer, 2026-12-16)."""
     _riding(page, live_server, 15)
     page.locator("#btnLock").click()
-    expect(page.locator("#toast")).to_have_text(page.evaluate("t('lock.low', { w: 20 })"))
+    assert page.evaluate("said.includes(t('lock.low', { w: 20 }))")
     _ride(page, 2)
     assert page.evaluate("PowerLock.on") is False
     assert _told(page)[0] == "grade"
@@ -186,7 +191,7 @@ def test_e_locks_the_lock_waits_through_a_dropout_and_goes_with_a_trainer_that_h
     # back holding no power -- another app took it: the lock lets go and says so
     page.evaluate("() => { theTrainer.ergRange = null; updateModeUI(); }")
     assert page.evaluate("PowerLock.on") is False
-    expect(page.locator("#toast")).to_have_text(page.evaluate("t('lock.lost')"))
+    assert page.evaluate("said.includes(t('lock.lost'))")
     expect(page.locator("#btnLock")).to_be_hidden()
     expect(page.locator("#lockRow")).to_be_hidden()
     page.evaluate("() => { theTrainer.ergRange = [0, 2000]; updateModeUI(); }")
@@ -344,7 +349,7 @@ def test_a_press_while_the_trainer_is_away_says_so(page: Page, live_server):
     _riding(page, live_server, 180)
     page.evaluate("() => { theTrainer.status = 'reconnecting'; theTrainer.ctrl = false; updateModeUI(); }")
     page.locator("#btnLock").click()
-    expect(page.locator("#toast")).to_have_text(page.evaluate("t('dev.lost', { name: theTrainer.name })"))
+    assert page.evaluate("said.includes(t('dev.lost', { name: theTrainer.name }))")
     assert page.evaluate("PowerLock.on") is False
 
 
