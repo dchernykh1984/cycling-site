@@ -254,6 +254,11 @@ _TODAY = datetime.date(2026, 12, 31)  # the clock is stopped at it: "30 December
         ("{} in 13 months", {"said": "in 13 months", "date": "2028-01-31"}, "2028-01-31"),
         ("{}", {"said": "tomorrow", "date": "2027-01-01"}, None),  # not their words
         ("{} mondays", {"said": "monday", "date": "2027-01-04"}, None),
+        (  # "zavtra" out of their "poslezavtra", the day after tomorrow
+            "{} \u043f\u043e\u0441\u043b\u0435\u0437\u0430\u0432\u0442\u0440\u0430",
+            {"said": "\u0437\u0430\u0432\u0442\u0440\u0430", "date": "2027-01-01"},
+            None,
+        ),
         ("{} 30 December", {"said": "30 December", "date": "2026-12-03"}, None),  # misread
         ("{} 30 December 2026", {"said": "30 December 2026", "date": "2027-12-30"}, None),
         ("{} in 3 days", {"said": "in 3 days", "date": "2027-01-04"}, None),
@@ -384,9 +389,9 @@ class FromWordsTests(ApiTestMixin, TestCase):
             told = self.asked[0][1]["content"]
             assert told.startswith(f"Today is {own:%A %Y-%m-%d}, then come {tomorrow:%A %Y-%m-%d}, "), off
 
-    def test_a_day_alone_leaves_the_workout_as_it_is(self):
+    def test_a_day_alone_leaves_the_workout_as_it_is_and_is_no_name_of_it(self):
         tomorrow = (timezone.localdate() + datetime.timedelta(1)).isoformat()
-        self.model({"steps": WORKOUT["steps"], "day": {"said": "tomorrow", "date": tomorrow}})
+        self.model({"name": "tomorrow", "steps": WORKOUT["steps"], "day": {"said": "tomorrow", "date": tomorrow}})
         body = self.ask("do it tomorrow", steps=WORKOUT["steps"]).json()
         assert body == {"name": "", "steps": WORKOUT["steps"], "missing": [], "date": tomorrow}
 
