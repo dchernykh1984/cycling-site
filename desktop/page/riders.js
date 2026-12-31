@@ -14,13 +14,37 @@ const BIB_UP = 0.42, BIB_OUT = 0.1;
 export const turnOf = phase => ((phase / (2 * Math.PI)) % 1 + 1) % 1;
 // the cranks' angle about the bike's axle for a phase: the model's stand with the right pedal forward, a quarter on
 export const crankAt = phase => phase - Math.PI / 2;
+// The shorts' two legs are one part in a figure's file, and so are the sleeves. Where a kit's right one has a picture of its
+// own -- a word on that leg alone (ch.rightLegWord), a flag on the outside of either arm (ch.sleeveFlag) -- it is made a
+// part of its own, its material by this name
+export const RIGHT = { thigh: 'thighRight', sleeve: 'sleeveRight' };
+// its triangles, [the rest, the right one's] as lists of corners, told apart by x at rest: the figure stands facing +z, its
+// right side at x < 0. Nearer the middle than RIGHT_FROM_M is the strip that closes the shorts between the legs: left with
+// the rest, or its triangles, as wide as the whole picture, showed a line of the leg's word over the saddle
+export const RIGHT_FROM_M = 0.05;
+export function rightApart(index, x) {
+  const parts = [[], []];
+  for (let i = 0; i < index.length; i += 3) parts[(x(index[i]) + x(index[i + 1]) + x(index[i + 2])) / 3 < -RIGHT_FROM_M ? 1 : 0].push(index[i], index[i + 1], index[i + 2]);
+  return parts;
+}
+// Down the back a figure's file lays the jersey's picture by the angle round the body: near the spine it is squeezed, to a
+// half between the shoulders, to a sixth at the waist, and a strip of ornament there ran out in a wedge. A kit drawn for the
+// width of its back (ch.trueBack) is laid by the metres across it, JERSEY_M of them the whole picture's width -- a little
+// less than round the page's own figure, or the word went over a woman's sides --, going over to the file's way toward the
+// sides (BACK_M: from, to). A point's place across the picture, u, for its place across the back at rest, x metres to the
+// rider's left
+export const JERSEY_M = 0.9, BACK_M = [0.09, 0.13];
+export function acrossBack(u, x) {
+  const t = Math.min(1, Math.max(0, (Math.abs(x) - BACK_M[0]) / (BACK_M[1] - BACK_M[0]))), off = 0.5 - u;
+  return u + (off - Math.round(off) - x / JERSEY_M) * (1 - t * t * (3 - 2 * t));
+}
 // what each of the models' materials is in a rider's colours (ch, js/kits.js): a colour, or the page's picture of it
 export function paints(ch) {
-  const skin = ch.skin, top = ch.sleeve || ch.a;
+  const skin = ch.skin, top = ch.sleeve || ch.a, sleeve = ch.sleeveTex ? 'sleeveTex' : top, shorts = ch.legBand || ch.legStripe || ch.legText || ch.lace ? 'legTex' : ch.bib || 0x16191d;
   return {
     frame: ch.bike, dark: 0x1c1f23, metal: 0xb9bec4, rim: ch.rim || 0xb9bec4, tyre: 0x151618,
-    skin, jersey: 'jerseyTex', sleeve: ch.sleeveTex ? 'sleeveTex' : top, forearm: ch.longSleeve ? top : skin, glove: 0x1c1f23,
-    thigh: ch.legBand || ch.legStripe || ch.legText || ch.lace ? 'legTex' : ch.bib || 0x16191d, shin: ch.sock ? 'shinTex' : skin, shoe: ch.shoe,
+    skin, jersey: 'jerseyTex', sleeve, [RIGHT.sleeve]: sleeve, forearm: ch.longSleeve ? top : skin, glove: 0x1c1f23,
+    thigh: shorts, [RIGHT.thigh]: ch.rightLegWord ? 'legTex' : shorts, shin: ch.sock ? 'shinTex' : skin, shoe: ch.shoe,
     helmet: ch.helmet, glass: ch.glass || 0x0d0f12, hair: ch.hairC || 0x3a2416,
   };
 }
@@ -215,7 +239,7 @@ export function startRiders() {
       if (!made.has(name)) {
         const paint = of[name];
         if (typeof paint === 'string') {
-          const map = finer(() => window[paint](ch)); map.wrapS = THREE.RepeatWrapping;
+          const map = finer(() => window[paint](ch, Object.values(RIGHT).includes(name))); map.wrapS = THREE.RepeatWrapping;
           // round a limb the model's picture begins at its front, the page's at its back, where its seam is hidden:
           // turned half way round, as the jersey's own picture already is (js/riders.js jerseyTex)
           if (paint !== 'jerseyTex') map.offset.x = LIMB_TURN;
@@ -225,6 +249,25 @@ export function startRiders() {
       }
       return made.get(name);
     };
+  };
+  // the shapes a kit needs otherwise than a figure's file has them, made once for a file: a right leg or sleeve apart, the
+  // jersey laid true across the back
+  const cuts = new WeakMap(), partOf = (figure, name) => { let part = null; figure.traverse(o => { if (o.isMesh && o.material.name === name) part = o; }); return part; };
+  const cutOf = (mesh, make) => { if (!cuts.has(mesh.geometry)) cuts.set(mesh.geometry, make(mesh.geometry)); return cuts.get(mesh.geometry); };
+  const shape = (attributes, index) => { const g = new THREE.BufferGeometry(); g.attributes = attributes; return g.setIndex(index); };
+  const partRight = (figure, name) => {
+    const both = partOf(figure, name), right = both.clone();
+    [both.geometry, right.geometry] = cutOf(both, ({ attributes, index }) => rightApart(index.array, i => attributes.position.getX(i)).map(own => shape(attributes, own)));
+    right.material = new THREE.MeshLambertMaterial({ name: RIGHT[name] });
+    both.parent.add(right);
+  };
+  const layBack = figure => {
+    const jersey = partOf(figure, 'jersey');
+    jersey.geometry = cutOf(jersey, ({ attributes, index }) => {
+      const uv = attributes.uv.clone();
+      for (let i = 0; i < uv.count; i++) if (attributes.normal.getZ(i) < 0) uv.setX(i, acrossBack(uv.getX(i), attributes.position.getX(i)));
+      return shape({ ...attributes, uv }, index);
+    });
   };
   // the figure and its bike for a rider's colours, in the page's frame of a rider
   const real = ch => {
@@ -240,6 +283,9 @@ export function startRiders() {
       [bikeFile, sits, taller] = looksOf();
     }
     const made = new Map(), g = new THREE.Group(), material = dressed(ch, made), bike = models[bikeFile].scene.clone(true), who = models[figureFile(ch.female, sits)], figure = clone(who.scene);
+    if (ch.rightLegWord) partRight(figure, 'thigh');
+    if (ch.sleeveFlag) partRight(figure, 'sleeve');
+    if (ch.trueBack) layBack(figure);
     const near = bike.getObjectByName(BARS_NEAR); if (near) near.removeFromParent(); // the first person's bars alone: every rider near draws the light ones
     for (const part of [bike, figure]) part.traverse(o => { if (o.isMesh) { o.material = material(o.material.name); o.frustumCulled = !o.isSkinnedMesh; } });
     g.add(bike, figure); g.position.y = taller;
