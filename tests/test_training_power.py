@@ -189,23 +189,73 @@ def test_an_estimate_made_anew_without_the_ride_it_hung_on_is_seen_again():
     assert value.watts == 265 and value in list(_shown(member))
 
 
+def _came(member, kind, external_id):
+    """A copy of one ride arrived: sent by the site's own page, or read from intervals.icu."""
+    if kind == "site":
+        ride = _site(member, 400, hours=-7)
+        saving.after_save(ride)
+    else:
+        ride = _service(member, 400, external_id=external_id)
+        dedup.service_ride_read(ride)
+    return ride
+
+
 @pytest.mark.django_db
-def test_a_ride_s_mark_goes_over_to_the_twin_kept_in_its_place():
+@pytest.mark.parametrize("before", [True, False])
+@pytest.mark.parametrize("kinds", [("site", "service"), ("service", "site"), ("service", "service")])
+def test_one_ride_has_one_mark_whichever_copy_of_it_came_first_and_whichever_is_left(kinds, before):
+    """Marked before its other copy came or after: the two carry the mark together and lose it together, and the site's
+    own deleted, the one read from intervals.icu, on its own again, is judged as they were."""
     member = _member()
-    read = _service(member, 400)
+    first = _came(member, kinds[0], "1")
+    if before:
+        ftp.count_power(first, False)
+    copies = [first, _came(member, kinds[1], "2")]
+
+    def marks():
+        for ride in copies:
+            ride.refresh_from_db()
+        return [ride.power_counts for ride in copies]
+
+    assert marks() == [not before] * 2
+    kept = next(r for r in copies if isinstance(r, VirtualRide) or not (r.duplicate_of_id or r.duplicate_of_ride_id))
+    if not before:
+        ftp.count_power(kept, False)
+    assert marks() == [False, False] and not progress.records(member)["peaks"]
+    ftp.count_power(kept, True)
+    assert marks() == [True, True] and progress.records(member)["peaks"]
+    ftp.count_power(kept, False)
+    if "site" in kinds:
+        left = copies[kinds.index("service")]
+        kept.delete()
+        left.refresh_from_db()
+        assert left.duplicate_of_ride is None and not left.power_counts and not progress.records(member)["peaks"]
+        ftp.count_power(left, True)
+        assert progress.records(member)["peaks"]
+
+
+@pytest.mark.django_db
+def test_a_test_s_result_on_a_copy_of_the_ride_is_back_with_the_ride_kept():
+    member = _member()
+    read = _service(member, 280)  # a head unit's ride of the test
+    result = ftp.test_ridden(member, read, FtpTestRule.TWENTY)
     ftp.count_power(read, False)
-    # the same ride's own copy, sent late from an app that had no connection
-    came = _site(member, 400, hours=-7)
+    came = _site(member, 280, hours=-7)  # the site's own copy, sent late from an app that had no connection
     saving.after_save(came)
-    read.refresh_from_db()
-    came.refresh_from_db()
-    assert read.duplicate_of_ride == came and not came.power_counts
-    assert not progress.records(member)["peaks"] and not _shown(member).exclude(kind=FtpValue.Kind.ACCEPTED).exists()
-    # two head units on one ride: the one with a power meter is kept, whichever of them was read and marked first
-    other = _service(member, 380, off=5, external_id="2")
+    assert not came.power_counts and ftp.waiting(member) is None
+    ftp.count_power(came, True)
+    assert ftp.waiting(member) == result
+    ftp.count_power(came, False)
+    assert ftp.waiting(member) is None and result not in _shown(member)
+
+
+@pytest.mark.django_db
+def test_of_two_head_units_the_one_with_a_power_meter_is_kept_and_judged_as_the_other_was():
+    member = _member()
+    other = _service(member, 380, external_id="2")
     ServiceRide.objects.filter(pk=other.pk).update(measured_power=False)
     ftp.count_power(other, False)
-    better = _service(member, 380, off=5, external_id="3")
+    better = _service(member, 380, external_id="3")
     dedup.service_ride_read(better)
     better.refresh_from_db()
     assert better.duplicate_of is None and not better.power_counts
