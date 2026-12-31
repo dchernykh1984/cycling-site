@@ -1260,8 +1260,11 @@ def test_a_day_in_the_words_sets_the_date_and_the_line_says_which(page: Page, li
         fill.click()
         expect(line).to_contain_text("look them over, then save")
 
-    say(f"tomorrow: {_WORDS}")
-    assert model.asked[0].startswith(f"Today is {datetime.date(*today):%A %Y-%m-%d}, ")  # the member's own day
+    with page.expect_request("**/workouts/from-words") as asked:
+        say(f"tomorrow: {_WORDS}")
+    sent = asked.value.post_data_json or {}
+    assert sent["today"] == datetime.date(*today).isoformat()  # the member's own day
+    assert model.asked[0].startswith(f"Today is {datetime.date(*today):%A %Y-%m-%d}, ")
     expect(date).to_have_value(tomorrow.isoformat())
     expect(line).to_contain_text(in_words)
     say("warm-up 10 min at 140 W")  # no day in it: the date stays, and is not said as set anew
