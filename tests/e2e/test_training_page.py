@@ -849,8 +849,11 @@ def test_the_ftp_proposed_is_accepted_and_the_curves_turn_to_3d(page: Page, live
         peak_30m_w=240, peak_60m_w=220,
     )  # fmt: skip
     _open(page, live_server, member, "progress/")
-    page.get_by_role("button", name="Accept").click()
-    expect(page.locator("#training-main")).to_contain_text("FTP now: 262")  # drawn again once accepted
+    page.get_by_role("button", name="Accept").press("Enter")
+    # drawn again once accepted, and not read out whole: the FTP in use is, the focus sent to it
+    expect(page.locator(".training-data")).to_have_attribute("aria-live", "off")
+    expect(page.locator(".training-ftp")).to_have_text("FTP now: 262 W")
+    expect(page.locator(".training-ftp")).to_be_focused()
     assert FtpValue.objects.filter(user=member, kind="accepted", watts=262).exists()
     _nothing_off_the_edge(page)
     page.goto(f"{live_server.url}/en/training/records/")

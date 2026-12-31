@@ -971,7 +971,8 @@
         if (mine !== turn || unasked && filled()) return; // asked for again since
         if (days !== shown) like(shown = days);
         unsay();
-        var made = el('div', { class: 'training-data' });
+        // drawn again they are not read out whole: the days are, over them, and where the keyboard goes on from (review)
+        var made = el('div', { class: 'training-data', 'aria-live': mine > 1 && 'off' });
         draw(made, found, renew);
         // whole, off the page, and shown in one step: drawn piece by piece, Chromium threw a mentor up the page (review)
         function swap() { data.replaceWith(made); undraw(data); data = keep(made); }
@@ -1054,10 +1055,10 @@
   // the FTP the ride uses and the one waiting, whatever the days; under them the days' own in watts and per kilogram
   function ftpPart(box, p, ftp, renew) {
     box.appendChild(el('h2', { class: 'h5', text: say('ftp') }));
-    box.appendChild(el('p', { text: ftp.reference ? say('ftp_now', { w: ftp.reference }) : say('no_ftp') }));
+    box.appendChild(el('p', { class: 'training-ftp', tabindex: '-1', text: ftp.reference ? say('ftp_now', { w: ftp.reference }) : say('no_ftp') }));
     if (ftp.waiting) box.appendChild(el('div', { class: 'd-flex gap-2 align-items-center mb-2' }, [
       el('span', { text: say('waiting', { w: ftp.waiting.watts }) + ' (' + say('kind_' + ftp.waiting.kind) + ', ' + inFigures(ftp.waiting.day) + ')' }),
-      button(say('accept'), function () { return api('/ftp/' + ftp.waiting.id + '/accept', { method: 'POST' }).then(function () { return renew(); }).catch(failed); }, 'btn-primary')
+      button(say('accept'), function () { return api('/ftp/' + ftp.waiting.id + '/accept', { method: 'POST' }).then(function () { return renew(function () { return main.querySelector('.training-ftp'); }); }).catch(failed); }, 'btn-primary')
     ]));
     var estimates = p.ftp.filter(function (v) { return v.kind === 'estimate'; });
     var accepted = p.ftp.filter(function (v) { return v.kind === 'accepted'; });
