@@ -177,6 +177,19 @@ def test_a_sensor_chosen_that_never_answers_is_said_and_let_go_of(page: Page, li
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_sensor_taken_off_before_it_answered_is_not_spoken_of_again(page: Page, live_server):
+    _with_sensors(page, live_server)
+    page.evaluate("name => { air.finds = [name]; air.devices[name].deaf = true; }", STRAP)
+    page.click("#btnConnect")
+    page.wait_for_function("name => air.devices[name].waits.length === 1", arg=STRAP, polling=100)
+    page.locator("#devList li").get_by_role("button", name=f"Disconnect: Bluetooth: {STRAP}").click()
+    hint = page.locator("#btHint").text_content()
+    page.evaluate("air.limits[45000].pop()()")
+    page.evaluate("new Promise(done => setTimeout(done, 300))")
+    assert page.locator("#btHint").text_content() == hint  # it said that the strap would not connect
+
+
+@pytest.mark.django_db(transaction=True)
 def test_the_app_s_searches_take_each_of_the_sensors_away_in_turn(page: Page, live_server):
     # one found first and taken each time, and never coming in, kept the others from ever being found
     _with_sensors(page, live_server, STRAP, TRAINER, METER, app=True)
