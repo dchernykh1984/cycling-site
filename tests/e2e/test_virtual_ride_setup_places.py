@@ -9,9 +9,10 @@ from tests.e2e.test_virtual_ride import _trainer_in_its_menu
 # the settings each section holds, top to bottom; what only a choice opens stands among them, hidden till then
 _PLACES = {
     "fRoute": "routeWay startFrom startKm startPoint finishAt finishKm finishPoint windOn windFrom windMs",
-    "fMode": "bots level segOn segLaps",
+    "fMode": "bots level",
     "fRider": "height mass hrmax",
     "fGraphics .cols": "view headlight lamps quality skyMode skyDate skyTime",
+    "segWindow": "segOn segLaps",
 }
 
 

@@ -111,14 +111,15 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-align:c
 .dev small{color:var(--muted);font-size:12.5px}
 .dev-vals{display:block;color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums} /* its own readings */
 .dev-vals span{display:inline-block} /* each whole: a line ended after a unit's slash, its last letter alone on the next */
-/* A named group of settings -- Appearance's parts: the Nearby table's figures, a segment's window's, the readings'
-   sources; a race's checkpoints -- on a plate of its own under its name (the maintainer, 2026-12-23: a bold line
+/* A named group of settings -- Appearance's parts: the readings' sources, the segments' windows, the Nearby table's
+   figures; a race's checkpoints -- on a plate of its own under its name (the maintainer, 2026-12-23: a bold line
    over fields did not read as a part of its own), drawn as a group ride's card is; a fieldset's legend set inside the
    plate's frame, not on it */
 .sub{border:1px solid var(--line);background:var(--soft);border-radius:14px;padding:12px 14px;margin:12px 0 0;min-width:0}
 .sub > legend{float:left;width:100%;padding:0}
 .sub > legend ~ *{clear:both}
 .sub > legend,.sub > h3{font-size:15px;font-weight:600;margin:0 0 4px}
+.sub > h4{font-size:14px;font-weight:600;margin:12px 0 0} /* a part of a plate, named as a reading's devices are */
 /* a route's checkpoints read on into a second column where two of 420 px fit, on a computer: Medeu's 34 stood two
    screens tall in one (#786) */
 #routeControlList{columns:420px 2;column-gap:32px}
@@ -293,7 +294,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-align:c
    brand without a sideways scroll */
 @media (max-width:340px){.vol{gap:4px}.vol input{width:44px}#btnRecords{padding-left:10px;padding-right:10px}}
 
-/* the fields of a segment's window and a lap's, two columns of boxes on their plate in Appearance; one on a phone */
+/* what the segments' windows show, two columns of boxes on their plate in Appearance; one on a phone */
 #segFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
 @media (max-width:420px){ #segFields{grid-template-columns:1fr} }
 

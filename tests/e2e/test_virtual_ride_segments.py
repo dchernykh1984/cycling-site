@@ -149,6 +149,10 @@ def test_the_live_segments_box_asks_for_strava_s_permission_and_its_window_s_fie
     )
     page.locator("#segOn").check()
     expect(page.locator("#segOpts")).to_be_visible()
+    # what it needs is said right under it, over the lap's box: under that one, whose box it was of was not seen (#786)
+    assert page.evaluate(
+        "$('#segState').getBoundingClientRect().bottom <= $('#segLaps').closest('label').getBoundingClientRect().top"
+    )
     # every field a box, on as a member who has not chosen finds them
     expect(page.locator("#segFields input")).to_have_count(page.evaluate("SEG_FIELDS.length"))
     ticked = page.evaluate("[...document.querySelectorAll('#segFields input')].map(i => i.checked)")
@@ -170,9 +174,9 @@ def test_the_live_segments_box_asks_for_strava_s_permission_and_its_window_s_fie
 
 
 @pytest.mark.django_db(transaction=True)
-def test_what_the_window_shows_is_chosen_whether_or_not_the_mode_s_boxes_are_ticked(page: Page, live_server):
-    """(the maintainer, 2026-12-23) what the segment window shows is a setting of Appearance like any other there; the
-    mode's two boxes say only whether a window shows. The fields came and went with those boxes."""
+def test_what_the_windows_show_is_chosen_whether_or_not_one_is_on(page: Page, live_server):
+    """(the maintainer, 2026-12-23) what the segments' windows show is a setting like any other in Appearance; the two
+    boxes over it say only which windows show. The fields came and went with those boxes."""
     _trainer_in_its_menu(page, live_server)
     expect(page.locator("#segOn")).not_to_be_checked()
     expect(page.locator("#segLaps")).not_to_be_checked()

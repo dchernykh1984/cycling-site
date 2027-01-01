@@ -1,5 +1,5 @@
 """Appearance, the setup's sixth section (the maintainer, 2026-12-23; Graphics, the desktop app's alone, until then):
-what the ride's screen shows -- the Nearby table's figures, a segment window's, where each reading comes from -- each
+what the ride's screen shows -- where each reading comes from, the segments' windows, the Nearby table's figures -- each
 on a plate of its own under its name, on the web too; and "Readings" counts every device the member keeps as connected,
 by what each has given, so that a device coming or going in Devices changes nothing there."""
 
@@ -26,14 +26,16 @@ def test_appearance_holds_what_the_ride_s_screen_shows_each_part_on_a_plate_unde
     box = page.locator("#graphicsBox")
     expect(box.locator("h2")).to_have_text("6Appearance")
     expect(page.locator("#appLook")).to_be_hidden()  # the desktop app's own graphics
-    # a segment window's figures are there with its windows off in the mode's section, a setting of their own (the
-    # maintainer, 2026-12-23); the readings once a device gives one
+    # what matters most first (#786): the readings, there once a device gives one, then the segments' windows and the
+    # Nearby table's figures
     _with(page, TRAINER_AND_METER)
     plates = page.evaluate(_PLATES)
-    assert [p["name"] for p in plates] == ["What the Nearby table shows", "What the segment window shows", "Readings"]
+    assert [p["name"] for p in plates] == ["Readings", "Segment windows", "What the Nearby table shows"]
     assert all(p["framed"] and p["apart"] and p["inside"] for p in plates), plates
-    # none of them left in the mode's section or the devices'
-    assert page.evaluate("['#boardFields', '#segFields', '#srcList'].every(s => $('#graphicsBox').contains($(s)))")
+    # which windows to show stands over what they show, a name of its own between: alike, the boxes were one list
+    parts = ["#segOn", "#segLaps", "#segFieldsName", "#segFields input"]
+    at = page.evaluate("parts => parts.map(s => $('#segWindow').querySelector(s).getBoundingClientRect().top)", parts)
+    assert at == sorted(at), at
 
 
 @pytest.mark.django_db(transaction=True)
