@@ -253,8 +253,9 @@ window.addEventListener('keydown', e => {
 // A hidden page rides on, every ride (js/loop.js hiddenTicks; the maintainer, 2026-12-05): it pauses for no one
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) {
-    // после возврата на страницу проверяем связь: браузер мог тихо разорвать её, пока экран был выключен
-    Sensors.devs.forEach(d => { if (!d.manual && !d.reconnecting && !(d.dev.gatt && d.dev.gatt.connected)) d.onDisc(); });
+    // после возврата на страницу проверяем связь: браузер мог тихо разорвать её, пока экран был выключен. One still
+    // being connected for the first time is left to that try: a second one beside it lost the device as it came in
+    Sensors.devs.forEach(d => { if (d.status === 'online' && !d.manual && !(d.dev.gatt && d.dev.gatt.connected)) d.onDisc(); });
     // the pause, unseen while the page was hidden, names the devices not connected now, the ones lost meanwhile too:
     // opened as the page hid, it named none (review, 2026-12-04)
     if (!$('#pauseM').classList.contains('hidden')) pauseFind();
