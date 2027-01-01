@@ -814,6 +814,21 @@ class MapsTests(SimpleTestCase):
         bend = {"lat": 43.10115, "lon": 76.93451}
         self.assertFalse(self._within(30, bend, (p for r in route["roads"] for p in r["pts"])))
 
+    def test_the_cosmostation_s_road_lies_where_the_picture_from_above_has_it(self):
+        # 3 to 6 m off there, what the map sets by the road stood apart from it or on it: the viewpoint by the Big
+        # Almaty Lake, the park checkpoint's booth, the walls above Kommunalnik; its bend turned in one point (#809)
+        seen = [(43.117771, 76.911649), (43.117591, 76.911764), (43.089094, 76.96173), (43.083179, 76.974337)]
+        seen += [(43.083219, 76.974706), (43.081071, 76.989769), (43.05659, 76.979258), (43.056535, 76.97895)]
+        seen += [(43.056495, 76.978876), (43.055889, 76.969515)]
+        route = next(r for r in _routes() if r["id"] == "kosmostantsiya")
+        kx, half = 111320 * math.cos(math.radians(route["pts"][0][0])), len(route["pts"]) // 2
+        line = [(p[1] * kx, p[0] * 111195) for p in route["pts"]]
+        for lat, lon in seen:
+            for way in (line[:half], line[half:]):
+                with self.subTest(at=(lat, lon), back=way[0] != line[0]):
+                    off = min(_off((lon * kx, lat * 111195), a, b) for a, b in itertools.pairwise(way))
+                    self.assertLess(off, 1.5)
+
     def test_the_way_up_dulati_street_has_the_film_s_elms_private_houses_and_stops(self):
         # the maintainer's film of a ride down it (2026-12-27): it ran between bare lawns and flat-roofed boxes
         route, below = next(r for r in _routes() if r["id"] == "kosmostantsiya"), 300  # its first 300 points, 5.7 km
