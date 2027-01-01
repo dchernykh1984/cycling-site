@@ -9,15 +9,16 @@ test('a release deletes all but the ten newest releases and builds of the app, a
   const script = readFileSync(new URL('../../.github/workflows/desktop-release.yml', import.meta.url), 'utf8')
     .split('  keep-ten-builds:\n')[1].split('run: |\n')[1].replace(/^ {10}/gm, '');
   const day = n => new Date(Date.UTC(2027, 0, n)).toISOString();
-  const twelve = Array.from({ length: 12 }, (_, n) => n);
+  // numbered from 5 and in no order: neither the list's own nor the names' (1.0.10 before 1.0.9) is the dates'
+  const mixed = count => Array.from({ length: count }, (_, n) => (n * 5 + 3) % count + 5);
+  const builds = (name, first, count) => mixed(count).map(n => ({ id: first + n, name, created_at: day(n) }));
   const releases = [
-    { tagName: 'desktop-packs', publishedAt: day(1) },
-    { tagName: 'desktop-pack-sources', publishedAt: day(1) },
-    ...twelve.map(n => ({ tagName: `desktop-v1.0.${n}`, publishedAt: day(2 + n) })),
+    ...['desktop-packs', 'desktop-pack-sources', 'desktop-voices'].map(tagName => ({ tagName, publishedAt: day(1) })),
+    ...mixed(12).map(n => ({ tagName: `desktop-v1.0.${n}`, publishedAt: day(n) })),
   ];
   const pages = [
-    { artifacts: twelve.map(n => ({ id: 100 + n, name: n % 2 ? 'zips-ubuntu' : 'playwright-traces', created_at: day(2 + n) })) },
-    { artifacts: twelve.map(n => ({ id: 200 + n, name: 'zips-ubuntu', created_at: day(20 + n) })) },
+    { artifacts: builds('zips-ubuntu', 100, 12) },
+    { artifacts: [...builds('zips-macos', 200, 11), ...builds('playwright-traces', 300, 12)] },
   ];
   const at = mkdtempSync(join(tmpdir(), 'keep-ten-'));
   try {
@@ -33,9 +34,9 @@ test('a release deletes all but the ten newest releases and builds of the app, a
     writeFileSync(join(at, 'sleep'), '#!/bin/bash\n', { mode: 0o755 });
     execFileSync('bash', ['-eo', 'pipefail', '-c', script], { env: { ...process.env, PATH: `${at}:${process.env.PATH}`, GH_REPO: 'o/r' } });
     assert.deepEqual(readFileSync(join(at, 'deleted'), 'utf8').trim().split('\n'), [
-      'release delete desktop-v1.0.1 --yes',
-      'release delete desktop-v1.0.0 --yes',
-      ...[201, 200, 111, 109, 107, 105, 103, 101].map(id => `api -X DELETE repos/o/r/actions/artifacts/${id}`),
+      'release delete desktop-v1.0.6 --yes',
+      'release delete desktop-v1.0.5 --yes',
+      ...[205, 106, 105].map(id => `api -X DELETE repos/o/r/actions/artifacts/${id}`),
     ]);
   } finally {
     rmSync(at, { recursive: true });
