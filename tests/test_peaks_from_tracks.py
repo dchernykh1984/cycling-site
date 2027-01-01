@@ -12,7 +12,7 @@ from django.test import TestCase, override_settings
 
 from tests.test_virtual_ride_api import _user
 from trainer import records, tracks
-from trainer.management.commands.peaks_from_tracks import best_average
+from trainer.management.commands.peaks_from_tracks import best_average, by_second
 from trainer.models import VirtualRide
 
 
@@ -25,6 +25,12 @@ def test_the_best_average_runs_over_every_window_and_none_for_a_shorter_ride():
     assert best_average([100, 300, 200, 100], 2) == 250
     assert best_average([100, 300], 3) is None
     assert best_average([100, 101], 2) == 101  # a half up, as the page's Math.round
+
+
+def test_a_track_is_read_by_its_points_times_each_second_s_power_its_own():
+    # points a second and a quarter apart, as a slow page laid them, then a pause of a minute, one second ridden of it
+    track = [[t, 0, 0, 0, 0, 0, w, 0, 0] for t, w in ((1.25, 100), (2.5, 200), (3.75, 300), (5, 400), (65, 500))]
+    assert by_second(track) == [100, 175, 250, 325, 400, 500]
 
 
 class CommandTests(TestCase):
@@ -56,6 +62,18 @@ class CommandTests(TestCase):
         self.assertEqual((ride.peak_8m_w, ride.peak_10m_w), (round((200 * 450 + 600 * 30) / 480), 220))
         self.assertIsNone(ride.peak_20m_w)  # longer than the ride
         self.assertEqual(records.summary(self.user)["peaks"]["peak_30s_w"], 600)
+
+    def test_an_hour_kept_in_fewer_points_than_its_seconds_gets_its_best_hour(self):
+        # 1:00:09 at 287 W, its page's seconds a step too long each: 3580 points (issue #827); a pause is no time ridden
+        hour = self.ride([287] * 3580, 3609 / 3580, duration_s=3609, peak_30m_w=290)
+        points = [[round(t, 1), *rest] for t, *rest in _points([250] * 3570, 3590 / 3570)]
+        paused = VirtualRide.objects.create(user=self.user, route="center", duration_s=3590, distance_m=28720)
+        tracks.keep(paused, [*points[:1000], *([p[0] + 600, *p[1:]] for p in points[1000:])], [])
+        self.run_it()
+        hour.refresh_from_db()
+        paused.refresh_from_db()
+        self.assertEqual((hour.peak_60m_w, hour.peak_30m_w), (287, 290))
+        self.assertEqual((paused.peak_60m_w, paused.peak_30m_w), (None, 250))
 
     def test_a_races_peaks_take_in_its_cool_down_as_its_page_does(self):
         # fifteen minutes raced at 250 W to the line at 7200 m, then the cool-down a race's track runs on through, a
