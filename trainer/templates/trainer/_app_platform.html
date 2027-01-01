@@ -1,7 +1,9 @@
 {% load i18n static %}
 {% comment %}Beside a link to the desktop app's downloads: static/trainer/app-platform.js writes one of these. Its room is
 kept until its words come -- by the longest of them, a Mac's, laid unseen under them, for how many lines they take is the
-skin's font's to say -- so that nothing under it moves.{% endcomment %}
+skin's font's to say -- so that nothing under it moves.
+shortcut: under 768 px two lines are kept, as many as a phone's words take; a Mac's may take a third in a window under
+some 570 px: lay them there too if that is ever met.{% endcomment %}
 <style>
   .app-platform { min-height: 3rem; }
   @media (min-width: 768px) {
