@@ -3,6 +3,7 @@ does not support it yet (static/trainer/app-platform.js; the maintainer, 2026-12
 
 import json
 import re
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -30,16 +31,24 @@ FIREFOX = "Mozilla/5.0 (%s; rv:151.0) Gecko/20100101 Firefox/151.0"
 SAFARI = "Mozilla/5.0 (%s) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Safari/605.1.15"
 
 
-def _chip(architecture: str, bitness: str = "64", wow64: bool = False) -> dict:
-    return {"architecture": architecture, "bitness": bitness, "wow64": wow64}
+def _chip(architecture: str, bitness: str = "64", wow64: bool = False, system: str = "15.7.1") -> dict:
+    return {"architecture": architecture, "bitness": bitness, "wow64": wow64, "platformVersion": system}
+
+
+def _safari(version: str) -> tuple:
+    """A Mac's Safari: every one names macOS 10.15.7 and an Intel Mac, its own version alone is its own."""
+    return SAFARI.replace("26.1", version) % "Macintosh; Intel Mac OS X 10_15_7", 0, None, None
 
 
 def _file(name: str) -> str:
     return f"virtual-ride-\u2026-{name}.zip"
 
 
-# the longest words, a computer's: a Mac whose browser keeps its processor to itself. A phone's width has a phone's
-MAC = [SAFARI % "Macintosh; Intel Mac OS X 10_15_7", 0, None, None]
+# the longest words, a computer's: Macs whose browsers keep their processor, or their macOS too, to themselves, and one
+# whose macOS is to be updated. A phone's width has a phone's
+FIREFOX_MAC = (FIREFOX % "Macintosh; Intel Mac OS X 10.15", 0, None, None)
+APPLE_MONTEREY = (CHROME, 0, "macOS", _chip("arm", system="12.7.6"))
+MACS = [_safari("26.1"), FIREFOX_MAC, APPLE_MONTEREY]
 CASES = {
     "windows-x64": ((CHROME, 0, "Windows", _chip("x86")), "Windows, x64", "win-x64"),
     "windows-arm": ((CHROME, 0, "Windows", _chip("arm")), "Windows, ARM64", "win-arm64"),
@@ -47,6 +56,12 @@ CASES = {
     "windows-32-bit": ((CHROME, 0, "Windows", _chip("x86", "32")), "Windows, x86 (32-bit)", None),
     "mac-apple": ((CHROME, 0, "macOS", _chip("arm")), "macOS, Apple (ARM64)", "mac-arm64"),
     "mac-intel": ((CHROME, 0, "macOS", _chip("x86")), "macOS, Intel", "mac-x64"),
+    "mac-intel-13": ((CHROME, 0, "macOS", _chip("x86", system="13.0.0")), "macOS, Intel", "mac-x64"),
+    "mac-intel-12": ((CHROME, 0, "macOS", _chip("x86", system="12.7.6")), "macOS 12.7, Intel", "mac-x64-old-macos"),
+    "mac-catalina": ((CHROME, 0, "macOS", _chip("x86", system="10.15.7")), "macOS 10.15, Intel", "mac-x64-old-macos"),
+    "mac-mojave": ((CHROME, 0, "macOS", _chip("x86", system="10.14.6")), "macOS 10.14, Intel", None),
+    "safari-catalina": (_safari("15.6.1"), "macOS 10.15\u201312", "mac-x64-old-macos"),
+    "safari-16.0": (_safari("16.0"), "macOS 10.15\u201312", "mac-x64-old-macos"),
     "linux-x64": ((CHROME, 0, "Linux", _chip("x86")), "Linux, x64", "linux-x64"),
     "android": ((CHROME_ANDROID, 5, "Android", _chip("")), "Android", None),
     "chromeos": ((CHROME, 0, "Chrome OS", _chip("x86")), "ChromeOS", None),
@@ -82,9 +97,25 @@ def test_a_processor_the_browser_keeps_to_itself_is_asked_of_the_reader(page: Pa
     # Chromium's own, its answer refused by a policy
     assert _said(page, (CHROME, 0, "Windows", None)) == f"Your system: Windows. {either}"
     # Safari calls every Mac an Intel one
-    mac = _said(page, (SAFARI % "Macintosh; Intel Mac OS X 10_15_7", 0, None, None))
     either = f"The file for it: {_file('mac-arm64')}, or, with an Intel processor, \u2026-mac-x64.zip"
-    assert mac == f"Your system: macOS. {either} (Apple menu, About This Mac)."
+    assert _said(page, _safari("18.0")) == f"Your system: macOS. {either} (Apple menu, About This Mac)."
+
+
+@pytest.mark.parametrize(
+    "mac",
+    [FIREFOX_MAC, _safari("14.1.2"), _safari("16.1"), _safari("17.6"), (CHROME, 0, "macOS", None)],
+    ids=["firefox", "safari-14", "safari-16.1", "safari-17", "a-refusal"],
+)
+def test_a_mac_whose_macos_the_browser_does_not_give_away_is_told_the_file_for_an_old_one_too(page: Page, mac: tuple):
+    """These run on macOS older than the app's engine takes and on newer ones (issue #833)."""
+    usual = "For macOS 13 or newer: \u2026-mac-arm64.zip (Apple chip) or \u2026-mac-x64.zip (Intel)"
+    assert _said(page, mac) == f"{usual}, older: \u2026-mac-x64-old-macos.zip (Apple menu, About This Mac)."
+
+
+def test_a_mac_with_an_apple_chip_is_told_to_update_an_old_macos(page: Page):
+    """Each of them takes a newer one, and the app's usual file for it."""
+    wanted = f"The app needs macOS 13 or newer: update the system, then take {_file('mac-arm64')}."
+    assert _said(page, APPLE_MONTEREY) == f"Your system: macOS 12.7, Apple (ARM64). {wanted}"
 
 
 def test_a_system_the_browser_does_not_name_leaves_the_line_empty(page: Page):
@@ -92,21 +123,27 @@ def test_a_system_the_browser_does_not_name_leaves_the_line_empty(page: Page):
 
 
 def _without_its_words(page: Page, address: str, asked: str):
-    """What is asked of the page before the hint's words come; it is left with them. Two loads, not one with the script
-    held: WebKit and Firefox say a skin's own fonts are in -- they change every width -- once the page has loaded whole,
-    and a page whose script is held never does: the pipeline's jobs stood for good (review, 2026-12-26)."""
-    fonts, empty = "document.fonts.ready.then(() => null)", {"body": "", "content_type": "text/javascript"}
+    """What is asked of the page before the hint's words come; they come with its next load. Two loads, not one with the
+    script held: WebKit and Firefox say a skin's own fonts are in -- they change every width -- once the page has loaded
+    whole, and a page whose script is held never does: the pipeline's jobs stood for good (review, 2026-12-26)."""
+    empty = {"body": "", "content_type": "text/javascript"}
     come: list[bool] = []
     page.route("**/app-platform.js", lambda route: route.continue_() if come else route.fulfill(**empty))
     page.goto(address)
-    page.evaluate(fonts)
+    page.evaluate("document.fonts.ready.then(() => null)")
     expect(page.locator(".app-platform")).to_be_empty()
-    before = page.evaluate(asked)
     come.append(True)
-    page.reload()
-    page.evaluate(fonts)
-    expect(page.locator(".app-platform")).not_to_be_empty()
-    return before
+    return page.evaluate(asked)
+
+
+def _with_its_words(page: Page, width: int) -> Iterator[None]:
+    """The page loaded anew with each of the longest words this width may have."""
+    for browser in MACS if width >= 768 else [CASES["android"][0]]:
+        page.add_init_script(f"({AS})({json.dumps(browser)})")
+        page.reload()
+        page.evaluate("document.fonts.ready.then(() => null)")
+        expect(page.locator(".app-platform")).not_to_be_empty()
+        yield
 
 
 @pytest.mark.django_db(transaction=True)
@@ -116,29 +153,30 @@ def test_the_ride_s_page_has_the_hint_by_its_link_and_nothing_moves_as_it_comes(
     page: Page, live_server, lang: str, width: int
 ):
     page.set_viewport_size({"width": width, "height": 800})
-    page.add_init_script(f"({AS})({json.dumps(MAC if width >= 768 else CASES['android'][0])})")
+    page.add_init_script(f"({AS})({json.dumps(MACS[0] if width >= 768 else CASES['android'][0])})")
     page.route("**/virtual-ride.html*", lambda route: route.fulfill(body=""))  # the ride itself is not this test's
     places = """['#virtual-ride-app', '.virtual-ride-frame'].map(at => {
       const { x, y, width, height } = document.querySelector(at).getBoundingClientRect(); return [x, y, width, height];
     })"""
     before = _without_its_words(page, f"{live_server.url}/{lang}/virtual-ride/", places)
-    assert page.evaluate(places) == before
-    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-    if width < 768:
-        return
-    # in any font: a skin's wider letters took a line more than was kept (CI's dark, orange and ubt-dark, 2026-12-26)
-    moved = page.evaluate(
-        """() => {
-          const line = document.querySelector('.app-platform'), words = line.textContent, out = [];
-          for (let k = 0; k <= 30; k++) {
-            line.style.letterSpacing = k / 100 + 'em';
-            line.textContent = ''; const kept = line.offsetHeight; line.textContent = words;
-            if (line.offsetHeight !== kept) out.push(k / 100);
-          }
-          return out;
-        }"""
-    )
-    assert not moved, moved
+    for _ in _with_its_words(page, width):
+        assert page.evaluate(places) == before
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        if width < 768:
+            return
+        # in any font: a skin's wider letters took a line more than was kept (CI's dark, orange, ubt-dark, 2026-12-26)
+        moved = page.evaluate(
+            """() => {
+              const line = document.querySelector('.app-platform'), words = line.textContent, out = [];
+              for (let k = 0; k <= 30; k++) {
+                line.style.letterSpacing = k / 100 + 'em';
+                line.textContent = ''; const kept = line.offsetHeight; line.textContent = words;
+                if (line.offsetHeight !== kept) out.push(k / 100);
+              }
+              return out.length ? [words, out] : null;
+            }"""
+        )
+        assert not moved, moved
 
 
 @pytest.mark.django_db(transaction=True)
@@ -170,18 +208,18 @@ def test_over_the_ride_a_phone_is_not_said_to_be_unsupported(page: Page, live_se
 def test_nothing_of_the_profile_moves_as_the_hint_comes(page: Page, live_server, lang: str, width: int):
     # the ride's page alone kept the hint's room: the profile's cards under it went down 42 px (review, 2026-12-26)
     page.set_viewport_size({"width": width, "height": 800})
-    page.add_init_script(f"({AS})({json.dumps(MAC if width >= 768 else CASES['android'][0])})")
     member = User.objects.create_user(
         username="platform", email="platform@test.local", password="testpass123!", role=User.Role.PARTICIPANT
     )
     inject_session(page, live_server, member)
     height = "document.querySelector('.app-platform').offsetHeight"
     before = _without_its_words(page, f"{live_server.url}/{lang}/accounts/profile/", height)
-    assert page.evaluate(height) == before > 0
-    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-    # its words begin where the card's other lines do
-    assert page.evaluate("""() => {
-      const line = document.querySelector('.app-platform'), words = document.createRange();
-      words.selectNodeContents(line);
-      return Math.abs(words.getBoundingClientRect().left - line.getBoundingClientRect().left) < 1;
-    }""")
+    for _ in _with_its_words(page, width):
+        assert page.evaluate(height) == before > 0
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        # its words begin where the card's other lines do
+        assert page.evaluate("""() => {
+          const line = document.querySelector('.app-platform'), words = document.createRange();
+          words.selectNodeContents(line);
+          return Math.abs(words.getBoundingClientRect().left - line.getBoundingClientRect().left) < 1;
+        }""")

@@ -13,5 +13,7 @@ skin's font's to say -- so that nothing under it moves.{% endcomment %}
    data-known="{% trans 'Your system: {system}. The file for it: {file}.' %}"
    data-either="{% trans 'Your system: {system}. The file for it: {file}, or, with an ARM processor, {other}.' %}"
    data-mac="{% trans 'Your system: {system}. The file for it: {file}, or, with an Intel processor, {other} (Apple menu, About This Mac).' %}"
+   data-macs="{% trans 'For macOS {macos} or newer: {apple} (Apple chip) or {other} (Intel), older: {old} (Apple menu, About This Mac).' %}"
+   data-update="{% trans 'Your system: {system}. The app needs macOS {macos} or newer: update the system, then take {file}.' %}"
    data-none="{% trans 'Your system: {system}. The app does not support it yet.' %}"></p>
 <script src="{% static 'trainer/app-platform.js' %}" defer></script>
