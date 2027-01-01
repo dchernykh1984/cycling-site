@@ -48,6 +48,8 @@ describe('the app with no site', () => {
     }));
     assert.match(seen.address, /^app:\/\/trainer\/virtual-ride\.html\?lang=(ru|kk|en)$/);
     assert.deepEqual([seen.three, seen.app, seen.drawing], ['187', true, true]);
+    // the engine these tests were asked to run on, where it is not the usual one (scripts/smoke-old-macos.js)
+    if (process.env.SMOKE_ENGINE) assert.equal(await app.evaluate(() => process.versions.electron), process.env.SMOKE_ENGINE);
     // the trainer's devices: Web Bluetooth there on every system (on Linux behind Chromium's experimental switch)
     assert.equal(await page.evaluate(() => typeof (navigator.bluetooth && navigator.bluetooth.requestDevice)), 'function');
     assert.deepEqual(errors, []);

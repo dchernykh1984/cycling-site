@@ -7,9 +7,7 @@ import path from 'node:path';
 
 const require = createRequire(createRequire(import.meta.url).resolve('electron'));
 const { downloadArtifact } = require('@electron/get'), { extract } = require('@electron-internal/extract-zip');
-const engine = path.resolve('node_modules/.electron-old-macos');
+const version = process.env.npm_package_config_oldMacosElectron, engine = path.resolve('node_modules/.electron-old-macos');
 rmSync(engine, { recursive: true, force: true });
-await extract(await downloadArtifact({
-  version: process.env.npm_package_config_oldMacosElectron, artifactName: 'electron', platform: process.platform, arch: process.arch,
-}), { dir: engine });
-execSync('npm run smoke', { stdio: 'inherit', env: { ...process.env, ELECTRON_OVERRIDE_DIST_PATH: engine } });
+await extract(await downloadArtifact({ version, artifactName: 'electron', platform: process.platform, arch: process.arch }), { dir: engine });
+execSync('npm run smoke', { stdio: 'inherit', env: { ...process.env, ELECTRON_OVERRIDE_DIST_PATH: engine, SMOKE_ENGINE: version } });
