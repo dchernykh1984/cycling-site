@@ -1221,8 +1221,8 @@ bushes, boulders, and stones set half into the face of an earth bank or a scree,
 the traffic rules mark them (GOST R 51256-2018, 2.5: two metres of white to one of black, the white no grey on the side
 away from the sun), whatever a film shows: paint worn, in glare or yellowed there is drawn as if it had never faded (the
 maintainer, 2026-12-31), for black fades to yellow and white does not. Concrete blocks are as the film shows them: yellow
-between black ends by the mudflow dam on the way to the Cosmostation and by the footbridges over the Eastern Bypass,
-white between black ends, or whitewashed whole (the maintainer, 2027-01-01). Steel and concrete with no paint on them
+between black ends by the mudflow dam on the way to the Cosmostation, in four short rows more of that road and by the
+footbridges over the Eastern Bypass, white between black ends, or whitewashed whole (the maintainer, 2027-01-01). Steel and concrete with no paint on them
 stay bare, and the railing red and white in life, on Olympus, is so here, a metre of each
 (`tests/test_virtual_ride_maps.py`). A rock face is part of the slope it is
 cut from (the maintainer, 2026-12-26: Ushkonyr's first crags stood apart from their mountain, the river running into
