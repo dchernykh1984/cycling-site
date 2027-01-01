@@ -15,6 +15,11 @@ _PLACES = {
     "segWhose": "segOn segLaps",
 }
 
+# the width a dropdown has, and the one its longest choice asks for, the browser's own arrow in
+_ROOM_AND_WORDS = """s => { const free = s.cloneNode(true); s.after(free);
+  free.style.cssText = 'position:absolute;width:max-content;max-width:none;min-width:0';
+  return [s, free].map(e => e.getBoundingClientRect().width); }"""
+
 
 @pytest.mark.django_db(transaction=True)
 def test_each_setting_stands_in_the_section_it_is_about(page: Page, live_server):
@@ -41,16 +46,11 @@ def test_group_rides_says_where_what_it_gathers_is_chosen(page: Page, live_serve
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("lang", ["ru", "kk", "en"])
 def test_whose_workout_everyone_rides_is_read_whole_on_a_narrow_phone(page: Page, live_server, lang: str):
-    """Named by its section and not as "block 2", the choice ran past its dropdown on a phone."""
-    page.set_viewport_size({"width": 320, "height": 640})
+    """Naming its section, the choice ran past its dropdown on a phone: the line under it says which workout it is."""
+    page.set_viewport_size({"width": 296, "height": 640})  # the ride's own page on the site on a 320 px phone
     _trainer_in_its_menu(page, live_server, lang)
     page.click("#modeSeg [data-mode='plan']")
-    # the width it has, and the one its longest choice asks for, the browser's own arrow in
-    has, asks = page.evaluate(
-        """() => { const s = $('#mpPlanFor'), free = s.cloneNode(true); s.after(free);
-            free.style.cssText = 'position:absolute;width:max-content;max-width:none;min-width:0';
-            return [s, free].map(e => e.getBoundingClientRect().width); }"""
-    )
+    has, asks = page.locator("#mpPlanFor").evaluate(_ROOM_AND_WORDS)
     assert 0 < asks <= has, (asks, has)
 
 
