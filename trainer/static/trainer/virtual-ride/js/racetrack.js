@@ -83,7 +83,7 @@ const laidOver = (mat, layer) => Object.assign(mat, { polygonOffset: true, polyg
 
 // Kinds of edges a racetrack has (js/roadside.js "edges"): paint, kerbs and tyre marks, flat on its shoulder or along a line of
 // their own, as high there as by the road: the land by it is LEVEL_UNDER_M under it
-Object.assign(EDGES, { paint: edgePaint, kerb: edgeKerb, rubber: edgeRubber });
+Object.assign(EDGES, { paint: edgePaint, kerb: edgeKerb, rubber: edgeRubber, layby: edgeLayby });
 const PAINT_UP_M = .045, KERB_UP_M = .05, KERB_END_M = 6, RUBBER_UP_M = .08;
 const paintUp = p => PAINT_UP_M + (p.level ? 0 : LEVEL_UNDER_M);
 // a line of its own crossing the road lies on that, as high as it is right there -- by its nearest sample a crossing's stripes
@@ -94,6 +94,12 @@ function edgePaint(bins, T, e, runs) {
   const [a, b] = [].concat(e.w, e.w), s0 = e.pts ? 0 : routeAt(T, e.from), L = e.pts ? 1 : routeAt(T, e.to) - s0; // one that widens or narrows along the road
   const up = p => e.up || paintUp(p); // "up": so high over the land there, a crossing's stripes on a road's own asphalt
   overRoad(T, e, runs).forEach(run => edgeBand(bin, run, p => [[0, up(p)], [lerp(a, b, (p.s - s0) / L), up(p)]], c));
+}
+// a lay-by's ground, as high as the road's asphalt and a hand's breadth on under its edge: no line of the shoulder between them
+const LAYBY_IN_M = .1;
+function edgeLayby(bins, T, e, runs) {
+  const [c, layer] = GROUND_LOOKS[e.of], bin = edgeBin(bins, 'grounds ' + e.of, () => laidOver(edgeMat(), layer + 1)); bin.of = e.of;
+  runs.forEach(run => edgeBand(bin, run, p => [-LAYBY_IN_M, laybyAt(T, p.s, e.side)].map(a => [a, ROAD_LIFT_M]), new THREE.Color(e.c || c)));
 }
 // a kerb comes out of nothing over its first metres and goes back into it over its last: its picture is cut there, the line at the asphalt's edge left.
 // Not at a ring's join, where the same kerb goes on (js/reverse.js cuts it in two there)
