@@ -102,11 +102,13 @@ function edgeRuns(T, e, ground, onRoad, step = EDGE_STEP_M) {
 }
 // how far off the asphalt a rail stands at each metre: where another of its side begins at its end, or ends at its beginning,
 // the farther of the two comes in to the nearer's line over its last metres -- at a bridge they met a step apart, a gap
-// between them, by thirty places on the way to the Cosmostation (the maintainer, 2027-01-01)
-const RAIL_MEET_M = .6, RAIL_EASE_M = 8;
+// between them, by thirty places on the way to the Cosmostation (the maintainer, 2027-01-01). Not one RAIL_STEP_M off or
+// more: a path comes in between the two
+const RAIL_MEET_M = .6, RAIL_EASE_M = 8, RAIL_STEP_M = 1;
+const railsMeet = (T, a, b) => a !== b && b.k === 'rail' && a.side === b.side && !a.past === !b.past && Math.abs(a.off - b.off) < RAIL_STEP_M && Math.abs(routeAt(T, a.to) - routeAt(T, b.from)) < RAIL_MEET_M;
 function railAway(T, e, s0, s1) {
-  const step = (end, s) => { const o = T.route.edges.find(o => o !== e && o.k === 'rail' && o.side === e.side && !o.past === !e.past && Math.abs(routeAt(T, o[end]) - s) < RAIL_MEET_M); return o ? Math.min(0, o.off - e.off) : 0; };
-  const a = step('to', s0), b = step('from', s1), ease = Math.min(RAIL_EASE_M, (s1 - s0) / 2);
+  const step = meets => { const o = T.route.edges.find(meets); return o ? Math.min(0, o.off - e.off) : 0; };
+  const a = step(o => o.k === 'rail' && railsMeet(T, o, e)), b = step(o => railsMeet(T, e, o)), ease = Math.min(RAIL_EASE_M, (s1 - s0) / 2);
   return s => e.off + a * smooth(1 - (s - s0) / ease) + b * smooth(1 - (s1 - s) / ease);
 }
 // toEnd: and at its last point, however near: a crossing's stripes 4 m long came out now 2 m, now 4 (2026-12-28)
@@ -542,7 +544,8 @@ function ownShoulders(T) {
   return bothWays(T, out);
 }
 // how far past the road's asphalt a lay-by beside it ("edges") reaches at each sample, on its left [0] and its right [1], on
-// the way back over it too; and at s metres, between two samples as its edge is drawn
+// the way back over it too; and at s metres, between two samples as its edge is drawn. The shoulder goes on LAYBY_OVER_M in under that
+const LAYBY_OVER_M = .15;
 function laybysOf(T) {
   if (T.laybys) return T.laybys;
   const out = [new Float32Array(T.N), new Float32Array(T.N)], all = (T.route.edges || []).filter(e => e.k === 'layby');

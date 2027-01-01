@@ -682,8 +682,10 @@ function buildWorld(route, seed) {
   };
   const shoulder = k => { const m = mouth(k, sideWide); return i => (T.lane && (T.lane[i] || T.lane[i + 1]) || !(T.again[i] && T.again[i + 1])) && !m(i) && !m(i + 1) && !holed(k, i); };
   const median = verge && medianOf(T); // a dual road's, between its two halves both ridden (js/roadside.js "sides")
-  ribbon(i => -edge(0, i) - sideOf(0, sideWide)(i), i => -edge(0, i), sideLift, sideMat, 1, null, shoulder(0), median ? i => median[i] || verge(i) : verge).name = 'shoulders';
-  ribbon(i => edge(1, i), i => edge(1, i) + sideOf(1, sideWide)(i), sideLift, sideMat, 1, null, shoulder(1), verge).name = 'shoulders';
+  // from a lay-by's far edge where there is one: under it, laid in longer pieces, it came up through it in strips round a bend (2027-01-02)
+  const past = (k, i) => edge(k, i) + clamp(laybysOf(T)[k][i] - LAYBY_OVER_M, 0, sideOf(k, sideWide)(i));
+  ribbon(i => -edge(0, i) - sideOf(0, sideWide)(i), i => -past(0, i), sideLift, sideMat, 1, null, shoulder(0), median ? i => median[i] || verge(i) : verge).name = 'shoulders';
+  ribbon(i => past(1, i), i => edge(1, i) + sideOf(1, sideWide)(i), sideLift, sideMat, 1, null, shoulder(1), verge).name = 'shoulders';
   // "kerb": the face of its pavements' kerbs, its colour -- without, the land under them shows as a line along the asphalt
   const kerb = route.kerb ? new THREE.MeshLambertMaterial({ color: route.kerb, side: THREE.DoubleSide }) : null;
   if (kerb) [0, 1].forEach(k => { const on = shoulder(k), at = i => (k ? 1 : -1) * edge(k, i); ribbon(at, at, [ROAD_LIFT_M - .1, sideLift], kerb, 1, null, i => sideOf(k, sideWide)(i) > 0 && on(i)).name = 'kerbs'; });

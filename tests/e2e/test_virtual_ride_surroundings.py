@@ -954,6 +954,102 @@ def test_a_guardrail_stands_on_a_post_every_4_m(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
+def test_rails_that_meet_come_to_one_line_and_a_lay_by_has_one_round_it(page: Page, live_server):
+    # each told as far off the asphalt as it stands, two rails met a step apart, a gap between them, by thirty places on
+    # the way to the Cosmostation; at its two viewpoints they ended in the air or crossed the gravel (issue #809)
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
+    page.wait_for_function("typeof ROUTES !== 'undefined' && typeof edgeRuns === 'function'")
+    faults, met, bays = page.evaluate(
+        """() => {
+          const faults = []; let met = 0, bays = 0;
+          for (const r of ROUTES) {
+            const T = buildTrack(r), rails = (r.edges || []).filter(e => e.k === 'rail' && e.side);
+            const lines = rails.map(e => edgeRuns(T, e, () => -1e9, () => false));
+            rails.forEach((a, i) => rails.forEach((b, j) => {
+              if (!railsMeet(T, a, b)) return;
+              const p = (lines[i][lines[i].length - 1] || []).slice(-1)[0], q = (lines[j][0] || [])[0];
+              if (!p || !q) return;
+              met++;
+              const step = Math.abs((p.x - q.x) * q.rx + (p.z - q.z) * q.rz);
+              if (step > .05) faults.push(`${r.id}: rails ${step.toFixed(2)} m apart at ${Math.round(p.s)} m`);
+            }));
+            for (const e of (r.edges || []).filter(e => e.k === 'layby')) {
+              bays++;
+              const s0 = routeAt(T, e.from), s1 = routeAt(T, e.to), o = {};
+              const round = lines.filter((_, i) => rails[i].side === e.side).flat()
+                .map(run => run.filter(p => p.s > s0 && p.s < s1)).filter(run => run.length);
+              const long = round.length === 1 ? round[0][round[0].length - 1].s - round[0][0].s : 0;
+              if (long < .85 * (s1 - s0)) faults.push(`${r.id}: no one rail round the lay-by at ${Math.round(s0)} m`);
+              for (const p of round.flat()) {
+                sampleAt(T, p.s, o);
+                const past = Math.hypot(p.x - o.x, p.z - o.z) - halfAt(T, p.s) - laybyAt(T, p.s, e.side);
+                if (past < .2 || past > 1.5) faults.push(`${r.id}: a rail ${past.toFixed(1)} m past the lay-by's edge`);
+              }
+            }
+          }
+          return [faults, met, bays];
+        }"""
+    )
+    assert not faults, faults
+    assert met > 20 and bays > 1, (met, bays)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_lay_by_lies_level_with_its_road_and_nothing_comes_up_through_it(page: Page, live_server):
+    # the gravel by the Big Almaty Lake was a torn sheet on the land, a strip of grass between it and the road (issue
+    # #809); laid level with the road, it had the road's shoulder coming up through it in strips round the bend
+    faults = _faults(
+        page,
+        live_server,
+        """
+        const bays = (r.edges || []).filter(e => e.k === 'layby');
+        if (!bays.length) return;
+        const spots = [], cells = new Map(), v = new THREE.Vector3();
+        out.push('seen:' + r.id);
+        for (const e of bays) for (let s = Math.ceil(routeAt(T, e.from)) + 1; s < routeAt(T, e.to) - 1; s++) {
+          const o = sampleAt(T, s, {}), wide = laybyAt(T, s, e.side);
+          for (let past = .3; past < wide - .2; past += .5) {
+            const off = (halfAt(T, s) + past) * e.side;
+            spots.push({ x: o.x + o.rx * off, z: o.z + o.rz * off, level: o.y + ROAD_LIFT_M, s, top: -1e9 });
+          }
+        }
+        const cell = n => Math.floor(n / 4), box = new THREE.Box3();
+        for (const q of spots) {
+          const key = cell(q.x) + ',' + cell(q.z); if (!cells.has(key)) cells.set(key, []); cells.get(key).push(q);
+          box.expandByPoint(v.set(q.x, q.level, q.z));
+        }
+        // the uppermost there of all that is drawn, each triangle over the places it covers
+        scenery.updateMatrixWorld(true);
+        scenery.traverse(m => {
+          if (!m.isMesh || m.isInstancedMesh || !new THREE.Box3().setFromObject(m).intersectsBox(box)) return;
+          const at = m.geometry.attributes.position, index = m.geometry.index, n = index ? index.count : at.count;
+          const corner = k => v.fromBufferAttribute(at, index ? index.getX(k) : k).applyMatrix4(m.matrixWorld).clone();
+          for (let t = 0; t < n; t += 3) {
+            const a = corner(t), b = corner(t + 1), c = corner(t + 2);
+            const d = (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z);
+            const x0 = Math.max(box.min.x, Math.min(a.x, b.x, c.x)), x1 = Math.min(box.max.x, Math.max(a.x, b.x, c.x));
+            const z0 = Math.max(box.min.z, Math.min(a.z, b.z, c.z)), z1 = Math.min(box.max.z, Math.max(a.z, b.z, c.z));
+            if (Math.abs(d) < 1e-9) continue;
+            for (let i = cell(x0); i <= cell(x1); i++) for (let j = cell(z0); j <= cell(z1); j++) {
+              for (const q of cells.get(i + ',' + j) || []) {
+                const f = ((b.z - c.z) * (q.x - c.x) + (c.x - b.x) * (q.z - c.z)) / d;
+                const g = ((c.z - a.z) * (q.x - c.x) + (a.x - c.x) * (q.z - c.z)) / d;
+                const y = f * a.y + g * b.y + (1 - f - g) * c.y;
+                if (f < 0 || g < 0 || f + g > 1 || y < q.top || y > q.level + 1) continue;
+                q.top = y; q.of = m.name;
+              }
+            }
+          }
+        });
+        // inside a tight bend it falls as its road does, in pieces two metres long
+        const bad = spots.filter(q => q.of !== 'grounds' || Math.abs(q.top - q.level) > .12), [q] = bad;
+        if (q) out.push(`${r.id}: ${q.of} ${(q.top - q.level).toFixed(2)} m over it at ${q.s} m, ${bad.length} places`);
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_mountain_road_s_boards_are_red_and_its_beams_are_left_to_its_edges(page: Page, live_server):
     # above Big Almaty Lake the barrier stands where the maintainer's film has it, not wherever the land falls away; the
     # chevrons are white on red, black on yellow though that film shows them (the maintainer, 2026-12-28)
