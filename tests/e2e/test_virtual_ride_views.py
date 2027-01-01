@@ -114,15 +114,17 @@ def test_a_switch_in_a_pause_puts_the_camera_there_at_once(page: Page, live_serv
     assert seen[:2] == [True, "chase"] and abs(seen[2][0] - far[0]) < 0.1, (seen, far)
 
 
-# the camera against the figure's eyes, each frame of 16 ms: [metres off them, the camera's roll in radians, the bars'
-# roll]
+# the camera against the figure's eyes, over to the inside of a bend as it leans (#783), each frame of 16 ms: [metres
+# off them, the camera's roll in radians, the bars' roll]
 _HELD = """frames => {
   const out = [], e = new THREE.Euler(0, 0, 0, 'YXZ');
   for (let i = 0; i < frames; i++) {
     drawFrame(16);
-    const vm = me.vis || me, o = riderPos(vm, {}), k = (playerAvatar.ch && playerAvatar.ch.size) || 1;
+    const vm = me.vis || me, o = riderPos(vm, {}), h = look.h * ((playerAvatar.ch && playerAvatar.ch.size) || 1);
+    const over = h * Math.sin(playerAvatar.g.rotation.z), up = h * Math.cos(playerAvatar.g.rotation.z);
+    const eyes = new THREE.Vector3(o.px + o.rx * over, o.py + up, o.pz + o.rz * over);
     e.setFromQuaternion(camera.quaternion);
-    out.push([camera.position.distanceTo(new THREE.Vector3(o.px, o.py + look.h * k, o.pz)), e.z, bars.rotation.z]);
+    out.push([camera.position.distanceTo(eyes), e.z, bars.rotation.z]);
   }
   return out;
 }"""

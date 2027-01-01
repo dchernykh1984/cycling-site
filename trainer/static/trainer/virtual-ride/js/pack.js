@@ -6,17 +6,20 @@
    road: a start's riders stand on a grid, the first to come in front; one who comes up on another is drawn moving out
    to pass. Each rider's drawn place (R.vis: their metres and lane as drawn) eases towards where the packing puts them;
    the physics, the gaps, the times and the track sent to Strava keep the rider's own. Up to PACK.drawn riders are drawn,
-   the nearest; the others still ride and count. */
+   the nearest; the others still ride and count. Drawn, a rider leans into a bend and into another lane (leanOf). */
 const PACK = {
   row: 1.9,     // m from one rider's wheel to the next behind on a lane: a bike and a hand's width
   lat: .7,      // m between riders side by side: shoulder to shoulder, bars apart
   edge: .6,     // m kept from the road's edge
   centre: .45,  // m kept right of a two-way road's middle
-  side: 1.6,    // m/s the drawn rider moves sideways
+  side: 1.6,    // m/s the drawn rider moves sideways at most
+  steer: 2.5,   // 1/s how soon a drawn rider steers over to another lane (steerTo)
+  pace: 2,      // 1/s how soon a drawn rider's lean follows their speed (easedV)
   along: 8,     // m/s a drawn rider's place along the road catches up with a row it was put in or let out of
   drawn: 120,   // riders drawn at once, the nearest to the rider
   reach: 220,   // m around the rider they are drawn within
   ahead: 3,     // m before another's wheel a faster rider is drawn moving out to pass
+  soon: 1.5,    // s before it, where that is farther: steering over takes as long
   closing: .3   // m/s faster than the rider ahead that counts as coming up on them
 };
 // the rank of a rider who joined after the list a page had: behind all who are in it
@@ -56,7 +59,7 @@ function packRiders(riders, lanes, held) {
       open.push(x);
       const s = Math.min(p.s, last[j] - PACK.row);
       let cost = Math.abs(lane - own) * .1 + (Math.abs(lane - on) < half ? 0 : .05) + j * 1e-4;
-      if (s >= p.s && p.s > last[j] - PACK.row - PACK.ahead && v > lastV[j] + PACK.closing) cost += 2; // riding up on them
+      if (s >= p.s && p.s > last[j] - PACK.row - Math.max(PACK.ahead, (v - lastV[j]) * PACK.soon) && v > lastV[j] + PACK.closing) cost += 2; // riding up on them
       if (Math.abs(lane - on) >= half && Math.abs(lane - own) < half && behind(lane)) cost += 1; // back in front of one
       if (s > bestS + 1e-6 || (Math.abs(s - bestS) <= 1e-6 && cost < bestCost)) { best = j; bestS = s; bestCost = cost; }
     });
@@ -78,20 +81,67 @@ function onTheRoad(T, s, lane) {
   const inner = T.route.oneway || own ? a + PACK.edge : Math.min((wall ? wall.half + PACK.edge : PACK.centre) - shift, keepLane(T.route.width), b - PACK.edge);
   return clamp(lane, inner, Math.max(inner, b - PACK.edge));
 }
+// A drawn rider goes over to another lane as one steers there: the pull sideways comes and goes evenly, towards the lane
+// first and then against it, and they lean by it (the maintainer, 2026-12-30). Moved at PACK.side from the first moment
+// and stopped at the last, they slid over bolt upright. The same way over whatever a frame's length
+function steerTo(vis, lane, dt) {
+  const p = PACK.steer, far = 3 * PACK.side / p, off = clamp(vis.lane - lane, -far, far);
+  const b = vis.side + p * off, c = (vis.pull + p * (b + vis.side)) / 2, fade = Math.exp(-p * dt);
+  const y = off + (b + c * dt) * dt, y1 = b + 2 * c * dt;
+  vis.lane += y * fade - off; vis.side = (y1 - p * y) * fade; vis.pull = (2 * c - 2 * p * y1 + p * p * y) * fade;
+}
+// the speed a rider is drawn leaning at: their own, a step in it evened out -- another member's comes in one with each
+// answer of the site
+const easedV = (r, dt) => (r.vis ? r.vis.v + (r.v - r.vis.v) * (1 - Math.exp(-dt * PACK.pace)) : r.v);
+// How a rider leans into a bend (the maintainer, 2026-12-30): by the pull to its outside, the speed squared by the bend's
+// curve, against their weight, no further than LEAN_MAX -- at 28 degrees a road bike's pedal, at its lowest, is on the
+// road. A body with its middle RIDER_MIDDLE_M up neither falls over nor rises at once, it takes about LEAN_S: a rider
+// leans before a bend and is up again after it. So the bends either side of them count, each the less the longer they ride
+// to it. By the place and the speed alone, nothing kept from frame to frame: put elsewhere, a rider leans as that place asks
+const LEAN_MAX = 27 * Math.PI / 180, LEAN_S = Math.sqrt(RIDER_MIDDLE_M / PHYS.g), LEAN_CELL_M = 2, _way = {};
+// how sharp the line a rider keeps is at each LEAN_CELL_M of the route, 1/m, to the right above nought: worked out as
+// somebody comes by
+function bendAt(i) {
+  const T = world.T;
+  if (!T.bends) T.bends = new Float32Array(Math.round(T.L / LEAN_CELL_M)).fill(NaN);
+  const n = T.bends.length, m = T.L / n; i = ((i % n) + n) % n;
+  if (Number.isNaN(T.bends[i])) {
+    const kept = { lane: keepLane(T.route.width) }, [a, b, c] = [-1, 0, 1].map(k => riderPos(kept, {}, (i + k) * m));
+    const x = b.px - a.px, z = b.pz - a.pz, x1 = c.px - b.px, z1 = c.pz - b.pz;
+    T.bends[i] = Math.atan2(x * z1 - z * x1, x * x1 + z * z1) / m;
+  }
+  return T.bends[i];
+}
+// the lean of a rider where they are drawn: radians, to the right above nought
+function leanOf({ s, v, pull = 0 }) {
+  const T = world.T, m = T.L / Math.round(T.L / LEAN_CELL_M), reach = Math.max(m, v * LEAN_S);
+  let sum = 0, all = 0;
+  for (let i = Math.ceil((s - 6 * reach) / m); i * m < s + 6 * reach; i++) {
+    const w = Math.exp(-Math.abs(i * m - s) / reach);
+    sum += w * Math.tanh((v * v * bendAt(i) + T.hand * pull) / PHYS.g / LEAN_MAX); all += w;
+  }
+  return LEAN_MAX * sum / all;
+}
+// a rider's figure where they are drawn: on the road, facing the way they go, pitched by its slope, leaning
+function placeFigure(g, vis) {
+  const o = riderPos(vis, _way), over = Math.atan((vis.side || 0) / Math.max(vis.v, 4));
+  g.position.set(o.px, o.py, o.pz);
+  g.rotation.set(-Math.atan(slopeAt(world.T, vis.s)), riderHeading(vis) - world.T.hand * over, leanOf(vis));
+}
 // Each frame: the riders' drawn places eased towards where the packing puts them -- at once before the start, while
 // they stand -- and the nearest of them shown
 const _shown = [], _mine = {}, _theirs = {};
 function drawRidersApart(dt, standing) {
   const T = world.T, lanes = packLanes(T), at = s => ((s % T.L) + T.L) % T.L;
   // a time trial's ghosts ride routes of their own: drawn where they are, through anyone
-  bots.forEach(b => { if (b.ghost) b.vis = { s: b.s, lane: b.lane, back: 0 }; });
+  bots.forEach(b => { if (b.ghost) b.vis = { s: b.s, lane: b.lane, back: 0, side: 0, pull: 0, v: easedV(b, dt) }; });
   const all = [me].concat(bots.filter(b => !b.ghost));
   const placed = packRiders(all.map(r => ({ r, s: at(r.s), rank: r.rank != null ? r.rank : LATE_RANK })), lanes, T.half && ((s, lane) => onTheRoad(T, s, lane)));
   all.forEach(r => {
     const p = placed.get(r), back = p.s - at(r.s), lane = onTheRoad(T, r.s + back, p.lane); // behind their own metres
-    if (!r.vis || standing) { r.vis = { s: r.s + back, lane, back }; return; }
+    if (!r.vis || standing) { r.vis = { s: r.s + back, lane, back, side: 0, pull: 0, v: r.v }; return; }
     r.vis.back += clamp(back - r.vis.back, -PACK.along * dt, PACK.along * dt);
-    r.vis.lane += clamp(lane - r.vis.lane, -PACK.side * dt, PACK.side * dt);
+    steerTo(r.vis, lane, dt); r.vis.v = easedV(r, dt);
     r.vis.s = r.s + r.vis.back;
   });
   // the nearest within reach are drawn; the rider always. Near where they stand, not along the route: on a road ridden

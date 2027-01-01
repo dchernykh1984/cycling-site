@@ -147,7 +147,7 @@ function frame(now) {
   bots.forEach(b => {
     if (!frozen) b.phase += drawnCad(b.cad, b.P) / 60 * Math.PI * 2 * dt;
     const m = riderModels.get(b); if (!m.g.visible) return;
-    const v = b.vis, o = riderPos(v, _p0); m.g.position.set(o.px, o.py, o.pz); m.g.rotation.y = riderHeading(v); m.g.rotation.x = -Math.atan(slopeAt(T, v.s)); poseRider(m, b.phase, v.s);
+    placeFigure(m.g, b.vis); poseRider(m, b.phase, b.vis.s);
   });
   updateCamera(frozen ? 0 : dt, frozen ? 0 : drawnCad(inp.cad, inp.P), me.v);
   appHooks.placed.forEach(hook => hook()); // the desktop app's lamps, on the bikes where they now stand
