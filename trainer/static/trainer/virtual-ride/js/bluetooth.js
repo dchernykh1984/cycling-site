@@ -201,6 +201,7 @@ class BLEDev {
       try { await this.sub(ftms, UUID.ibd, dv => this.onIBD(dv)); this.roles.add('trainer'); this.roles.add('power'); } catch (e) {}
       await this.readTargets(ftms);
     }
+    given(); // a try given up while it read the services tells the trainer nothing: the next one asks for its control
     if (!await this.findOwnWay(server, !!ftms) && ftms) {
       try { await this.sub(ftms, UUID.ftmsStatus, dv => { if (dv.getUint8(0) === FTMS_STOPPED) this.halted = true; }); } catch (e) {}
       try {
