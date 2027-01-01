@@ -76,6 +76,11 @@ way only is seen from behind there.
 - **Water.** Rivers, canals, lakes and reservoirs (OSM `natural=water`, `waterway`), flat at their
   level, with a bridge where the route crosses one. On flat land the water further than about 5-10 km
   is below the horizon: do not draw what cannot be seen from a saddle.
+  A mountain stream is small (the maintainer, 2026-12-30: "tiny ones in life, on the map a metre and a half"): 0.6 m,
+  the maker's default (`surroundings.py` `WATER_M`), for the width is its water's, not its bed's -- the Kokshukyr's is
+  0.5 to 0.8 m in a mudflow bed of ten. Wider only where the map's `width`, a film or the satellite's picture tells it,
+  the line then listed with its source in `test_a_stream_is_as_narrow_as_it_is_in_life_unless_a_source_tells_it_wider`.
+  Its bridge is no narrower for it: the opening stays 2.5 m wide at the least, the stream on its floor.
 - **Trees where they grow.** OpenStreetMap's tree rows, woods, orchards and parks rather than random
   planting (a route's `trees` field), and the trees the place has: poplars and elms in the steppe,
   firs in the gorges. A kind new to `GROWS` needs its picture in the desktop app too (`desktop-client`, Models).
@@ -497,7 +502,7 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
     OSM marks the river's culvert (`tunnel=culvert`) and nothing of the road, the builder finds no bridge, and the
     river came up to the asphalt on both sides: Ushkonyr's first (the maintainer, 2026-12-27). Tell a bridge at
     every river that crosses the road, its `parapet` as the place has it (0: rails alone), unless the road really
-    goes through the water, a ford. A stream under 4 m wide goes in a pipe. The path along the road goes over the
+    goes through the water, a ford. A stream under 2 m wide goes in a pipe. The path along the road goes over the
     bridge with it, the rail past the path. `test_a_river_crosses_a_route_s_road_under_a_bridge` asks every route;
     look at each crossing from the road both ways and from beside it.
   - *Under the shoulder at a U-turn.* Where the route crosses over a road going on down its cutting, OSM marks no

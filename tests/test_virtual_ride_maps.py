@@ -38,7 +38,9 @@ REACTIONS = {"look", "wave", "flee", "takeoff", "cross"}
 EMPTY_STEPPE = ((45.55, 45.80), (71.28, 71.85))
 COLOUR = r"^#[0-9a-f]{6}$"
 SQUARE = {"tarmac", "lawn", "slabs"}  # what a square or a car park is laid of, the rest a racetrack's
-RIVER_M = 4  # a river, not a stream, by its width
+RIVER_M = 2  # a river, not a stream, by its width
+STREAM_M = 0.6  # a stream's, unless a source tells it wider
+CANAL_M = 3  # the narrowest canal told
 
 
 def _listed() -> list[str]:
@@ -863,6 +865,19 @@ class MapsTests(SimpleTestCase):
             self.assertEqual([at for at in colours.values() if len(set(at.values())) > 1], [])
         rural = {"medeu", "kosmostantsiya", "shirokaya-shchel", "ushkonyr", "polis", "olympus"}
         self.assertLessEqual(rural | {"small-ring", "institute", "kyrbaltabay-tuganbay"}, told)
+
+    def test_a_stream_is_as_narrow_as_it_is_in_life_unless_a_source_tells_it_wider(self):
+        # every mountain stream lay 2.5 m wide, half a river to the eye, where the maintainer's films, the satellite and
+        # street photos show a thread of water or none (the maintainer, 2026-12-30, issue #807)
+        told = {  # the Abylgazy by the map's own width, and the Shubaroy by Ushkonyr's road, a river mostly dry
+            "granfondo-big": [2.0],
+            "shirokaya-shchel": [2.0],
+            "small-ring": [2.0] * 3,
+            "ushkonyr": [2.0] * 13,
+        }
+        for route in _routes():
+            widths = [line["w"] for line in route.get("water", []) if "pts" in line]
+            self.assertEqual([w for w in widths if STREAM_M < w < CANAL_M], told.get(route["id"], []), route["id"])
 
     def test_a_river_crosses_a_route_s_road_under_a_bridge(self):
         # the page takes a river down under the bridges a route tells alone: Ushkonyr's first lay level with the road,

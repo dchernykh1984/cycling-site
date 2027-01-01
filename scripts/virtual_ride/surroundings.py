@@ -278,6 +278,10 @@ def colour(t):
 
 
 ON_ROAD_M = 2.5  # half a lane's road and a hand's breadth
+# a water's width where the map gives none: of the 1413 streams round Almaty it gives 34 one, of Cyprus' 8275 none. A
+# stream's is its water's, not its bed's of stones: the satellite shows 0.5 to 0.8 m in the Kokshukyr's bed of ten, and
+# at 20 more places by the roads, as the films of rides there and street photos do, no water or a thread of it
+WATER_M = {"river": 12, "canal": 6, "stream": 0.6}
 for e in ways:
     t = e["tags"]
     if "building" not in t or not closed(e) or t.get("building") in ("no", "construction", "ruins", "roof"):
@@ -613,7 +617,7 @@ for e in ways:
         for run in within(simplify(pts, 1), NEAR["lines"]):
             out["lines"].append({"k": "rail", "pts": [ll(p) for p in run]})
     elif t.get("waterway") in ("river", "canal", "stream") and near < NEAR["water"] and not t.get("tunnel"):
-        w = {"river": 12, "canal": 6, "stream": 2.5}[t["waterway"]]
+        w = WATER_M[t["waterway"]]
         try:
             w = float(t.get("width", w))
         except ValueError:

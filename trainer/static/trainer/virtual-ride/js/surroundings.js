@@ -1359,6 +1359,7 @@ function addChannels(G, T, ground) {
       let run = [];
       for (const p of [...pts, null]) if (p && !inAnother(c, p)) run.push(p); else { if (run.length > 1) wallOf(P, I, run, .35); run = []; }
     }
+    if (c.brook) band(P, I, line, c.half + .3, (p, i) => line[i].y - .05); // its floor, in sight beside water narrower than it
   });
   meshOf(G, P, I, new THREE.MeshLambertMaterial({ color: 0xc2beb4, side: THREE.DoubleSide }), 'channels');
 }
