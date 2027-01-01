@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { LOOKS, SEA_FROM_M, bedsOf, eased, kidsLine, lookOf, offRoad, resample, rounded } from '../page/streams.js';
+import { LOOKS, SEA_FROM_M, bankShare, bedsOf, eased, kidsLine, lookOf, offRoad, resample, rounded } from '../page/streams.js';
 
 test('a river\'s points stand every two metres along it, its ends kept', () => {
   const line = resample([[0, 0], [10, 0], [10, 7]], 2);
@@ -53,6 +53,12 @@ test("a stream on the road's bank goes on down it to its foot, then at its chann
   assert.deepEqual(bedsOf([at(0, null), at(6, -5.9), at(12, -5.9), at(18, -5.9)], [bank]), [null, null, null, -5.9]);
   assert.deepEqual(bedsOf([at(0, -5.9), at(6, -5.9), at(12, -5.9)], [bank]), [-5.9, -5.9, -5.9]);
   assert.deepEqual(bedsOf([at(20, null), at(26, -0.5)], [bank]), [null, -0.5], 'no bank over it: its channel, at sea level too');
+});
+
+test("a brook's bank and stones are as small as it is, a river's as they were", () => {
+  const wide = w => w + 2 * 1.45 * LOOKS.stream.bank * bankShare(w / 2); // at its widest, pebbles and all
+  assert.ok(wide(0.6) < 1.6, `a brook 0.6 m wide lies in ${wide(0.6)} m of pebbles`);
+  for (const w of [2.5, 6, 12]) assert.equal(bankShare(w / 2), 1);
 });
 
 test("no stone of a river's bed lies on the road, its edge or the pavement beside it; under a bridge they stay", () => {
