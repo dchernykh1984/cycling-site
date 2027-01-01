@@ -472,6 +472,22 @@ class StravaFileTests(TestCase):
             # a record with no cadence leaves the field out, or holds its "none"
             self.assertEqual([record.get(4, [0xFF])[0] for record in records], expected)
 
+    def test_each_point_has_a_second_of_its_own_in_the_ride_s_file_however_near_the_one_before(self):
+        """(review, issue #827) What a frame runs over a second's end is the next second's, so two points may stand a
+        hair under a second apart: where both fell in one, the file had two records in it and none in the next."""
+        from tests.test_virtual_ride_hrv import _messages  # here: that file reads FIT and imports this one
+
+        ride = VirtualRide.objects.create(
+            user=_user("anna"), route="center", duration_s=5.96, distance_m=40, max_speed_kmh=30,
+            finished_at=timezone.now().replace(microsecond=960000),
+        )  # fmt: skip
+        track = [[t, *rest] for t, (_t, *rest) in zip((1, 2, 2.97, 4, 5, 5.96), _track(6), strict=True)]
+        messages = _messages(fit.activity(ride, track, []))
+        stamps = [fields[253][0] for number, fields in messages if number == fit.RECORD]
+        self.assertEqual([b - a for a, b in itertools.pairwise(stamps)], [1] * 5)
+        ends = [fields[253][0] for number, fields in messages if number in (fit.LAP, fit.SESSION, fit.ACTIVITY)]
+        self.assertEqual(ends, [stamps[-1]] * 3)  # no point past the file's own end
+
     def test_a_pause_in_a_ride_s_track_is_a_stop_at_its_real_time_in_its_file(self):
         """(the maintainer, 2026-12-05) A ride's track keeps the real time, its pauses in (js/ride.js trackPoint), and
         ends as it is saved: its file places every point when it was ridden -- a pause a stop between two points, the

@@ -145,23 +145,25 @@ function rideFit({ points, rr = [], end, seconds = 0, metres = 0, maxSpeed = 0, 
   };
   // the ride's time and distance, or its track's where that runs on past them: a race's cool-down (fit.py ridden)
   const lasted = Math.max(seconds, last[0]), far = Math.max(metres, last[4]);
-  const at = s => Math.floor((end - Math.round((lasted - s) * 1000)) / 1000) - FIT.epochS, start = at(0), stop = at(lasted);
+  const at = s => Math.floor((end - Math.round((lasted - s) * 1000)) / 1000) - FIT.epochS, start = at(0);
   say(FIT.FILE_ID, [[0, ENUM, FIT.activityFile], [1, u16, FIT.development], [2, u16, 1], [3, u32z, 1], [4, u32, start]]);
   say(FIT.EVENT, [[253, u32, start], [0, ENUM, FIT.timer], [1, ENUM, FIT.start]]);
   const turning = points.some(p => p[7] > 0); // a stop is a cadence of 0 in a ride whose cranks were read
-  let known = null; // the gear after the last change
+  let known = null, sec = 0; // the gear after the last change; the last point's second
   for (const [t, lat, lon, ele, dist, v, P, cad, hr, ...gear] of points) {
+    sec = at(t) > sec ? at(t) : at(t) + 1; // each its own: of two a hair under a second apart both had one, the next none
     if (gear[0] || gear[2]) {
       const was = known || [0, 0, 0, 0], now = [...(gear[0] ? gear : was).slice(0, 2), ...(gear[2] ? gear : was).slice(2, 4)];
-      const shift = side => say(FIT.EVENT, [[253, u32, at(t)], [0, ENUM, side], [1, ENUM, FIT.marker], [3, u32, now[2] | now[3] << 8 | now[0] << 16 | now[1] << 24]]);
+      const shift = side => say(FIT.EVENT, [[253, u32, sec], [0, ENUM, side], [1, ENUM, FIT.marker], [3, u32, now[2] | now[3] << 8 | now[0] << 16 | now[1] << 24]]);
       if (now[0] !== was[0] && (known || !now[2])) shift(FIT.frontGear);
       if (now[2] !== was[2]) shift(FIT.rearGear);
       known = now;
     }
-    say(FIT.RECORD, [[253, u32, at(t)], [0, s32, Math.round(lat * FIT.semicircles)], [1, s32, Math.round(lon * FIT.semicircles)], [2, u16, fits((ele + 500) * 5, u16)],
+    say(FIT.RECORD, [[253, u32, sec], [0, s32, Math.round(lat * FIT.semicircles)], [1, s32, Math.round(lon * FIT.semicircles)], [2, u16, fits((ele + 500) * 5, u16)],
       [3, u8, hr ? fits(hr, u8) : null], [4, u8, cad || turning ? fits(cad, u8) : null], [5, u32, fits(dist * 100, u32)], [6, u16, fits(v * 1000, u16)], [7, u16, fits(P, u16)]]);
   }
   for (let i = 0; i < rr.length; i += FIT.rrs) say(FIT.HRV, [[0, u16, Array.from({ length: FIT.rrs }, (_, k) => fits(rr[i + k], u16) || FIT.noRr)]]);
+  const stop = Math.max(at(lasted), sec);
   say(FIT.EVENT, [[253, u32, stop], [0, ENUM, FIT.timer], [1, ENUM, FIT.stopAll]]);
   const took = fits(lasted * 1000, u32), pulses = points.map(p => p[8]).filter(Boolean), top = fits(maxSpeed / 3.6 * 1000, u16);
   // a kilojoule of work on the pedals is about a kilocalorie burnt

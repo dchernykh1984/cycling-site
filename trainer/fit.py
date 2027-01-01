@@ -117,7 +117,6 @@ def activity(ride: VirtualRide, points: list, rr_ms: list[int]) -> bytes:
     rider's RR intervals in milliseconds."""
     seconds, metres = ridden(ride, points)
     start = ride.finished_at - timedelta(seconds=seconds)
-    end = _stamp(ride.finished_at)
     out = _Writer()
     out.message(
         FILE_ID,
@@ -127,8 +126,12 @@ def activity(ride: VirtualRide, points: list, rr_ms: list[int]) -> bytes:
     out.message(EVENT, [(253, UINT32, _stamp(start)), (0, ENUM, _TIMER), (1, ENUM, _START)])
     known = None  # the gear after the last change: [front, its teeth, rear, its teeth]
     turning = has_cadence(points)
+    last = 0
     for t, lat, lon, ele, distance, speed, power, cadence, pulse, *gear in points:
         moment = _stamp(start + timedelta(seconds=t))
+        if moment <= last:  # each point its own second: of two a hair under a second apart both had one, the next none
+            moment += 1
+        last = moment
         # The first gear known, then each change: the front's and the rear's apart, as two shifts are two events. A side
         # a point does not know (0) keeps its gear: a shifter's "unknown" for a moment is no shift to none and back
         # (review, 2026-12-11)
@@ -158,6 +161,7 @@ def activity(ride: VirtualRide, points: list, rr_ms: list[int]) -> bytes:
     for i in range(0, len(rr_ms), HRV_PER_MESSAGE):
         chunk = [_bounded(ms, UINT16) or UINT16[2] for ms in rr_ms[i : i + HRV_PER_MESSAGE]]
         out.message(HRV, [(0, UINT16, chunk + [UINT16[2]] * (HRV_PER_MESSAGE - len(chunk)))])
+    end = max(_stamp(ride.finished_at), last)
     out.message(EVENT, [(253, UINT32, end), (0, ENUM, _TIMER), (1, ENUM, _STOP_ALL)])
     elapsed = round(seconds * 1000)
     distance = _bounded(metres * 100, UINT32)
