@@ -2174,18 +2174,19 @@ def test_the_ride_keeps_real_time_on_a_device_that_draws_a_few_frames_a_second(p
 
 def test_an_hour_ridden_is_an_hour_of_seconds_however_its_page_draws(page: Page):
     """Each second of the power's log was begun anew after the frame that ran over the last one's end, by half a frame
-    as a rule: 1:00:09 at 60 frames a second left some 3580 of them, and no best hour, which takes 3600 (issue #827)."""
+    as a rule: 1:00:09 at 60 frames a second left some 3580 of them, and no best hour, which takes 3600 (issue #827).
+    An hour to the second has 3600 too: its thirtieths add up a hair short of whole seconds (review)."""
     _ride_alone(page)
     kept = page.evaluate(
-        """() => [60.5, 7.5].map(fps => {
+        """() => [[60.5, 3609], [7.5, 3609], [30, 3600]].map(([fps, lasts]) => {
             me = startRider(newRider('me', 0, 75, world.S0, 2)); Object.assign(me, { bike: 8, CdA: .3, Crr: .004 });
             raceT = 0;
             const inp = { cad: 85, mode: 'power', direct: false }, log = me.powerLog;
-            for (let i = 1; i < 3609 * fps + 1; i++) advanceRide(1 / fps, { ...inp, P: i % 2 ? 274 : 300 }, i / fps);
+            for (let i = 1; i < lasts * fps + 1; i++) advanceRide(1 / fps, { ...inp, P: i % 2 ? 274 : 300 }, i / fps);
             return [log.length, me.track.length, Math.round(log.reduce((sum, w) => sum + w, 0) / log.length)];
         })"""
     )
-    assert kept == [[3609, 3609, 287]] * 2, kept
+    assert kept == [[3609, 3609, 287], [3609, 3609, 287], [3600, 3600, 287]], kept
 
 
 # The page's clock and frames in the test's hands: drawFrame(ms) draws one frame ms later.
