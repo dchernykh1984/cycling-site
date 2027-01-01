@@ -19,7 +19,7 @@ function readInput() {
   let direct = false; const byGear = Work.active && Work.idx >= 0 && Work.cur().f != null;
   if (mode === 'demo' && byGear) { const gt = gearTeeth(gearF, gearR); wheelKmh = cad * gt[0] / gt[1] * circ * 60 / 1000; P = curve(wheelKmh); direct = true; }
   if (mode === 'cadence' && (byGear || settings.cadSpeed === 'direct')) direct = true;
-  // rr: the strap's RR intervals since the last frame, for the ride to keep when "Write HRV" is on (off, a strap's
+  // rr: the strap's RR intervals since the last frame, for the ride to keep when "Record HRV" is on (off, a strap's
   // queue stays at its few minutes, and the frames out of the ride let it go)
   const rr = settings.hrv && Sensors.takeRR ? Sensors.takeRR() : [];
   // gear: the gear a shifter told and their teeth, for the track (gearOfPoint), the ride knowing no devices

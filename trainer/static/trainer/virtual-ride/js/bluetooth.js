@@ -78,7 +78,7 @@ const MOST_WATTS = 3000;
 const aPower = w => w <= MOST_WATTS;
 function parseHR(dv) { const f = dv.getUint8(0); return (f & 1) ? dv.getUint16(1, true) : dv.getUint8(1); }
 // the RR intervals a heart rate measurement carries, ms: after the pulse (one byte or two) and the energy spent (two
-// bytes, when there), each in 1/1024 s -- what "Write HRV" keeps
+// bytes, when there), each in 1/1024 s -- what "Record HRV" keeps
 function parseRR(dv) {
   const f = dv.getUint8(0), rr = [];
   if (!(f & 16)) return rr;
@@ -88,7 +88,7 @@ function parseRR(dv) {
 // a strap's RR intervals waiting to be taken by the ride, a few minutes' worth at most: none is taken in the menu
 const RR_QUEUE = 1000;
 // A strap that has sent its pulse this long without a single RR interval sends none (the maintainer's HRM-Pro Plus
-// over Bluetooth, 2026-11-29): "Write HRV" would write nothing, and the page says so
+// over Bluetooth, 2026-11-29): "Record HRV" would write nothing, and the page says so
 const NO_RR_MS = 20000;
 const NO_RR_SAY_S = 15; // in a ride, said once its start's own words are over
 // FTMS Indoor Bike Data (0x2AD2)
@@ -891,7 +891,7 @@ const ErgMatch = {
   told(w) { return settings.ergBy === 'lead' ? Math.round(w * this.k) : w; }
 };
 function isIOS() { return /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
-// "Write HRV" on and the strap sends no RR intervals: said under the box while it lasts, and once in a ride
+// "Record HRV" on and the strap sends no RR intervals: said under the box while it lasts, and once in a ride
 function showNoRR() {
   const el = $('#hrvWarn'), missing = !!settings.hrv && Sensors.rrMissing();
   if (el.classList.contains('hidden') === missing) el.classList.toggle('hidden', !missing);

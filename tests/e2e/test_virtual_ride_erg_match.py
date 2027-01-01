@@ -79,9 +79,9 @@ def test_the_scale_smooths_a_jumping_meter_is_bounded_and_waits_for_50_w(page: P
 @pytest.mark.django_db(transaction=True)
 def test_what_erg_holds_is_chosen_beside_the_trainer_and_kept(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
-    choice = page.get_by_label("Power for ERG", exact=True)
+    choice = page.get_by_label("ERG by the power of", exact=True)
     expect(choice).to_have_value("trainer")
     choice.select_option("lead")
     assert page.evaluate("settings.ergBy") == "lead"
     _trainer_in_its_menu(page, live_server)
-    expect(page.get_by_label("Power for ERG", exact=True)).to_have_value("lead")
+    expect(page.get_by_label("ERG by the power of", exact=True)).to_have_value("lead")

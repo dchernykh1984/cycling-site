@@ -254,7 +254,7 @@ class RideIn(Schema):
     peak_30m_w: int | None = Field(None, ge=0, le=3000)
     peak_60m_w: int | None = Field(None, ge=0, le=3000)
     track: list[list[float]] | None = Field(None, max_length=_MAX_TRACK)
-    # the rider's RR intervals, ms, when their page wrote them ("Write HRV"); kept with the track only
+    # the rider's RR intervals, ms, when their page wrote them ("Record HRV"); kept with the track only
     rr: list[int] | None = Field(None, max_length=_MAX_RR)
     wind_ms: float = Field(0, ge=0, le=_MAX_WIND_MS)
     wind_from_deg: int = Field(0, ge=0, le=359)

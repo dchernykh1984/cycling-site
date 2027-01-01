@@ -292,7 +292,7 @@ def test_a_group_start_inside_a_long_frame_rides_only_the_seconds_after_it(page:
 
 @pytest.mark.django_db(transaction=True)
 def test_a_pause_keeps_the_heart_s_rr_intervals_as_its_track_keeps_its_time(page: Page, live_server):
-    """ "Write HRV": the strap's RR intervals were dropped while paused, while the track now keeps the pause -- every
+    """ "Record HRV": the strap's RR intervals were dropped while paused, while the track now keeps the pause -- every
     beat after one sat that much early in the FIT file, which lays them end to end (review, 2026-12-05)."""
     _trainer_in_its_menu(page, live_server)
     _riding(page)
