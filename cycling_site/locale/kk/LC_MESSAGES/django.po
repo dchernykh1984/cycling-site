@@ -9156,8 +9156,8 @@ msgid "Your system: {system}. Intel: {old}; Apple chip: update the system first 
 msgstr "Сіздің жүйеңіз: {system}. Intel: {old}; Apple чипі: алдымен жүйені жаңартыңыз (Apple мәзірі, «Осы Mac туралы»)."
 
 #: trainer/templates/trainer/_app_platform.html
-msgid "Your system: {system}. The app needs macOS {macos} or newer: update the system, then take {file}."
-msgstr "Сіздің жүйеңіз: {system}. Қосымшаға macOS {macos} немесе жаңасы керек: жаңартып, {file} алыңыз."
+msgid "Your system: {system}. The app needs macOS {macos} or newer: update the system, then take {apple}."
+msgstr "Сіздің жүйеңіз: {system}. Қосымшаға macOS {macos} немесе жаңасы керек: жаңартып, {apple} алыңыз."
 
 #: trainer/templates/trainer/_app_platform.html
 msgid "Your system: {system}. The app does not support it yet."
