@@ -251,19 +251,20 @@ describe('the app with no site', () => {
     }
   });
 
-  test('the graphics stand first in Appearance, the last section -- how the app draws, the sky\'s date and time, the lamps -- and the rider keeps the headlight', async () => {
-    // (the maintainer, 2026-12-14) they stood in the rider's section
+  test('the view, the headlight and the graphics -- the lamps, how the app draws, the sky\'s date and time -- stand first in Appearance, the last section', async () => {
+    // (the maintainer, 2026-12-14, 2027-01-02) they stood in the rider's section
     const seen = await page.evaluate(() => {
       const box = document.querySelector('#graphicsBox'), ids = el => [...el.querySelectorAll('select')].map(s => s.id).filter(Boolean);
       return {
-        shown: !box.classList.contains('hidden'), last: !box.nextElementSibling, title: box.querySelector('h2').textContent.trim(), inside: ids(box.querySelector('#appLook')),
+        shown: !box.classList.contains('hidden'), last: !box.nextElementSibling, title: box.querySelector('h2').textContent.trim(), first: ids(box.querySelector('.cols')), under: box.querySelector('.cols') === box.querySelector('.fold-body').firstElementChild,
         app: !document.querySelector('#appLook').classList.contains('hidden'),
         rider: ids(document.querySelector('#fRider')), sky: [...document.querySelectorAll('#skyMode option')].map(o => o.textContent), words: [t('sec.graphics'), t('sky.now'), t('sky.at')],
       };
     });
-    assert.deepEqual([seen.shown, seen.last, seen.title, seen.app], [true, true, `6${seen.words[0]}`, true]);
-    assert.deepEqual(seen.inside, ['quality', 'lamps', 'skyMode']);
-    assert.deepEqual(seen.rider.filter(id => ['quality', 'lamps', 'skyMode', 'headlight'].includes(id)), ['headlight']);
+    assert.deepEqual([seen.shown, seen.last, seen.title, seen.app, seen.under], [true, true, `6${seen.words[0]}`, true, true]);
+    assert.deepEqual(seen.first, ['view', 'headlight', 'lamps', 'quality', 'skyMode']);
+    assert.deepEqual(seen.rider.filter(id => seen.first.includes(id)), []);
+    for (const id of seen.first) assert.equal(await page.isVisible(`#${id}`), true, id);
     assert.deepEqual(seen.sky, seen.words.slice(1));
     // it folds by its header as the others do, and the fold is kept
     await page.click('#hGraphics button');

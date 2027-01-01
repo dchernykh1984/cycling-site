@@ -450,9 +450,10 @@ once last; then a sixth, Appearance (the maintainer, 2026-12-23; Graphics, the d
 the ride's screen shows -- the Nearby table's figures, a segment window's, chosen there whether or not the mode's boxes
 have a segment's or a lap's window on (`tests/e2e/test_virtual_ride_segments.py`), "Readings" --, each on a plate of
 its own under its name, framed and shaded apart from the section, as a group ride's card is, and so are a race's
-checkpoints in the second (`tests/e2e/test_virtual_ride_appearance.py`), and in the desktop app first of all how it
-draws (2026-12-14): how the app draws on this computer, the date and time the sky shows -- now, or one chosen -- and
-the lamps along the route, none of these on the web -- with the lines on where the rides go under them all; a 320 px phone never scrolls it sideways,
+checkpoints in the second (`tests/e2e/test_virtual_ride_appearance.py`), and over them the view while riding, with the
+rider until 2027-01-02 (#786), and in the desktop app alone the headlight, the lamps along the route, how the app draws
+on this computer and the date and time the sky shows -- now, or one chosen (2026-12-14) -- with the lines on where the
+rides go under them all; a 320 px phone never scrolls it sideways,
 whatever a remembered device is called or a menu has chosen, Safari included, and the route cards keep
 inside their section. Each section folds by its header, as the cabinet's do (the maintainer, 2026-12-09): the whole header is
 the button, a finger's 44 px, its chevron down while the section is open and aside while it is folded, and a folded
