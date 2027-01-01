@@ -12,15 +12,16 @@ const PACK = {
   lat: .7,      // m between riders side by side: shoulder to shoulder, bars apart
   edge: .6,     // m kept from the road's edge
   centre: .45,  // m kept right of a two-way road's middle
-  side: 1.6,    // m/s the drawn rider moves sideways at most
+  side: .8,     // m/s the drawn rider moves sideways at most
   steer: 2.5,   // 1/s how soon a drawn rider steers over to another lane (steerTo)
   pace: 2,      // 1/s how soon a drawn rider's lean follows their speed (easedV)
   along: 8,     // m/s a drawn rider's place along the road catches up with a row it was put in or let out of
   drawn: 120,   // riders drawn at once, the nearest to the rider
   reach: 220,   // m around the rider they are drawn within
   ahead: 3,     // m before another's wheel a faster rider is drawn moving out to pass
-  soon: 1.5,    // s before it, where that is farther: steering over takes as long
-  closing: .3   // m/s faster than the rider ahead that counts as coming up on them
+  soon: 2,      // s before it, where that is farther: steering over takes as long
+  closing: .3,  // m/s faster than the rider ahead that counts as coming up on them
+  wait: 4       // m a rider is drawn held back at most rather than going over across another beside them
 };
 // the rank of a rider who joined after the list a page had: behind all who are in it
 const LATE_RANK = 1e6;
@@ -39,31 +40,43 @@ function packLanes(T) {
 // Where each rider is drawn: riders = [{ r, s, rank }] -- the rider, their metres (round the loop) and the order
 // they came in (the start's grid). The front one first, each on the lane that lets them furthest forward, never closer
 // than a row behind the one drawn last on it. Of lanes as good: not one where they would ride up on a slower rider within
-// PACK.ahead (a rider coming up moves out before, not into, the other's wheel), nor -- for one drawn out -- back in front
+// PACK.ahead (a rider coming up moves out before, not into, the other's wheel; twice as far ahead on a lane they would
+// go over to, or they changed their mind half way and swung back), nor -- for one drawn out -- back in front
 // of a rider close behind on their own lane (they stay out until clear); then their own lane, then the one they are on,
-// then the one towards the middle. Answers { s, lane } per rider, s the metres they are drawn at (their own, or rows back).
+// then the one towards the middle. And nobody goes over across one drawn beside them: they wait, up to PACK.wait back.
+// Sliding over took half a second and steering over takes two: so long were they in one another (issue #783).
+// Answers { s, lane } per rider, s the metres they are drawn at (their own, or rows back).
 // held(s, lane): where the road at s holds that lane, on a route whose road changes: two lanes it pushes into one another
 // are one there, or the third of three abreast was drawn inside the first on the 5.5 m up to the Cosmostation (review, 2026-12-27)
 function packRiders(riders, lanes, held) {
   const last = lanes.map(() => Infinity), lastV = lanes.map(() => 0), out = new Map(), half = PACK.lat / 2;
   const order = riders.slice().sort((a, b) => b.s - a.s || a.rank - b.rank);
-  const drawnOn = q => (q.r.vis ? q.r.vis.lane : q.r.lane);
+  const drawnOn = q => (q.r.vis ? q.r.vis.lane : q.r.lane), drawnAt = q => q.s + (q.r.vis ? q.r.vis.back : 0);
+  const rows = new Map(), rowOf = q => Math.floor(drawnAt(q) / PACK.row);
+  order.forEach(q => { const k = rowOf(q); if (!rows.has(k)) rows.set(k, []); rows.get(k).push(q); });
   order.forEach((p, i) => {
     const on = drawnOn(p), own = p.r.lane, v = p.r.v || 0;
     // whether a rider close behind is on this lane as drawn now
     const behind = lane => { for (let k = i + 1; k < order.length && order[k].s >= p.s - PACK.row - PACK.ahead; k++) if (Math.abs(drawnOn(order[k]) - lane) < half) return true; return false; };
+    // whether somebody is drawn beside them on the way over to a lane, or on it
+    const across = lane => [-1, 0, 1].some(k => (rows.get(rowOf(p) + k) || []).some(q => {
+      const off = (drawnOn(q) - on) * Math.sign(lane - on);
+      return Math.abs(drawnAt(q) - drawnAt(p)) < PACK.row && off > half && off < Math.abs(lane - on) + half;
+    }));
     let best = -1, bestS = -Infinity, bestCost = Infinity;
     const open = [];
     lanes.forEach((lane, j) => {
       const x = held ? held(p.s, lane) : lane; if (open.some(o => Math.abs(o - x) < PACK.lat - .05)) return;
       open.push(x);
-      const s = Math.min(p.s, last[j] - PACK.row);
-      let cost = Math.abs(lane - own) * .1 + (Math.abs(lane - on) < half ? 0 : .05) + j * 1e-4;
-      if (s >= p.s && p.s > last[j] - PACK.row - Math.max(PACK.ahead, (v - lastV[j]) * PACK.soon) && v > lastV[j] + PACK.closing) cost += 2; // riding up on them
-      if (Math.abs(lane - on) >= half && Math.abs(lane - own) < half && behind(lane)) cost += 1; // back in front of one
+      const mine = Math.abs(x - on) < half, free = last[j] - PACK.row, s = Math.min(p.s, free) - (across(x) ? PACK.wait : 0);
+      const ahead = (mine ? 1 : 2) * Math.max(PACK.ahead, (v - lastV[j]) * PACK.soon);
+      let cost = Math.abs(lane - own) * .1 + (mine ? 0 : .05) + j * 1e-4;
+      if (free >= p.s && p.s > free - ahead && v > lastV[j] + PACK.closing) cost += 2; // riding up on them
+      if (!mine && Math.abs(lane - own) < half && behind(lane)) cost += 1; // back in front of one
       if (s > bestS + 1e-6 || (Math.abs(s - bestS) <= 1e-6 && cost < bestCost)) { best = j; bestS = s; bestCost = cost; }
     });
-    last[best] = bestS; lastV[best] = v; out.set(p.r, { s: bestS, lane: lanes[best] });
+    const s = Math.min(p.s, last[best] - PACK.row);
+    last[best] = s; lastV[best] = v; out.set(p.r, { s, lane: lanes[best] });
   });
   return out;
 }
@@ -136,11 +149,14 @@ function drawRidersApart(dt, standing) {
   // a time trial's ghosts ride routes of their own: drawn where they are, through anyone
   bots.forEach(b => { if (b.ghost) b.vis = { s: b.s, lane: b.lane, back: 0, side: 0, pull: 0, v: easedV(b, dt) }; });
   const all = [me].concat(bots.filter(b => !b.ghost));
+  if (standing) all.forEach(r => { r.vis = null; }); // the start's grid: by the order they came in alone, on every page
   const placed = packRiders(all.map(r => ({ r, s: at(r.s), rank: r.rank != null ? r.rank : LATE_RANK })), lanes, T.half && ((s, lane) => onTheRoad(T, s, lane)));
   all.forEach(r => {
     const p = placed.get(r), back = p.s - at(r.s), lane = onTheRoad(T, r.s + back, p.lane); // behind their own metres
-    if (!r.vis || standing) { r.vis = { s: r.s + back, lane, back, side: 0, pull: 0, v: r.v }; return; }
-    r.vis.back += clamp(back - r.vis.back, -PACK.along * dt, PACK.along * dt);
+    if (!r.vis) { r.vis = { s: r.s + back, lane, back, side: 0, pull: 0, v: r.v }; return; }
+    // over to another lane first, then forward on it: not into the wheel they are going round
+    const going = Math.abs(r.vis.lane - lane) > PACK.lat / 2, to = going ? Math.min(back, r.vis.back) : back;
+    r.vis.back += clamp(to - r.vis.back, -PACK.along * dt, PACK.along * dt);
     steerTo(r.vis, lane, dt); r.vis.v = easedV(r, dt);
     r.vis.s = r.s + r.vis.back;
   });
