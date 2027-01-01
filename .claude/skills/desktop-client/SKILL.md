@@ -112,6 +112,14 @@ worked out anew every 40 m.
   no site). By hand against a running site of the branch: `smoke/signin-round.mjs`, `smoke/rides-round.mjs`.
 - A zip for this computer: `npx electron-builder --mac zip --arm64 --publish never` (output in `desktop/dist/`).
 - CI's `desktop` job runs lint, tests and the smoke test on Linux under xvfb; the release workflow builds every zip.
+- An Intel Mac with macOS 10.15 to 12 has a zip of its own, `mac-x64-old-macos` (the maintainer, 2027-01-01; issue #833):
+  the same app on Electron 32, the last that runs on Catalina (`oldMacosElectron` in `package.json`); no security fixes
+  come for it. `npm run dist:old-macos` builds it; `npm run smoke:old-macos` runs the smoke test on that engine, in CI
+  too. So whatever the page or the app uses must work in Chromium 128 and Electron 32 as well; where it cannot, ask the
+  maintainer whether to go round it or to stop making that file. The oldest macOS of the usual file is `MACOS` in
+  `lib/updates.js` and in the site's `app-platform.js`, and in the release's notes (a test holds them together): raise it
+  a release before an engine that needs a newer macOS, since an installed app picks its next file by the number it was
+  built with.
 - The app updates itself (the maintainer, 2026-12-26; FR-DSK-061): the rules in `lib/updates.js`, the order in `main.js`
   (`update`, `handOver`, `finishUpdate`), the window `update.html`. The zip is unpacked into `.virtual-ride-*` beside the
   app; the new version, started from there, waits for the old one to go and takes its place. What the two say to each

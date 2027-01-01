@@ -68,7 +68,8 @@ jobs:
           uv export --locked --no-hashes --no-annotate --only-group agents --no-emit-project -o agents-audit.txt
           uvx pip-audit -r agents-audit.txt
       # What the desktop app brings to its members' computers: its own packages, and Electron, which npm counts among
-      # the tools. The other tools (electron-builder's) only build it, on the runner.
+      # the tools. The other tools (electron-builder's) only build it, on the runner. The older Electron of the file for
+      # an old macOS is not asked about: no fix comes for it any more, and no newer one runs there (issue #833)
       - name: Run npm audit on what the desktop app ships
         working-directory: desktop
         run: |
@@ -97,7 +98,12 @@ jobs:
 
   desktop:
     # The desktop app (desktop/, issue #618): its code parses, its rules' tests pass, and it starts and draws the
-    # trainer as a guest with no site -- in software WebGL on a virtual display, the runner having no GPU
+    # trainer as a guest with no site -- in software WebGL on a virtual display, the runner having no GPU -- on its own
+    # engine, and on the older one its file for an old macOS is built on (issue #833)
+    strategy:
+      fail-fast: false
+      matrix:
+        smoke: [smoke, "smoke:old-macos"]
     runs-on: ubuntu-24.04
     defaults:
       run:
@@ -119,7 +125,7 @@ jobs:
       - name: The app starts and draws
         run: |
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-          xvfb-run -a npm run smoke
+          xvfb-run -a npm run ${{ matrix.smoke }}
 
   tests:
     # the runner's own PostgreSQL, as the browser tests start it (.github/actions/postgres): no image pulled from a

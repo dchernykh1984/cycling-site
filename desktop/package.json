@@ -15,6 +15,7 @@
     "lint": "node scripts/check.js",
     "test": "node --test \"test/*.test.js\"",
     "smoke": "node --test \"smoke/*.test.js\"",
+    "smoke:old-macos": "node scripts/smoke-old-macos.js",
     "dist": "electron-builder --publish never",
     "dist:old-macos": "electron-builder --mac zip --x64 --publish never -c.electronVersion=$npm_package_config_oldMacosElectron '-c.artifactName=virtual-ride-${version}-${os}-${arch}-old-macos.${ext}'"
   },
