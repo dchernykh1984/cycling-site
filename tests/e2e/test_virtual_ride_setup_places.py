@@ -55,6 +55,16 @@ def test_whose_workout_everyone_rides_is_read_whole_on_a_narrow_phone(page: Page
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["ru", "kk", "en"])
+def test_whose_power_erg_holds_is_read_whole_on_a_narrow_phone(page: Page, live_server, lang: str):
+    """Named anew (#786), the choice ran past its dropdown in Kazakh inside the site on a 320 px phone."""
+    page.set_viewport_size({"width": 296, "height": 640})
+    _trainer_in_its_menu(page, live_server, lang)
+    has, asks = page.locator("#ergBy").evaluate(_ROOM_AND_WORDS)
+    assert 0 < asks <= has, (asks, has)
+
+
+@pytest.mark.django_db(transaction=True)
 def test_what_the_chosen_route_passes_stands_on_one_line_under_the_cards(page: Page, live_server):
     """In every card, the lists of sights pushed the start and the finish two screens down on a computer and four on a
     phone: one line under the cards names the chosen route and its sights, those told on the road."""
