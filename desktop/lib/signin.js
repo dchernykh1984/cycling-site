@@ -9,15 +9,16 @@ export const pkce = () => {
   return { verifier, challenge: createHash('sha256').update(verifier).digest('base64url') };
 };
 
-// What came back to the loopback address: the code for our state, else why not
+// What came back to the loopback address: the code for our state, else why not; the site's page's language beside it
 export function callbackOf(address, state) {
   let url;
   try { url = new URL(address, 'http://127.0.0.1'); } catch { return { error: 'bad' }; }
   if (url.pathname !== '/callback') return { error: 'bad' };
   if (url.searchParams.get('state') !== state) return { error: 'state' };
-  if (url.searchParams.get('error')) return { error: url.searchParams.get('error') };
+  const lang = url.searchParams.get('lang');
+  if (url.searchParams.get('error')) return { error: url.searchParams.get('error'), lang };
   const code = url.searchParams.get('code');
-  return code ? { code } : { error: 'bad' };
+  return code ? { code, lang } : { error: 'bad' };
 }
 
 // The whole round: open(allowUrl) shows the site's page; resolves to { token, id, user_id, name } or rejects
@@ -28,7 +29,7 @@ export function signIn({ site, lang, installation, name, open, answered, waitMs 
     const server = http.createServer(async (req, res) => {
       const back = callbackOf(req.url, state);
       if (back.error === 'bad') { res.writeHead(404).end(); return; }
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(answered(back.error));
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(answered(back.error, back.lang));
       clearTimeout(timer); server.close();
       if (back.error) { reject(new Error(back.error)); return; }
       try {

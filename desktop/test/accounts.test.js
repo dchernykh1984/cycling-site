@@ -95,17 +95,17 @@ test('the accounts file is the member\'s alone to read', { skip: process.platfor
 test('PKCE\'s challenge is the verifier\'s SHA-256, and the callback is ours only for our state', () => {
   const { verifier, challenge } = pkce();
   assert.ok(verifier.length >= 43 && /^[A-Za-z0-9_-]{43}$/.test(challenge));
-  assert.deepEqual(callbackOf('/callback?code=abc&state=s1', 's1'), { code: 'abc' });
+  assert.deepEqual(callbackOf('/callback?code=abc&state=s1&lang=ru', 's1'), { code: 'abc', lang: 'ru' });
   assert.deepEqual(callbackOf('/callback?code=abc&state=other', 's1'), { error: 'state' });
-  assert.deepEqual(callbackOf('/callback?error=access_denied&state=s1', 's1'), { error: 'access_denied' });
+  assert.deepEqual(callbackOf('/callback?error=access_denied&state=s1&lang=kk', 's1'), { error: 'access_denied', lang: 'kk' });
   assert.deepEqual(callbackOf('/favicon.ico', 's1'), { error: 'bad' });
 });
 
 test('the round: the allow page opened with a loopback address, the code exchanged with its verifier', async () => {
-  let sent = null;
+  let sent = null, said = null;
   const got = await signIn({
     site: 'https://site.example', lang: 'kk', installation: 'install-1', name: 'Virtual Ride',
-    answered: () => 'ok',
+    answered: (error, lang) => { said = [error, lang]; return 'ok'; },
     post: async (url, body) => { sent = { url, body }; return { token: 'tok', id: 5, user_id: 9, name: 'Anna' }; },
     open: async address => {
       const asked = new URL(address);
@@ -113,11 +113,13 @@ test('the round: the allow page opened with a loopback address, the code exchang
       assert.match(asked.searchParams.get('redirect_uri'), /^http:\/\/127\.0\.0\.1:\d+\/callback$/);
       assert.equal(asked.searchParams.get('code_challenge_method'), 'S256');
       const back = new URL(asked.searchParams.get('redirect_uri'));
-      back.searchParams.set('code', 'the-code'); back.searchParams.set('state', asked.searchParams.get('state'));
+      back.searchParams.set('code', 'the-code'); back.searchParams.set('state', asked.searchParams.get('state')); back.searchParams.set('lang', 'ru');
       await fetch(back);
     },
   });
   assert.deepEqual(got, { token: 'tok', id: 5, user_id: 9, name: 'Anna' });
+  // the browser's last page speaks the language of the site's page before it, not the app's (#822)
+  assert.deepEqual(said, [undefined, 'ru']);
   assert.equal(sent.url, 'https://site.example/api/v1/virtual-ride/app/token');
   assert.equal(sent.body.code, 'the-code');
   assert.equal(sent.body.installation, 'install-1');

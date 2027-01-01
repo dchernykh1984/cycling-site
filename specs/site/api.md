@@ -278,7 +278,8 @@ and protocols with the event's upload token. The API has no language prefix.
 7a. **Given** the virtual ride's desktop app (issue #618, `specs/618-desktop-client/`), **Then** a member signs it in
    through the site: the allow page `/<lang>/virtual-ride/app/allow/` takes only the app's loopback address
    (`http://127.0.0.1:<port>/callback` or `[::1]`), an S256 PKCE challenge and the app's installation id, and its
-   "Allow", a POST with CSRF, sends the app a one-time code; `POST /virtual-ride/app/token` exchanges it once, within
+   "Allow", a POST with CSRF, sends the app a one-time code and the page's language (`lang`) -- the page is in its
+   reader's own, not the app's (issue #822); `POST /virtual-ride/app/token` exchanges the code once, within
    five minutes, with the verifier, the address and the installation (400 otherwise), for a token kept only as its
    hash, the member's earlier one of that installation going. The token works on `/virtual-ride/` alone, `/me`
    included, for an active member with a confirmed address, with a member's powers only (no organizer's or admin's:
