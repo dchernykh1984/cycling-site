@@ -7,6 +7,7 @@ browser chose as a guest long ago -- rather than in the member's own.
 import datetime
 
 from django.test import TestCase, override_settings
+from django.urls import reverse
 from django.utils.translation import gettext
 from django.utils.translation import override as translation_override
 
@@ -69,6 +70,22 @@ class SigningOutStaysOnThePageTests(TestCase):
                 self.assertIn("no-store", landed["Cache-Control"])
                 # A refusal or a "not found" is drawn before it gives way, and must not use it up.
                 self.assertContains(self.client.get(landed["Location"]), signed_out)
+
+    def test_a_page_that_sends_the_guest_on_to_their_language_keeps_the_mark_for_the_one_they_arrive_at(self):
+        # the page that allows the desktop app: the mark spent on its turn to the browser's language, the member who
+        # had signed out met the sign-in form (#822 review)
+        with translation_override("ru"):
+            page = reverse("virtual_ride_app_allow")
+        turned = self.client.get(self.sign_out(page)["Location"], headers={"accept-language": "en"})
+        self.assertEqual(turned["Location"], page.replace("/ru/", "/en/"))
+        self.assertEqual(self.client.get(turned["Location"], headers={"accept-language": "en"})["Location"], "/en/")
+
+    def test_the_mark_is_gone_once_the_member_is_back(self):
+        self.sign_out("/en/calendar/")
+        self.client.force_login(self.member)
+        sent_on = self.client.get("/calendar/")
+        self.assertIn("Location", sent_on)
+        self.assertEqual(sent_on.cookies[SignedOutMiddleware.COOKIE]["max-age"], 0)
 
     def test_without_the_mark_such_a_page_answers_a_guest_as_before(self):
         self.client.logout()
