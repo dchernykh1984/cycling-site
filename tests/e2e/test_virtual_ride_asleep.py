@@ -272,3 +272,52 @@ def test_a_sensor_being_connected_comes_in_though_the_page_is_hidden_and_shown_m
     page.evaluate("new Promise(done => setTimeout(done, 1500))")
     page.evaluate("name => { air.devices[name].deaf = false; air.wake(name); }", STRAP)
     _all_in(page, STRAP)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_browser_that_opens_remembered_sensors_brings_one_asleep_for_long_back_by_itself(page: Page, live_server):
+    _with_sensors(page, live_server, STRAP, reopens=True)
+    _left_alone(page, STRAP)
+    page.evaluate("air.limits[45000].pop()()")  # the try whose frame is answered no more ends
+    page.wait_for_function("name => air.devices[name].waits.length", arg=STRAP, polling=100)  # the next, in another
+    page.evaluate("name => air.wake(name)", STRAP)
+    _all_in(page, STRAP)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_trainer_that_wakes_is_taken_control_of_once_however_many_tries_waited_for_it(page: Page, live_server):
+    _with_sensors(page, live_server, TRAINER)
+    page.evaluate("name => { air.sleep(name); air.told = []; }", TRAINER)
+    page.wait_for_function("name => air.devices[name].waits.length === 1", arg=TRAINER, polling=100)
+    page.evaluate("air.limits[45000].pop()()")
+    page.wait_for_function("name => air.devices[name].waits.length === 2", arg=TRAINER, polling=100)
+    page.evaluate("name => air.wake(name)", TRAINER)
+    _all_in(page, TRAINER)
+    page.evaluate("new Promise(done => setTimeout(done, 500))")
+    assert page.evaluate("air.told") == [[0], [7]]  # the control asked for, then the start; the first try's came too
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_sensor_the_app_s_search_finds_in_a_ride_is_said_to_be_back_not_to_have_failed(page: Page, live_server):
+    _with_sensors(page, live_server, STRAP, app=True)
+    page.evaluate("() => { window.said = []; toast = words => said.push(words); phase = 'race'; }")
+    _left_alone(page, STRAP)
+    page.evaluate("name => air.wake(name)", STRAP)
+    page.evaluate("takeTime(20000)")  # the app's next search takes it while the page's own first try still waits
+    _all_in(page, STRAP)
+    words = page.evaluate("name => [t('dev.lost', { name }), t('dev.back', { name })]", STRAP)
+    page.wait_for_function("said.length >= 2", polling=100)
+    assert page.evaluate("said") == words
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_frame_of_a_sensor_taken_off_as_the_app_s_search_found_it_goes(page: Page, live_server):
+    _with_sensors(page, live_server, STRAP, app=True)
+    _left_alone(page, STRAP)
+    page.evaluate("name => air.wake(name)", STRAP)
+    page.evaluate(
+        """async () => { Sensors.searchedAt = -Infinity; const search = Sensors.appSearch();
+            Sensors.remove(Sensors.devs[0]); await search; }"""
+    )
+    page.evaluate("air.limits[240000].forEach(over => over())")
+    page.wait_for_function("document.querySelectorAll('body > iframe').length === 1", polling=100)
