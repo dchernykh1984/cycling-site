@@ -437,7 +437,8 @@ it was ridden -- its pauses in, so a pause is a stop in it, the ride's own time 
 ridden or written, and the plates still show what the devices read, the demo alone standing with the ride (the
 maintainer, 2026-12-12); a rider who stops is a cadence of 0 in the ride's files where its cranks were read at all,
 not a turn left out, which a file's reader held through the stop -- and ending as the
-ride is saved, so its files place every point when it was ridden (`tests/test_virtual_ride_strava.py`): where
+ride is saved, so its files place every point when it was ridden, each in a second of its own
+(`tests/test_virtual_ride_strava.py`): where
 the rider is on the route's map (a route follows the streets its description names, along OpenStreetMap's
 ways on the side a rider keeps to, each corner rounded within the street; its heights are SRTM's, smoothed over
 150 m, and the page lays its points 4 m apart along it and averages their heights three times over 60 m, so the
