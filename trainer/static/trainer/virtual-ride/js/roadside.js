@@ -23,11 +23,12 @@ function markedRoad(T, route) {
 /* "edges": [{ k, side, from, to, off, ... }, ...]: what runs along the road, side 1 on its right and -1 on its left, off metres
    past its asphalt's edge -- on a dual road's left below nought: so far short of its other half, "past": true: beyond it --
    or, with pts ([[lat, lon], ...]) in place of side, from and to, along a line of its own:
-     rail    a guardrail on posts: c its colour, or two it is painted by turns; post its posts' (grey); beams: so many, one over
-             another from the ground up, as a racetrack's (one, at a car's height)
+     rail    a guardrail on posts: c its colour, or two it is painted by turns, white and black; stripes: so many metres of each
+             (RAIL_STRIPES); post its posts' (grey); beams: so many, one over another from the ground up, as a racetrack's (one,
+             at a car's height)
      cut     the face of a slope cut away for the road, h metres high, uneven: c the rock's colour -- on it, its land's own;
              lean: so many metres back for one up (CUT_LEAN), an earth bank's more than a rock's
-     blocks  concrete blocks end to end: c its colour, or two, a block's middle and its ends
+     blocks  concrete blocks end to end: c its colour, or two, a block's middle and its ends, white and black
      wall    h metres high -- "rim": up to a cutting's --, thick (.3): c; of: "stone" of rough stones, "ashlar" of blocks in
              rows, "tyres" of tyres piled up, "mural" painted all along, c its colours, the ground's first; cap: so many metres of its top standing out a little; taper: rising from nothing over so many metres at its
              ends; level: its top even, h over the highest ground under it, and its foot deeper, as a spillway's step
@@ -58,6 +59,12 @@ function markedRoad(T, route) {
              "teeth": true: a row of triangles in place of the ribs
      rubber  tyre marks, a bundle w metres wide along a line of its own; dark: how dark, from 0 to 1 */
 const EDGE_STEP_M = 2, BLOCK_M = 3;
+// a painted rail's two metres of white, then one of black, as a road's barriers are marked (GOST R 51256-2018, 2.5) and as
+// the maintainer's photos of the way to the Cosmostation show them; a painted block's middle and its ends come to the same
+const RAIL_STRIPES = [2, 1];
+const railPaint = (c, [first, second]) => (g, w, h) => {
+  g.fillStyle = c[0]; g.fillRect(0, 0, w, h); if (c[1]) { g.fillStyle = c[1]; g.fillRect(w * first / (first + second), 0, w, h); }
+};
 const PASSES_UNDER_M = 3; // the land so far under the road: a street there goes under it
 const EDGES = { rail: edgeRail, cut: edgeCut, blocks: edgeBlocks, wall: edgeWall, fence: edgeFence, hedge: edgeWall, pipe: edgePipe, screen: edgeScreen, vault: edgeVault, hatch: edgeHatch, posts: edgePosts, chevrons: edgeChevrons, path: edgePath };
 // How far past its asphalt's edge the paths beside the road reach at s, on its right (side 1) or its left; from s to s1 where
@@ -297,15 +304,15 @@ function edgeChevrons(bins, T, e, runs) {
 }
 // the rails and their posts named as a mountain road's are (js/world.js addRails): the desktop app shades both (rails.js)
 function edgeRail(bins, T, e, runs) {
-  const c = [].concat(e.c || '#b9bec2'), sky = e.beams > 1 ? litFromAbove : m => m, bin = edgeBin(bins, 'rails ' + c.join() + (e.beams > 1), () => sky(edgeMat(greys(256, 32, (g, w, h) => {
-    g.fillStyle = c[0]; g.fillRect(0, 0, w, h); if (c[1]) { g.fillStyle = c[1]; g.fillRect(w / 2, 0, w / 2, h); }
-  })))), white = new THREE.Color(1, 1, 1), grey = new THREE.Color(e.post || 0x8d9296);
-  bin.name = 'rails'; bin.rail = c;
+  const c = [].concat(e.c || '#b9bec2'), stripes = e.stripes || RAIL_STRIPES, shines = e.beams > 1 || c.length > 1, sky = shines ? litFromAbove : m => m;
+  const bin = edgeBin(bins, 'rails ' + [...c, ...stripes, e.beams > 1].join(), () => sky(edgeMat(greys(256, 32, railPaint(c, stripes)))));
+  const white = new THREE.Color(1, 1, 1), grey = new THREE.Color(e.post || 0x8d9296);
+  bin.name = 'rails'; bin.rail = { rail: c, stripes };
   runs.forEach(run => {
     const n = e.beams || 1, foot = n > 1 ? .1 : .46; // one beam, or so many from the ground up
     for (let k = 0; k < n; k++) {
-      edgeBand(bin, run, [[0, foot + .34 * k], [0, foot + .34 * k + .32]], white, 2, .32);
-      if (n > 1) run.forEach(p => { for (let j = 0; j < 2; j++) (bin.N = bin.N || []).push(-.3 * p.rx, .95, -.3 * p.rz); }); // a beam's ridges shine with the sky: a flat strip's shaded side was black
+      edgeBand(bin, run, [[0, foot + .34 * k], [0, foot + .34 * k + .32]], white, stripes[0] + stripes[1], .32);
+      if (shines) run.forEach(p => { for (let j = 0; j < 2; j++) (bin.N = bin.N || []).push(-.3 * p.rx, .95, -.3 * p.rz); }); // a beam's ridges shine with the sky: a flat strip's shaded side was black, its white paint grey
     }
     bin.posts = (bin.posts || []).concat(run.filter((_, i) => i % 2 === 0).map(p => ({ ...p, h: foot + .34 * n - .08, w: .12, c: grey, out: .08 })));
   });
@@ -461,7 +468,7 @@ function addEdges(grp, T, edges, ground, onRoad, turf, shoulderUp = 0) {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(b.C, 3));
       g.setAttribute('uv', new THREE.Float32BufferAttribute(b.U, 2)); g.setIndex(b.I);
       if (b.N) g.setAttribute('normal', new THREE.Float32BufferAttribute(b.N, 3)); else g.computeVertexNormals();
-      const m = new THREE.Mesh(g, b.make()); m.name = b.name || name.split(' ')[0]; if (b.rail) Object.assign(m.userData, { rail: b.rail, sky: !!b.N }); grp.add(m);
+      const m = new THREE.Mesh(g, b.make()); m.name = b.name || name.split(' ')[0]; if (b.rail) Object.assign(m.userData, b.rail, { sky: !!b.N }); grp.add(m);
     }
     if (b.posts) {
       const im = new THREE.InstancedMesh(box, new THREE.MeshLambertMaterial(), b.posts.length);

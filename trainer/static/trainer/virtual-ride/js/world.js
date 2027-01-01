@@ -1220,7 +1220,7 @@ const CHEVRON_ARC_R_M = 60, CHEVRON_REACH_M = 80, CHEVRONS_MIN = 4, CHEVRON_APAR
 function addRails(grp, T, W, rails, ground, onRoad) {
   const firstPass = p => { const q = proj(p[0], p[1], T.origin); return T.D[firstPassAt(T, q.x, q.z)]; };
   const s0 = firstPass(rails.from), s1 = firstPass(rails.to), o = {};
-  const stripes = canvasTex(256, 32, (c, w, h) => { c.fillStyle = '#f2f2ee'; c.fillRect(0, 0, w, h); c.fillStyle = '#1d1f22'; c.fillRect(w / 2, 0, w / 2, h); });
+  const painted = { rail: ['#f2f2ee', '#1d1f22'], stripes: RAIL_STRIPES, sky: true }, turn = RAIL_STRIPES[0] + RAIL_STRIPES[1], stripes = canvasTex(256, 32, railPaint(painted.rail, RAIL_STRIPES)); // js/roadside.js
   stripes.wrapS = THREE.RepeatWrapping;
   const P = [], UV = [], I = [], posts = [];
   for (const side of rails.beam === false ? [] : [-1, 1]) {
@@ -1235,7 +1235,7 @@ function addRails(grp, T, W, rails, ground, onRoad) {
       if (prev) {
         const b = P.length / 3;
         P.push(prev[0], prev[1] + .6, prev[2], prev[0], prev[1] + .92, prev[2], cur[0], cur[1] + .6, cur[2], cur[0], cur[1] + .92, cur[2]);
-        UV.push(prev[3] / 2, 0, prev[3] / 2, 1, s / 2, 0, s / 2, 1);
+        UV.push(prev[3] / turn, 0, prev[3] / turn, 1, s / turn, 0, s / turn, 1);
         I.push(b, b + 2, b + 1, b + 1, b + 2, b + 3);
       }
       if (k % (RAIL_POST_M / 2) === 0) posts.push({ x: e.x, y: o.y, z: e.z }); // a post every RAIL_POST_M: by the step's count -- by the metre, a start on an odd one had none
@@ -1243,8 +1243,9 @@ function addRails(grp, T, W, rails, ground, onRoad) {
     }
   }
   if (I.length) {
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setIndex(I); g.computeVertexNormals();
-    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: stripes, side: THREE.DoubleSide })); m.name = 'rails'; grp.add(m);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setIndex(I);
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => +(i % 3 === 1)), 3)); // lit by the sky, as edgeRail's
+    const m = new THREE.Mesh(g, litFromAbove(new THREE.MeshLambertMaterial({ map: stripes, side: THREE.DoubleSide }))); m.name = 'rails'; Object.assign(m.userData, painted); grp.add(m);
   }
   if (posts.length) {
     const im = new THREE.InstancedMesh(new THREE.BoxGeometry(.12, 1, .12), new THREE.MeshLambertMaterial({ color: 0x8d9296 }), posts.length), M = new THREE.Matrix4();
