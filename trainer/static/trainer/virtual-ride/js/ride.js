@@ -63,6 +63,16 @@ function startRider(r) {
   r.sightsDue = []; // the sights come up to whose words still wait their turn, each with its pass (js/loop.js sayWaiting)
   return r;
 }
+// The rider's power second by second, which its peaks are counted from: each the average of its own second, what a step
+// runs over it in the next one's. Begun anew after each, they were a step too long, 3580 of them to an hour: an hour
+// ridden had no best hour (issue #827). Answers whether a second came full, as the steps add up to one
+const SECOND_S = .999;
+function logPower(r, P, dt) {
+  r.pAcc += P * dt; r.pT += dt;
+  const full = r.pT >= SECOND_S;
+  while (r.pT >= SECOND_S) { r.pT -= 1; r.powerLog.push(r.pAcc - P * r.pT); r.pAcc = P * r.pT; }
+  return full;
+}
 // The ride's time on its route for its result, t its whole time: null for a ride that never covered the route from
 // its start; a race that ends on the route's own finish has its own time to the tenth. A race's may be longer than
 // the race: a lap of its cool-down, where the race itself rode no whole lap of the route (a finish of its own).
@@ -338,7 +348,7 @@ function stepRide(dt, inp, t, left = 0) {
       controlPasses(s0, me.s, dt);
       rideEvent('moved', s0, me.s, dt, inp); // the Strava segments the rider is on (js/segments.js)
       const st = me.stats, y1 = level(me.s); if (y1 > y0) st.gain += y1 - y0;
-      st.t += dt; st.sumP += inp.P * dt; if (inp.cad > 0) { st.sumCad += inp.cad; st.nCad++; } st.maxV = Math.max(st.maxV, me.v); if (inp.mode === 'demo') st.demoT += dt; me.pAcc += inp.P * dt; me.pT += dt; if (me.pT >= 1) { me.powerLog.push(me.pAcc / me.pT); me.pAcc = 0; me.pT = 0; if (me.track.length < MAX_TRACK) me.track.push(trackPoint(inp)); } if (inp.mode === 'power') st.real = true; if (inp.hr) { st.sumHR += inp.hr; st.nHR++; st.maxHR = Math.max(st.maxHR, inp.hr); }
+      st.t += dt; st.sumP += inp.P * dt; if (inp.cad > 0) { st.sumCad += inp.cad; st.nCad++; } st.maxV = Math.max(st.maxV, me.v); if (inp.mode === 'demo') st.demoT += dt; if (logPower(me, inp.P, dt) && me.track.length < MAX_TRACK) me.track.push(trackPoint(inp)); if (inp.mode === 'power') st.real = true; if (inp.hr) { st.sumHR += inp.hr; st.nHR++; st.maxHR = Math.max(st.maxHR, inp.hr); }
       if (rideMode === 'plan' || rideMode === 'free' || world.endless) {
         // тренировка по плану: маршрут крутится кругами, финиш — когда закончится последний шаг; a free ride and a ride
         // together lap it as long as their riders like

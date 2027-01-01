@@ -75,7 +75,7 @@ def test_a_frozen_browser_stands_its_rider_still_while_the_time_runs_on(page: Pa
     page.evaluate(_FRAMES, 30)
     before = page.evaluate("[raceT, me.s, me.powerLog.length, me.track.at(-1)[0]]")
     page.evaluate("drawFrame(90000)")  # a minute and a half frozen
-    after = page.evaluate("[raceT, me.s, me.powerLog.length, me.powerLog.slice(-90).every(p => p === 0), me.v]")
+    after = page.evaluate("[raceT, me.s, me.powerLog.length, me.powerLog.slice(-89).every(p => p === 0), me.v]")
     assert after[0] == pytest.approx(before[0] + 90, abs=0.01) and after[1] == before[1] and after[4] == 0, after
     assert after[2] - before[2] >= 90 and after[3], (before, after)
     expect(page.locator("#toast")).to_have_text(page.evaluate("t('ride.frozen', { t: fmtTime(90) })"))
