@@ -126,7 +126,7 @@ def test_a_safari_of_an_old_macos_alone_names_its_file_for_intel_and_tells_an_ap
 
 def test_a_mac_with_an_apple_chip_is_told_to_update_an_old_macos(page: Page):
     """Each of them takes a newer one, and the app's usual file for it."""
-    wanted = f"The app needs macOS 13 or newer: update the system, then take {_file('mac-arm64')}."
+    wanted = "The app needs macOS 13 or newer: update the system, then take mac-arm64.zip."
     assert _said(page, APPLE_MONTEREY) == f"Your system: macOS 12.7, Apple (ARM64). {wanted}"
 
 
@@ -189,6 +189,16 @@ def test_the_ride_s_page_has_the_hint_by_its_link_and_nothing_moves_as_it_comes(
             }"""
         )
         assert not moved, moved
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["ru", "kk", "en"])
+def test_no_words_for_a_mac_are_longer_than_those_two_lines_are_kept_for(page: Page, live_server, lang: str):
+    """In a window under 768 px two lines are kept, which the file of either processor takes: a third moved the page."""
+    page.route("**/virtual-ride.html*", lambda route: route.fulfill(body=""))
+    page.goto(f"{live_server.url}/{lang}/virtual-ride/")
+    words = [page.locator(".app-platform").inner_text() for _ in _with_its_words(page, 768)]
+    assert len(words) == len(MACS) and max(words, key=len) == words[0], words
 
 
 @pytest.mark.django_db(transaction=True)
