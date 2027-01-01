@@ -298,6 +298,18 @@ def test_a_trainer_that_wakes_is_taken_control_of_once_however_many_tries_waited
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_trainer_that_wakes_between_two_tries_is_taken_control_of_once_by_the_next(page: Page, live_server):
+    _with_sensors(page, live_server, TRAINER)
+    page.evaluate("name => { air.sleep(name); air.told = []; }", TRAINER)
+    page.wait_for_function("name => air.devices[name].waits.length === 1", arg=TRAINER, polling=100)
+    page.evaluate("air.limits[45000].pop()()")
+    page.evaluate("name => new Promise(done => setTimeout(() => { air.wake(name); done(); }, 50))", TRAINER)
+    page.wait_for_function("!Sensors.devs[0].reconnecting", polling=100)  # the next try, 2 s later, is over
+    _all_in(page, TRAINER)
+    assert page.evaluate("air.told") == [[0], [7]]
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_try_given_up_while_it_reads_a_trainer_s_services_tells_the_trainer_nothing(page: Page, live_server):
     _with_sensors(page, live_server, TRAINER)
     page.evaluate(
