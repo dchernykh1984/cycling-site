@@ -633,6 +633,7 @@ const Sensors = {
       await d.connect(); this.remember(d);
       this.cameIn(d, d.roles.has('trainer') ? (d.ctrl ? t('bt.trainerCtrl') : t('bt.trainerNoCtrl')) : d.roles.has('hr') && d.roles.size === 1 ? t('bt.hrOk') : t('bt.connected', { name: d.name }));
     } catch (e) {
+      if (d.manual) return; // taken off by the member meanwhile: nothing is said of it any more
       console.warn('[trainer] ' + d.name + ' did not connect: ' + errWords(e));
       if (quiet) { d.err = errWords(e); d.onDisc(); return; }
       this.devs = this.devs.filter(x => x !== d); this.changed(); d.disconnect(); // reached later, it would stay connected, unseen
