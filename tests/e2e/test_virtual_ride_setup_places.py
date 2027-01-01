@@ -45,13 +45,13 @@ def test_whose_workout_everyone_rides_is_read_whole_on_a_narrow_phone(page: Page
     page.set_viewport_size({"width": 320, "height": 640})
     _trainer_in_its_menu(page, live_server, lang)
     page.click("#modeSeg [data-mode='plan']")
-    room, words = page.evaluate(
-        """() => { const s = $('#mpPlanFor'), look = getComputedStyle(s);
-            const c = document.createElement('canvas').getContext('2d'); c.font = look.font;
-            return [s.clientWidth - parseFloat(look.paddingLeft) - parseFloat(look.paddingRight),
-                Math.max(...[...s.options].map(o => c.measureText(o.text).width))]; }"""
+    # the width it has, and the one its longest choice asks for, the browser's own arrow in
+    has, asks = page.evaluate(
+        """() => { const s = $('#mpPlanFor'), free = s.cloneNode(true); s.after(free);
+            free.style.cssText = 'position:absolute;width:max-content;max-width:none;min-width:0';
+            return [s, free].map(e => e.getBoundingClientRect().width); }"""
     )
-    assert 0 < words <= room, (words, room)
+    assert 0 < asks <= has, (asks, has)
 
 
 @pytest.mark.django_db(transaction=True)
