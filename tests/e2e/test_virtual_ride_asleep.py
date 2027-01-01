@@ -70,6 +70,7 @@ _COMPUTER = """(() => {
             .find(n => !air.devices[n].asleep && !air.devices[n].linked.length);
         if (!name) throw refused('User cancelled the requestDevice() chooser.', 'NotFoundError');
         return device(name); }); } };
+    if (REOPENS) Bluetooth.prototype.getDevices = () => answer(() => Object.keys(air.devices).map(device));
     Object.defineProperty(navigator, 'bluetooth', { value: new Bluetooth(), configurable: true });
     ON_A_COMPUTER
     if (window !== top) return;
@@ -87,9 +88,10 @@ _APP = """if (window === top) window.desktop = { expectDevice() {}, asset: () =>
         try { await Sensors.searched(names); } finally { air.finds = null; } return true; } };"""
 
 
-def _with_sensors(page: Page, live_server, *names: str, app: bool = False) -> None:
-    """The page in its menu, each of these chosen in the browser's list, as a rider does before the first ride."""
-    page.add_init_script(_COMPUTER)
+def _with_sensors(page: Page, live_server, *names: str, app: bool = False, reopens: bool = False) -> None:
+    """The page in its menu, each of these chosen in the browser's list, as a rider does before the first ride.
+    reopens: the browser lets the site open them again by itself, as Chrome does with its flag."""
+    page.add_init_script(_COMPUTER.replace("REOPENS", "true" if reopens else "false"))
     if app:
         page.add_init_script(_APP)
     _trainer_in_its_menu(page, live_server)
@@ -205,10 +207,23 @@ def test_with_the_box_off_the_app_searches_only_for_what_was_connected_on_this_v
 
 @pytest.mark.django_db(transaction=True)
 def test_a_sensor_the_browser_no_longer_allows_is_asked_for_in_its_list_by_the_same_press(page: Page, live_server):
-    page.add_init_script(_COMPUTER)
+    page.add_init_script(_COMPUTER.replace("REOPENS", "false"))
     page.add_init_script("Bluetooth.prototype.getDevices = async () => []")
     _trainer_in_its_menu(page, live_server)
     page.wait_for_function("Sensors.known", polling=100)
     page.evaluate("Sensors.remember({ dev: { id: 'hr-0', name: 'HRM Pro' } })")
     page.locator("#devList li").get_by_role("button", name=f"Connect: Bluetooth: {STRAP}", exact=True).click()
     expect(page.locator("#devList li small")).to_have_text("connected")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_sensor_taken_off_while_it_is_tried_stays_off(page: Page, live_server):
+    _with_sensors(page, live_server, STRAP, reopens=True)
+    page.evaluate("name => air.sleep(name)", STRAP)
+    page.wait_for_function("name => air.devices[name].waits.length", arg=STRAP, polling=100)
+    page.locator("#devList li").get_by_role("button", name=f"Disconnect: Bluetooth: {STRAP}").click()
+    page.evaluate("air.limits[45000].pop()()")
+    page.evaluate("name => air.wake(name)", STRAP)
+    # asked for again in another frame, it came in by itself, connected
+    page.evaluate("new Promise(done => setTimeout(done, 500))")
+    assert page.evaluate("Sensors.devs.length") == 0
