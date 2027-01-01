@@ -690,6 +690,7 @@ const TEXT_EN = {
     "finish.end": "At the route's end",
     "finish.km": "At a kilometre…",
     "finish.point": "At a sight…",
+    "finish.none": "None",
     "finish.kmLabel": "Finish kilometre",
     "finish.pointLabel": "Finish at",
     "finish.at": "Finish at km {km}: a {ride} km ride.",
