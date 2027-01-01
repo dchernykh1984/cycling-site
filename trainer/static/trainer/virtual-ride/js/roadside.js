@@ -53,6 +53,9 @@ function markedRoad(T, route) {
      path    a path w metres wide behind a kerb: c its asphalt's colour, bank its bank's where the ground beside it is not
              bare -- a narrow one of a lawn's colours both is a kerb with the lawn right behind it. "lawn": true: the ground's
              own grass there in place of asphalt, level so far out or to the first road
+     layby   a lay-by level with the road, from its asphalt out: of, what it is laid with (js/racetrack.js GROUND_LOOKS), or c
+             its own colour; w its widths evenly along it. The road's shoulder goes on round it, and so does what stands by the
+             road there, its off from the lay-by's edge: one rail runs along the road and round it
      paint   a band w metres wide painted on its shoulder, or on a racetrack's grounds along a line of its own: c (js/racetrack.js);
              beside the road w may be two widths, at its start and at its end
      kerb    a racetrack's kerb w metres wide in slabs, a few centimetres high: c, their two colours and that of the ribs past them;
@@ -82,20 +85,29 @@ function edgeRuns(T, e, ground, onRoad, step = EDGE_STEP_M) {
     alongRoadOn(e.by, e.side, e.off, step, e.from, e.to).forEach(p => { if (inRoad(T, p.x, p.z) > -.2) run = null; else { if (!run) runs.push(run = []); run.push(p); } });
     return runs.filter(r => r.length > 1);
   }
-  const s0 = routeAt(T, e.from), s1 = routeAt(T, e.to), n = Math.max(1, Math.round((s1 - s0) / step)), o = {};
+  const s0 = routeAt(T, e.from), s1 = routeAt(T, e.to), n = Math.max(1, Math.round((s1 - s0) / step)), o = {}, away = e.k === 'rail' ? railAway(T, e, s0, s1) : () => e.off;
   for (let k = 0; k <= n; k++) {
     const s = s0 + (s1 - s0) * k / n; sampleAt(T, s, o);
     const i = sampleOf(T, s), O = e.side < 0 && otherOf(T), out = O && O.w[i] ? (e.past ? otherOut(T, i) : e.off < 0 ? O.gap[i] : 0) : 0;
     const edge = T.lane && T.lane[i] ? edgeOn(T, e.side > 0 ? 1 : 0, i) : halfAt(T, s); // a lane split off lies off the route's line
-    const off = (edge + out + e.off) * e.side, x = o.x + o.rx * off, z = o.z + o.rz * off, level = o.y + (out ? O.up[i] : 0);
+    const own = away(s), off = (edge + out + (e.k === 'layby' ? 0 : laybyAt(T, s, e.side)) + own) * e.side, x = o.x + o.rx * off, z = o.z + o.rz * off, level = o.y + (out ? O.up[i] : 0);
     // a street over a cutting breaks nothing down in it, nor one under a flyover the rail up on it
     if ((onRoad(x, z) && !(T.route.tunnels && cutGround(T, s) != null) && ground(x, z) > level - PASSES_UNDER_M) || routeGap(T, x, z) < Math.abs(off) - 1 || ((e.past || e.off < 0) && !out)) { run = null; continue; } // nor by the other half where there is none
     // on the shoulder, and on a path's far edge, it stands at the road's level -- by the other half at that one's --, past
     // it on the ground: a rail beyond Ushkonyr's bicycle path went down into the river the two cross on a bridge
-    const wide = O && O.w[i] ? otherOut(T, i) + Math.max(O.by[i], pathOut(T, e.side, s, s, true) + .3) : Math.max(shoulderAt(T, s, e.side), pathOut(T, e.side, s) + .3), p = { x, z, y: out + e.off <= wide + .2 ? level : ground(x, z), s, rx: o.rx * e.side, rz: o.rz * e.side, level: out + e.off <= wide + .2 };
+    const wide = O && O.w[i] ? otherOut(T, i) + Math.max(O.by[i], pathOut(T, e.side, s, s, true) + .3) : Math.max(shoulderAt(T, s, e.side) - laybysOf(T)[e.side > 0 ? 1 : 0][i], pathOut(T, e.side, s) + .3), p = { x, z, y: out + own <= wide + .2 ? level : ground(x, z), s, rx: o.rx * e.side, rz: o.rz * e.side, level: out + own <= wide + .2 };
     if (!run) runs.push(run = []); run.push(p);
   }
   return runs.filter(r => r.length > 1);
+}
+// how far off the asphalt a rail stands at each metre: where another of its side begins at its end, or ends at its beginning,
+// the farther of the two comes in to the nearer's line over its last metres -- at a bridge they met a step apart, a gap
+// between them, by thirty places on the way to the Cosmostation (the maintainer, 2027-01-01)
+const RAIL_MEET_M = .6, RAIL_EASE_M = 8;
+function railAway(T, e, s0, s1) {
+  const step = (end, s) => { const o = T.route.edges.find(o => o !== e && o.k === 'rail' && o.side === e.side && !o.past === !e.past && Math.abs(routeAt(T, o[end]) - s) < RAIL_MEET_M); return o ? Math.min(0, o.off - e.off) : 0; };
+  const a = step('to', s0), b = step('from', s1), ease = Math.min(RAIL_EASE_M, (s1 - s0) / 2);
+  return s => e.off + a * smooth(1 - (s - s0) / ease) + b * smooth(1 - (s1 - s) / ease);
 }
 // toEnd: and at its last point, however near: a crossing's stripes 4 m long came out now 2 m, now 4 (2026-12-28)
 function lineRun(T, pts, ground, step, toEnd) {
@@ -468,7 +480,7 @@ function addEdges(grp, T, edges, ground, onRoad, turf, shoulderUp = 0) {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(b.C, 3));
       g.setAttribute('uv', new THREE.Float32BufferAttribute(b.U, 2)); g.setIndex(b.I);
       if (b.N) g.setAttribute('normal', new THREE.Float32BufferAttribute(b.N, 3)); else g.computeVertexNormals();
-      const m = new THREE.Mesh(g, b.make()); m.name = b.name || name.split(' ')[0]; if (b.rail) Object.assign(m.userData, b.rail, { sky: !!b.N }); grp.add(m);
+      const m = new THREE.Mesh(g, b.make()); m.name = b.name || name.split(' ')[0]; if (b.rail) Object.assign(m.userData, b.rail, { sky: !!b.N }); if (b.of) m.userData.of = b.of; grp.add(m);
     }
     if (b.posts) {
       const im = new THREE.InstancedMesh(box, new THREE.MeshLambertMaterial(), b.posts.length);
@@ -513,18 +525,34 @@ function bothWays(T, out) {
    easing from one width to the next over SHOULDER_EASE_M; c: the left one's colour where it is no pavement -- the median of a
    dual road ridden on both its halves, which either lays up to its middle */
 const SHOULDER_MOST_M = 8, SHOULDER_EASE_M = 8;
-const shoulderAt = (T, s, side) => (T.route.sides ? shouldersOf(T)[side > 0 ? 1 : 0][sampleOf(T, s)] : 2.5);
+const shoulderAt = (T, s, side) => shouldersOf(T)[side > 0 ? 1 : 0][sampleOf(T, s)];
+// -- and past a lay-by there
 function shouldersOf(T) {
-  if (T.shoulders) return T.shoulders;
-  const route = T.route; if (!route.sides) return T.shoulders = [new Float32Array(T.N).fill(2.5), new Float32Array(T.N).fill(2.5)];
+  if (!T.shoulders) T.shoulders = ownShoulders(T).map((own, k) => own.map((w, i) => w + laybysOf(T)[k][i]));
+  return T.shoulders;
+}
+function ownShoulders(T) {
+  const route = T.route; if (!route.sides) return [new Float32Array(T.N).fill(2.5), new Float32Array(T.N).fill(2.5)];
   const from = route.sides.map(([i]) => routeAt(T, i)), out = [new Float32Array(T.N), new Float32Array(T.N)];
   for (let i = 0, k = 0; i < T.N; i++) {
     while (k + 1 < from.length && T.D[i] >= from[k + 1]) k++;
     const f = k ? Math.min(1, (T.D[i] - from[k]) / SHOULDER_EASE_M) : 1;
     [0, 1].forEach(j => { out[j][i] = Math.min(SHOULDER_MOST_M, f < 1 ? route.sides[k - 1][j + 1] * (1 - f) + route.sides[k][j + 1] * f : route.sides[k][j + 1]); });
   }
-  return T.shoulders = bothWays(T, out);
+  return bothWays(T, out);
 }
+// how far past the road's asphalt a lay-by beside it ("edges") reaches at each sample, on its left [0] and its right [1], on
+// the way back over it too; and at s metres, between two samples as its edge is drawn
+function laybysOf(T) {
+  if (T.laybys) return T.laybys;
+  const out = [new Float32Array(T.N), new Float32Array(T.N)], all = (T.route.edges || []).filter(e => e.k === 'layby');
+  all.forEach(e => {
+    const s0 = routeAt(T, e.from), s1 = routeAt(T, e.to), n = e.w.length - 1;
+    for (let i = 0; i < T.N; i++) if (T.D[i] > s0 && T.D[i] < s1) { const f = (T.D[i] - s0) / (s1 - s0) * n, j = Math.min(Math.floor(f), n - 1); out[e.side > 0 ? 1 : 0][i] = lerp(e.w[j], e.w[j + 1], f - j); }
+  });
+  return T.laybys = all.length ? bothWays(T, out) : out;
+}
+const laybyAt = (T, s, side) => { const w = laybysOf(T)[side > 0 ? 1 : 0], { lo, hi, f } = sampleBetween(T, s); return lerp(w[lo], w[hi], f); };
 // the left shoulder's own colour at each sample ("sides"), null for a route with none
 function medianOf(T) {
   const rows = T.route.sides; if (!rows || !rows.some(r => r[3])) return null;

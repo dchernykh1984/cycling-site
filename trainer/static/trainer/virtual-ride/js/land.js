@@ -14,13 +14,15 @@ const MEET_M = [90, 320], BENCH_UNDER_M = .25, CUT_SLOPE = 2.4;
 const SHORE_LEAST_M = .3, SHORE_FALL = .7; // a sea road's ground: no lower than this over the sea; down to the sea steeper than a bank, by a wall or rocks
 // how far the bench reaches on the side of the road (x, z) is on, s along it: past the shoulder there, or a path, a fence or a
 // rock face's foot beside it -- on the saw's teeth past the bench a fence of boards 5 m off went up and down by a metre (review, 2026-12-26)
-const benchEdge = (T, x, z, s) => halfAt(T, s) + Math.max(2.5, besideAt(T, x, z, s, true) + .6) + T.route.fine;
+// By a lay-by no further than past the road before it, or to its own edge: past that the land falls away, as it does by a viewpoint
+const benchEdge = (T, x, z, s) => { const by = onItsSide(T, laybysOf(T), x, z, s); return halfAt(T, s) + Math.max(2.5, besideAt(T, x, z, s, true) - by + .6) + Math.max(T.route.fine, by); };
 // how wide the shoulder is there, or a path beside it (js/roadside.js); fences: or how far off a fence stands
 function besideAt(T, x, z, s, fences) {
   if (!T.beside) { T.beside = besideRoad(T); T.fenced = besideRoad(T, true); }
-  const i = sampleOf(T, s);
-  return (fences ? T.fenced : T.beside)[(x - T.X[i]) * -T.TZ[i] + (z - T.Z[i]) * T.TX[i] >= 0 ? 1 : 0][i];
+  return onItsSide(T, fences ? T.fenced : T.beside, x, z, s);
 }
+// of two lists by sample, the road's left's and its right's, the one's of the side (x, z) is on
+function onItsSide(T, lists, x, z, s) { const i = sampleOf(T, s); return lists[(x - T.X[i]) * -T.TZ[i] + (z - T.Z[i]) * T.TX[i] >= 0 ? 1 : 0][i]; }
 const smooth = k => { const c = clamp(k, 0, 1); return c * c * (3 - 2 * c); };
 // how far the road runs over its relief at each of the track's coarse points, evened out over five of them
 function roadOverRelief(T) {

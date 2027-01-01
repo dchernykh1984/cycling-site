@@ -609,7 +609,7 @@ function buildWorld(route, seed) {
       || (cutGround(T, T.D[i], 2) == null && [0, .5, 1].some(across))));
   };
   // a city's pavements, else gravel: beside the route's road and the road going on past its turns
-  const town = !gorge && !steppe, sideWide = route.sides ? Math.max(...route.sides.flatMap(([, l, w]) => [l, w])) : town ? 5 : 2.5, sideLift = town ? .18 : .02;
+  const town = !gorge && !steppe, sideWide = route.sides ? Math.max(...route.sides.flatMap(([, l, w]) => [l, w])) + Math.max(...laybysOf(T).flatMap(w => w.reduce((a, b) => Math.max(a, b), 0))) : town ? 5 : 2.5, sideLift = town ? .18 : .02;
   // and before any stretch's road straight out from the edge, half the land up to it: the room roomBeside leaves out
   // -- a stretch within 2W + 20 m of this one along the route, a U-turn's other half --, and the road's own on the
   // inside of a turn tighter than the shoulder is wide: round Granfondo's U-turn at its far end the inner shoulder
