@@ -1171,11 +1171,13 @@ describe('a strap lost in the menu', { skip: !!process.env.SMOKE_ENGINE }, () =>
       if (method === 'BluetoothEmulation.gattOperationReceived') {
         if (params.type === 'discovery') { // its services, which the stand-in forgets with each link lost
           const { serviceId } = await tell('addService', { address: ADDRESS, serviceUuid: HEART });
-          await tell('addCharacteristic', { serviceId, characteristicUuid: HEART.replace('180d', '2a37'), properties: { notify: true } });
+          const { characteristicId } = await tell('addCharacteristic', { serviceId, characteristicUuid: HEART.replace('180d', '2a37'), properties: { notify: true } });
+          await tell('addDescriptor', { characteristicId, descriptorUuid: HEART.replace('180d', '2902') }); // where its readings are asked for
         }
         await tell('simulateGATTOperationResponse', { ...params, code: 0 });
       }
       if (method === 'BluetoothEmulation.characteristicOperationReceived') await tell('simulateCharacteristicOperationResponse', { characteristicId: params.characteristicId, type: params.type, code: 0 });
+      if (method === 'BluetoothEmulation.descriptorOperationReceived') await tell('simulateDescriptorOperationResponse', { descriptorId: params.descriptorId, type: params.type, code: 0 });
     };
     await tell('enable', { state: 'powered-on', leSupported: true });
     await tell('simulatePreconnectedPeripheral', { address: ADDRESS, name: NAME, manufacturerData: [], knownServiceUuids: [HEART] });
@@ -1210,7 +1212,7 @@ describe('a strap lost in the menu', { skip: !!process.env.SMOKE_ENGINE }, () =>
     await tell('simulateGATTDisconnection', { address: ADDRESS });
     await page.waitForFunction(() => Sensors.devs[0].status === 'reconnecting');
     assert.ok(await heard(), 'it came back');
-    assert.deepEqual(await page.evaluate(() => Sensors.devs.map(d => [d.name, d.dev === first])), [[NAME, false]]);
+    assert.deepEqual(await page.evaluate(() => Sensors.devs.map(d => [d.name, [...d.roles], d.dev === first])), [[NAME, ['hr'], false]]);
     assert.equal(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length), 1);
   });
 
