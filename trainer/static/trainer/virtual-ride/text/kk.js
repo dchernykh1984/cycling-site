@@ -707,6 +707,7 @@ const TEXT_KK = {
     "toast.control": "Бақылау: {name} — {time}",
     "toast.controlPlace": "Бақылау: {name} — {time}, {place}-орын",
     "mp.controls": "Бақылау нүктелері",
+    "mp.controlsMost": "Оннан аспайды.",
     "mp.finishKm": " Мәре {km} км-де.",
     "mp.controlsN": " Бақылау нүктелері: {n}.",
     "sum.finishKm": "мәре {km} км-де",

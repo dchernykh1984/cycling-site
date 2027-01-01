@@ -37,7 +37,7 @@ document.querySelectorAll('#menu .fold').forEach(b => { b.onclick = () => Folds.
 $('#kitBtn').onclick = () => toggleKits();
 COLOUR_PARTS.forEach(part => { $('#' + part + 'Btn').onclick = () => toggleColours(part); });
 $('#charPrev').addEventListener('click', () => toggleKits(true));
-// the calendar box as the member left it last time, kept with the settings and so with the account; the route block's
+// the calendar box as the member left it last time, kept with the settings and so with the account; the mode's
 // checkpoints follow it, an event's race riding several laps (mpLaps)
 $('#mpEvent').addEventListener('change', e => { settings.mpEvent = e.target.checked; saveSettings(); inPlace(renderStartSum); });
 // the desktop app's graphics: kept by the app for this computer, the page drawn anew with them
@@ -107,7 +107,7 @@ $('#gUp').onclick = () => { gearR = Math.min(bikeR().length, gearR + 1); updateM
 $('#gDown').onclick = () => { gearR = Math.max(1, gearR - 1); updateModeUI(); };
 $('#gearV').parentElement.style.pointerEvents = 'auto'; $('#gearV').title = t('plan.chainringTitle');
 $('#gearV').onclick = () => { if (shifterTells()) return; gearF = gearF >= bikeF().length ? 1 : gearF + 1; updateModeUI(); };
-document.querySelectorAll('#modeSeg button').forEach(b => b.onclick = () => { settings.mode = b.dataset.mode; saveSettings(); inPlace(renderPlanEditor); });
+document.querySelectorAll('#modeSeg button').forEach(b => b.onclick = () => { settings.mode = b.dataset.mode; saveSettings(); inPlace(renderPlanEditor, b); });
 $('#plFront').onchange = e => { settings.plan.front = e.target.value; savePlan(); renderPlanEditor(); updateModeUI(); };
 $('#plCass').onchange = e => { settings.plan.cass = e.target.value; savePlan(); renderPlanEditor(); updateModeUI(); };
 $('#plFrontCustom').onchange = e => { const a = parseTeeth(e.target.value, 20, 60).sort((x, y) => x - y).slice(0, 3); if (a.length) { settings.plan.frontCustom = a; savePlan(); } renderPlanEditor(); updateModeUI(); };

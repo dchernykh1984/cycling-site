@@ -707,6 +707,7 @@ const TEXT_RU = {
     "toast.control": "Контроль: {name} — {time}",
     "toast.controlPlace": "Контроль: {name} — {time}, место {place}",
     "mp.controls": "Контрольные отсечки",
+    "mp.controlsMost": "Не больше десяти.",
     "mp.finishKm": " Финиш на {km} км.",
     "mp.controlsN": " Контрольных отсечек: {n}.",
     "sum.finishKm": "финиш на {km} км",

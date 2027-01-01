@@ -840,8 +840,13 @@ def test_a_race_is_gathered_with_ten_checkpoints_at_most_however_many_ticks_are_
     assert len(points) > 12
     page.evaluate("kept => { settings.controls = { medeu: kept }; renderStartSum(); }", points[:12])
     assert page.evaluate("mpRace({ start_in_s: 60 }).controls") == points[:10]
+    # the other boxes go out at the tenth, and the plate says why (#786); where fewer are offered it has nothing to say
+    expect(page.locator("#controlsMost")).to_be_visible()
     ticked = "[...document.querySelectorAll('#routeControlList input:checked')].map(b => +b.value)"
     assert page.evaluate(ticked) == points[:10]
+    _choose(page, "center")
+    assert 0 < page.locator("#routeControlList input").count() <= 10
+    expect(page.locator("#controlsMost")).to_be_hidden()
 
 
 # the ride's page on a phone, in the site's frame, and on a computer whose screen shows the list's end with block 3
@@ -861,7 +866,8 @@ _RACE = """
 @pytest.mark.parametrize("size", _SCREENS, ids=["phone", "computer"])
 def test_what_is_pressed_under_the_checkpoints_stays_in_its_place_as_their_list_changes(page: Page, live_server, size):
     """(review) Of Medeu's points a race to a finish on the way offers some, an event's race all and a free ride none:
-    with the list over it, the mode's button or the calendar's box just pressed went off the screen."""
+    with the list over it the calendar's box just pressed went off the screen, and a mode's button by the route's lines
+    over it, which the mode changes too."""
     page.set_viewport_size({"width": size[0], "height": size[1]})
     _trainer_in_its_menu(page, live_server, lang="ru")
     _choose(page, "medeu", at="km", km="5")
@@ -872,14 +878,14 @@ def test_what_is_pressed_under_the_checkpoints_stays_in_its_place_as_their_list_
         "(r => [1, RACE_LAPS].map(laps => controlChoices(r, 0, 5000, laps).length))(ROUTES.find(r => r.id === 'medeu'))"
     )
     assert every > some + 9
-    press = """([sel, value]) => {
+    press = """([sel, value, block]) => {
         const el = document.querySelector(sel), top = () => el.getBoundingClientRect().top;
-        el.scrollIntoView({ block: 'end' });
+        el.scrollIntoView({ block });
         const was = top();
         if (value) { el.value = value; el.dispatchEvent(new Event('change')); } else el.click();
         return new Promise(done => setTimeout(() => done([Math.round(top() - was),
             document.querySelectorAll('#routeControlList input').length]), 100)); }"""
-    for control, value, listed in (
+    presses = (
         ("#modeSeg [data-mode='race']", None, some),
         ("#mpDelay", "at", some),
         ("#mpEvent", None, every),
@@ -887,9 +893,11 @@ def test_what_is_pressed_under_the_checkpoints_stays_in_its_place_as_their_list_
         ("#mpDelay", "at", every),
         ("#mpEvent", None, some),
         ("#modeSeg [data-mode='free']", None, 0),
-    ):
-        moved, rows = page.evaluate(press, [control, value])
-        assert rows == listed and abs(moved) <= 1, (control, value, moved, rows)
+    )
+    # low on the screen, then high on it: a mode's button has the next section in sight under it, which the list moves
+    for block, (control, value, listed) in itertools.product(("end", "start"), presses):
+        moved, rows = page.evaluate(press, [control, value, block])
+        assert rows == listed and abs(moved) <= 1, (block, control, value, moved, rows)
 
 
 @pytest.mark.django_db(transaction=True)

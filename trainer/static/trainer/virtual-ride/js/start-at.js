@@ -113,13 +113,15 @@ function fillPoints(sel, pts, key) {
   const chosen = pts.find(p => p.key === key) || pts[0];
   if (chosen) sel.value = chosen.key;
 }
-// `draw` may change the checkpoints' list, over block 2: who has that block on the screen, or is past it, keeps their
-// place -- a mode's button went off the screen as it was pressed, a race's card as it was gathered (review)
-function inPlace(draw) {
-  const next = $('#hMode'), top = () => next.getBoundingClientRect().top, was = top();
+// `draw` may change the route's lines and the checkpoints' list, over what the reader is at: what they pressed (`held`),
+// or the last of the two sections' headers under them that is on the screen or past it, keeps its place -- a race's card
+// went off the screen as it was gathered (review)
+function inPlace(draw, held) {
+  const setup = $('.setup'), top = el => el.getBoundingClientRect().top, end = setup.getBoundingClientRect().bottom;
+  const at = held || [$('#hMp'), $('#hMode')].find(h => top(h) < end), was = at && top(at);
   draw();
-  const moved = top() - was;
-  if (moved && was < $('.setup').getBoundingClientRect().bottom) $('.setup').scrollTop += moved;
+  const moved = at ? top(at) - was : 0;
+  if (moved) setup.scrollTop += moved;
 }
 // The way round a ring that may be ridden either way (the maintainer, 2026-12-27; js/reverse.js): beside its start and
 // finish, each way with records of its own, told apart by the clock's hands. A linked ride's is its host's, whatever
@@ -134,7 +136,7 @@ function renderRouteWay(r, room) {
 const clockwise = r => r.pts.reduce((a, p, i) => { const q = r.pts[(i + 1) % r.pts.length]; return a + (q[1] - p[1]) * (q[0] + p[0] - 2 * r.pts[0][0]); }, 0) > 0;
 function readRouteWay() {
   const r = ROUTES.find(x => x.id === routeSel), ring = ROUTES.find(x => x.id === baseId(r));
-  inPlace(() => pickRoute(($('#routeWay').value === 'reverse' ? reverseOf(ring) : ring).id));
+  inPlace(() => pickRoute(($('#routeWay').value === 'reverse' ? reverseOf(ring) : ring).id), $('#routeWay'));
 }
 function renderStartAt() {
   const r = ROUTES.find(x => x.id === routeSel) || ROUTES[0], c = startChoice(r), room = typeof MP !== 'undefined' && mpStartTarget();
@@ -242,7 +244,7 @@ function renderControls(r, room) {
   const own = [r, resolveStart(r).m, resolveFinish(r).m, mpLaps()];
   const offered = room ? (room.controls || []).map(m => pointNear(on, m) || { m }) : racesControls() ? controlChoices(...own) : [];
   const ticked = new Set(room ? offered.map(p => p.m) : ownControls(...own));
-  box.classList.toggle('hidden', !offered.length);
+  box.classList.toggle('hidden', !offered.length); $('#controlsMost').classList.toggle('hidden', !!room || offered.length <= MAX_CONTROLS);
   // built again only for other points: a box just ticked keeps the keyboard's focus
   const key = on.id + ':' + offered.map(p => p.m).join(',');
   if (list.dataset.key !== key) {
