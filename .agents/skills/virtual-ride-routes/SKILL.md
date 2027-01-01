@@ -652,6 +652,12 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
     height of its top -- in the films it stands over the barrier. Along a bend's outside with no `way`, both ways read it.
     Its arrows are red and white, as the rules have them, on every route, even where a film shows black on yellow: painted
     by the film, the Cosmostation's top looked wrong to the maintainer (2026-12-28).
+  - *A barrier's paint worn or in glare.* A road's barriers are black and white, as the traffic rules mark them (GOST R
+    51256-2018, 2.5: two metres of white to one of black, `RAIL_STRIPES`; a block white between its black ends), on every
+    route: paint a film shows faded, burnt out by the sun or yellow is drawn as if it had never faded (the maintainer,
+    2026-12-31: drawn by the film, some on the way to the Cosmostation were yellow and white). Steel or concrete with no
+    paint on it stays bare: before a row is called so, look at it from near by and in the film's rear camera, where blocks
+    white from the front were black and white.
   - *A told colour lost in the app.* The app picks a house's front, brick among them, by the house itself: a kiosk told
     grey came out in red brick. A house with a `c` of its own is never of brick (`windows.js`); look at each on High.
   - *A check that knew one width.* Two tests took every shoulder for 2.5 m and missed trees standing in cells: ask the
