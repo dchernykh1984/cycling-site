@@ -76,3 +76,21 @@ class RenamedRouteTests(TestCase):
         self.assertEqual([name for route, name in named if route == "center"], [*renamed.RENAMED])
         together = GroupRide.objects.order_by("pk").values_list("route_name", flat=True)
         self.assertEqual([*together], [*renamed.RENAMED.values()])
+
+    def test_a_route_up_a_climb_and_back_is_named_for_its_place_and_so_are_the_rides_kept_on_it(self):
+        # a time on the whole route read as the climb's (the maintainer, issue #827)
+        renamed = importlib.import_module("trainer.migrations.0055_climbs_named_for_their_places")
+        rider, now = _user("anna"), route_names_by_language()
+        for route, names in renamed.RENAMED.items():
+            self.assertEqual({*names.values()}, {*now[route].values()})
+            for old in names:
+                GroupRide.objects.create(route=route, route_name=old, host=rider, start_at=timezone.now())
+                for at in (route, "center"):
+                    VirtualRide.objects.create(user=rider, route=at, route_name=old, duration_s=60, distance_m=500)
+        renamed.rides_bear_the_new_names(apps, None)
+        old = [name for names in renamed.RENAMED.values() for name in names]
+        new = [name for names in renamed.RENAMED.values() for name in names.values()]
+        rides = VirtualRide.objects.order_by("pk")
+        self.assertEqual([*rides.exclude(route="center").values_list("route_name", flat=True)], new)
+        self.assertEqual([*rides.filter(route="center").values_list("route_name", flat=True)], old)
+        self.assertEqual([*GroupRide.objects.order_by("pk").values_list("route_name", flat=True)], new)
