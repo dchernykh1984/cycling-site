@@ -579,7 +579,7 @@ const TEXT_EN = {
     "mp.planLater": "A workout together comes to the app after the site's next update; until then, “Free ride” or “Race against rivals” rides with friends.",
     "mp.planFor": "Workout",
     "mp.planForOwn": "Each rides their own",
-    "mp.planForAll": "All ride the one from “Mode”",
+    "mp.planForAll": "All ride the same one",
     "mp.planForOwnHint": "Each rider rides the workout they picked for themselves in “Mode”.",
     "mp.planForShares": "Everyone rides “{name}”: a step in shares of FTP is ridden in watts of each rider's own FTP.",
     "mp.planForWatts": "“{name}” is set in watts, not in shares of FTP: everyone will ride the same watts, whatever their FTP.",
