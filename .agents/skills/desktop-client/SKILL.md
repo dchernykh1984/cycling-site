@@ -402,7 +402,14 @@ worked out anew every 40 m.
 - The app has no `navigator.bluetooth.getDevices()`: the page's "Connect automatically" works there through the
   app's own search (`Sensors.appSearch` -> `desktop.searchDevices` -> `main.js` answers `select-bluetooth-device`
   unseen, `lib/devices.js` `foundQuietly`), started with a gesture the app gives. No Bluetooth hardware is in
-  reach of the tests: a change there is tried by the maintainer on a real meter.
+  reach of the tests, but Chromium's own stand-in adapter is (`BluetoothEmulation`, told by the browser's DevTools
+  session): `smoke/start.test.js`, "a strap lost in the menu", goes the whole way with it, from the search to the
+  readings. Enable it before the page loads, and go no further where that fails: the computer's radio would be asked.
+- A browser gives each frame one channel to its Bluetooth and, on a Mac, ends it for good when a device it was asked to
+  connect has been silent for three minutes (issue #839: after ten minutes in the menu no sensor came back, and the
+  button that searches did nothing). So each device is asked for in an empty hidden frame of its own (`js/bluetooth.js`
+  `askFor`, `leave`), made before the press that needs it, and no wait for a device goes without an end (`TRY_MS`). A
+  frame loading is no page loading: what the app does as a page goes hangs on its main frame's navigation.
 - Ubuntu 24.04's AppArmor stops Electron's sandbox: the launcher offers a profile; CI lifts the restriction.
 - "Save to a file" in a ride's results (the maintainer, 2026-12-14) is the page's own: a FIT activity built from the
   ride's track, message for message the site's (`js/strava.js` rideFit, `trainer/fit.py`: a change to one goes to the
