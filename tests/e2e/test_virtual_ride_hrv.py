@@ -1,4 +1,4 @@
-"""Write HRV on the virtual ride: the box, the RR intervals read from a strap, and the ride saved with them."""
+"""Record HRV on the virtual ride: the box, the RR intervals read from a strap, and the ride saved with them."""
 
 import json
 
@@ -91,7 +91,7 @@ def test_a_strap_sending_no_rr_intervals_is_said_under_the_hrv_box(page: Page, l
     expect(warn).to_have_text(page.evaluate("t('bt.noRR')"))
     wide, room, sticking_out = page.evaluate(_SIDEWAYS)
     assert wide <= room and not sticking_out, (wide, room, sticking_out)
-    # "Write HRV" off: nothing to warn of
+    # "Record HRV" off: nothing to warn of
     page.uncheck("#hrvOn")
     page.evaluate("drawFrame(16)")
     expect(warn).to_be_hidden()

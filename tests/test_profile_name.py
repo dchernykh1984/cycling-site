@@ -66,7 +66,7 @@ SENT_THERE = [
     "yours and can do nothing for you, and the registrations they made stay yours.",
     "<strong>Virtual rides.</strong> When you are signed in, the rides you finish on the virtual ride page "
     "are saved to your profile: the route, time, distance, speed, power, cadence and heart rate -- with the "
-    "intervals between its beats when you turn on Write HRV there --, and the track of your position along "
+    "intervals between its beats when you turn on Record HRV there --, and the track of your position along "
     "the route. The settings you choose on that page -- your height, weight and maximum heart rate, your bike"
     " and trainer, your own plan and the like -- are kept with your profile too, so that the page shows them "
     "on every device you sign in on. While you are on that page, other signed-in members see your name, what "
@@ -74,7 +74,7 @@ SENT_THERE = [
     "the bike. If you connect Strava, or sign in with it -- one and the same connection --, Strava asks you "
     "to allow uploading your activities and reading them, and you may turn either off there; while uploading "
     "is allowed we keep the access Strava gives us and use it to upload each ride you finish as a virtual "
-    "ride. Only if you also turn on Strava live segments there does the same access read your starred "
+    "ride. Only if you also turn on Strava segments there does the same access read your starred "
     "segments and your own times on them while you ride, for your page alone: we keep none of it and read "
     "nothing else of your Strava activities. You can disconnect Strava in your profile at any time once you "
     "can sign in another way: we then revoke that access, and Strava no longer signs you in.",

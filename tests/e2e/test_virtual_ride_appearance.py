@@ -30,7 +30,7 @@ def test_appearance_holds_what_the_ride_s_screen_shows_each_part_on_a_plate_unde
     # Nearby table's figures
     _with(page, TRAINER_AND_METER)
     plates = page.evaluate(_PLATES)
-    assert [p["name"] for p in plates] == ["Readings", "Segment windows", "What the Nearby table shows"]
+    assert [p["name"] for p in plates] == ["Sensor readings", "Segment windows", "What the Nearby table shows"]
     assert all(p["framed"] and p["apart"] and p["inside"] for p in plates), plates
     # which windows to show stands over what they show, a name of its own between: alike, the boxes were one list
     parts = ["#segOn", "#segLaps", "#segFieldsName", "#segFields input"]

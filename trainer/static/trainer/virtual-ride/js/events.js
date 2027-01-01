@@ -11,7 +11,7 @@ $('#btnAntClose').onclick = () => Ant.closeChooser();
 $('#btnFind').onclick = () => Sensors.find();
 ['#btnFindPause', '#hudFind'].forEach(id => { $(id).onclick = () => Sensors.find(true); });
 $('#btAuto').onchange = e => Sensors.setAuto(e.target.checked);
-// "Write HRV", kept with the settings and so with the account
+// "Record HRV", kept with the settings and so with the account
 $('#hrvOn').addEventListener('change', e => { settings.hrv = e.target.checked; saveSettings(); });
 $('#routeWay').addEventListener('change', readRouteWay);
 $('#startFrom').addEventListener('change', readStartAt);

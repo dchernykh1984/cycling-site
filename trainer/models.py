@@ -335,7 +335,7 @@ class RideTrack(models.Model):
     Each point is ``[t_s, lat, lon, ele_m, distance_m, speed_ms, power_w, cadence_rpm, hr_bpm]``. The
     position is the trainer page's route at the rider's distance -- a place on the map, not a GPS fix.
 
-    The points, and the RR intervals of the rider's heart when their page wrote them ("Write HRV": a ride that has them
+    The points, and the RR intervals of the rider's heart when their page wrote them ("Record HRV": a ride that has them
     goes to Strava and intervals.icu as a FIT file, which has a place for them, trainer.fit), are kept packed in a file
     on the media disk (``trainer.tracks``): the row says the ride has one.
     """
