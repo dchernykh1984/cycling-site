@@ -217,7 +217,8 @@ once; confirming the address unlocks everything that writes.
    route with attempts -- every whole lap ridden on the route, two in one ride two attempts
    (the maintainer, 2026-12-14) --, peak power over 5, 10 and 30 s, 1, 2, 3, 4, 5, 8, 10, 15, 20,
    30 and 60 min (the maintainer, 2026-12-18: the lengths interval sessions are made of; 4 and 15 min, 2026-12-19;
-   rides saved before them given theirs from their tracks by `manage.py peaks_from_tracks`), a race's cool-down in them
+   rides saved before them given theirs from their tracks by `manage.py peaks_from_tracks`, and those whose page
+   counted an hour's seconds short of 3600 their hour, issue #827), a race's cool-down in them
    as in the totals (the maintainer, 2026-12-31; the races saved before given theirs by `manage.py
    cooldowns_from_tracks`) and a ride whose power its rider or their mentor counts no more left out of them (FR-712-083)
    are. No top speed is
