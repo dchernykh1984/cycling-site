@@ -1628,10 +1628,10 @@ class TermsAndPrivacyTests(TestCase):
 
     def test_each_page_says_it_and_its_date_changed(self):
         # each date moved on with what changed the page since: last, a member deleting their own account (2026-12-29)
-        # and, in the policy, the demo mark that stays after it (2026-12-30)
+        # and, in the policy, the names of the ride's two boxes of segments (2027-01-02)
         for name, words, day in (
             ("terms_of_use", "other members may repeat a public event you published", "2026-12-29"),
-            ("privacy_policy", "Repeats of your events.", "2026-12-30"),
+            ("privacy_policy", "Repeats of your events.", "2027-01-02"),
         ):
             with self.subTest(page=name):
                 page = self.client.get(in_language(reverse(name), "en"))
