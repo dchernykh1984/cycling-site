@@ -194,6 +194,53 @@ def test_what_runs_along_a_road_stands_on_its_side_between_its_two_points(page: 
     assert ends[1] < 0.1, ends
 
 
+# a mountain road's own rails, where the land falls away beside it: `h` is the land's heights (ROAD), a ridge here
+PAINTED = """() => {
+  h.forEach((_, k) => {
+    const p = proj(43.33 - Math.floor(k / 56) * .002, 76.75 + k % 56 * .002, origin);
+    h[k] = 890 + p.x * .02 - Math.abs(p.z) * .3;
+  });
+  return {
+    rails: { from: at(...there[1]), to: at(...there[4]) }, edges: [
+      { k: 'rail', side: 1, from: 6, to: 9, off: .6, c: ['#fff', '#000'] },
+      { k: 'rail', side: -1, from: 6, to: 9, off: .6, c: ['#fff', '#000'], stripes: [1, 1] },
+      { k: 'blocks', side: 1, from: 11, to: 13, off: .4, c: ['#fff', '#000'] },
+    ],
+  };
+}"""
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_road_s_barriers_are_painted_two_metres_of_white_to_one_of_black(page: Page, live_server):
+    """As the rules mark them (GOST R 51256-2018, 2.5) and the maintainer's photos of the way to the Cosmostation show
+    them: the rails were striped a metre of each."""
+    _road(page, live_server, PAINTED)
+    found = page.evaluate("""() => {
+      // metres of the first colour and of the second in one turn of a rail's paint: its picture's, over the road
+      const rail = m => {
+        const all = corners(m), u = m.geometry.attributes.uv, wide = m.material.map.image.width, far = (a, b) =>
+          Math.hypot(a[0] - b[0], a[2] - b[2]);
+        const turn = far(all[0], all[2]) / (u.getX(2) - u.getX(0));
+        const row = m.material.map.image.getContext('2d').getImageData(0, 16, wide, 1).data;
+        const white = Array.from({ length: wide }, (_, i) => row[i * 4] > 128), n = white.filter(Boolean).length;
+        const up = m.userData.sky && m.geometry.attributes.normal.getY(0) > .9;
+        return { first: white[0] && !white[wide - 1], up, metres: [turn * n / wide, turn * (1 - n / wide)] };
+      };
+      // a block's: white between its black ends
+      const { position: p, color: c } = named('blocks')[0].geometry.attributes;
+      const ends = on => range(Array.from({ length: p.count }, (_, i) => i).filter(i => c.getX(i) > .5 === on).map(i =>
+        ({ z: p.getZ(i) })), 'z'), middle = ends(true), whole = ends(false), long = middle[1] - middle[0];
+      return { rails: named('rails').map(rail), block: [long, whole[1] - whole[0] - long] };
+    }""")
+    # its white first, and lit by the sky: on the side away from the sun a flat strip's came out grey
+    assert all(rail["first"] and rail["up"] for rail in found["rails"]), found
+    usual, told = [2, 1], [1, 1]
+    assert sorted(rail["metres"] for rail in found["rails"]) == [
+        pytest.approx(metres, rel=0.03) for metres in (told, usual, usual)
+    ], found
+    assert found["block"] == pytest.approx([2, 1], abs=0.1), found
+
+
 @pytest.mark.django_db(transaction=True)
 def test_a_line_told_by_its_points_goes_to_its_last_one_and_blocks_and_posts_keep_their_step(page: Page, live_server):
     """Laid every two metres, a line ended up to two short: every second stripe of the crossing by Medeu's fountain came
