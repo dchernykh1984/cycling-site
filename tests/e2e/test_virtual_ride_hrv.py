@@ -177,6 +177,12 @@ def test_one_who_never_gave_their_maximum_heart_rate_is_asked_for_it_while_a_str
     expect(ask).to_contain_text(assumed)
     wide, room, sticking_out = page.evaluate(_SIDEWAYS)
     assert wide <= room and not sticking_out, (wide, room, sticking_out)
+    # its words lead to the field, which stands among the rider's own (#786), their section folded or not
+    page.click("#hRider button")
+    expect(field).to_be_hidden()
+    ask.locator("a").click()
+    expect(field).to_be_focused()
+    expect(field).to_be_in_viewport(ratio=1)
     # one whose maximum is the very number assumed gives it as anyone does, and is asked no more, the next visit too
     field.fill(assumed)
     field.dispatch_event("change")
