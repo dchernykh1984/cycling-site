@@ -304,7 +304,7 @@ function renderRaceOpts() {
   // a desktop app newer than its site: a workout together comes with the site's next update, the block saying so
   // (FR-DSK-026); the site would refuse it
   const later = plan && siteBehind('workout_together');
-  $('.mp-create').classList.toggle('hidden', kind === null || later); $('#mpHint').classList.toggle('hidden', kind === null);
+  $('#mpGather').classList.toggle('hidden', kind === null || later); $('#mpHint').classList.toggle('hidden', kind === null);
   $('#mpCreate').textContent = ride ? t('mp.createRide') : plan ? t('mp.createPlan') : t('mp.create');
   $('#mpPlanOpts').classList.toggle('hidden', !plan || later);
   if (plan && !later) mpRenderPlanFor();

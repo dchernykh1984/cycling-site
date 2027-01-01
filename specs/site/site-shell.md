@@ -470,7 +470,9 @@ time, the Nearby table's figures and a group ride's own among them -- takes one 
 line's frame on the panel's colour, rounded 10 px, 14 px words; 44 px tall where a finger taps, at least 37 under a
 mouse (a date or a time a little taller by its own controls); one put out of use fainter. WebKit draws a dropdown
 its own way otherwise: there the page draws its arrow, 3:1 against the panel, and keeps the words short of it
-(`tests/e2e/test_virtual_ride_fields.py`). The page has one volume (the maintainer, 2026-12-19): the menu's music
+(`tests/e2e/test_virtual_ride_fields.py`). A hint stands nearer to its own box or field than to what comes next, a box's
+right under its box (the maintainer, 2027-01-02: between two boxes it read as the next one's;
+`tests/e2e/test_virtual_ride_setup_places.py`). The page has one volume (the maintainer, 2026-12-19): the menu's music
 (`data/menu-music.mp3`, looped) while the setup page is on screen, twice quieter than the volume says (the maintainer,
 2026-12-25), and a ride's world's sounds through a ride, as loud as it says -- no music in a ride (`audio/sound.js`). Its
 slider stands at the bottom right on a computer, beside Start in the menu as among a ride's controls (the maintainer,
@@ -648,7 +650,7 @@ the site keeps with their membership -- and cools down on, saved from the pause;
 the page came back at (the maintainer, 2026-12-05).
 "Start" on the settings page rides the ride or race the member's link names -- under way too, until they have
 ridden it -- or the one they are in, from an hour before its start to moments after it, as "Go to the start" does.
-Beside it an organizer, on a site with a Discord bot, finds "Create a Discord room" (kept with the
+Under the button that gathers, an organizer, on a site with a Discord bot, finds "Create a Discord room" (kept with the
 settings and so with the account): the ride or race it gathers gets a voice channel on the club's server, named
 after its start and route, under the category the site names, with an invitation that never runs out; its card links
 it, and a refusal of Discord's keeps the race and is said in words -- a server or a category with no room for

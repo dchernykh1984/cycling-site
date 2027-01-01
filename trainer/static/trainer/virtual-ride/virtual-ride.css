@@ -83,7 +83,7 @@ button{cursor:pointer}
 .field select,.field input{width:100%}
 /* a slider: its number at the right of its name -- room held for the longest, or the name wrapped and the slider moved
    from under the finger that drags it --, itself across the whole width, what its ends mean under it */
-.field.slider{grid-template-columns:minmax(0,1fr) auto;gap:0 10px}
+.field.slider{grid-template-columns:minmax(0,1fr) auto;gap:0 10px;margin-top:18px}
 .field.slider b{min-width:5ch;text-align:right;font-variant-numeric:tabular-nums}
 .field.slider input{grid-column:1/-1;height:44px;margin:0;accent-color:var(--apple)} /* a finger's tap across its whole height, as the volume's */
 .field.slider .ends{grid-column:1/-1;display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--muted)}
@@ -266,11 +266,11 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-align:c
 .mp-wind.hidden{display:none}
 .mp-create{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 /* a race's settings, in race mode: its mode, the gaps or the interval, the drafting between categories */
-.mp-race-opts{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:end;margin-top:10px}
+.mp-race-opts{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:end;margin-top:18px}
 .mp-field{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);min-width:0;max-width:100%}
 .mp-field select,.mp-field input{max-width:100%}
 .mp-field input{width:9em}
-.mp-check{display:flex;align-items:center;gap:8px;min-height:44px;font-size:14px}
+.mp-check{display:flex;align-items:center;gap:8px;min-height:44px;margin:-4px 0;font-size:14px}
 .mp-check input{width:22px;height:22px;flex:none}
 .mp-race-opts .hint{flex-basis:100%;margin:0}
 .mp-when{display:flex;gap:8px;flex-wrap:wrap}
@@ -462,6 +462,12 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-align:c
 /* the box and its words take the tap, 44 px high as every control a finger reaches, and no more: a row across the
    page turned the wind on from a click far from its words */
 .chk{display:flex;width:fit-content;max-width:100%;gap:8px;align-items:center;font-size:13px;margin:0;min-height:44px;cursor:pointer}
+/* a hint stands nearer to its own control than to what comes next, a box's right under its box, whose 44 px row leaves
+   12 px under its words already (the maintainer, 2027-01-02: each stood nearer to the next box than to its own); 12 px
+   over the next box too, as its words in two lines on a narrow phone fill its row */
+:is(.chk, .cols) + .hint{margin-top:0}
+:is(.hint, .mp-create, #segOpts) + .chk{margin-top:12px}
+#mpHint{margin-top:18px}
 /* snapshots (js/shots.js; the maintainer, 2026-12-16): the camera button counts them, a flash says one was taken, the
    results show them with their saving */
 .ib.cam{position:relative}
