@@ -66,8 +66,6 @@
             <select id="finishPoint" aria-describedby="finishHint"></select></div>
         </div>
         <p class="hint" id="finishHint" role="status"></p>
-        <!-- the checkpoints it is timed at (js/start-at.js) -->
-        <fieldset class="sub route-controls hidden" id="routeControls"><legend data-t="mp.controls"></legend><div id="routeControlList"></div></fieldset>
         <!-- the air over it: last, as few set it (#786) -->
     <label class="chk"><input type="checkbox" id="windOn"> <span data-t="wind.on"></span></label>
     <div id="windOpts" class="cols hidden"><div class="field"><label for="windFrom" data-t="wind.from"></label>
@@ -92,6 +90,9 @@
       </div>
       <figure class="plan-chart hidden" id="plChart"><svg id="plChartSvg" viewBox="0 0 600 80" preserveAspectRatio="none" role="img" aria-labelledby="plChartCap"></svg><figcaption class="hint" id="plChartCap"></figcaption></figure>
     </div>
+    <!-- the checkpoints a race is timed at (js/start-at.js); ten at most, said where more are offered -->
+    <fieldset class="sub hidden" id="routeControls"><legend data-t="mp.controls"></legend>
+      <p class="hint" id="controlsMost" data-t="mp.controlsMost"></p><div id="routeControlList"></div></fieldset>
     <!-- Strava live segments: the member's starred segments on the route, raced against their own times (js/segments.js) -->
     <label class="chk"><input type="checkbox" id="segOn" aria-describedby="segHint"> <span data-t="seg.on"></span></label>
     <p class="hint" id="segHint" data-t="seg.hint"></p>

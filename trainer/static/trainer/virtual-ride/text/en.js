@@ -707,6 +707,7 @@ const TEXT_EN = {
     "toast.control": "Checkpoint: {name} — {time}",
     "toast.controlPlace": "Checkpoint: {name} — {time}, place {place}",
     "mp.controls": "Checkpoints",
+    "mp.controlsMost": "Ten at most.",
     "mp.finishKm": " Finishes at km {km}.",
     "mp.controlsN": " Checkpoints: {n}.",
     "sum.finishKm": "finish at km {km}",

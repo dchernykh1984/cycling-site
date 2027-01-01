@@ -201,8 +201,8 @@ def test_on_a_computer_readings_stands_as_narrow_as_the_nearby_table_s_figures(p
 
 
 @pytest.mark.django_db(transaction=True)
-def test_the_route_s_checkpoints_stand_on_the_same_plate_as_appearance_s_parts(page: Page, live_server):
-    """(the maintainer, 2026-12-23) the route's checkpoints were the one named group of settings left a bold line over
+def test_a_race_s_checkpoints_stand_on_the_same_plate_as_appearance_s_parts(page: Page, live_server):
+    """(the maintainer, 2026-12-23) the checkpoints were the one named group of settings left a bold line over
     boxes: one kind, one look."""
     _trainer_in_its_menu(page, live_server, "en")
     look = """e => { const c = getComputedStyle(e);

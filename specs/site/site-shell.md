@@ -448,8 +448,8 @@ the bike, the ones set
 once last; then a sixth, Appearance (the maintainer, 2026-12-23; Graphics, the desktop app's alone, until then): what
 the ride's screen shows -- the Nearby table's figures, a segment window's, chosen there whether or not the mode's boxes
 have a segment's or a lap's window on (`tests/e2e/test_virtual_ride_segments.py`), "Readings" --, each on a plate of
-its own under its name, framed and shaded apart from the section, as a group ride's card is, and so are the route's
-checkpoints in the first (`tests/e2e/test_virtual_ride_appearance.py`), and in the desktop app first of all how it
+its own under its name, framed and shaded apart from the section, as a group ride's card is, and so are a race's
+checkpoints in the second (`tests/e2e/test_virtual_ride_appearance.py`), and in the desktop app first of all how it
 draws (2026-12-14): how the app draws on this computer, the date and time the sky shows -- now, or one chosen -- and
 the lamps along the route, none of these on the web -- with the lines on where the rides go under them all; a 320 px phone never scrolls it sideways,
 whatever a remembered device is called or a menu has chosen, Safari included, and the route cards keep
@@ -1139,8 +1139,9 @@ its laps' last pass of it -- one at the start's own place, within 30 m either wa
 both -- under the finish's arch moved there, the start keeping an arch of its own; a kilometre past the lap is its
 line, the line under it saying so; a free ride
 rides on past its finish's arch, which only its rider sees; a workout has none. Under the
-finish the route block of a race (the mode "Race", a race together hosted from it) ticks up to ten of the route's
-points as checkpoints -- a free ride, a ride together and a workout time nobody and offer none (the maintainer,
+mode "Race" (a race together is hosted from it) the mode's section (#786; the route's until 2027-01-02) ticks up to ten
+of the route's points as checkpoints, in two columns on a computer, a line saying ten is the most where more are
+offered (`tests/e2e/test_virtual_ride_setup_places.py`) -- a free ride, a ride together and a workout time nobody and offer none (the maintainer,
 2026-11-30) --, kept for each route: those the ride
 passes alone -- none at the start's or the finish's place, and none past its finish, where nobody is timed (the
 maintainer, 2026-12-24) -- offered again as either changes; a race gathered for the calendar offers those past its
@@ -1149,10 +1150,10 @@ single lap, as a repeated event may bring or the organizer may set, never passes
 "CHECKPOINT", where the rider is told their time from their start -- in a race started together, a race with bots
 too, their place there, one more than the riders already past it -- and in an event's race the crossing goes to its
 timing as a point after the route's turns. A ride or race together finishes every rider at its host's finish and a
-race times them at its host's checkpoints, the route block listing them, and no other, while it is linked. The list
-changes its length over the blocks under it, and a reader with one of them on the screen keeps their place: as a
-mode's button, the start's time or the calendar's box is pressed there, and as a race is gathered, linked or gone; a
-race's link opens on its card. A ride to a finish of its own sets no time on its route, and an event's words name the
+race times them at its host's checkpoints, the mode's section listing them, and no other, while it is linked. The list
+changes its length over the sections under it, and the route's lines theirs over the mode's, and a reader with one of
+them on the screen keeps their place: as a mode's button, the start's time or the calendar's box is pressed there, and
+as a race is gathered, linked or gone; a race's link opens on its card. A ride to a finish of its own sets no time on its route, and an event's words name the
 host's finish and checkpoints in each language.
 A route may come back onto road it rode -- out to a turn and back along one road, round a loop of a turn: that
 road is drawn once, each way in its own lane, and a route that ends where it starts finishes on its start's line,
