@@ -404,7 +404,8 @@ worked out anew every 40 m.
   unseen, `lib/devices.js` `foundQuietly`), started with a gesture the app gives. No Bluetooth hardware is in
   reach of the tests, but Chromium's own stand-in adapter is (`BluetoothEmulation`, told by the browser's DevTools
   session): `smoke/start.test.js`, "a strap lost in the menu", goes the whole way with it, from the search to the
-  readings. Enable it before the page loads, and go no further where that fails: the computer's radio would be asked.
+  asking for its readings (it sends none). Enable it before the page loads, and go no further where that fails: the
+  computer's radio would be asked.
 - A browser gives each frame one channel to its Bluetooth and, on a Mac, ends it for good when a device it was asked to
   connect has been silent for three minutes (issue #839: after ten minutes in the menu no sensor came back, and the
   button that searches did nothing). So each device is asked for in an empty hidden frame of its own (`js/bluetooth.js`
