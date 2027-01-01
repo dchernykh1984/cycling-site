@@ -27,6 +27,13 @@ training/training.js from /api/v1/training/; the words it shows come translated 
   <p class="small text-body-secondary" id="training-offer-people">{% trans "The plans of those you coach can be here too: a person with an account on the site opens your link and allows it, and you accept them." %} <a href="{% url 'account_profile' %}#managing-link">{% trans "Your link" %}</a></p>
   {% endif %}
 
+  {% if history_due or history_again %}
+  <div id="training-history" class="mb-3"{% if history_again %} hidden{% endif %}>
+    <p class="small text-body-secondary mb-1" aria-live="polite">{{ words.history_why }}</p>
+    <button type="button" class="btn btn-sm btn-outline-primary">{{ words.history }}</button>
+  </div>
+  {% endif %}
+
   <nav aria-label="{% trans 'Parts of Training' %}" class="mb-3">
     {# the site's view switch, as the calendar's and the ratings' (interface: one look for one kind of thing) #}
     <div class="btn-group btn-group-sm view-switcher training-parts">

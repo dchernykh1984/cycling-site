@@ -11,6 +11,7 @@ from django.utils import timezone
 
 from accounts import managing
 from accounts.models import ManagedMember, User, VirtualMember
+from tests.test_virtual_ride_intervals import _connected
 from training.models import OwnPlanMoved
 
 
@@ -41,6 +42,24 @@ class TrainingPageTests(TestCase):
         for name in ("training_plan", "training_progress", "training_records"):
             page = self.client.get(reverse(name)).content.decode()
             assert f'href="{reverse(name)}" class="btn btn-outline-secondary active" aria-current="page"' in page, name
+
+    def test_the_history_s_button_is_over_every_part_until_it_is_read_then_at_the_foot_of_progress(self):
+        """(the maintainer, issue #834) At the foot of Progress nobody found it; read, it waits there for rides put into
+        intervals.icu later."""
+        block = '<div id="training-history" class="mb-3"'
+
+        def pages():
+            names = ("training_plan", "training_progress", "training_records")
+            return [self.client.get(reverse(name)).content.decode() for name in names]
+
+        self.client.force_login(self.member)
+        assert not any("training-history" in page for page in pages())
+        connection = _connected(self.member)
+        assert all(0 < page.index(f"{block}>") < page.index("training-parts") for page in pages())
+        connection.history_read_at = timezone.now()
+        connection.save()
+        plan, progress, records = pages()
+        assert f"{block} hidden>" in progress and "training-history" not in plan + records
 
     def test_a_mentor_opens_their_member_s_training_and_nobody_else_s(self):
         self.client.force_login(self.mentor)

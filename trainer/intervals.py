@@ -143,9 +143,12 @@ def connect(user, key: str) -> IntervalsConnection:
     athlete_id = str(body.get("id") or "")[:40]
     if not athlete_id:
         raise IntervalsError("intervals.icu named no athlete for this key")
+    was = IntervalsConnection.objects.filter(user=user).first()
     connection, created = IntervalsConnection.objects.update_or_create(
         user=user,
         defaults={
+            # another athlete's rides are all still to be read
+            "history_read_at": was.history_read_at if was and was.athlete_id == athlete_id else None,
             "athlete_id": athlete_id,
             "athlete_name": str(body.get("name") or "")[:120],
             "api_key": secret_box.seal(key),

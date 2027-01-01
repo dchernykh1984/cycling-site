@@ -14,7 +14,8 @@ from django.utils import timezone
 from accounts.models import ManagedMember, User
 from api.tests import ApiTestMixin
 from tests.test_virtual_ride_intervals import COUNTING_CACHE, _connected
-from trainer.models import VirtualRide
+from trainer import intervals
+from trainer.models import IntervalsConnection, VirtualRide
 from training.estimates import CP_SECONDS
 from training.models import FtpValue, ServiceRide, Workout
 
@@ -148,6 +149,31 @@ class SyncTests(ApiTestMixin, TestCase):
         request.side_effect = self.route
         assert self.post(f"{API}/sync/year/{year}", {}, user=self.member).status_code == 200
         assert self.post(f"{API}/sync/year/{year}", {}, user=self.member).status_code == 429  # read: held
+
+    @mock.patch("trainer.intervals.requests.request")
+    def test_the_history_is_here_once_a_year_has_nothing_before_it_until_another_athlete_is_connected(self, request):
+        year, athlete = self.start.year, ["i42"]
+
+        def answer(method, url, **kwargs):
+            if url.endswith("/athlete/0"):
+                return _answer({"id": athlete[0], "name": "Anna"})
+            if (kwargs.get("params") or {}).get("limit") == 1 and kwargs["params"]["newest"] < str(year - 1):
+                return _answer([])
+            return self.route(method, url, **kwargs)
+
+        def here():
+            return IntervalsConnection.objects.get(user=self.member).history_read_at is not None
+
+        request.side_effect = answer
+        assert self.post(f"{API}/sync/year/{year}", {}, user=self.member).json()["older"] is True
+        assert not here()
+        assert self.post(f"{API}/sync/year/{year - 1}", {}, user=self.member).json()["older"] is False
+        assert here()
+        intervals.connect(self.member, "a new key of the same athlete")
+        assert here()
+        athlete[0] = "i43"
+        intervals.connect(self.member, "another athlete's")
+        assert not here()
 
     @mock.patch("trainer.intervals.requests.request")
     def test_a_ride_read_that_is_the_site_s_own_is_kept_once(self, request):
