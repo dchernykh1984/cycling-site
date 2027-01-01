@@ -23,11 +23,14 @@ test('the notes of a release name, in each language, every kind of computer it i
   }
 });
 
-test('the oldest macOS of the usual file is the engine\'s own, and one number for the updater, the site\'s hint and the notes', () => {
+test('the oldest macOS of the usual file is the engine\'s own, one number for the updater, the site\'s hint and the notes; the old one\'s engine takes 10.15', () => {
   // Electron's package names it: with an engine that says another here, MACOS is raised everywhere -- a release ahead of
   // that engine, for the app its member has picks the next file by the number it was built with
   assert.match(read('../node_modules/electron/README.md'), /^\* macOS \(Ventura and up\)/m);
   assert.equal(MACOS, 13);
   assert.ok(read('../../trainer/static/trainer/app-platform.js').includes(`MACOS = ${MACOS}, OLDEST = 10.15, OLD = "x64-old-macos"`));
+  const { config, scripts } = JSON.parse(read('../package.json'));
+  assert.match(config.oldMacosElectron, /^32\./); // the last that does
+  assert.ok(scripts['dist:old-macos'].includes(' -c.electronVersion=$npm_package_config_oldMacosElectron '));
   for (const notes of languages) assert.match(notes, new RegExp(`macOS ${MACOS}.*macOS 10\\.15( to |\u2013)${MACOS - 1}\\b.*\`mac-x64-old-macos\``), notes.slice(0, 40));
 });
