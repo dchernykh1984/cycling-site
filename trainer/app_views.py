@@ -14,6 +14,7 @@ from django.urls import reverse, translate_url
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import get_language
 from django.utils.translation import gettext as _
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
 from accounts.access import needs_email_confirmation, redirect_to_profile_for_email_confirmation
@@ -40,13 +41,17 @@ def _asked(params) -> dict | None:
 
 def _in_the_readers_language(view):
     """The app opens its page in its own language, the computer's until somebody has signed in there (#822): the page
-    goes on in the reader's -- the one a member keeps on the site, else the one picked in this browser."""
+    goes on in the reader's -- the one a member keeps on the site, else the one picked in this browser, else the
+    browser's own. Kept in no cache, as the site's other choices of a language: Safari holds on to such a redirect."""
 
+    @never_cache
     @wraps(view)
     def shown(request):
-        kept = getattr(request.user, "preferred_language", "") or request.COOKIES.get(settings.LANGUAGE_COOKIE_NAME)
+        tried = [getattr(request.user, "preferred_language", ""), request.COOKIES.get(settings.LANGUAGE_COOKIE_NAME)]
+        tried += re.findall(r"(?:^|,)\s*([a-z]+)", request.headers.get("Accept-Language", "").lower())
+        language = next((code for code in tried if code in dict(settings.LANGUAGES)), get_language())
         here = request.get_full_path()
-        theirs = translate_url(here, kept) if kept in dict(settings.LANGUAGES) else here
+        theirs = translate_url(here, language)
         return redirect(theirs) if request.method == "GET" and theirs != here else view(request)
 
     return shown
