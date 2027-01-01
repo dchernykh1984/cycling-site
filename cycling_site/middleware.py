@@ -162,6 +162,8 @@ class SignedOutMiddleware:
                 # Made for this reader only: a browser that kept it would send the member, signed in
                 # again, from their profile to the home page.
                 add_never_cache_headers(response)
+            elif request.method == "GET" and "Location" in response and not request.user.is_authenticated:
+                return response  # sent on, to the same page in their language: the mark is for the one they arrive at
             response.delete_cookie(self.COOKIE, samesite="Lax")
         return response
 
