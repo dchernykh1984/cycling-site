@@ -102,6 +102,11 @@ def test_kilocalories_without_a_power_meter_are_an_estimate():
     by_heart = _outdoor(member, MONDAY, avg_hr=140)
     found, estimate = progress.kcal(by_heart, member, progress._Weights(member))
     assert estimate is True and 1500 < found < 2500  # Keytel: two hours at 140 bpm
+    # a race by the heart rate alone: its cool-down's minutes are ridden too
+    race = _ride(member, MONDAY, power_source=VirtualRide.PowerSource.ESTIMATED, avg_hr_bpm=140)
+    alone, _ = progress.kcal(race, member, progress._Weights(member))
+    race.cooldown_s = race.duration_s
+    assert progress.kcal(race, member, progress._Weights(member)) == (pytest.approx(2 * alone, abs=1), True)
     assert progress.kcal(
         _outdoor(member, MONDAY, external_id="3", calories=1234), member, progress._Weights(member)
     ) == (
