@@ -796,7 +796,7 @@ def test_the_lap_box_alone_asks_nothing_of_strava(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
     page.evaluate("pickRoute('center')")
     # the whole section: an empty line's margin sticks out of its folding part
-    tall = "$('#fMode').closest('.box').getBoundingClientRect().height"
+    tall = "$('#graphicsBox').getBoundingClientRect().height"
     before = page.evaluate(tall)
     page.locator("#segLaps").check()
     expect(page.locator("#segState")).to_have_text("")  # no sign-in nor Strava's permission asked for a lap
