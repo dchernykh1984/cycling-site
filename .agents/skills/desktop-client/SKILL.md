@@ -45,6 +45,10 @@ The ride's views are shared (`js/camera.js` `VIEWS`; the maintainer, 2026-12-14)
 first person held steady (`steady`: no bob, no lean, no roll, the bars still), the near camera, the far one -- the
 button and V in that order. A view's name in the setup page's select has about 125 px of text at 14 px (a `.field`'s
 170 px column): the steady one is "No sway" there, after "First person", and its toast says it whole.
+A rider leans into a bend and into another lane (issue #783; the maintainer, 2026-12-30): `leanOf` (`js/pack.js`) works
+it out from the place and the speed, `placeFigure` puts any figure on the road by it, and in first person the world leans by
+half the bike's angle, the bars by the other half -- in "No sway" neither. So the camera rolls: a picture that faces it
+turns with the world's up, not the screen's (`clouds.js`: the clouds stood upright over a horizon that leant).
 
 The app's own settings stand first in the setup page's sixth section, Appearance (`#graphicsBox`; Graphics, the app's
 alone, until the maintainer made it the web's too, 2026-12-23), in `#appLook`, hidden on the web: the quality preset,

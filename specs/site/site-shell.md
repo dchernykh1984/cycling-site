@@ -817,6 +817,13 @@ place as one following the rider would, 1.25 m at 27 km/h (the speed in m/s over
 untrailed, it fell back after the cut, read as a jerk toward the rider and away (the maintainer, 2026-12-06). Within a
 metre of the figure's eyes, scaled as the figure is, in first person and on the way into or out of it, the bars show in place of the figure; a
 ride's start and the setup page put the camera at once (`tests/e2e/test_virtual_ride_views.py`).
+A rider leans into a bend (issue #783; the maintainer, 2026-12-30), whoever they are, a bot and a ghost too: as the speed
+squared times the bend's curve stands to their weight, worked out as they ride, no further than 27 degrees -- at 28 a road
+bike's pedal, at its lowest, is on the road --, begun a little before the bend and over a little after it, so that it
+comes and goes evenly; nobody is slowed down by it. In first person the world leans instead, by half the bike's
+angle (the maintainer, 2026-12-31), and the bars before the eyes by the other half; held steady, it stands level; either
+way the eyes go over to the bend's inside with the rider's head. Another member's speed, told anew with each answer of the
+site, is evened out for it (`tests/e2e/test_virtual_ride_lean.py`, `desktop/test/bikes.test.js`).
 Snapshots (the maintainer, 2026-12-16): the HUD's camera button and P take one at once, the ride going on, in every kind
 of ride -- the screen as it is, the scene and everything over it in the ride: the profile, the map, the plates, the
 Strava plate, the plan; no date stamp and no settings. A flash says one was taken, after it, and the button counts them,
@@ -861,8 +868,9 @@ number is read before a sight by the line, which waits for it. The riders are dr
 -- every rider keeps their own lane and metres for the draft, the gaps, the times and the track (`js/pack.js`): on their
 own half of the road (a one-way road's whole width), clear of its edge and middle, a shoulder (0.7 m) apart and a bike
 and a hand (1.9 m) behind one another, a start's riders stand on a grid in rows, the first to come (the order they
-joined) in front; one coming up on a slower rider is drawn moving out to pass on the left some 3 m before their wheel and
-back in once clear; a lone rider keeps their own lane. Among a crowd the 120 nearest within 220 m are drawn and the eight
+joined) in front; one coming up on a slower rider is drawn moving out to pass on the left some 3 m before their wheel --
+or 1.5 s before it, where that is farther -- and back in once clear, steering over along a curve, leaning into it and then
+out of it (issue #783: they slid over bolt upright); a lone rider keeps their own lane. Among a crowd the 120 nearest within 220 m are drawn and the eight
 nearest named -- near where they stand, not along the route, so on a road ridden there and back a rider on the way
 back meets the bots and members still on their way out (the maintainer, 2026-11-30); a thousand riders stand within a few hundred metres behind the line (`tests/e2e/test_virtual_ride_pack.py`).
 The lobby lists a ride's members in the order they joined. Free rides can be finished from the pause menu, and lap the route as long as their riders like; a workout whose plan is done rides on as a free ride, the

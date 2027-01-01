@@ -24,7 +24,7 @@ const _p2 = {}, _v3 = new THREE.Vector3();
 // before the eyes, and out of first person it filled the view at the press.
 const CHASE_RATE = 6, VIEW_FLY_S = .6, VIEW_FLY_BODY_M = 1;
 const _lp = new THREE.Vector3(), _lq = new THREE.Quaternion(), _m5 = new THREE.Matrix4(), _fp = new THREE.Vector3();
-const _yq = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0), _po = {};
+const _yq = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0), _eye = new THREE.Vector3();
 cam.follow = new THREE.Vector3(); cam.from = null;
 function setFov(f) { if (Math.abs(camera.fov - f) > .01) { camera.fov = f; camera.updateProjectionMatrix(); } }
 // cad, speed: the page's own rider's, whose figure is posed here whomever the camera rides with
@@ -35,11 +35,15 @@ function updateCamera(dt, cad, speed) {
   const R = inView(), watched = R !== me, vm = R.vis || R, o = riderPos(vm, _p0), a = sampleAt(T, vm.s + 9, _p1); // where the rider is drawn (js/pack.js)
   const head = riderHeading(vm);
   if (watched) { cad = drawnCad(R.cad, R.P); speed = R.v; }
-  // the steady first person sways not at all: no bob, no lean to either side, no roll, the bars still
-  const sw = viewMode === 'steady' ? 0 : look.sway, ph = R.phase, rough = Math.min(1, speed / 12);
+  // the steady first person sways not at all: no bob, no lean to either side, no roll, the bars still. In a bend its world
+  // stands level, the swaying one's leans by half as far as the bike (the maintainer, 2026-12-31)
+  const steady = viewMode === 'steady', sw = steady ? 0 : look.sway, ph = R.phase, rough = Math.min(1, speed / 12);
+  const lean = leanOf(vm), roll = steady ? 0 : lean / 2;
   // (the maintainer, 2026-11-29) The camera at the rider's own height: the figure's eyes in first person, the same framing
   // of it from behind and round it -- each of its distances scaled as the figure is (figureSize, race.js)
-  const ch = watched ? R.ch : playerAvatar.ch, k = (ch && ch.size) || 1;
+  const ch = watched ? R.ch : playerAvatar.ch, k = (ch && ch.size) || 1, h = look.h * k;
+  // the eyes, over to the inside of a bend with the figure's: held over the wheels, a neighbour's head leant into them
+  _eye.set(o.px + o.rx * h * Math.sin(lean), o.py + h * Math.cos(lean), o.pz + o.rz * h * Math.sin(lean));
   if (BEHIND[viewMode]) {
     // вид сзади, ближний или дальний: камера едет за гонщиком по той же полосе
     const c = BEHIND[viewMode];
@@ -53,19 +57,18 @@ function updateCamera(dt, cad, speed) {
   } else {
     const bob = (Math.sin(ph * 2) * .012 + (Math.random() - .5) * .006 * rough) * sw;
     const lat = Math.sin(ph) * .025 * sw * (cad > 0 ? 1 : 0);
-    _lp.set(o.px + o.rx * lat, o.py + look.h * k + bob, o.pz + o.rz * lat);
+    _lp.set(_eye.x + o.rx * lat, _eye.y + bob, _eye.z + o.rz * lat);
     const al = laneOf(vm, a, vm.s + 9);
-    _v2.set(a.x + a.rx * al, a.y + look.h * k - .25, a.z + a.rz * al); // as far down the road at any height
+    _v2.set(a.x + a.rx * al, a.y + h - .25, a.z + a.rz * al); // as far down the road at any height
     _m4.lookAt(_lp, _v2, camera.up); _qd.setFromRotationMatrix(_m4);
     if (!cam.init) { cam.q.copy(_qd); cam.init = true; } else cam.q.slerp(_qd, 1 - Math.exp(-dt * 5));
-    _e.set(Math.sin(ph * 2 + 1) * .006 * sw, 0, Math.sin(ph) * .018 * sw * (cad > 0 ? 1 : 0));
+    _e.set(Math.sin(ph * 2 + 1) * .006 * sw, 0, Math.sin(ph) * .018 * sw * (cad > 0 ? 1 : 0) - roll);
     _lq.copy(cam.q).multiply(_qd.setFromEuler(_e));
     flyTo(dt, look.fov, o, head, k);
-    bars.rotation.z = -Math.sin(ph) * .02 * sw;
+    bars.rotation.z = -Math.sin(ph) * .02 * sw - roll; // the bike's other half
   }
   // the own figure where its rider is: on the road as any other's while another is watched
-  const at = watched ? riderPos(own, _po) : o;
-  playerAvatar.g.position.set(at.px, at.py, at.pz); playerAvatar.g.rotation.y = watched ? riderHeading(own) : head; playerAvatar.g.rotation.x = -Math.atan(slopeAt(T, own.s));
+  placeFigure(playerAvatar.g, own);
   poseRider(playerAvatar, me.phase, own.s);
   sky.position.copy(camera.position);
 }
@@ -81,7 +84,7 @@ function flyTo(dt, fov, o, head, k) {
     camera.position.lerpVectors(_fp.copy(f.p).applyQuaternion(_yq).add(_v1.set(o.px, o.py, o.pz)), _lp, e);
     camera.quaternion.copy(_yq).multiply(f.q).slerp(_lq, e); setFov(f.fov + (fov - f.fov) * e);
   } else { camera.position.copy(_lp); camera.quaternion.copy(_lq); setFov(fov); }
-  const inHead = camera.position.distanceTo(_fp.set(o.px, o.py + look.h * k, o.pz)) < VIEW_FLY_BODY_M * k;
+  const inHead = camera.position.distanceTo(_eye) < VIEW_FLY_BODY_M * k;
   // the figure of the rider in view, its head before the eyes, gives way to the bars; one's own, while another is
   // watched, is on the road as any other (js/watch.js)
   const watched = Watch.who && riderModels.get(Watch.who);

@@ -36,7 +36,7 @@ function placeTags() {
     const g = riderModels.get(t.b).g, sz = (t.b.ch && t.b.ch.size) || 1;
     // a rider too far among many is not drawn, nor named; nor the rider watched, whose eyes these are (js/watch.js)
     if (!g.visible || t.b === Watch.who) { t.el.style.display = 'none'; return; }
-    _tv.set(g.position.x, g.position.y + 2.05 * sz, g.position.z);
+    _tv.set(0, 2.05 * sz, 0).applyQuaternion(g.quaternion).add(g.position); // over the head, wherever it leans
     const d = _tv.distanceTo(camera.position); _tv.project(camera);
     if (_tv.z > 1 || d > 140 || d < 2.2) { t.el.style.display = 'none'; return; }
     let cx = _tv.x * .5 * a, cy = _tv.y * .5;

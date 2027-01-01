@@ -105,6 +105,15 @@ test('a bike and its rider stand as much taller as its tyres are than a road bik
   }
 });
 
+test('no bike leant into a bend as far as a rider leans puts a pedal on the road (#783)', () => {
+  const [, most] = /LEAN_MAX = (\d+) \* Math\.PI \/ 180/.exec(readFileSync(new URL('../../trainer/static/trainer/virtual-ride/js/pack.js', import.meta.url), 'utf8'));
+  for (const [kind, [file, , taller]] of Object.entries(BIKES)) for (const name of BIKE_PARTS.pedals) {
+    const axle = partOf(file, BIKE_PARTS.crank).at, { at, faces } = partOf(file, name), low = axle[1] + taller - Math.hypot(at[1] - axle[1], at[2] - axle[2]); // the spindle at its lowest
+    const down = Math.min(...faces.flat().map(p => Math.atan2(low + p[1], Math.abs(at[0] + p[0])) * 180 / Math.PI));
+    assert.ok(down > +most, `${kind}: its ${name} is on the road at ${down.toFixed(1)} degrees, a rider leans as far as ${most}`);
+  }
+});
+
 test('a fork with travel hangs from the frame\'s head by its crown, a shock reaches both its tubes: they ended in the air (#803)', () => {
   const near = (p, faces, reach) => faces.some(face => over(face, 0.01).some(q => Math.hypot(...q.map((v, k) => v - p[k])) < reach));
   for (const kind of ['mtb', 'fs']) {

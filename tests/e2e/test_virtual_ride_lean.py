@@ -1,0 +1,239 @@
+"""A rider leans into a bend and into another lane (issue #783; the maintainer, 2026-12-30): seen from outside the bike
+leans, in first person the world does, by half the bike's angle; and what turned a rider sharply is smoothed."""
+
+import itertools
+
+import pytest
+from playwright.sync_api import Page
+
+from tests.e2e.test_virtual_ride import _trainer_in_its_menu
+
+# what a test asks of a route: its course laid, nothing of it drawn; which way a rider keeping their line heads there;
+# how sharply they turn over `m` metres either side, radians a metre, to the right above nought; their lean, degrees
+_ASK = """window.lay = r => { world = buildCourse(r); window.kept = keepLane(r.width); };
+window.route = id => ROUTES.find(r => r.id === id);
+window.wayOf = s => riderHeading({ s, lane: kept });
+window.turnAt = (s, m) => [s - m, s].reduce((sum, at) => { // by halves: round a turn on the road it is half a circle
+  const by = wayOf(at) - wayOf(at + m);
+  return sum + Math.atan2(Math.sin(by), Math.cos(by)) / 2 / m;
+}, 0);
+window.leans = (s, kmh) => leanOf({ s, v: kmh / 3.6 }) * 180 / Math.PI;
+// the sharpest bend to the right of the course and the sharpest to the left
+window.bends = () => {
+  let right = 0, left = 0;
+  for (let s = 0; s < world.T.L; s += 2) {
+    if (turnAt(s, 8) > turnAt(right, 8)) right = s;
+    if (turnAt(s, 8) < turnAt(left, 8)) left = s;
+  }
+  return [right, left];
+};
+// another rider put into the ride, one the test moves itself
+window.another = (name, s, rank) => {
+  const b = newRider(name, 0x3377cc, 75, s, me.lane);
+  b.ch = charById('aybar'); b.rank = rank; addRiderModel(b, b.ch); bots.push(b);
+  return b;
+};"""
+
+
+def _asked(page: Page, live_server) -> None:
+    _trainer_in_its_menu(page, live_server)
+    page.add_script_tag(content=_ASK)
+
+
+def _ride(page: Page, live_server, route: str) -> None:
+    _asked(page, live_server)
+    page.evaluate(
+        """id => { settings.mode = 'free'; settings.bots = 0; $('#bots').value = '0'; pickRoute(id); startRace(); }""",
+        route,
+    )
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    # no swaying at the pedals and a straight lens: what is left of a movement is the lean's. And no picture drawn: a
+    # thousand of them kept the browser's graphics busy for minutes after the test, and the next page did not open
+    page.evaluate(
+        """() => { phase = 'race'; cdT = -1; look.sway = 0; look.dist = 0; kept = keepLane(world.route.width);
+          renderer.render = () => {}; }"""
+    )
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("route", ["medeu", "polis"])  # traffic on the right, traffic on the left
+def test_a_rider_leans_to_the_inside_of_a_bend_the_faster_the_further_and_never_onto_a_pedal(
+    page: Page, live_server, route: str
+):
+    _asked(page, live_server)
+    # how far over the head of a figure put in the bend is, to the side its way 5 m before and after lies on
+    bends = page.evaluate(
+        """id => { lay(route(id)); return bends().map(s => [0, 10, 20, 30, 45].map(kmh => {
+          const { g } = makeRider(charById('aybar')), vis = { s, lane: kept, side: 0, pull: 0, v: kmh / 3.6 };
+          placeFigure(g, vis); g.updateMatrixWorld();
+          const o = g.position, a = riderPos(vis, {}, s - 5), b = riderPos(vis, {}, s + 5);
+          const over = new THREE.Vector3(0, 1, 0).applyMatrix4(g.matrixWorld).sub(o);
+          const right = new THREE.Vector3(-1, 0, 0).applyAxisAngle(camera.up, g.rotation.y);
+          const inside = Math.sign((a.px + b.px - 2 * o.x) * right.x + (a.pz + b.pz - 2 * o.z) * right.z);
+          return inside * Math.asin(over.dot(right)) * 180 / Math.PI;
+        })); }""",
+        route,
+    )
+    # the lean at which anything of a pedalling rider but the tyres comes down to the road
+    down = page.evaluate(
+        """() => {
+          const m = makeRider(charById('aybar')), at = new THREE.Vector3(); let least = 90;
+          for (let k = 0; k < 24; k++) {
+            poseRider(m, k / 12 * Math.PI, 0); m.g.updateMatrixWorld(true);
+            m.g.traverse(o => {
+              const P = o.isMesh && o.visible && o.geometry.attributes.position;
+              for (let i = 0; P && i < P.count; i++) {
+                at.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld);
+                if (Math.abs(at.x) > .05) least = Math.min(least, Math.atan2(at.y, Math.abs(at.x)) * 180 / Math.PI);
+              }
+            });
+          }
+          return least; }"""
+    )
+    for leans in bends:
+        assert abs(leans[0]) < 0.1 and leans[1] > 1, bends  # upright standing, over to the inside riding
+        assert leans[1] < leans[2] < leans[3] and leans[3] > 10 and max(leans) < down, (bends, down)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_lean_is_the_one_the_pull_to_the_outside_asks_for(page: Page, live_server):
+    """Round the racetrack's long bends at an even speed, where nothing changes along the way: as the speed squared by
+    the bend's radius stands to a rider's weight. On its straights a rider sits upright."""
+    _asked(page, live_server)
+    seen = page.evaluate(
+        """() => {
+          lay(route('sokol')); const even = [], straight = [], v = 20 / 3.6;
+          for (let s = 0; s < world.T.L; s += 5) {
+            const turns = [-20, -15, -10, -5, 0, 5, 10, 15, 20].map(m => turnAt(s + m, 5));
+            const lo = Math.min(...turns.map(Math.abs)), hi = Math.max(...turns.map(Math.abs));
+            if (hi < 4e-4) straight.push(leans(s, 40));
+            else if (hi < 1.15 * lo) even.push([leans(s, 20), Math.atan(v * v * turns[4] / PHYS.g) * 180 / Math.PI]);
+          }
+          return { even, straight }; }"""
+    )
+    assert len(seen["even"]) > 20 and len(seen["straight"]) > 20, seen
+    assert all(lean == pytest.approx(due, rel=0.12) for lean, due in seen["even"]), seen["even"]
+    assert max(map(abs, seen["straight"])) < 0.5, seen["straight"]
+
+
+@pytest.mark.scenes
+@pytest.mark.django_db(transaction=True)
+def test_the_lean_comes_and_goes_evenly_along_every_route(page: Page, live_server):
+    """At 30 and at 45 km/h: from upright to as far as a rider leans takes a third of a second at the least."""
+    _asked(page, live_server)
+    jerks = page.evaluate(
+        """() => ROUTES.flatMap(r => { lay(r); return [30, 45].flatMap(kmh => {
+          let was = leans(0, kmh), worst = 0, at = 0;
+          for (let s = .5; s < world.T.L; s += .5) {
+            const now = leans(s, kmh), rate = Math.abs(now - was) / .5 * kmh / 3.6; was = now;
+            if (rate > worst) { worst = rate; at = s; }
+          }
+          return worst > 80 ? [`${r.id}, ${kmh} km/h: ${worst.toFixed(0)} degrees a second at ${at} m`] : [];
+        }); })"""
+    )
+    assert not jerks, jerks
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_rider_steers_over_to_another_lane_leaning_into_it_then_out_of_it(page: Page, live_server):
+    _asked(page, live_server)
+    # 0.7 m to the left, a shoulder's width, told at frames of four lengths on a straight at 30 km/h: each tenth of a
+    # second the metres gone over and the lean, degrees to the right above nought
+    ways = page.evaluate(
+        """() => { lay(route('center')); return [1, 2, 4, 12].map(ticks => {
+          const vis = { s: 1500, lane: 3.2, side: 0, pull: 0, v: 30 / 3.6 }, out = [];
+          for (let i = ticks; i <= 480; i += ticks) {
+            steerTo(vis, 2.5, ticks / 120);
+            if (i % 12 === 0) out.push([3.2 - vis.lane, leanOf(vis) * 180 / Math.PI].map(x => +x.toFixed(6)));
+          }
+          return out; }); }"""
+    )
+    assert all(way == ways[0] for way in ways[1:]), ways  # one way whatever a frame's length
+    over, lean = zip(*ways[0], strict=True)
+    # over evenly, never past the lane, on it at the end; to the left first, then back to the right, then upright
+    assert all(a <= b for a, b in itertools.pairwise(over)) and over[-1] == pytest.approx(0.7, abs=0.01), over
+    assert -8 < min(lean) < -4 and max(lean) > 1.5 and lean.index(min(lean)) < lean.index(max(lean)), lean
+    assert abs(lean[-1]) < 0.5, lean
+    # right across a wide road, no faster sideways than PACK.side
+    far = page.evaluate(
+        """() => { const vis = { s: 1500, lane: 9, side: 0, pull: 0, v: 8 }; let most = 0;
+          for (let i = 0; i < 900; i++) { steerTo(vis, 0, 1 / 60); most = Math.max(most, -vis.side); }
+          return [vis.lane, most, PACK.side]; }"""
+    )
+    assert far[0] == pytest.approx(0, abs=0.01) and far[2] * 0.9 < far[1] < far[2] + 1e-6, far
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("faster", [1, 2, 4, 6])  # m/s
+def test_one_who_comes_up_on_another_is_beside_them_before_their_wheels_meet(page: Page, live_server, faster: int):
+    """Steering over takes a second and more, sliding over took half: moving out as late as before, one 4 m/s faster was
+    0.2 m from the other's line as their wheels met."""
+    _ride(page, live_server, "center")
+    apart = page.evaluate(
+        """faster => {
+          const b = another('Child', 1500, 1), out = []; me.rank = 2; me.s = 1470;
+          advanceRide = dt => { b.v = 9; me.v = 9 + faster; [me, b].forEach(r => { r.s += r.v * dt; }); };
+          for (let i = 0; i < 2400 && me.s < b.s + 1; i++) {
+            drawFrame(1000 / 60);
+            const wheels = me.vis.s > b.vis.s - PACK.row + .12; // the front one of mine by their back one
+            if (wheels) out.push(Math.abs(me.vis.lane - b.vis.lane));
+          }
+          return [Math.min(...out), out.length]; }""",
+        faster,
+    )
+    assert apart[1] > 3 and 0.5 < apart[0] < 1, apart
+
+
+@pytest.mark.django_db(transaction=True)
+def test_in_first_person_the_world_leans_by_half_and_the_eyes_are_the_leaning_rider_s(page: Page, live_server):
+    _ride(page, live_server, "medeu")
+    seen = page.evaluate(
+        """() => bends().map(at => ['fpv', 'steady'].map(view => {
+          me.s = at; advanceRide = () => { me.s = at; me.v = 30 / 3.6; };
+          setView(view, true); for (let i = 0; i < 240; i++) drawFrame(16);
+          const g = playerAvatar.g, eyes = new THREE.Vector3(0, look.h * playerAvatar.ch.size, 0), deg = 180 / Math.PI;
+          g.updateMatrixWorld(); eyes.applyMatrix4(g.matrixWorld).sub(camera.position);
+          const o = riderPos(me.vis, {}), e = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ');
+          return { bike: g.rotation.z * deg, world: -e.z * deg, bars: -bars.rotation.z * deg,
+            off: Math.abs(eyes.x * o.rx + eyes.z * o.rz) }; // the camera beside the figure's eyes, metres
+        }))"""
+    )
+    for swaying, steady in seen:
+        # the world by half the bike's lean, the bars before the eyes by the other half
+        assert abs(swaying["bike"]) > 10, seen
+        assert swaying["world"] == pytest.approx(swaying["bike"] / 2, abs=0.3), seen
+        assert swaying["bars"] == pytest.approx(swaying["bike"] / 2, abs=0.3), seen
+        # the steady one's world stands level, and its bars with it
+        assert abs(steady["world"]) < 0.3 and abs(steady["bars"]) < 0.01, seen
+        # either way the eyes go over to the bend's inside with the rider's head: nobody beside them leans into them
+        assert max(swaying["off"], steady["off"]) < 0.02, seen
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_others_lean_too_evenly_as_their_speed_is_told_anew_their_names_over_their_heads(page: Page, live_server):
+    _ride(page, live_server, "medeu")
+    seen = page.evaluate(
+        """() => {
+          const at = bends()[0], others = [another('Child', at, 1), another('Ghost', at, 2)]; let v = 3;
+          others[1].ghost = true; me.rank = 0; me.s = at - 9;
+          advanceRide = () => { me.s = at - 9; me.v = 3; others.forEach((b, i) => { b.s = at - 3 * i; b.v = v; }); };
+          setView('near', true);
+          const lean = () => others.map(b => riderModels.get(b).g.rotation.z * 180 / Math.PI);
+          for (let i = 0; i < 120; i++) drawFrame(16);
+          const slow = lean(); let was = slow, step = 0;
+          v = 9; // an answer of the site: 20 km/h faster at once
+          for (let i = 0; i < 240; i++) {
+            drawFrame(16); const now = lean();
+            step = Math.max(step, ...now.map((x, k) => Math.abs(x - was[k]))); was = now;
+          }
+          // how far a name stands on the screen from its rider's head, and from a spot upright over the wheels
+          const g = riderModels.get(others[0]).g, el = tagEls.find(t => t.b === others[0]).el.getBoundingClientRect();
+          const off = p => Math.abs((p.project(camera).x + 1) / 2 * innerWidth - el.left - el.width / 2);
+          const over = () => new THREE.Vector3(0, 2.05, 0); g.updateMatrixWorld();
+          const [head, wheels] = [over().applyMatrix4(g.matrixWorld), over().add(g.position)].map(off);
+          return { slow, fast: was, step, head, wheels };
+        }"""
+    )
+    assert all(1 < slow < fast - 2 for slow, fast in zip(seen["slow"], seen["fast"], strict=True)), seen
+    assert seen["step"] < 1, seen  # degrees a frame: told at once it was all of the difference
+    assert seen["head"] < 3 < 10 < seen["wheels"], seen
