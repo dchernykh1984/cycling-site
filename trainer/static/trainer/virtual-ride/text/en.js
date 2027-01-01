@@ -550,7 +550,7 @@ const TEXT_EN = {
     "sky.at": "Choose…",
     "sky.zone": "The route's local time",
     "sky.together": "In a ride together or a race everyone has one sky: the route's real time.",
-    "headlight.label": "Headlight (L during a ride)",
+    "headlight.label": "Headlight",
     "headlight.auto": "By itself at dusk",
     "headlight.on": "On",
     "headlight.off": "Off",
