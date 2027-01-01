@@ -52,10 +52,10 @@ the bars alone lean, by the whole of it (the maintainer, 2027-01-01). So the swa
 faces it turns with the world's up, not the screen's (`clouds.js`: the clouds stood upright over a horizon that leant).
 
 The app's own settings stand first in the setup page's sixth section, Appearance (`#graphicsBox`; Graphics, the app's
-alone, until the maintainer made it the web's too, 2026-12-23), in `#appLook`, hidden on the web: the quality preset,
-the lamps along the route and the sky's date and time (2026-12-14). A new setting of how the app draws goes there; the
-rider's headlight, switched with L in a ride, stays in the rider's section. After them, on the web too, what the ride's
-screen shows, each on a plate of its own (`.sub`): the Nearby table's figures, a segment window's, "Readings".
+alone, until the maintainer made it the web's too, 2026-12-23), hidden on the web: under the view, which is the web's
+too, the rider's headlight, switched with L in a ride (both with the rider until #786, 2027-01-02), and the lamps along
+the route; beside them, in `#appLook`, the quality preset and the sky's date and time (2026-12-14). A new setting of how
+the app draws goes there. After them, on the web too, what the ride's screen shows, each on a plate of its own (`.sub`): the Nearby table's figures, a segment window's, "Readings".
 The page's last line, in the app alone, is the app's version (`#appVersion`, `desktop/page/app.js`; the maintainer,
 2026-12-25).
 

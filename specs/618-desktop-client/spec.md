@@ -436,7 +436,8 @@ opens on a list of the three and Guest, and each picks their own.
   moment -- "now" or a chosen date and time -- and move them as the ride goes on. The setup page sets them in its
   Graphics section, a section of the app's own after the web's five, beside the graphics preset and the lamps along
   the route: "Date and time", now or chosen (the maintainer, 2026-12-14; since 2026-12-23 the section is Appearance,
-  the web's too, these the app's alone and first in it). The rider's headlight stays with the rider.
+  the web's too, these the app's alone and first in it). The rider's headlight stands there too, under the view (#786;
+  both with the rider until 2027-01-02).
 - **FR-DSK-031**: The place's local time MUST be worked out from the route's coordinates, not stored (principle VIII).
 - **FR-DSK-032**: Street lights MUST come from map data: a route's own lit stretches (`lit` -- from its start to a
   point or a metre of it, a lamp every so many metres at the road's edge, side to side on a two-way road and on the

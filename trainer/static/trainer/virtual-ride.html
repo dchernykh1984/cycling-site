@@ -161,12 +161,6 @@
 <p class="hint" id="bodyHint"></p>
     <div class="field"><label for="hrmax" data-t="body.hrmax"></label><input id="hrmax" type="number" min="120" max="230" step="1" placeholder="185" inputmode="numeric" aria-describedby="hrmaxHint"></div>
     <p class="hint" id="hrmaxHint"></p>
-    <div class="field"><label for="view" data-t="view.label"></label>
-      <select id="view"><option value="fpv" data-t="view.first"></option><option value="steady" data-t="view.steady"></option><option value="near" data-t="view.near"></option><option value="chase" selected data-t="view.far"></option></select></div>
-    <!-- the desktop app's headlight, the rider's own lamp: auto lights it at dusk; L switches it during a ride
-         (desktop/page/headlight.js) -->
-    <div class="field hidden" id="headlightField"><label for="headlight" data-t="headlight.label"></label>
-      <select id="headlight"><option value="auto" data-t="headlight.auto"></option><option value="on" data-t="headlight.on"></option><option value="off" data-t="headlight.off"></option></select></div>
 
           </div>
         </div>
@@ -235,23 +229,28 @@
         </div>
         </div>
       </section>
-      <!-- Appearance: what the ride's screen shows, each part on a plate of its own under its name, and first, in the
-           desktop app alone, how it draws -- how this computer draws, the moment the sky shows, the lamps along the
-           route (the maintainer, 2026-12-14: Graphics, the app's own section; the web's too since 2026-12-23;
-           js/menu.js fillSettings) -->
+      <!-- Appearance (the maintainer, 2026-12-23; Graphics, the desktop app's own section, until then): first the view and,
+           in the app alone, the headlight, the lamps along the route, how this computer draws and the sky's moment
+           (#786; js/menu.js fillSettings), then what the ride's screen shows, each part on a plate under its name -->
       <section class="box" id="graphicsBox" aria-labelledby="hGraphics">
         <h2 id="hGraphics"><button class="fold" type="button" aria-expanded="true" aria-controls="fGraphics" data-fold="graphics"><span class="num">6</span><span data-t="sec.graphics"></span></button></h2>
         <div class="fold-body" id="fGraphics">
-        <div class="cols hidden" id="appLook">
+        <div class="cols">
           <div>
-    <!-- per computer (quality(), js/site.js) -->
-    <div class="field" id="qualityField"><label for="quality" data-t="quality.label"></label>
-      <select id="quality"><option value="low" data-t="quality.low"></option><option value="medium" data-t="quality.medium"></option><option value="high" data-t="quality.high"></option></select></div>
+    <div class="field"><label for="view" data-t="view.label"></label>
+      <select id="view"><option value="fpv" data-t="view.first"></option><option value="steady" data-t="view.steady"></option><option value="near" data-t="view.near"></option><option value="chase" selected data-t="view.far"></option></select></div>
+    <!-- the desktop app's headlight, the rider's own lamp: auto lights it at dusk; L switches it during a ride
+         (desktop/page/headlight.js) -->
+    <div class="field hidden" id="headlightField"><label for="headlight" data-t="headlight.label"></label>
+      <select id="headlight"><option value="auto" data-t="headlight.auto"></option><option value="on" data-t="headlight.on"></option><option value="off" data-t="headlight.off"></option></select></div>
     <!-- the lamps and a kids' route's lanterns at night, by themselves unless switched (desktop/page/lamps.js) -->
     <div class="field hidden" id="lampsField"><label for="lamps" data-t="lamps.label"></label>
       <select id="lamps"><option value="auto" data-t="lamps.auto"></option><option value="on" data-t="lamps.on"></option><option value="off" data-t="lamps.off"></option></select></div>
           </div>
-          <div>
+          <!-- the desktop app's alone: how this computer draws (quality(), js/site.js), and the sky's moment -->
+          <div class="hidden" id="appLook">
+    <div class="field" id="qualityField"><label for="quality" data-t="quality.label"></label>
+      <select id="quality"><option value="low" data-t="quality.low"></option><option value="medium" data-t="quality.medium"></option><option value="high" data-t="quality.high"></option></select></div>
     <!-- the sky's moment: now, or one chosen in the route's local time (desktop/page/sky-time.js); the web keeps its
          fixed sky -->
     <div class="field hidden" id="skyField"><label for="skyMode" data-t="sky.label"></label>
