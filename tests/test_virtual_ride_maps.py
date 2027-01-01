@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from collections import Counter
 from numbers import Real
 from pathlib import Path
 from unittest import mock
@@ -536,7 +537,7 @@ class MapsTests(SimpleTestCase):
         # not, so some on the way to the Cosmostation were drawn yellow and white (the maintainer, 2026-12-31). Concrete
         # blocks as the film has them: the ones by the mudflow dam there are yellow and black, and were made black and
         # white with the rails (the maintainer, 2027-01-01). A rail and a block have more of their first colour
-        painted = {"white": 0, "yellow": 0}
+        white, yellows = 0, Counter()
         for route in _routes():
             for edge in [e for road in (route, *route.get("roads", [])) for e in road.get("edges", [])]:
                 banded = edge["k"] == "pipe" and isinstance(edge.get("c"), list)  # a barrier of pipes, in two colours
@@ -557,8 +558,12 @@ class MapsTests(SimpleTestCase):
                     self.assertTrue(min(second) > 200 and edge["stripes"] == [1, 1], what)
                     continue
                 self.assertTrue((yellow[0] or min(first) > 200) and max(second) < 60, what)
-                painted["yellow" if yellow[0] else "white"] += 1
-        self.assertGreater(min(painted.values()), 20, painted)
+                white += not yellow[0]
+                yellows[route["id"]] += yellow[0]
+        self.assertGreater(white, 20)
+        # the yellow ones of the dam's road and of the Eastern Bypass, which three routes ride
+        for route, rows in {"kosmostantsiya": 16, "granfondo-big": 7, "shirokaya-shchel": 7, "small-ring": 7}.items():
+            self.assertGreaterEqual(yellows[route], rows, route)
 
     def _band(self, edge, what):
         # a racetrack's: paint and a kerb on the road's shoulder, never on the road itself, or, as its tyre marks do,
