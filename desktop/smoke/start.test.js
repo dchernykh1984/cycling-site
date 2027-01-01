@@ -1141,8 +1141,9 @@ describe('a newer version of the app', () => {
   }
 });
 
-// Chromium's own stand-in for the computer's Bluetooth, told by the browser's DevTools session: no radio is asked
-describe('a strap lost in the menu', () => {
+// Chromium's own stand-in for the computer's Bluetooth, told by the browser's DevTools session: no radio is asked. The
+// engine for an old macOS has none
+describe('a strap lost in the menu', { skip: !!process.env.SMOKE_ENGINE }, () => {
   const ADDRESS = '0A:00:00:00:00:01', HEART = '0000180d-0000-1000-8000-00805f9b34fb', NAME = 'HRM Pro';
   let app, page, tell;
 
