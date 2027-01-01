@@ -43,9 +43,10 @@
     }).catch(function () { say(""); });
   } else if (name === "Linux") say(/aarch64|arm64/.test(ua) ? "arm64" : /x86_64/.test(ua) ? "x64" : /i\d86/.test(ua) ? "x86" : "");
   else {
-    // Safari keeps macOS's version to itself, but by Apple's release notes its own 15.0 to 16.0 run on macOS 10.15 to 12
-    // alone, and 18 on needs macOS 13
-    var safari = parseFloat((/Version\/(\d+\.\d+)\S* Safari\//.exec(ua) || [])[1]);
-    say("", safari >= 18 ? MACOS : safari >= 15 && safari <= 16 ? 12 : NaN);
+    // Safari and Firefox name a macOS up to 10.14 and call every later one 10.15; but by Apple's release notes Safari's
+    // own up to 16.0 run on macOS 12 and older alone, and 18 on needs macOS 13
+    var early = (/Mac OS X 10[._](1[1-4])/.exec(ua) || [])[1], safari = parseFloat((/Version\/(\d+\.\d+)\S* Safari\//.exec(ua) || [])[1]);
+    if (early) say("x64", +("10." + early));
+    else say("", safari >= 18 ? MACOS : safari <= 16 ? 12 : NaN);
   }
 })();

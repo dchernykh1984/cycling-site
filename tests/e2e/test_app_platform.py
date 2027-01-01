@@ -35,9 +35,9 @@ def _chip(architecture: str, bitness: str = "64", wow64: bool = False, system: s
     return {"architecture": architecture, "bitness": bitness, "wow64": wow64, "platformVersion": system}
 
 
-def _safari(version: str) -> tuple:
-    """A Mac's Safari: every one names macOS 10.15.7 and an Intel Mac, its own version alone is its own."""
-    return SAFARI.replace("26.1", version) % "Macintosh; Intel Mac OS X 10_15_7", 0, None, None
+def _safari(version: str, system: str = "10_15_7") -> tuple:
+    """A Mac's Safari: every one names an Intel Mac, and macOS 10.15.7 for any from 10.15 on."""
+    return SAFARI.replace("26.1", version) % f"Macintosh; Intel Mac OS X {system}", 0, None, None
 
 
 def _file(name: str) -> str:
@@ -60,6 +60,8 @@ CASES = {
     "mac-intel-12": ((CHROME, 0, "macOS", _chip("x86", system="12.7.6")), "macOS 12.7, Intel", "mac-x64-old-macos"),
     "mac-catalina": ((CHROME, 0, "macOS", _chip("x86", system="10.15.7")), "macOS 10.15, Intel", "mac-x64-old-macos"),
     "mac-mojave": ((CHROME, 0, "macOS", _chip("x86", system="10.14.6")), "macOS 10.14, Intel", None),
+    "safari-mojave": (_safari("14.1.2", "10_14_6"), "macOS 10.14, Intel", None),
+    "firefox-high-sierra": ((FIREFOX % "Macintosh; Intel Mac OS X 10.13", 0, None, None), "macOS 10.13, Intel", None),
     "linux-x64": ((CHROME, 0, "Linux", _chip("x86")), "Linux, x64", "linux-x64"),
     "android": ((CHROME_ANDROID, 5, "Android", _chip("")), "Android", None),
     "chromeos": ((CHROME, 0, "Chrome OS", _chip("x86")), "ChromeOS", None),
@@ -101,8 +103,8 @@ def test_a_processor_the_browser_keeps_to_itself_is_asked_of_the_reader(page: Pa
 
 @pytest.mark.parametrize(
     "mac",
-    [FIREFOX_MAC, _safari("14.1.2"), _safari("16.1"), _safari("17.6"), (CHROME, 0, "macOS", None)],
-    ids=["firefox", "safari-14", "safari-16.1", "safari-17", "a-refusal"],
+    [FIREFOX_MAC, _safari("16.1"), _safari("17.6"), (CHROME, 0, "macOS", None)],
+    ids=["firefox", "safari-16.1", "safari-17", "a-refusal"],
 )
 def test_a_mac_whose_macos_the_browser_does_not_give_away_is_told_the_file_for_an_old_one_too(page: Page, mac: tuple):
     """These run on macOS older than the app's engine takes and on newer ones (issue #833)."""
@@ -111,11 +113,11 @@ def test_a_mac_whose_macos_the_browser_does_not_give_away_is_told_the_file_for_a
     assert _said(page, mac) == f"{apple}; {intel} (Apple menu, About This Mac)."
 
 
-@pytest.mark.parametrize("version", ["15.0", "15.6.1", "16.0"])
+@pytest.mark.parametrize("version", ["14.1", "15.6.1", "16.0"])
 def test_a_safari_of_an_old_macos_alone_names_its_file_for_intel_and_tells_an_apple_chip_to_update(
     page: Page, version: str
 ):
-    """By Apple's release notes these run on macOS 10.15 to 12, on either chip, and call every Mac an Intel one."""
+    """By Apple's release notes these run on no macOS after 12, on either chip, and they call every Mac an Intel one."""
     told = "Intel: mac-x64-old-macos.zip; Apple chip: update the system first (Apple menu, About This Mac)."
     assert _said(page, _safari(version)) == f"Your system: macOS 10.15\u201312. {told}"
 
