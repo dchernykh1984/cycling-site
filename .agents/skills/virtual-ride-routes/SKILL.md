@@ -147,7 +147,7 @@ way only is seen from behind there.
 - A film or a photo is held against the drawing for its things, not for its shades (the maintainer, 2027-01-01): each thing
   there, looking as it does and standing where it does. A sunny day's film with one colour correction and an overcast day's
   with another differ by themselves: no time goes on tuning a shade to a frame, and a shade alone is no finding. What a
-  rule gives a colour -- a barrier, a bend's boards -- keeps that colour.
+  rule gives a colour -- a steel rail, a bend's boards -- keeps that colour.
 - Prefer, in order: the maintainer's own tracks (GPX, FIT) and photos; OpenStreetMap; SRTM through
   OpenTopoData; public articles and photos for heights and looks; satellite imagery only to check
   where things are.
@@ -656,14 +656,17 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
     height of its top -- in the films it stands over the barrier. Along a bend's outside with no `way`, both ways read it.
     Its arrows are red and white, as the rules have them, on every route, even where a film shows black on yellow: painted
     by the film, the Cosmostation's top looked wrong to the maintainer (2026-12-28).
-  - *A barrier's paint worn or in glare.* A road's barriers are black and white, as the traffic rules mark them (GOST R
-    51256-2018, 2.5: two metres of white to one of black, `RAIL_STRIPES`; a block white between its black ends), on
-    every route: paint a film shows faded, burnt out by the sun or yellow is drawn as if it had never faded (the
-    maintainer, 2026-12-31: drawn by the film, some on the way to the Cosmostation were yellow and white). A railing red
-    and white in life stays so, a metre of each (`"stripes": [1, 1]`, Olympus). Steel or concrete with no paint on it
-    stays bare: before a row is called so, look at it from near by and in the film's rear camera, where blocks white
-    from the front were black and white. Nor does one place's barrier go on to the next: Al-Farabi's median had the
-    yellow bands of the bridge before it, where a later film has a beam of bare steel (review, 2027-01-01).
+  - *A rail's paint worn or in glare.* A road's steel rails are black and white, as the traffic rules mark them (GOST R
+    51256-2018, 2.5: two metres of white to one of black, `RAIL_STRIPES`), on every route: paint a film shows faded, burnt
+    out by the sun or yellow is drawn as if it had never faded (the maintainer, 2026-12-31: drawn by the film, some on the
+    way to the Cosmostation were yellow and white). Black fades to yellow, white does not (the maintainer, 2027-01-01):
+    yellow beside white is black that has faded, yellow beside black is yellow.
+  - *Concrete blocks are as the film shows them*: yellow between black ends, white between black ends, or whitewashed
+    whole. Made black and white with the rails, the yellow ones by the mudflow dam were wrong (the maintainer,
+    2027-01-01). A block's end in the shade beside its sunlit side reads as a black stripe from afar: look from near by.
+  - *A railing of another look stays so*: red and white in life, a metre of each (`"stripes": [1, 1]`, Olympus); steel or
+    concrete with no paint on it, bare. Nor does one place's barrier go on to the next: Al-Farabi's median had the yellow
+    bands of the bridge before it, where a later film has a beam of bare steel (review, 2027-01-01).
   - *A told colour lost in the app.* The app picks a house's front, brick among them, by the house itself: a kiosk told
     grey came out in red brick. A house with a `c` of its own is never of brick (`windows.js`); look at each on High.
   - *A check that knew one width.* Two tests took every shoulder for 2.5 m and missed trees standing in cells: ask the
