@@ -111,3 +111,26 @@ jobs:
             | while read -r draft; do gh release delete "${draft}" --yes; done
           gh release create "${TAG}" zips/*.zip \
             --title "Virtual Ride ${VERSION}" --notes-file desktop/release-notes.txt --target "${HEAD_NOW}"
+
+  # Old builds only take up room, a gigabyte a release (issue #835): the ten newest of the app's releases stay, and the
+  # ten newest artifacts of each name; the older ones go, the tags stay, which the next version is counted from. By the
+  # names' beginnings, so that the packs' releases, which the app fetches from, are never among them
+  keep-ten-builds:
+    needs: release
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - name: Delete all but the ten newest releases and builds
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release list --limit 1000 --exclude-drafts --json tagName,publishedAt \
+            --jq '[.[] | select(.tagName | startswith("desktop-v"))] | sort_by(.publishedAt) | reverse | .[10:][].tagName' |
+            while read -r tag; do gh release delete "$tag" --yes; sleep 1; done
+          gh api --paginate --slurp "repos/$GH_REPO/actions/artifacts?per_page=100" |
+            jq -r '[.[].artifacts[] | select(.name | startswith("zips-"))] | group_by(.name)[] | sort_by(.created_at) | reverse | .[10:][].id' |
+            while read -r id; do gh api -X DELETE "repos/$GH_REPO/actions/artifacts/$id"; sleep 1; done

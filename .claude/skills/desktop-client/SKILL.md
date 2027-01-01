@@ -392,6 +392,9 @@ worked out anew every 40 m.
   alone: Electron finds its helper apps by it.
 - Of two merges one after the other only the later is released (`desktop-release.yml` cancels the earlier run); a
   word a person reads in release notes is one line per paragraph -- GitHub breaks a release's text at every newline.
+- Only the ten newest releases of the app stay, and the ten newest builds of each system: each release deletes the older
+  ones (`keep-ten-builds`; issue #835). A release whose tag does not begin with `desktop-v` is never deleted: one that
+  must stay, as the packs' do, is named otherwise.
 - A Bluetooth device needs the app's own chooser (`select-bluetooth-device`); Linux needs Chromium's experimental switch.
 - The app has no `navigator.bluetooth.getDevices()`: the page's "Connect automatically" works there through the
   app's own search (`Sensors.appSearch` -> `desktop.searchDevices` -> `main.js` answers `select-bluetooth-device`
