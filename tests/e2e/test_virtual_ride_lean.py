@@ -190,23 +190,62 @@ def test_a_rider_steers_over_to_another_lane_leaning_into_it_then_out_of_it(page
 
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("faster", [1, 2, 4, 6])  # m/s
-def test_one_who_comes_up_on_another_is_beside_them_before_their_wheels_meet(page: Page, live_server, faster: int):
+@pytest.mark.parametrize("staggered", [False, True])
+def test_one_who_comes_up_on_others_is_beside_them_before_their_wheels_meet(
+    page: Page, live_server, faster: int, staggered: bool
+):
     """Steering over takes a second and more, sliding over took half: moving out as late as before, one 4 m/s faster was
-    0.2 m from the other's line as their wheels met."""
+    0.2 m from the other's line as their wheels met. Behind two, the second 3 m on and on the next lane, they moved out
+    behind the second, changed their mind and swung back through the first."""
     _ride(page, live_server, "center")
     apart = page.evaluate(
-        """faster => {
-          const b = another('Child', 1500, 1), out = []; me.rank = 2; me.s = 1470;
-          advanceRide = dt => { b.v = 9; me.v = 9 + faster; [me, b].forEach(r => { r.s += r.v * dt; }); };
-          for (let i = 0; i < 2400 && me.s < b.s + 1; i++) {
-            drawFrame(1000 / 60);
-            const wheels = me.vis.s > b.vis.s - PACK.row + .12; // the front one of mine by their back one
-            if (wheels) out.push(Math.abs(me.vis.lane - b.vis.lane));
+        """([faster, staggered]) => {
+          const others = [another('Child', 1500, 1)], out = []; me.rank = 2; me.s = 1470;
+          if (staggered) {
+            others.push(another('Parent', 1503, 3));
+            others[1].vis = { s: 1503, lane: me.lane - PACK.lat, back: 0, side: 0, pull: 0, v: 9 };
+          }
+          for (let i = 0; i < 2400 && me.s < 1505 + 9 * i / 60; i++) {
+            others.forEach(b => { b.v = 9; b.s += b.v / 60; }); me.v = 9 + faster; me.s += me.v / 60;
+            drawRidersApart(1 / 60, false);
+            others.forEach(b => { // the front wheel of one by the other's back one
+              if (Math.abs(me.vis.s - b.vis.s) < PACK.row - .12) out.push(Math.abs(me.vis.lane - b.vis.lane));
+            });
           }
           return [Math.min(...out), out.length]; }""",
-        faster,
+        [faster, staggered],
     )
     assert apart[1] > 3 and 0.5 < apart[0] < 1, apart
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_bunch_sorts_itself_out_with_nobody_ridden_through_and_nobody_thrown_about(page: Page, live_server):
+    """Seven off the line at once, each to a speed of their own: pairs of them were drawn in one another for 10 to 18
+    seconds of the first minute (#783)."""
+    _ride(page, live_server, "center")
+    seen = page.evaluate(
+        """() => [
+            [8.1, 9.4, 8.8, 10.2, 9, 9.9, 8.5], [8, 8.4, 9.9, 9.1, 8.7, 10.3, 9.5], [9, 8.2, 8.6, 8.4, 9.6, 9.3, 10]
+          ].map(speeds => {
+            bots.length = 0; me.vis = null; me.rank = 0;
+            const all = [me, ...speeds.slice(1).map((_, i) => another(`Child ${i}`, 1500, i + 1))];
+            all.forEach(r => { r.s = 1500; r.v = 0; }); drawRidersApart(0, true);
+            let through = 0, moved = 0, most = 0;
+            for (let t = 0; t < 60; t += 1 / 30) {
+              all.forEach((r, i) => { r.v = speeds[i] * (1 - Math.exp(-t / 6)); r.s += r.v / 30; });
+              drawRidersApart(1 / 30, false);
+              all.forEach((a, i) => {
+                moved = Math.max(moved, Math.abs(a.vis.side)); most = Math.max(most, Math.abs(a.vis.pull));
+                all.slice(0, i).forEach(b => {
+                  if (Math.abs(a.vis.s - b.vis.s) < 1.68 && Math.abs(a.vis.lane - b.vis.lane) < .45) through++;
+                });
+              });
+            }
+            return { through, moved, leant: Math.atan(most / PHYS.g) * 180 / Math.PI };
+          })"""
+    )
+    assert all(go["moved"] > 0.3 for go in seen), seen  # they do pass one another
+    assert all(go["through"] == 0 and go["leant"] < 9 for go in seen), seen
 
 
 @pytest.mark.django_db(transaction=True)

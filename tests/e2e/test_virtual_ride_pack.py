@@ -74,6 +74,57 @@ def test_a_lone_rider_keeps_their_lane_and_one_who_comes_up_on_another_is_drawn_
 
 
 @pytest.mark.django_db(transaction=True)
+def test_nobody_goes_over_to_a_lane_across_one_who_rides_beside_them(page: Page, live_server):
+    """Held up by a slower rider with others on both sides, a rider was drawn over to the next free lane through one of
+    them (issue #783): they wait behind, until they would be drawn more than PACK.wait from their metres."""
+    _trainer_in_its_menu(page, live_server)
+    seen = page.evaluate(
+        """() => {
+            const lanes = packLanes({ route: { width: 14 } }), own = keepLane(14);
+            const rider = (s, over, back = 0) => (
+                { r: { lane: own, v: 9, vis: { lane: own - over * PACK.lat, back } }, s, rank: 0 });
+            const spot = (back, ...others) => {
+                const p = rider(100, 0, back), at = packRiders([p, ...others], lanes).get(p.r);
+                return [Math.round((own - at.lane) / PACK.lat), +(at.s - 100).toFixed(2)];
+            };
+            const both = (...at) => at.flatMap(s => [rider(s, 1), rider(s, -1)]), file = [0, 1, 2].map(
+                i => rider(101 - i / 10, 0, -1.8 * i));
+            return { free: spot(0, file[0]), beside: spot(0, file[0], ...both(100)),
+                clear: spot(0, file[0], ...both(97)), long: spot(-4.7, ...file, ...both(100, 98, 96.1)) };
+        }"""
+    )
+    # lanes over to the left and metres back: past on the left; held behind; past again once nobody is beside them
+    assert seen["free"] == seen["clear"] == [1, 0] and seen["beside"] == [0, -0.9], seen
+    assert seen["long"] == [1, 0], seen  # behind a file of three they would be 4.7 m back: over all the same
+
+
+@pytest.mark.django_db(transaction=True)
+def test_one_held_behind_another_goes_over_first_and_only_then_forward(page: Page, live_server):
+    """Held a metre back by the wheel ahead, a rider whose way over came free shot forward at once and went over inside
+    the one ahead, for a second (issue #783)."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate("() => { $('#bots').value = '0'; settings.mode = 'race'; routeSel = 'center'; startRace(); }")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    seen = page.evaluate(
+        """() => {
+            const b = newRider('Child', 0x888888, 75, 1501, me.lane); b.ch = charById('aybar'); b.rank = 0;
+            addRiderModel(b, b.ch); bots.push(b); me.rank = 1; me.s = 1500.1; me.v = b.v = 9;
+            const drawn = back => ({ s: 0, lane: me.lane, back, side: 0, pull: 0, v: 9 });
+            me.vis = drawn(b.s - PACK.row - me.s); b.vis = drawn(0);
+            const beside = [];
+            for (let i = 0; i < 240; i++) {
+                me.s += 9 / 60; b.s += 9 / 60; drawRidersApart(1 / 60, false);
+                if (b.vis.s - me.vis.s < 1.68) beside.push(Math.abs(me.vis.lane - b.vis.lane));
+            }
+            return { nearest: Math.min(...beside), frames: beside.length, back: me.vis.back,
+                over: Math.abs(me.vis.lane - b.vis.lane) };
+        }"""
+    )
+    assert seen["frames"] > 60 and seen["nearest"] > 0.3, seen
+    assert seen["back"] == pytest.approx(0) and seen["over"] == pytest.approx(0.7, abs=0.02), seen
+
+
+@pytest.mark.django_db(transaction=True)
 def test_the_start_s_riders_stand_on_a_grid_and_ride_with_the_physics_they_had(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
     page.evaluate(
