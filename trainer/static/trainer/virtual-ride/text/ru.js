@@ -749,7 +749,7 @@ const TEXT_RU = {
     "ev.catWomen": "Женщины",
     "ev.stravaLink": "Ссылка на Strava",
     "mp.startsOn": "Старт {when}",
-    "mp.raceMode": "Режим",
+    "mp.raceMode": "Вид гонки",
     "mp.modeGroup": "Групповая гонка",
     "mp.modeItt": "Раздельный старт",
     "mp.raceGap": "Интервал между категориями, с",
