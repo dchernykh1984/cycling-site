@@ -581,7 +581,8 @@ are derived from those rides and shown on Training's Records, the profile keepin
 the ride's records window leads there; rides in demo mode
 are kept but never count, in a guest's totals on the page too (the maintainer, 2026-12-09). The page's own list of the member's rides names each as the profile does -- a workout, a free ride,
 a ride together, a group race, a time trial; a race alone by its route and place -- marks wind and the kilometre a
-ride from further on started at (`tests/e2e/test_virtual_ride_kinds.py`). The mode's box "Wind" sets a wind -- the bearing it blows from, one of
+ride from further on started at (`tests/e2e/test_virtual_ride_kinds.py`). The route's box "Wind", at the foot of its section
+(#786; in the mode's until 2027-01-02), sets a wind -- the bearing it blows from, one of
 eight, and its speed, 1-30 m/s, the most a smart trainer can be told -- kept with the other settings (in the
 browser, and with a member's account): the air drags each rider by their speed through it, the wind's share along
 their way (the side wind is left out) -- a tailwind faster than the rider pushes, and only a safety net of 500 km/h
