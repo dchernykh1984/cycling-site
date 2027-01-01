@@ -158,6 +158,34 @@ def test_the_start_s_riders_stand_on_a_grid_and_ride_with_the_physics_they_had(p
 
 
 @pytest.mark.django_db(transaction=True)
+def test_others_who_ride_by_a_countdown_are_moved_as_evenly_as_in_a_ride(page: Page, live_server):
+    """Everybody was packed anew at each of a countdown's frames, those who ride by it too: of two passing one another
+    both changed lanes in one frame as they were abreast, and their lean jumped with each speed the site told (#783)."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate("() => { $('#bots').value = '0'; settings.mode = 'free'; routeSel = 'center'; startRace(); }")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    seen = page.evaluate(
+        """() => {
+            const others = ['Child', 'Parent'].map((name, i) => {
+                const b = newRider(name, 0x888888, 75, 1490 - 4 * i, me.lane); b.ch = charById('aybar');
+                b.rank = i + 1; b.v = 8 + 2 * i; addRiderModel(b, b.ch); bots.push(b); return b;
+            });
+            me.s = 1500; drawRidersApart(1 / 60, true);
+            let over = 0, told = 0;
+            for (let i = 0; i < 300; i++) {
+                const was = others.map(b => ({ ...b.vis }));
+                if (i === 200) others[0].v = 10;
+                others.forEach(b => { b.s += b.v / 60; }); drawRidersApart(1 / 60, true);
+                others.forEach((b, k) => { over = Math.max(over, Math.abs(b.vis.lane - was[k].lane));
+                    told = Math.max(told, Math.abs(b.vis.v - was[k].v)); });
+            }
+            return { over, told, passed: others[1].s > others[0].s, side: PACK.side / 60 };
+        }"""
+    )
+    assert seen["passed"] and seen["over"] <= seen["side"] + 1e-6 and seen["told"] < 0.1, seen
+
+
+@pytest.mark.django_db(transaction=True)
 def test_among_a_crowd_only_the_nearest_are_drawn(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
     page.evaluate("() => { $('#bots').value = '0'; settings.mode = 'race'; routeSel = 'center'; startRace(); }")

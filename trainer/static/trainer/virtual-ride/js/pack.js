@@ -149,7 +149,7 @@ function drawRidersApart(dt, standing) {
   // a time trial's ghosts ride routes of their own: drawn where they are, through anyone
   bots.forEach(b => { if (b.ghost) b.vis = { s: b.s, lane: b.lane, back: 0, side: 0, pull: 0, v: easedV(b, dt) }; });
   const all = [me].concat(bots.filter(b => !b.ghost));
-  if (standing) all.forEach(r => { r.vis = null; }); // the start's grid: by the order they came in alone, on every page
+  if (standing) all.forEach(r => { if (!r.v) r.vis = null; }); // the start's grid: by the order they came in alone, on every page
   const placed = packRiders(all.map(r => ({ r, s: at(r.s), rank: r.rank != null ? r.rank : LATE_RANK })), lanes, T.half && ((s, lane) => onTheRoad(T, s, lane)));
   all.forEach(r => {
     const p = placed.get(r), back = p.s - at(r.s), lane = onTheRoad(T, r.s + back, p.lane); // behind their own metres
