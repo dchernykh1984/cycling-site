@@ -902,7 +902,7 @@ def test_what_is_pressed_under_the_checkpoints_stays_in_its_place_as_their_list_
 
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("size", _SCREENS, ids=["phone", "computer"])
-def test_a_race_gathered_or_cancelled_moves_nothing_the_reader_has_in_view(page: Page, live_server, size):
+def test_a_race_gathered_or_cancelled_keeps_group_rides_where_the_reader_has_them(page: Page, live_server, size):
     """(review) A race gathered puts its own checkpoints in the list, and cancelled the member's back: with Medeu's
     list over it the race's card went off the screen as it was gathered."""
     page.set_viewport_size({"width": size[0], "height": size[1]})

@@ -116,6 +116,8 @@ function fillPoints(sel, pts, key) {
 // `draw` may change the route's lines and the checkpoints' list, over what the reader is at: what they pressed (`held`),
 // or the last of the two sections' headers under them that is on the screen or past it, keeps its place -- a race's card
 // went off the screen as it was gathered (review)
+// shortcut: with Group rides' header in sight under them, the mode's own controls move as a race comes or goes by
+// itself; hold the section touched last once that is met on a ride
 function inPlace(draw, held) {
   const setup = $('.setup'), top = el => el.getBoundingClientRect().top, end = setup.getBoundingClientRect().bottom;
   const at = held || [$('#hMp'), $('#hMode')].find(h => top(h) < end), was = at && top(at);
