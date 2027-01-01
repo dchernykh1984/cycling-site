@@ -28,7 +28,7 @@ function markedRoad(T, route) {
              at a car's height)
      cut     the face of a slope cut away for the road, h metres high, uneven: c the rock's colour -- on it, its land's own;
              lean: so many metres back for one up (CUT_LEAN), an earth bank's more than a rock's
-     blocks  concrete blocks end to end: c its colour, or two, a block's middle and its ends, white and black
+     blocks  concrete blocks end to end: c its colour, or two, a block's middle and its ends, white or yellow and black
      wall    h metres high -- "rim": up to a cutting's --, thick (.3): c; of: "stone" of rough stones, "ashlar" of blocks in
              rows, "tyres" of tyres piled up, "mural" painted all along, c its colours, the ground's first; cap: so many metres of its top standing out a little; taper: rising from nothing over so many metres at its
              ends; level: its top even, h over the highest ground under it, and its foot deeper, as a spillway's step
