@@ -1221,7 +1221,8 @@ bushes, boulders, and stones set half into the face of an earth bank or a scree,
 the traffic rules mark them (GOST R 51256-2018, 2.5: two metres of white to one of black along a rail, its white no grey
 on the side away from the sun; a concrete block white between its black ends), whatever a film shows: paint worn, in
 glare or yellow there is drawn as if it had never faded (the maintainer, 2026-12-31); steel and concrete with no paint
-on them stay bare (`tests/test_virtual_ride_maps.py`). A rock face is part of the slope it is
+on them stay bare, and the railing red and white in life, on Olympus, is so here, a metre of each
+(`tests/test_virtual_ride_maps.py`). A rock face is part of the slope it is
 cut from (the maintainer, 2026-12-26: Ushkonyr's first crags stood apart from their mountain, the river running into
 them): where the slope behind comes up as high its top runs on to it, turned the colour its land has there, and its ends turn into it, by a
 valley both ends go down under the ground, the road's level ground goes on under its foot, so that no slope comes out through it, and no
