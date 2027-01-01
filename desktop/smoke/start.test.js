@@ -470,6 +470,15 @@ describe('the app with no site', () => {
     await page.waitForFunction(() => window.appReady === true, null, { timeout: 60000 });
     assert.deepEqual(await heard(), [false, 0.05]);
   });
+
+  test('the menu\'s music plays by itself where the account\'s settings arrive before the app\'s part of the page has run', async () => {
+    // (#823 review) the site may answer first: what would start the music as they arrive is not listening yet
+    await page.evaluate(() => replaceSettings({ ...settings, musicVol: 0 }, {}));
+    await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => replaceSettings({ ...settings, musicVol: 20 }, {}), { once: true }));
+    await page.reload();
+    await page.waitForFunction(() => window.appReady === true, null, { timeout: 60000 });
+    assert.deepEqual(await page.evaluate(() => { const m = document.querySelector('#music'); return [m.paused, m.volume]; }), [false, 0.1]);
+  });
 });
 
 describe('a ride under way and the menu', () => {
