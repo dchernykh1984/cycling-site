@@ -106,7 +106,7 @@ class SegmentsGrantTests(TestCase):
         self.assertFalse(strava.reads_segments(StravaConnection.objects.get(user=self.user)))
         said = gettext(
             "Strava (%(athlete)s) is connected for your rides, but did not allow reading your efforts on "
-            "segments, so the virtual ride has no live segments. Connect again and keep that permission on."
+            "segments, so the virtual ride has no Strava segments. Connect again and keep that permission on."
         ) % {"athlete": "Anna R"}
         self.assertIn(said, self.said(page))
         self.assertFalse(self.client.get(f"{API}/me").json()["strava_segments"])
@@ -114,7 +114,7 @@ class SegmentsGrantTests(TestCase):
     def test_segments_without_the_upload_permission_connect_nothing_and_say_why(self):
         page = _connecting(self.client, f"read,{strava.SEGMENTS_SCOPE}", segments="1")
         said = gettext(
-            "Strava did not allow uploading activities: the live segments come with the Strava connection "
+            "Strava did not allow uploading activities: the segments come with the Strava connection "
             "for your rides, which needs it. Connect again and keep both permissions on."
         )
         self.assertIn(said, self.said(page))

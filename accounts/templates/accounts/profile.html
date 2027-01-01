@@ -348,7 +348,7 @@
                     else's Strava beside one's own -- are told apart before one is taken back (the review of #592).{% endcomment %}
                     <div class="border-top pt-2" id="service-{{ provider.id }}">
                         <strong>{{ provider.name }}</strong>
-                        <div class="small text-muted">{% if provider.rides is None %}{% trans "Sign-in to this site." %}{% else %}{% trans "Sign-in to this site, your virtual rides sent there and the live segments." %}{% endif %}</div>
+                        <div class="small text-muted">{% if provider.rides is None %}{% trans "Sign-in to this site." %}{% else %}{% trans "Sign-in to this site, your virtual rides sent there and Strava segments in a ride." %}{% endif %}</div>
                         {% for account in provider.accounts %}
                         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-1">
                             <div class="small text-success-emphasis">{% trans "Connected:" %}
