@@ -242,3 +242,20 @@ def test_a_sensor_that_does_not_come_in_is_said_once_in_a_ride_however_often_it_
         "name => [t('dev.lost', { name }), t('dev.lostWhy', { name, msg: t('dev.noAnswer') })]", STRAP
     )
     assert page.evaluate("said") == words
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_sensor_being_connected_comes_in_though_the_page_is_hidden_and_shown_meanwhile(page: Page, live_server):
+    _with_sensors(page, live_server)
+    page.evaluate("name => { air.finds = [name]; air.devices[name].deaf = true; }", STRAP)
+    page.click("#btnConnect")
+    page.wait_for_function("name => air.devices[name].waits.length === 1", arg=STRAP, polling=100)
+    page.evaluate(
+        """() => [true, false].forEach(hidden => {
+            Object.defineProperty(document, 'hidden', { value: hidden, configurable: true });
+            document.dispatchEvent(new Event('visibilitychange')); })"""
+    )
+    # a second try was begun beside the first, which ended as unanswered when the strap answered them both
+    page.evaluate("new Promise(done => setTimeout(done, 1500))")
+    page.evaluate("name => { air.devices[name].deaf = false; air.wake(name); }", STRAP)
+    _all_in(page, STRAP)
