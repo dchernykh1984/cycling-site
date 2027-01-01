@@ -423,6 +423,7 @@ class BLEDev {
       this.retries++;
       try { await this.connect(); this.pw = this.pc = null; Trainer.sent = Trainer.held = null; Sensors.cameIn(this, t('dev.back', { name: this.name })); if (phase === 'race') soundEvent('back'); break; } catch (e) {
         if (this.found) continue; // found anew, this try given up for it
+        if (this.manual) break; // taken off by the member while this try was under way
         // the frame it was tried in may never answer again: asked for in another, where the browser lets a page do it
         if (e.silent) Sensors.again({ id: this.dev.id });
         // the browser says nothing of why a link dropped, only why a try to connect again failed: its words, for diagnosis
