@@ -657,7 +657,8 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
     route: paint a film shows faded, burnt out by the sun or yellow is drawn as if it had never faded (the maintainer,
     2026-12-31: drawn by the film, some on the way to the Cosmostation were yellow and white). Steel or concrete with no
     paint on it stays bare: before a row is called so, look at it from near by and in the film's rear camera, where blocks
-    white from the front were black and white.
+    white from the front were black and white. Nor does one place's barrier go on to the next: Al-Farabi's median had the
+    yellow bands of the bridge before it, where a later film has a beam of bare steel (review, 2027-01-01).
   - *A told colour lost in the app.* The app picks a house's front, brick among them, by the house itself: a kiosk told
     grey came out in red brick. A house with a `c` of its own is never of brick (`windows.js`); look at each on High.
   - *A check that knew one width.* Two tests took every shoulder for 2.5 m and missed trees standing in cells: ask the
