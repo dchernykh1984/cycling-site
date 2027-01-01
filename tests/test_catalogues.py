@@ -101,6 +101,14 @@ def test_russian_says_how_far_was_ridden_with_no_proekhano():
     assert stem not in trainer.lower()
 
 
+@pytest.mark.parametrize("language", ["ru", "kk", "en"])
+def test_the_ride_s_page_sends_to_its_sections_by_name_not_by_number(language):
+    # "chosen in block 2" left the reader to count the sections (#786): they are named, as their headings are
+    blok = _word(0x0431, 0x043B, 0x043E, 0x043A)
+    words = Path(settings.BASE_DIR, f"trainer/static/trainer/virtual-ride/text/{language}.js").read_text("utf-8")
+    assert re.findall(rf"(?:{blok}\w*|block|section) \d|\d-{blok}\w*", words) == []
+
+
 def test_the_kazakh_catalogue_names_a_region_and_an_event_one_way():
     # A region is "aimaq" everywhere, never "olke", "onir" or the oblast's "oblys"; an event is "is-shara", and
     # "oqiga" (a happening) is kept only where the English speaks of stories or moments.

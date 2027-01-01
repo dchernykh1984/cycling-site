@@ -39,6 +39,22 @@ def test_group_rides_says_where_what_it_gathers_is_chosen(page: Page, live_serve
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["ru", "kk", "en"])
+def test_whose_workout_everyone_rides_is_read_whole_on_a_narrow_phone(page: Page, live_server, lang: str):
+    """Named by its section and not as "block 2", the choice ran past its dropdown on a phone."""
+    page.set_viewport_size({"width": 320, "height": 640})
+    _trainer_in_its_menu(page, live_server, lang)
+    page.click("#modeSeg [data-mode='plan']")
+    room, words = page.evaluate(
+        """() => { const s = $('#mpPlanFor'), look = getComputedStyle(s);
+            const c = document.createElement('canvas').getContext('2d'); c.font = look.font;
+            return [s.clientWidth - parseFloat(look.paddingLeft) - parseFloat(look.paddingRight),
+                Math.max(...[...s.options].map(o => c.measureText(o.text).width))]; }"""
+    )
+    assert 0 < words <= room, (words, room)
+
+
+@pytest.mark.django_db(transaction=True)
 def test_what_the_chosen_route_passes_stands_on_one_line_under_the_cards(page: Page, live_server):
     """In every card, the lists of sights pushed the start and the finish two screens down on a computer and four on a
     phone: one line under the cards names the chosen route and its sights, those told on the road."""

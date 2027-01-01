@@ -106,7 +106,7 @@ it is missing; rides together and races are listed and ridden as before.
   leave workouts together out unless the request names `protocol` 2 or more, as the page does.
 - **FR-007**: Through the API as on the page: `POST /api/v1/virtual-ride/groups` with `kind` "plan".
 - **FR-008**: One workout for all (the second scenario): block 3 offers "Each rides their own" or "All ride the one
-  picked in block 2" -- the member's own workout from Training or a ready one (`workout_id` or `ready_id` in
+  picked in block 2" (by its name, "Mode", since #786) -- the member's own workout from Training or a ready one (`workout_id` or `ready_id` in
   `POST /groups`, a workout together's alone, 422 otherwise; 404 for a workout not theirs). The group keeps a copy
   of its name and steps as gathered (`GroupRide.workout`); its card says "Everyone rides" and its name; each rider is
   given it in their own watts (`GroupOut.workout`: `training.steps.expand` with their FTP, `needs_ftp` when they have
