@@ -37,9 +37,10 @@ def _riding(page: Page, live_server, view: str) -> None:
     page.evaluate(_AT_SPEED, view)
     page.wait_for_function("phase === 'countdown'", polling=100)
     page.evaluate(_PLACE)
-    page.evaluate(
-        "() => { phase = 'race'; cdT = -1; setDemo(450); me.v = 7.5; for (let i = 0; i < 120; i++) drawFrame(16); }"
-    )
+    # no picture drawn, the places are all these tests read: hundreds of frames kept the browser's graphics busy for
+    # minutes after them, and the next tests' pages did not open
+    page.evaluate("() => { renderer.render = () => {}; phase = 'race'; cdT = -1; setDemo(450); me.v = 7.5; }")
+    page.evaluate("() => { for (let i = 0; i < 120; i++) drawFrame(16); }")
 
 
 def _steady(page: Page, view: str) -> list:
