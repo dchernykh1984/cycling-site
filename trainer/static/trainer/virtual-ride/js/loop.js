@@ -101,7 +101,7 @@ function rideStep(now) {
 // stood where they were, no reading having come (the maintainer, 2026-12-05: "1a", every ride) -- a stop in its track
 // and its files, each second of it a zero in its power log so that no peak spans it, and said on the way back
 function standStill(gap) {
-  if (phase === 'race') { raceT += gap; for (let i = 0; i < Math.floor(gap); i++) me.powerLog.push(0); }
+  if (phase === 'race') { raceT += gap; logPower(me, 0, gap); }
   me.v = 0;
   toast(t('ride.frozen', { t: fmtTime(gap) }), FROZEN_SAID_S);
 }
