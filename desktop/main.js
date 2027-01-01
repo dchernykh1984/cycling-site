@@ -137,9 +137,10 @@ ipcMain.handle('desktop:search-devices', async (event, asked) => {
   if (!isOwn(event.senderFrame && event.senderFrame.url) || !Array.isArray(asked) || quiet.busy || chooser) return false;
   const mine = quiet.start(event.sender, names);
   const timer = setTimeout(() => quiet.end(mine, ''), SEARCH_MS);
-  // a search that never answers must not keep the member's own chooser from opening: let go of after a little more
-  const last = setTimeout(() => quiet.free(mine), SEARCH_MS + SEARCH_GRACE_MS);
-  try { await event.sender.executeJavaScript(`Sensors.searched(${JSON.stringify(names)})`, true); } catch { /* the page went */ }
+  // a search that never answers must not keep the member's own chooser, nor the page's next search, from starting (issue
+  // #839): let go of after a little more
+  let last; const over = new Promise(done => { last = setTimeout(done, SEARCH_MS + SEARCH_GRACE_MS); });
+  await Promise.race([over, event.sender.executeJavaScript(`Sensors.searched(${JSON.stringify(names)})`, true).catch(() => {})]); // .catch: the page went
   clearTimeout(timer); clearTimeout(last);
   quiet.free(mine);
   return true;
@@ -738,7 +739,7 @@ function open(owner) {
   win.webContents.on('select-bluetooth-device', (event, list, callback) => { event.preventDefault(); if (!searchedQuietly(win.webContents, list, callback)) chooseDevice(win, list, callback); });
   // a page loaded anew, or gone, has no search under way: its quiet one let go of, so its next request is its own
   const contents = win.webContents; // held: a window gone has none to ask for
-  contents.on('did-start-loading', () => quiet.drop(contents));
+  contents.on('did-start-navigation', ({ isMainFrame, isSameDocument }) => { if (isMainFrame && !isSameDocument) quiet.drop(contents); }); // a frame of the page's own is no page anew
   contents.on('destroyed', () => quiet.drop(contents));
   win.on('focus', () => win.webContents.send('desktop:focus'));
   win.loadURL(pageAddress());
