@@ -618,6 +618,24 @@ describe('a ride with the headlight', () => {
     assert.notEqual(seen.top, 0x040310); // the kids' night's violet black (sky.js PALETTES.deep)
   });
 
+  test('a cloud leans with the world as the rider\'s eyes lean in a bend', async () => {
+    // (#783) its puffs stood upright on the screen under a horizon that leant. The clouds seen upside down, that picture
+    // turned back: the clouds as they are
+    const seen = await page.evaluate(() => {
+      const clouds = scene.getObjectByName('softClouds'), { centre, size } = clouds.geometry.attributes, N = 96, all = 4 * N * N;
+      const target = new THREE.WebGLRenderTarget(N, N), eye = new THREE.PerspectiveCamera(40, 1, 1, 1e5), at = new THREE.Vector3().fromBufferAttribute(centre, 0);
+      const shot = roll => {
+        const pixels = new Uint8Array(all); eye.position.set(at.x, at.y, at.z + size.getX(0)); eye.lookAt(at); eye.rotateZ(roll);
+        renderer.setRenderTarget(target); renderer.clear(); renderer.render(clouds, eye); renderer.readRenderTargetPixels(target, 0, 0, N, N, pixels); renderer.setRenderTarget(null);
+        return pixels;
+      };
+      const turned = pixels => pixels.map((_, i) => pixels[all - 4 - (i - i % 4) + i % 4]), apart = (a, b) => a.reduce((sum, v, i) => sum + Math.abs(v - b[i]), 0) / all;
+      const up = shot(0);
+      return { drawn: apart(up, turned(up)), off: apart(up, turned(shot(Math.PI))) };
+    });
+    assert.ok(seen.drawn > 3 && seen.off < 0.3, JSON.stringify(seen)); // of 255: a cloud is not the same upside down
+  });
+
   test('the kids\' deep space and glowing portal draw, and a real map\'s arches are left as they were', async () => {
     // (review, 2026-12-16) no kids' map is built here: their shaders are drawn once, small, apart from the ride -- a fault
     // in them reached no test

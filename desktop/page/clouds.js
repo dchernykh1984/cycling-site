@@ -49,7 +49,8 @@ export function startClouds(appSky) {
       'void main(){',
       '  vUv = position.xy; vColour = colour; vSeed = seed;',
       '  vec4 mvPosition = viewMatrix * vec4(centre, 1.0);',
-      '  mvPosition.xy += position.xy * size;', // a square turned to the eye
+      '  vec2 up = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xy);',
+      '  mvPosition.xy += mat2(up.y, -up.x, up) * (position.xy * size);', // a square turned to the eye, upright in the world: a rider's head leans in a bend
       '  vView = mvPosition.xyz; vDepth = -mvPosition.z;',
       '  gl_Position = projectionMatrix * mvPosition;',
       '#include <logdepthbuf_vertex>', '}',
@@ -68,8 +69,8 @@ export function startClouds(appSky) {
       '  float a = smoothstep(.06, .58, body);',
       '  if (a < .004) discard;',
       // lit as a ball is, softly, its bumps the noise\'s: the sun\'s side white, the far side a blue grey, grey underneath
-      '  vec3 N = normalize(vec3(vUv + (vec2(big, fine) - .5) * .5, sqrt(max(1.0 - r * r, 0.0)) + .25));',
-      '  vec3 L = normalize((viewMatrix * vec4(sunDir, 0.0)).xyz), U = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);',
+      '  vec3 L = normalize((viewMatrix * vec4(sunDir, 0.0)).xyz), U = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz); vec2 up = normalize(U.xy);',
+      '  vec3 N = normalize(vec3(mat2(up.y, -up.x, up) * (vUv + (vec2(big, fine) - .5) * .5), sqrt(max(1.0 - r * r, 0.0)) + .25));',
       '  vec3 col = mix(SHADE, LIT, clamp(dot(N, L) * .62 + .62, 0.0, 1.0));',
       '  col = mix(col, BASE, max(-dot(N, U), 0.0) * .85);',
       '  col *= tint * vColour;',
