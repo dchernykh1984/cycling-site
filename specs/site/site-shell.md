@@ -454,17 +454,18 @@ from the section, as a group ride's card is, and so are a race's checkpoints in 
 (`tests/e2e/test_virtual_ride_appearance.py`), and over them the view while riding, with the rider until 2027-01-02
 (#786), and in the desktop app alone the headlight, the lamps along the route, how the app draws on this computer and
 the date and time the sky shows -- now, or one chosen (2026-12-14) -- with the lines on where the rides go under them
-all;
-a 320 px phone never scrolls it sideways,
-whatever a remembered device is called or a menu has chosen, Safari included, and the route cards keep
-inside their section. Each section folds by its header, as the cabinet's do (the maintainer, 2026-12-09): the whole header is
-the button, a finger's 44 px, its chevron down while the section is open and aside while it is folded, and a folded
-section is its header alone; each is open until folded, and the folded ones are kept with the settings -- in the
-browser and with a member's account. A section the page opens to show what is in it -- the friends' one on a group's
-link, the mode's when a workout from intervals.icu has not loaded and holds the start -- is open for that visit alone
-(`tests/e2e/test_virtual_ride.py`). The mode offers a free ride, a workout and a race with opponents, in that order, and
-opens on the free ride (the maintainer, 2026-12-28): the race was the default until then, and stored settings cannot tell
-who picked it, so it is moved once and kept by whoever picks it again. Every field of its sections and their windows -- a dropdown, a number, a date or a
+all; a 320 px phone never scrolls it sideways, whatever a remembered device is called or a menu has chosen, Safari
+included, and the route cards keep inside their section, what the chosen route passes said on one line under them
+(#786; in every card until 2027-01-02, its start and finish two screens down on a computer and four on a phone;
+`tests/e2e/test_virtual_ride_setup_places.py`). Each section folds by its header, as the cabinet's do (the maintainer,
+2026-12-09): the whole header is the button, a finger's 44 px, its chevron down while the section is open and aside
+while it is folded, and a folded section is its header alone; each is open until folded, and the folded ones are kept
+with the settings -- in the browser and with a member's account. A section the page opens to show what is in it -- the
+friends' one on a group's link, the mode's when a workout from intervals.icu has not loaded and holds the start -- is
+open for that visit alone (`tests/e2e/test_virtual_ride.py`). The mode offers a free ride, a workout and a race with
+opponents, in that order, and opens on the free ride (the maintainer, 2026-12-28): the race was the default until then,
+and stored settings cannot tell who picked it, so it is moved once and kept by whoever picks it again.
+Every field of its sections and their windows -- a dropdown, a number, a date or a
 time, the Nearby table's figures and a group ride's own among them -- takes one look (the maintainer, 2026-12-23): the
 line's frame on the panel's colour, rounded 10 px, 14 px words; 44 px tall where a finger taps, at least 37 under a
 mouse (a date or a time a little taller by its own controls); one put out of use fainter. WebKit draws a dropdown

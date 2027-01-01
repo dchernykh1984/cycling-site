@@ -2,7 +2,7 @@
 about, what is changed rarely lower."""
 
 import pytest
-from playwright.sync_api import Page
+from playwright.sync_api import Page, expect
 
 from tests.e2e.test_virtual_ride import _trainer_in_its_menu
 
@@ -24,6 +24,45 @@ def test_each_setting_stands_in_the_section_it_is_about(page: Page, live_server)
             "id => [...document.querySelectorAll(`#${id} :is(select, input)[id]`)].map(e => e.id)", section
         )
         assert held == settings.split(), section
+
+
+@pytest.mark.django_db(transaction=True)
+def test_what_the_chosen_route_passes_stands_on_one_line_under_the_cards(page: Page, live_server):
+    """In every card, the lists of sights pushed the start and the finish two screens down on a computer and four on a
+    phone: one line under the cards names the chosen route and its sights, those told on the road."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate("pickRoute('medeu')")
+    line = page.locator("#routeSights")
+    for card in range(page.locator("#routes .route").count()):
+        page.locator("#routes .route").nth(card).click()
+        route, words, told = page.evaluate(
+            """() => { const r = ROUTES.find(x => x.id === routeSel), T = buildTrack(r);
+                return [r.name, r.desc, nearLandmarks(T).filter(l => sightTold(T, l)).map(l => l.name)]; }"""
+        )
+        expect(page.locator("#routes .route[aria-pressed=true] .desc")).to_have_text(words)
+        expect(line).to_have_text(f"{route}, on the way: {', '.join(told)}.")
+    at = page.evaluate("['#routes', '#routeSights', '#startFrom'].map(s => $(s).getBoundingClientRect().top)")
+    assert at == sorted(at), at
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("size", [(369, 499), (1240, 1300)], ids=["phone", "computer"])
+def test_the_way_round_just_chosen_stays_where_it_was_pressed(page: Page, live_server, size):
+    """The two ways of a ring have words of their own on its card and its sights in another order under it, all over the
+    choice of its way: that stays under the finger."""
+    page.set_viewport_size({"width": size[0], "height": size[1]})
+    _trainer_in_its_menu(page, live_server, lang="ru")
+    page.add_style_tag(content="* { overflow-anchor: none !important; }")  # Safari before 27 holds no scroll by itself
+    page.evaluate("() => { document.body.offsetHeight; return document.fonts.ready.then(() => true); }")
+    moved = page.evaluate(
+        """() => ROUTES.filter(r => r.both_ways).flatMap(r => { pickRoute(r.id);
+            const way = $('#routeWay'), top = () => way.getBoundingClientRect().top;
+            way.scrollIntoView({ block: 'center' });
+            return ['reverse', 'forward'].map(value => { const was = top();
+                way.value = value; way.dispatchEvent(new Event('change'));
+                return [routeSel, Math.round(top() - was)]; }); })"""
+    )
+    assert len(moved) >= 14 and all(abs(by) <= 1 for _, by in moved), moved
 
 
 @pytest.mark.django_db(transaction=True)
