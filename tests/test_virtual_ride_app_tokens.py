@@ -117,20 +117,32 @@ class AllowPageTests(TestCase):
         """An app on an English computer opened it in English for a member who reads the site in Russian (#822)."""
         asked = _asked(self.challenge)
         english = in_language(self.url, "en")
-        self.assertEqual(self.client.get(english, asked).status_code, 200)  # no language of theirs: the app's stays
+        # from the one that counts least: the app's, the browser's own, the one picked in it, the one the member keeps
+        self.assertEqual(self.client.get(english, asked).status_code, 200)
+        self.assertEqual(
+            self.client.get(english, asked, headers={"accept-language": "de-DE,de;q=0.9"}).status_code, 200
+        )
+        browsers = {"accept-language": "de, ru-RU;q=0.9, en;q=0.8"}
+        sent = self.client.get(english, asked, headers=browsers)
+        self.assertRedirects(sent, f"{in_language(self.url, 'ru')}?{urlencode(asked)}")
+        self.assertIn(
+            "no-store", sent["Cache-Control"]
+        )  # Safari kept such a redirect and sent its reader back for ever
         self.client.cookies[settings.LANGUAGE_COOKIE_NAME] = "kk"
-        self.assertRedirects(self.client.get(english, asked), f"{in_language(self.url, 'kk')}?{urlencode(asked)}")
+        sent = self.client.get(english, asked, headers=browsers)
+        self.assertRedirects(sent, f"{in_language(self.url, 'kk')}?{urlencode(asked)}")
         self.member.preferred_language = "ru"
         self.member.save()
-        # the one kept on the site over the one picked in this browser, and the page does not go round in circles
-        self.assertRedirects(self.client.get(english, asked), f"{in_language(self.url, 'ru')}?{urlencode(asked)}")
+        # the account's wins over the browser's, and the address is kept whole: what the app waits for is in it
+        sent = self.client.get(english, asked)
+        self.assertRedirects(sent, f"{in_language(self.url, 'ru')}?{urlencode(asked)}")
         for form in ({"allow": "1"}, {"deny": "1"}):  # a press is never lost to it
             self.assertIn(BACK, self.client.post(english, {**asked, **form})["Location"])
 
     def test_a_guest_meets_the_sign_in_in_the_language_picked_in_this_browser(self):
-        # none picked, or none of the site's: the app's own stays
-        for language, lands in ((None, "en"), ("kk", "kk"), ("xx", "en"), ("", "en")):
-            guest = Client()
+        # none picked, or none of the site's: the browser's own
+        for language, lands in ((None, "ru"), ("kk", "kk"), ("xx", "ru"), ("", "ru")):
+            guest = Client(headers={"accept-language": "ru,en;q=0.8"})
             if language is not None:
                 guest.cookies[settings.LANGUAGE_COOKIE_NAME] = language
             answer = guest.get(in_language(self.url, "en"), _asked(self.challenge), follow=True)
