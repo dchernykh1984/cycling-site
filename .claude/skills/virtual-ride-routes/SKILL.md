@@ -144,6 +144,10 @@ way only is seen from behind there.
   every reviewer is given their folder: the Small Ring was merged with no right edge line on its flyover -- it stands
   1.8 m from the kerb there, a mark's `strip` -- and the street under it on the land, both plain on two of
   their photos (2026-12-26).
+- A film or a photo is held against the drawing for its things, not for its shades (the maintainer, 2027-01-01): each thing
+  there, looking as it does and standing where it does. A sunny day's film with one colour correction and an overcast day's
+  with another differ by themselves: no time goes on tuning a shade to a frame, and a shade alone is no finding. What a
+  rule gives a colour -- a barrier, a bend's boards -- keeps that colour.
 - Prefer, in order: the maintainer's own tracks (GPX, FIT) and photos; OpenStreetMap; SRTM through
   OpenTopoData; public articles and photos for heights and looks; satellite imagery only to check
   where things are.
