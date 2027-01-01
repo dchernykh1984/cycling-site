@@ -9,6 +9,8 @@ from django.test import TestCase
 from django.utils import timezone
 
 from api.endpoints.virtual_ride import MAX_CONTROLS
+from calendar_app.draft import _venue_names
+from locations.models import Location
 from tests.test_virtual_ride_api import API, MemberClientMixin, _ride, _user
 from trainer.models import GroupRide, GroupRideMember, VirtualRide
 from trainer.records import route_names_by_language
@@ -94,3 +96,18 @@ class RenamedRouteTests(TestCase):
         self.assertEqual([*rides.exclude(route="center").values_list("route_name", flat=True)], new)
         self.assertEqual([*rides.filter(route="center").values_list("route_name", flat=True)], old)
         self.assertEqual([*GroupRide.objects.order_by("pk").values_list("route_name", flat=True)], new)
+
+    def test_the_start_place_of_a_renamed_route_is_the_one_its_next_event_looks_for(self):
+        # kept under the old name, the next event on the route added a second place beside it (issue #827, review)
+        renamed = importlib.import_module("trainer.migrations.0055_climbs_named_for_their_places")
+        now, places = route_names_by_language(), {}
+        old = {route: dict(zip(("ru", "kk", "en"), names, strict=True)) for route, names in renamed.RENAMED.items()}
+        for route, names in {**old, "center": now["center"]}.items():
+            said = _venue_names(names)
+            assert said is not None
+            fields = {f"name_{lang}": name for lang, name in said.items()}
+            places[route] = Location.add_root(name=said["ru"], **fields).pk
+        renamed.start_places_bear_the_new_names(apps, None)
+        for route, pk in places.items():
+            place = Location.objects.get(pk=pk)
+            self.assertEqual({lang: getattr(place, f"name_{lang}") for lang in now[route]}, _venue_names(now[route]))
