@@ -44,8 +44,11 @@ function packLanes(T) {
 // PACK.ahead (a rider coming up moves out before, not into, the other's wheel; twice as far ahead on a lane they would
 // go over to, or they changed their mind half way and swung back), nor -- for one drawn out -- back in front
 // of a rider close behind on their own lane (they stay out until clear); then their own lane, then the one they are on,
-// then the one towards the middle. And nobody goes over across one drawn beside them: they wait, up to PACK.wait back.
-// Sliding over took half a second and steering over takes two: so long were they in one another (issue #783).
+// then the one towards the middle. And nobody goes over across one drawn beside them: they wait behind. Sliding over took
+// half a second and steering over takes two: so long were they in one another (issue #783).
+// shortcut: one for whom no lane comes free is let forward through the one ahead, in a fifth of a second, as their own
+// metres come past; to be looked into again when bunches of dozens are common (packed by where they are drawn instead of
+// by their metres, more of them were in one another, and for longer).
 // Answers { s, lane } per rider, s the metres they are drawn at (their own, or rows back).
 // held(s, lane): where the road at s holds that lane, on a route whose road changes: two lanes it pushes into one another
 // are one there, or the third of three abreast was drawn inside the first on the 5.5 m up to the Cosmostation (review, 2026-12-27)
@@ -69,7 +72,9 @@ function packRiders(riders, lanes, held) {
       const gap = last[j] - PACK.row - p.s;
       return gap >= 0 && v > lastV[j] + PACK.closing && gap < times * Math.max(PACK.ahead, (v - lastV[j]) * PACK.soon);
     };
-    const far = Math.min(...lanes.map((lane, j) => (up(j, 2) || last[j] - PACK.row < p.s ? Infinity : Math.abs(lane - on)))); // to the nearest lane free
+    // how far over the nearest lane free is. shortcut: a lane is looked at twice that way ahead and no further, so round
+    // more than five abreast they still move out late; to be looked into with the one above
+    const far = Math.min(...lanes.map((lane, j) => (up(j, 2) || last[j] - PACK.row < p.s ? Infinity : Math.abs(lane - on))));
     let best = -1, bestS = -Infinity, bestCost = Infinity;
     const open = [];
     lanes.forEach((lane, j) => {
