@@ -278,10 +278,18 @@ def _numbers_of(ride: VirtualRide | ServiceRide) -> list[FtpValue | ThresholdHr]
 def _name_the_rides(user) -> None:
     """The estimates made before each kept its rides (issue #813) given theirs: those whose efforts come to that very
     number -- of the site's own alone, a service's history being mostly read later, or of all --, else every hard ride
-    of its 90 days."""
-    for value in FtpValue.objects.filter(user=user, kind=Kind.ESTIMATE, made_of=[]):
-        ref = reference(user, value.at) or 0
-        rides = _measured_rides(user, value.day - WINDOW, value.day)
+    of its 90 days. All read at once: a thousand days read from a service took five thousand queries (review)."""
+    values = list(FtpValue.objects.filter(user=user, kind=Kind.ESTIMATE, made_of=[]))
+    if not values:
+        return
+    ridden = _measured_rides(user, min(value.day for value in values) - WINDOW, max(value.day for value in values))
+    # what an estimate was measured against changes only as an FTP is accepted or read from a service
+    based = FtpValue.objects.filter(user=user, kind__in=(Kind.ACCEPTED, Kind.SERVICE)).values_list("at", flat=True)
+    refs = {at: reference(user, at) or 0 for at in based}
+    for value in values:
+        before = [at for at in refs if at <= value.at]
+        ref = refs[max(before)] if before else 0
+        rides = [ride for ride in ridden if value.day - WINDOW <= day_of(ride) <= value.day]
         made_of = [ride for ride in rides if rules.is_hard(peaks_of(ride), ref)]
         for some in ([ride for ride in rides if isinstance(ride, VirtualRide)], rides):
             best = _best_efforts(some, ref)
@@ -290,4 +298,4 @@ def _name_the_rides(user) -> None:
                 made_of = [ride for _, ride in best.values()]
                 break
         value.made_of = _names(made_of)
-        value.save(update_fields=["made_of"])
+    FtpValue.objects.bulk_update(values, ["made_of"], batch_size=500)
