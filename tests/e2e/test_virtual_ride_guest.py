@@ -57,8 +57,9 @@ def _signs_in(page: Page, link: str, user: User) -> Page:
 
 def _filled_in(tab: Page, user: User) -> Page:
     tab.locator("input[name='login']").fill(user.email)
+    # Enter, not the button: the site's font, come in the moment of the click, moved it away (CI, 2027-01-01)
     tab.locator("input[name='password']").fill(_PASSWORD)
-    tab.locator("form button[type='submit']").last.click()
+    tab.locator("input[name='password']").press("Enter")
     # till they are signed in: the ride's page, looked at while the site was at it, found a guest and asked no more
     tab.wait_for_url("**/virtual-ride/signed-in/", wait_until="commit")
     return tab
@@ -406,7 +407,7 @@ def test_a_browser_with_no_tabs_comes_back_from_the_sign_in_to_the_ride(page: Pa
     page.click("#resSignIn")
     page.locator("input[name='login']").fill(member.email)
     page.locator("input[name='password']").fill(_PASSWORD)
-    page.locator("form button[type='submit']").last.click()
+    page.locator("input[name='password']").press("Enter")
     expect(page.locator("#keepSaid")).to_have_text("You are signed in, the ride is saved to your profile.")
     assert list(VirtualRide.objects.values_list("user_id", flat=True)) == [member.pk]
 

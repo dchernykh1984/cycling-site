@@ -32,6 +32,8 @@ def test_signing_in_from_the_header_returns_to_the_event(page: Page, live_server
     page.goto(f"{live_server.url}/ru/calendar/{event.pk}/")
     page.locator("header, nav").get_by_role("link", name=log_in, exact=True).first.click()
     page.locator("input[name='login']").fill(user.email)
+    # Enter, not the button: the site's font, come in the very moment of the click, moved the button from under the
+    # mouse, and nothing was sent (CI, 2027-01-01)
     page.locator("input[name='password']").fill("testpass123!")
-    page.locator("form button[type='submit']").last.click()
+    page.locator("input[name='password']").press("Enter")
     expect(page).to_have_url(f"{live_server.url}/ru/calendar/{event.pk}/")
