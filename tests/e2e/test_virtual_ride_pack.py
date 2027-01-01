@@ -186,6 +186,22 @@ def test_others_who_ride_by_a_countdown_are_moved_as_evenly_as_in_a_ride(page: P
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_start_s_grid_is_laid_in_as_many_looks_as_it_has_riders(page: Page, live_server):
+    """All of them stand on one metre, and each looked at all the others for who is beside them: 61 ms a frame for a
+    thousand (#783)."""
+    _trainer_in_its_menu(page, live_server)
+    few, many = page.evaluate(
+        """() => [100, 400].map(n => {
+            let looks = 0; const own = keepLane(14);
+            packRiders(Array.from({ length: n }, (_, i) => (
+                { r: { get lane() { looks++; return own; } }, s: 500, rank: i })), packLanes({ route: { width: 14 } }));
+            return looks;
+        })"""
+    )
+    assert few >= 100 and many < few * 5, (few, many)
+
+
+@pytest.mark.django_db(transaction=True)
 def test_among_a_crowd_only_the_nearest_are_drawn(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
     page.evaluate("() => { $('#bots').value = '0'; settings.mode = 'race'; routeSel = 'center'; startRace(); }")
