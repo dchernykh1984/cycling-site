@@ -327,6 +327,9 @@ worked out anew every 40 m.
 - A thing a rider can see round, from a turn below or from far off past a bend, is a body closed all round: the snow
   banks were a strip, its face to the road alone, and hollow seen from anywhere else (the maintainer, 2026-12-18;
   `snowbanks.js` `closedRun`, a test counts every edge twice). On Cosmostation the strip had 3190 open edges.
+- An upright sheet lit by the sky, its normals turned up (a barrier's beam, `litFromAbove`), shades itself in teeth while
+  the sun stands near its line: the shadows' `normalBias` moves it along itself, not off itself. It casts its shadow from a
+  little behind it (`rails.js`, a `customDepthMaterial` with a polygon offset; review, 2027-01-01).
 - A far ridge's shade (`farsun.js`, medium and high) takes the sun's light -- the first directional light: the first
   casting a shadow on high, the first put into the scene on medium -- in every lit material, through an
   `onBeforeCompile` it adds to each (its program's key kept apart from the same material's without it) and a sweep that

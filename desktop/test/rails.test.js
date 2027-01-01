@@ -30,5 +30,8 @@ test('a route\'s rail is drawn in the colours its data gives it, so many metres 
   const sky = rail(['#9aa0a4']); sky.userData.sky = true; globalThis.litFromAbove = m => { m.userData.fromAbove = true; return m; }; globalThis.world = { ...world };
   appHooks.frame.forEach(f => f());
   assert.deepEqual([steel, sky].map(m => !!m.material.userData.fromAbove), [false, true]);
+  // and cast their shadow from a little behind themselves: normals turned up, they shaded themselves in teeth (review)
+  assert.deepEqual([steel, sky].map(m => m.customDepthMaterial?.polygonOffset || false), [false, true]);
+  assert.deepEqual([barrier, steel].map(m => m.material.specular.getHex() > 0), [false, true]); // paint has no shine: it greyed the black
   ['quality', 'appHooks', 'scenery', 'window', 'world', 'canvasTex', 'litFromAbove'].forEach(k => delete globalThis[k]);
 });
