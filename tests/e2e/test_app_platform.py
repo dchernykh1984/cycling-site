@@ -105,8 +105,8 @@ def test_a_processor_the_browser_keeps_to_itself_is_asked_of_the_reader(page: Pa
 
 @pytest.mark.parametrize(
     "mac",
-    [FIREFOX_MAC, _safari("16.1"), _safari("17.6"), (CHROME, 0, "macOS", None)],
-    ids=["firefox", "safari-16.1", "safari-17", "a-refusal"],
+    [FIREFOX_MAC, _safari("16.1"), _safari("17.6"), _safari("10.1.2", "10_10_5"), (CHROME, 0, "macOS", None)],
+    ids=["firefox", "safari-16.1", "safari-17", "safari-yosemite", "a-refusal"],
 )
 def test_a_mac_whose_macos_the_browser_does_not_give_away_is_told_the_file_for_an_old_one_too(page: Page, mac: tuple):
     """These run on macOS older than the app's engine takes and on newer ones (issue #833)."""
