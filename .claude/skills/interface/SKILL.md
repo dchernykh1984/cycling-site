@@ -184,6 +184,14 @@ One page for every device, no separate version for phones or tablets.
     - Check: `test_every_section_is_one_folding_card` in `tests/test_profile_sections.py` for the
       cabinet; review for the rest.
 
+15. **What is changed rarely stands lower.** A page of settings goes from what is chosen each time to what is set
+    once; inside a part, what matters most in use comes first.
+    - Why: someone who opens the page every day should not pass each time what they set on the first (the
+      maintainer, 2027-01-02, of the virtual ride's setup: the sensors are connected once and forgotten).
+    - Example: the ride's setup -- the route and the mode first, the devices fifth; of Appearance's lists, the
+      readings before the Nearby table's figures.
+    - Check: review.
+
 ## Look
 
 The look is described as qualities with a measure and patterns with a name, not as "like site X".
