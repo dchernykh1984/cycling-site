@@ -20,6 +20,22 @@ _ROOM_AND_WORDS = """s => { const free = s.cloneNode(true); s.after(free);
   free.style.cssText = 'position:absolute;width:max-content;max-width:none;min-width:0';
   return [s, free].map(e => e.getBoundingClientRect().width); }"""
 
+# every hint right under a control of its own: the control, how far the hint's words stand from the control's, and how
+# far from the next thing's under them, a control's further hints passed over (the Strava segments' state)
+_HINTS = """() => {
+  const drawn = e => { const r = document.createRange(); r.selectNodeContents(e);
+    return [...r.getClientRects()].filter(b => b.height); };
+  const top = e => Math.min(...drawn(e).map(b => b.top)), bottom = e => Math.max(...drawn(e).map(b => b.bottom));
+  const beside = (e, way) => { do e = e[way]; while (e && !drawn(e).length); return e; };
+  return [...document.querySelectorAll('#menu .hint')].filter(h => drawn(h).length).flatMap(h => {
+    const own = beside(h, 'previousElementSibling');
+    if (!own || !own.matches('label, .field, .cols')) return [];
+    let last = h, next;
+    while ((next = beside(last, 'nextElementSibling')) && next.matches('.hint, #segOpts')) last = next;
+    for (let e = last; !next && !e.matches('section'); e = e.parentElement) next = beside(e, 'nextElementSibling');
+    if (!next || top(next) < bottom(last)) return []; // the last of its column
+    return [[own.querySelector('input, select').id, top(h) - bottom(own), top(next) - bottom(last)]]; }); }"""
+
 
 @pytest.mark.django_db(transaction=True)
 def test_each_setting_stands_in_the_section_it_is_about(page: Page, live_server):
@@ -39,7 +55,7 @@ def test_group_rides_says_where_what_it_gathers_is_chosen(page: Page, live_serve
     for mode, button in (("free", "Gather a ride"), ("plan", "Gather a workout"), ("race", "Gather a race")):
         page.click(f"#modeSeg [data-mode='{mode}']")
         expect(page.locator("#mpCreate")).to_have_text(button)
-        expect(page.locator("#mpKindHint + .mp-create")).to_be_visible()
+        expect(page.locator("#mpKindHint + #mpGather > .mp-create")).to_be_visible()
         expect(page.locator("#mpKindHint")).to_have_text("A ride, a workout or a race is chosen in \u201cMode\u201d.")
 
 
@@ -125,3 +141,24 @@ def test_a_race_s_checkpoints_stand_under_its_mode_in_two_columns_on_a_computer(
     )
     assert at["under"] and at["held"] and at["down"] and not at["out"], at
     assert len(set(at["lefts"])) == columns and at["lefts"] == sorted(at["lefts"]), at["lefts"]
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("width, lang", [(1280, "ru"), (390, "ru"), (296, "kk")])
+def test_a_hint_stands_nearer_to_its_own_control_than_to_the_next(page: Page, live_server, width: int, lang: str):
+    """A box's hint stood 23 px under its words and 17 over the next box's, and read as the next one's; of a ride
+    gathered, two boxes stood together over both their hints (the maintainer, 2027-01-02)."""
+    page.set_viewport_size({"width": width, "height": 900})  # the last is the page inside the site on a 320 px phone
+    _trainer_in_its_menu(page, live_server, lang)
+    page.evaluate(
+        """() => { // an organizer on a site with a Discord bot gathers a race for the calendar: every box is offered
+          Records.me = { authenticated: true, organizes: true, discord_rooms: true, user_id: 1 };
+          $('#mpDelay').value = 'at'; settings.mode = 'race'; renderPlanEditor();
+          ['#windOn', '#segOn'].forEach(b => { if (!$(b).checked) $(b).click(); });
+          $('#btAuto').closest('label').classList.remove('hidden'); // where the browser reaches devices
+        }"""
+    )
+    hints = {control: (own, following) for control, own, following in page.evaluate(_HINTS)}
+    boxes = {"mpEvent", "mpDiscord", "mpRaceDraft", "btAuto", "hrvOn", "segOn", "segLaps"}
+    assert boxes | {"startFrom", "finishAt"} <= hints.keys(), hints
+    assert [control for control, (own, following) in hints.items() if own >= following] == [], hints

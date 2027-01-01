@@ -263,6 +263,8 @@ second page.
   skins. `2.75rem` is 44px at the browser's default 16px.
 - A slim control gets its 44px from an invisible layer around it, not by growing; keep rows of
   controls far enough apart that those layers do not overlap.
+- A hint stands nearer to its own control than to what comes next, a box's right under its box: between
+  two boxes it read as the next one's (the maintainer, 2027-01-02).
 - A button that toggles says whether it is on: `aria-pressed` (a period kind) or `aria-expanded`
   (the filter panel), changed by the same script that changes its look.
 - A hover style sits under `@media (hover: hover)`: on a phone `:hover` sticks after a tap, and the
