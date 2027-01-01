@@ -62,6 +62,10 @@ window.appRocks = startRocks(); // a mountain road's stones and drifts of snow
 window.appVolcano = startVolcano(window.appSky); // a kids' map's volcano as a mountain of rock, its lava alight
 window.appGrass = startGrass(); // tufts of grass round the rider on a real map's green land
 startSounds(window.appSky); // a zone's night, and each thing's sound where it stands (audio/sound.js the rest)
+// the menu's music from the app's start, and again as an account's settings arrive, at the volume they keep (#823): a
+// browser lets a page sound from its first touch only, the app lets its own sound at once
+appHooks.filled.push(playMusic);
+playMusic();
 // the app's version, the setup page's last line on every system: the menu names it on a Mac alone (the maintainer, 2026-12-25)
 const version = Object.assign(document.createElement('p'), { id: 'appVersion', className: 'attr', textContent: `Virtual Ride ${window.desktop.version}` });
 document.querySelector('.setup-in').append(version);
