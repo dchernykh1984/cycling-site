@@ -42,7 +42,7 @@ web trainer's own files (`trainer/static/trainer/`), served over `app://trainer/
 ## Shared code
 
 The ride's views are shared (`js/camera.js` `VIEWS`; the maintainer, 2026-12-14): first person swaying with the pedals,
-first person held steady (`steady`: no bob, no lean, no roll, the bars still but in a bend), the near camera, the far one -- the
+first person held steady (`steady`: no bob, no lean, no roll, the bars still but for the bike's lean), the near camera, the far one -- the
 button and V in that order. A view's name in the setup page's select has about 125 px of text at 14 px (a `.field`'s
 170 px column): the steady one is "No sway" there, after "First person", and its toast says it whole.
 A rider leans into a bend and into another lane (issue #783; the maintainer, 2026-12-30): `leanOf` (`js/pack.js`) works

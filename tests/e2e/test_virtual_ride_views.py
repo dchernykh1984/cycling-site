@@ -138,7 +138,7 @@ def test_the_steady_first_person_holds_the_camera_still_at_the_eyes_as_the_swayi
     page: Page, live_server
 ):
     """(the maintainer, 2026-12-14) first person in two: the swaying one bobs, leans and rolls with the pedals, the
-    steady one -- the next press of the button -- none of it, the bars still too but for a bend's lean."""
+    steady one -- the next press of the button -- none of it, the bars still too but for the bike's lean."""
     _riding(page, live_server, "fpv")
     swaying = page.evaluate(_HELD, 60)
     page.click("#btnView")

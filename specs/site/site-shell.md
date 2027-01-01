@@ -805,7 +805,7 @@ Each figure, bike and all, is drawn at its rider's height -- the model is a ride
 menu's preview and on the road, as the settings they type or their account brings say, and another member beside them at that member's own height, which their page sends
 with where they are, never at the height of the page drawing them (`tests/e2e/test_virtual_ride_female.py`).
 A ride has four views (the maintainer, 2026-12-03 and 2026-12-14): first person, swaying as a rider's head does at the
-pedals; first person held steady -- no bob, no lean to either side, no roll, the bars still but in a bend; a near camera behind and
+pedals; first person held steady -- no bob, no lean to either side, no roll, the bars still but for the bike's lean; a near camera behind and
 the far one; the HUD's button and V go round them in that order, and the setup page names its four; the one chosen last, in a ride or on
 the setup page, is kept, and the next ride starts in it (the maintainer, 2026-12-04). The near camera is half as far
 from the rider's middle (1.1 m up) as the far one -- 3.25 m back and 1.7 m up against 6.5 m and 2.3 m -- and
