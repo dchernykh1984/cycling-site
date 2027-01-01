@@ -129,7 +129,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           gh release list --limit 1000 --exclude-drafts --json tagName,publishedAt \
-            --jq '[.[] | select(.tagName | startswith("desktop-v"))] | sort_by(.publishedAt) | reverse | .[10:][].tagName' |
+            --jq '[.[] | select(.tagName | test("^desktop-v[0-9]"))] | sort_by(.publishedAt) | reverse | .[10:][].tagName' |
             while read -r tag; do gh release delete "$tag" --yes; sleep 1; done
           gh api --paginate --slurp "repos/$GH_REPO/actions/artifacts?per_page=100" |
             jq -r '[.[].artifacts[] | select(.name | startswith("zips-"))] | group_by(.name)[] | sort_by(.created_at) | reverse | .[10:][].id' |
