@@ -31,6 +31,9 @@ def test_a_track_is_read_by_its_points_times_each_second_s_power_its_own():
     # points a second and a quarter apart, as a slow page laid them, then a pause of a minute, one second ridden of it
     track = [[t, 0, 0, 0, 0, 0, w, 0, 0] for t, w in ((1.25, 100), (2.5, 200), (3.75, 300), (5, 400), (65, 500))]
     assert by_second(track) == [100, 175, 250, 325, 400, 500]
+    # an hour ridden, a pause after its second second: the tenths of its times add up a hair short of whole seconds
+    hour = [1, 2, *(round(7.1 + i, 1) for i in range(3598))]
+    assert len(by_second([[t, 0, 0, 0, 0, 0, 200, 0, 0] for t in hour])) == 3600
 
 
 class CommandTests(TestCase):
