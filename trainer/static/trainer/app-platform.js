@@ -45,7 +45,7 @@
   else {
     // Safari and Firefox name a macOS up to 10.14 and call every later one 10.15; but by Apple's release notes Safari's
     // own up to 16.0 run on macOS 12 and older alone, and 18 on needs macOS 13
-    var early = (/Mac OS X 10[._](1[1-4])/.exec(ua) || [])[1], safari = parseFloat((/Version\/(\d+\.\d+)\S* Safari\//.exec(ua) || [])[1]);
+    var early = (/Mac OS X 10[._](1[1-4])/.exec(ua) || [])[1], safari = parseFloat((/10_15.*Version\/(\d+\.\d+)\S* Safari\//.exec(ua) || [])[1]);
     if (early) say("x64", +("10." + early));
     else say("", safari >= 18 ? MACOS : safari <= 16 ? 12 : NaN);
   }
