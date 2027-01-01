@@ -223,6 +223,44 @@ def test_one_who_comes_up_on_others_is_beside_them_before_their_wheels_meet(
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("route", ["dragon-volcano", "flower-kitties", "ushkonyr", "center"])  # 2, 3, 4 and more lanes
+def test_with_somebody_ahead_on_every_lane_nobody_is_gone_through_where_there_is_room_to_go_round(
+    page: Page, live_server, route: str
+):
+    """One right ahead, the others some metres further on, on every other lane: all the lanes were as good then and the
+    rider's own the best. Already out beside the one they were passing, they swung back in through them, or they moved
+    out only as the wheels met and went through them for more than a second (review of #783)."""
+    _asked(page, live_server)
+    seen = page.evaluate(
+        """id => {
+          lay(window.route(id)); const lanes = [], there = lane => onTheRoad(world.T, 1000, lane);
+          packLanes(world.T).forEach(l => { // those the road has room for where they ride
+            if (lanes.every(o => Math.abs(there(o) - there(l)) > .6)) lanes.push(l);
+          });
+          const rider = (rank, s, v, lane) => (
+            { rank, s, v, lane, vis: { s, lane, back: 0, side: 0, pull: 0, v } });
+          return [1, 2, 3, 4].flatMap(faster => [3, 5, 7, 9, 12].map(further => {
+            me = rider(99, 970, 9 + faster, lanes[0]);
+            bots = lanes.map((lane, i) => rider(i, i ? 1000 + further : 1000, 9, lane));
+            const inside = bots.map(() => 0);
+            while (me.s < bots[bots.length - 1].s + 5) {
+              [me, ...bots].forEach(r => { r.s += r.v / 30; }); drawRidersApart(1 / 30, false);
+              bots.forEach((b, i) => {
+                const by = Math.abs(me.vis.s - b.vis.s), aside = Math.abs(me.vis.lane - b.vis.lane);
+                if (by < 1.68 && aside < .45) inside[i] += 1 / 30;
+              });
+            }
+            return { faster, further, first: inside[0], others: Math.max(...inside.slice(1)) };
+          }));
+        }""",
+        route,
+    )
+    assert [go for go in seen if go["first"] > 0.05] == [], "through the one right ahead"
+    roomy = [go for go in seen if go["further"] >= 3 + 2 * go["faster"]]
+    assert len(roomy) >= 8 and [go for go in roomy if go["others"]] == [], "through one further on"
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_bunch_sorts_itself_out_with_nobody_ridden_through_and_nobody_thrown_about(page: Page, live_server):
     """Seven off the line at once, each to a speed of their own: pairs of them were drawn in one another for 10 to 18
     seconds of the first minute (#783)."""

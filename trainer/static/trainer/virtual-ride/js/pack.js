@@ -42,13 +42,15 @@ function packLanes(T) {
 // they came in (the start's grid). The front one first, each on the lane that lets them furthest forward, never closer
 // than a row behind the one drawn last on it. Of lanes as good: not one where they would ride up on a slower rider within
 // PACK.ahead (a rider coming up moves out before, not into, the other's wheel; twice as far ahead on a lane they would
-// go over to, or they changed their mind half way and swung back), nor -- for one drawn out -- back in front
-// of a rider close behind on their own lane (they stay out until clear); then their own lane, then the one they are on,
-// then the one towards the middle. And nobody goes over across one drawn beside them: they wait behind. Sliding over took
-// half a second and steering over takes two: so long were they in one another (issue #783).
-// shortcut: one for whom no lane comes free is let forward through the one ahead, in a fifth of a second, as their own
-// metres come past; to be looked into again when bunches of dozens are common (packed by where they are drawn instead of
-// by their metres, more of them were in one another, and for longer).
+// go over to, or they changed their mind half way and swung back; where every lane has one, the lane whose one they come
+// up on last), nor -- for one drawn out -- back in front of a rider close behind on their own lane (they stay out until
+// clear); then their own lane, then the one they are on, then the one towards the middle. And nobody goes over across one
+// drawn beside them: they wait behind. Sliding over took half a second and steering over takes two: so long were they in
+// one another (issue #783).
+// shortcut: one for whom no lane comes free, or not in time, is let forward through the one ahead as their own metres come
+// past: in a fifth of a second if held back till then, in up to a second and a half where the next one rides close before
+// the one just passed; to be looked into again when bunches of dozens are common (packed by where they are drawn instead
+// of by their metres, more of them were in one another, and for longer).
 // Answers { s, lane } per rider, s the metres they are drawn at (their own, or rows back).
 // held(s, lane): where the road at s holds that lane, on a route whose road changes: two lanes it pushes into one another
 // are one there, or the third of three abreast was drawn inside the first on the 5.5 m up to the Cosmostation (review, 2026-12-27)
@@ -67,14 +69,14 @@ function packRiders(riders, lanes, held) {
       const off = (drawnOn(q) - on) * Math.sign(lane - on);
       return Math.abs(drawnAt(q) - drawnAt(p)) < PACK.row && off > half && off < Math.abs(lane - on) + half;
     }));
-    // whether they would ride up on the one drawn last on a lane within so many times that way
-    const up = (j, times) => {
-      const gap = last[j] - PACK.row - p.s;
-      return gap >= 0 && v > lastV[j] + PACK.closing && gap < times * Math.max(PACK.ahead, (v - lastV[j]) * PACK.soon);
+    // in how many seconds they ride up on the one drawn last on a lane, if within so many times that way; else never
+    const upIn = (j, times) => {
+      const gap = last[j] - PACK.row - p.s, by = v - lastV[j];
+      return gap >= 0 && by > PACK.closing && gap < times * Math.max(PACK.ahead, by * PACK.soon) ? gap / by : Infinity;
     };
     // how far over the nearest lane free is. shortcut: a lane is looked at twice that way ahead and no further, so round
     // more than five abreast they still move out late; to be looked into with the one above
-    const far = Math.min(...lanes.map((lane, j) => (up(j, 2) || last[j] - PACK.row < p.s ? Infinity : Math.abs(lane - on))));
+    const far = Math.min(...lanes.map((lane, j) => (upIn(j, 2) < Infinity || last[j] - PACK.row < p.s ? Infinity : Math.abs(lane - on))));
     let best = -1, bestS = -Infinity, bestCost = Infinity;
     const open = [];
     lanes.forEach((lane, j) => {
@@ -82,7 +84,8 @@ function packRiders(riders, lanes, held) {
       open.push(x);
       const mine = Math.abs(x - on) < half, s = Math.min(p.s, last[j] - PACK.row) - (across(x) ? PACK.wait : 0);
       let cost = Math.abs(lane - own) * .1 + (mine ? 0 : .05) + j * 1e-4;
-      if (up(j, mine ? 1 + PACK.each * clamp(far / PACK.lat - 1, 0, 4) : 2)) cost += 2; // riding up on them
+      const meet = upIn(j, mine ? 1 + PACK.each * clamp(far / PACK.lat - 1, 0, 4) : 2);
+      if (meet < Infinity) cost += 2 + 2 / (1 + meet); // riding up on them: of lanes that all have one, where it is last
       if (!mine && Math.abs(lane - own) < half && behind(lane)) cost += 1; // back in front of one
       if (s > bestS + 1e-6 || (Math.abs(s - bestS) <= 1e-6 && cost < bestCost)) { best = j; bestS = s; bestCost = cost; }
     });
