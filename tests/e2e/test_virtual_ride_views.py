@@ -115,17 +115,19 @@ def test_a_switch_in_a_pause_puts_the_camera_there_at_once(page: Page, live_serv
     assert seen[:2] == [True, "chase"] and abs(seen[2][0] - far[0]) < 0.1, (seen, far)
 
 
-# the camera against the figure's eyes, over to the inside of a bend as it leans (#783), each frame of 16 ms: [metres
-# off them, the camera's roll in radians, the bars' roll]
+# the camera against the figure's eyes -- over to the inside of a bend as it leans (#783), the steady view's upright
+# over the wheels --, each frame of 16 ms: [metres off them, the camera's roll in radians, the bars' but for the bike's
+# lean: half of it in the swaying view, all of it in the steady one]
 _HELD = """frames => {
   const out = [], e = new THREE.Euler(0, 0, 0, 'YXZ');
   for (let i = 0; i < frames; i++) {
     drawFrame(16);
     const vm = me.vis || me, o = riderPos(vm, {}), h = look.h * ((playerAvatar.ch && playerAvatar.ch.size) || 1);
-    const over = h * Math.sin(playerAvatar.g.rotation.z), up = h * Math.cos(playerAvatar.g.rotation.z);
+    const bike = playerAvatar.g.rotation.z, [head, hands] = viewMode === 'steady' ? [0, bike] : [bike, bike / 2];
+    const over = h * Math.sin(head), up = h * Math.cos(head);
     const eyes = new THREE.Vector3(o.px + o.rx * over, o.py + up, o.pz + o.rz * over);
     e.setFromQuaternion(camera.quaternion);
-    out.push([camera.position.distanceTo(eyes), e.z, bars.rotation.z]);
+    out.push([camera.position.distanceTo(eyes), e.z, bars.rotation.z + hands]);
   }
   return out;
 }"""
@@ -136,7 +138,7 @@ def test_the_steady_first_person_holds_the_camera_still_at_the_eyes_as_the_swayi
     page: Page, live_server
 ):
     """(the maintainer, 2026-12-14) first person in two: the swaying one bobs, leans and rolls with the pedals, the
-    steady one -- the next press of the button -- none of it, the bars still too."""
+    steady one -- the next press of the button -- none of it, the bars still too but for a bend's lean."""
     _riding(page, live_server, "fpv")
     swaying = page.evaluate(_HELD, 60)
     page.click("#btnView")
@@ -146,4 +148,4 @@ def test_the_steady_first_person_holds_the_camera_still_at_the_eyes_as_the_swayi
     worst = [max(abs(row[i]) for row in rows) for rows in (swaying, steady) for i in range(3)]
     # swaying: some millimetres off the eyes and a third of a degree of roll at the pedals' beat; steady: none
     assert worst[0] > 0.003 and worst[1] > 0.003 and worst[2] > 0.003, worst
-    assert worst[3] < 1e-4 and worst[4] < 1e-3 and worst[5] == 0, worst
+    assert worst[3] < 1e-4 and worst[4] < 1e-3 and worst[5] < 1e-9, worst

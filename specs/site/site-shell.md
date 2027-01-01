@@ -805,7 +805,7 @@ Each figure, bike and all, is drawn at its rider's height -- the model is a ride
 menu's preview and on the road, as the settings they type or their account brings say, and another member beside them at that member's own height, which their page sends
 with where they are, never at the height of the page drawing them (`tests/e2e/test_virtual_ride_female.py`).
 A ride has four views (the maintainer, 2026-12-03 and 2026-12-14): first person, swaying as a rider's head does at the
-pedals; first person held steady -- no bob, no lean to either side, no roll, the bars still; a near camera behind and
+pedals; first person held steady -- no bob, no lean to either side, no roll, the bars still but in a bend; a near camera behind and
 the far one; the HUD's button and V go round them in that order, and the setup page names its four; the one chosen last, in a ride or on
 the setup page, is kept, and the next ride starts in it (the maintainer, 2026-12-04). The near camera is half as far
 from the rider's middle (1.1 m up) as the far one -- 3.25 m back and 1.7 m up against 6.5 m and 2.3 m -- and
@@ -821,9 +821,10 @@ A rider leans into a bend (issue #783; the maintainer, 2026-12-30), whoever they
 squared times the bend's curve stands to their weight, worked out as they ride, no further than 27 degrees -- at 28 a road
 bike's pedal, at its lowest, is on the road --, begun a little before the bend and over a little after it, so that it
 comes and goes evenly; nobody is slowed down by it. In first person the world leans instead, by half the bike's
-angle (the maintainer, 2026-12-31), and the bars before the eyes by the other half; held steady, it stands level; either
-way the eyes go over to the bend's inside with the rider's head. Another member's speed, told anew with each answer of the
-site, is evened out for it (`tests/e2e/test_virtual_ride_lean.py`, `desktop/test/bikes.test.js`).
+angle (the maintainer, 2026-12-31), the bars before the eyes by the other half, and the eyes go over to the bend's inside
+with the rider's head; held steady, the camera does not lean at all, neither its world nor its place upright over the
+wheels, and the bars alone do, as far as the bike (the maintainer, 2027-01-01). Another member's speed, told anew with each
+answer of the site, is evened out for it (`tests/e2e/test_virtual_ride_lean.py`, `desktop/test/bikes.test.js`).
 Snapshots (the maintainer, 2026-12-16): the HUD's camera button and P take one at once, the ride going on, in every kind
 of ride -- the screen as it is, the scene and everything over it in the ride: the profile, the map, the plates, the
 Strava plate, the plan; no date stamp and no settings. A flash says one was taken, after it, and the button counts them,
