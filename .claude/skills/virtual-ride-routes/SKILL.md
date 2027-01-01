@@ -657,11 +657,12 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
     Its arrows are red and white, as the rules have them, on every route, even where a film shows black on yellow: painted
     by the film, the Cosmostation's top looked wrong to the maintainer (2026-12-28).
   - *A barrier's paint worn or in glare.* A road's barriers are black and white, as the traffic rules mark them (GOST R
-    51256-2018, 2.5: two metres of white to one of black, `RAIL_STRIPES`; a block white between its black ends), on every
-    route: paint a film shows faded, burnt out by the sun or yellow is drawn as if it had never faded (the maintainer,
-    2026-12-31: drawn by the film, some on the way to the Cosmostation were yellow and white). Steel or concrete with no
-    paint on it stays bare: before a row is called so, look at it from near by and in the film's rear camera, where blocks
-    white from the front were black and white. Nor does one place's barrier go on to the next: Al-Farabi's median had the
+    51256-2018, 2.5: two metres of white to one of black, `RAIL_STRIPES`; a block white between its black ends), on
+    every route: paint a film shows faded, burnt out by the sun or yellow is drawn as if it had never faded (the
+    maintainer, 2026-12-31: drawn by the film, some on the way to the Cosmostation were yellow and white). A railing red
+    and white in life stays so, a metre of each (`"stripes": [1, 1]`, Olympus). Steel or concrete with no paint on it
+    stays bare: before a row is called so, look at it from near by and in the film's rear camera, where blocks white
+    from the front were black and white. Nor does one place's barrier go on to the next: Al-Farabi's median had the
     yellow bands of the bridge before it, where a later film has a beam of bare steel (review, 2027-01-01).
   - *A told colour lost in the app.* The app picks a house's front, brick among them, by the house itself: a kiosk told
     grey came out in red brick. A house with a `c` of its own is never of brick (`windows.js`); look at each on High.
