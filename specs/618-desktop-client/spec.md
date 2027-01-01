@@ -589,6 +589,7 @@ opens on a list of the three and Guest, and each picks their own.
   kept, whatever their age: a release that comes out deletes the older ones (the maintainer, 2027-01-01; issue #835).
   Their tags MUST stay, which the next version is counted from, and the packs' releases MUST NOT be touched. The
   app's button of the download page MUST open the newest release's: the one a window names may be gone by then.
+  GitHub itself drops an artifact after 90 days.
 - **FR-DSK-063**: The site MUST link to the releases from the cabinet's virtual rides section and mention the app in
   one line on the virtual ride page.
 - **FR-DSK-064**: The app MUST carry its fonts: offline it looks as online.

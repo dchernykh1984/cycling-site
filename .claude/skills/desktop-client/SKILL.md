@@ -116,10 +116,10 @@ worked out anew every 40 m.
   the same app on Electron 32, the last that runs on Catalina (`oldMacosElectron` in `package.json`); no security fixes
   come for it. `npm run dist:old-macos` builds it; `npm run smoke:old-macos` runs the smoke test on that engine, in CI
   too. So whatever the page or the app uses must work in Chromium 128 and Electron 32 as well; where it cannot, ask the
-  maintainer whether to go round it or to stop making that file. The oldest macOS of the usual file is `MACOS` in
-  `lib/updates.js` and in the site's `app-platform.js`, and in the release's notes (a test holds them together): raise it
-  a release before an engine that needs a newer macOS, since an installed app picks its next file by the number it was
-  built with.
+  maintainer whether to go round it or to stop making that file: its last one is then deleted ten releases later
+  (FR-DSK-080). The oldest macOS of the usual file is `MACOS` in `lib/updates.js` and in the site's `app-platform.js`,
+  and in the release's notes (a test holds them together): raise it a release before an engine that needs a newer
+  macOS, since an installed app picks its next file by the number it was built with.
 - The app updates itself (the maintainer, 2026-12-26; FR-DSK-061): the rules in `lib/updates.js`, the order in `main.js`
   (`update`, `handOver`, `finishUpdate`), the window `update.html`. The zip is unpacked into `.virtual-ride-*` beside the
   app; the new version, started from there, waits for the old one to go and takes its place. What the two say to each
@@ -394,7 +394,9 @@ worked out anew every 40 m.
   word a person reads in release notes is one line per paragraph -- GitHub breaks a release's text at every newline.
 - Only the ten newest releases of the app stay, and the ten newest builds of each system: each release deletes the older
   ones (`keep-ten-builds`; issue #835). A release whose tag does not begin with `desktop-v` is never deleted: one that
-  must stay, as the packs' do, is named otherwise.
+  must stay, as the packs' do, is named otherwise, and made with `--latest=false`: the app's button of the download
+  page opens the latest. A clean-up that ends red has harmed nothing: the release is out, and the next one deletes the
+  rest. Never "Re-run all jobs" there: it releases the same app again under the next number.
 - A Bluetooth device needs the app's own chooser (`select-bluetooth-device`); Linux needs Chromium's experimental switch.
 - The app has no `navigator.bluetooth.getDevices()`: the page's "Connect automatically" works there through the
   app's own search (`Sensors.appSearch` -> `desktop.searchDevices` -> `main.js` answers `select-bluetooth-device`
