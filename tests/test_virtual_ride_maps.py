@@ -537,13 +537,14 @@ class MapsTests(SimpleTestCase):
         painted = {"rail": 0, "blocks": 0}
         for route in _routes():
             for edge in [e for road in (route, *route.get("roads", [])) for e in road.get("edges", [])]:
-                if edge["k"] not in painted or "c" not in edge:
+                banded = edge["k"] == "pipe" and isinstance(edge.get("c"), list)  # a barrier of pipes, in two colours
+                if not (banded or edge["k"] in painted) or "c" not in edge:
                     continue
                 what, told = (route["id"], edge), edge["c"] if isinstance(edge["c"], list) else [edge["c"]]
                 colours = [[int(c[i : i + 2], 16) for i in (1, 3, 5)] for c in told]
                 for _, green, blue in colours:  # bare steel, bare concrete, brown wood: none of them yellow
                     self.assertLess(green - blue, 60, what)
-                if len(colours) == 1 or max(abs(a - b) for a, b in zip(*colours, strict=True)) < 20:
+                if banded or len(colours) == 1 or max(abs(a - b) for a, b in zip(*colours, strict=True)) < 20:
                     continue  # bare, a block's ends a shade darker
                 first, second = colours
                 if first[0] > 2 * max(first[1:]):  # a railing in red and white, so much of each
