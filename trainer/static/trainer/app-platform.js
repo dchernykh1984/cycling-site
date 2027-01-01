@@ -13,25 +13,38 @@
   if (!name) return;
   if (name === "macOS" && navigator.maxTouchPoints > 1) name = "iPadOS"; // an iPad's Safari says it is a Mac
   var FILES = { Windows: "win", macOS: "mac", Linux: "linux" }; // desktop-release.yml's zips
+  // the oldest macOS the app's engine takes (desktop/lib/updates.js); down to 10.15 there is a file on an older engine,
+  // for Intel -- every Mac with an Apple chip takes a newer macOS (issue #833)
+  var MACOS = 13, OLDEST = 10.15, OLD = "x64-old-macos";
   var CHIPS = { x64: "x64", arm64: "ARM64", x86: "x86 (32-bit)", arm: "ARM (32-bit)" };
-  function file(chip) { return "virtual-ride-\u2026-" + FILES[name] + "-" + chip + ".zip"; }
-  function say(chip) {
-    var mac = name === "macOS", which, system = name, words = {};
+  function zip(chip) { return "\u2026-" + FILES[name] + "-" + chip + ".zip"; }
+  function say(chip, macos) { // macos: a Mac's, as a number, where the browser gives it away
+    var mac = name === "macOS", old = mac && macos < MACOS, which, system = name, words = {};
+    if (old) system += " " + (chip ? macos : "10.15\u201312"); // no closer by Safari's own version
     if (chip) system += ", " + (mac ? (chip === "arm64" ? "Apple (ARM64)" : "Intel") : CHIPS[chip]);
-    if (!FILES[name] || chip === "x86" || chip === "arm") which = "none";
-    else if (chip) which = "known";
-    else which = mac ? "mac" : "either";
-    words = { "{system}": system, "{file}": file(chip || (mac ? "arm64" : "x64")), "{other}": file(mac ? "x64" : "arm64").replace("virtual-ride-", "") };
+    if (!FILES[name] || chip === "x86" || chip === "arm" || (old && macos < OLDEST)) which = "none";
+    else if (old && chip === "arm64") which = "update";
+    else if (chip || old) which = "known";
+    else which = !mac ? "either" : macos ? "mac" : "macs";
+    words = {
+      "{system}": system, "{file}": "virtual-ride-" + zip(old && chip !== "arm64" ? OLD : chip || (mac ? "arm64" : "x64")),
+      "{other}": zip(mac ? "x64" : "arm64"), "{apple}": zip("arm64"), "{old}": zip(OLD), "{macos}": MACOS,
+    };
     places.forEach(function (place) {
       place.textContent = place.dataset[which].replace(/\{\w+\}/g, function (word) { return words[word]; });
     });
   }
   if (!FILES[name]) say("");
   else if (hints && hints.getHighEntropyValues) {
-    hints.getHighEntropyValues(["architecture", "bitness", "wow64"]).then(function (got) {
+    hints.getHighEntropyValues(["architecture", "bitness", "wow64", "platformVersion"]).then(function (got) {
       var wide = got.bitness === "64" || got.wow64; // a 32-bit browser on 64-bit Windows says so
-      say(got.architecture === "arm" ? (wide ? "arm64" : "arm") : got.architecture === "x86" ? (wide ? "x64" : "x86") : "");
+      say(got.architecture === "arm" ? (wide ? "arm64" : "arm") : got.architecture === "x86" ? (wide ? "x64" : "x86") : "", parseFloat(got.platformVersion));
     }).catch(function () { say(""); });
   } else if (name === "Linux") say(/aarch64|arm64/.test(ua) ? "arm64" : /x86_64/.test(ua) ? "x64" : /i\d86/.test(ua) ? "x86" : "");
-  else say("");
+  else {
+    // Safari keeps macOS's version to itself, but by Apple's release notes its own 15.0 to 16.0 run on macOS 10.15 to 12
+    // alone, and 18 on needs macOS 13
+    var safari = parseFloat((/Version\/(\d+\.\d+)\S* Safari\//.exec(ua) || [])[1]);
+    say("", safari >= 18 ? MACOS : safari >= 15 && safari <= 16 ? 12 : NaN);
+  }
 })();
