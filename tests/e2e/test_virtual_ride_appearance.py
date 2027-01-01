@@ -26,16 +26,17 @@ def test_appearance_holds_what_the_ride_s_screen_shows_each_part_on_a_plate_unde
     box = page.locator("#graphicsBox")
     expect(box.locator("h2")).to_have_text("6Appearance")
     expect(page.locator("#appLook")).to_be_hidden()  # the desktop app's own graphics
-    # what matters most first (#786): the readings, there once a device gives one, then the segments' windows and the
-    # Nearby table's figures
+    # what matters most first (#786): the readings, there once a device gives one, then the segments' windows, which to
+    # show and what they show, each on its plate -- on one, all their boxes read as one list --, then the Nearby table
     _with(page, TRAINER_AND_METER)
     plates = page.evaluate(_PLATES)
-    assert [p["name"] for p in plates] == ["Sensor readings", "Segment windows", "What the Nearby table shows"]
+    assert [p["name"] for p in plates] == [
+        "Sensor readings",
+        "Segment windows",
+        "What the segment windows show",
+        "What the Nearby table shows",
+    ]
     assert all(p["framed"] and p["apart"] and p["inside"] for p in plates), plates
-    # which windows to show stands over what they show, a name of its own between: alike, the boxes were one list
-    parts = ["#segOn", "#segLaps", "#segFieldsName", "#segFields input"]
-    at = page.evaluate("parts => parts.map(s => $('#segWindow').querySelector(s).getBoundingClientRect().top)", parts)
-    assert at == sorted(at), at
 
 
 @pytest.mark.django_db(transaction=True)

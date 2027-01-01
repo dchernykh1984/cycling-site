@@ -119,7 +119,6 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-align:c
 .sub > legend{float:left;width:100%;padding:0}
 .sub > legend ~ *{clear:both}
 .sub > legend,.sub > h3{font-size:15px;font-weight:600;margin:0 0 4px}
-.sub > h4{font-size:14px;font-weight:600;margin:12px 0 0} /* a part of a plate, named as a reading's devices are */
 /* A plate's long list reads on into a second column where two of 420 px fit, on a computer (#786): Medeu's 34
    checkpoints stood two screens tall in one. A row with a dropdown at its end no wider than 560 px: across a whole
    plate the name ran 900 px from it (review) */

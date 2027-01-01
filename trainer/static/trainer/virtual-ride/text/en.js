@@ -782,7 +782,7 @@ const TEXT_EN = {
     "seg.lapFaster": "Lap {n}: {t}, {d} faster than your best lap",
     "seg.lapSlower": "Lap {n}: {t}, {d} slower than your best lap",
     "seg.windows": "Segment windows",
-    "seg.fields": "What the windows show",
+    "seg.fields": "What the segment windows show",
     "board.fields": "What the Nearby table shows",
     "board.hint": "Four at most; where the table is short of room, the first three.",
     "board.siteBehind": "The app is newer than the site: other riders' W/kg, heart rate and ridden distance come after the site's next update.",

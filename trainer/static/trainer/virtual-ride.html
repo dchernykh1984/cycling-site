@@ -260,16 +260,17 @@
       <div id="srcList"></div>
     </div>
     <!-- the windows a segment ridden shows, up to three at once (js/segments.js): whose -- Strava's, the member's starred
-         ones on the route against their own times, and the route's own lap, against their best and this ride's laps --,
-         and what each shows, chosen whether or not either is on (the maintainer, 2026-12-23) -->
-    <fieldset class="sub" id="segWindow"><legend data-t="seg.windows"></legend>
+         ones on the route against their own times, and the route's own lap, against their best and this ride's laps -->
+    <fieldset class="sub" id="segWhose"><legend data-t="seg.windows"></legend>
       <label class="chk"><input type="checkbox" id="segOn" aria-describedby="segHint"> <span data-t="seg.on"></span></label>
       <p class="hint" id="segHint" data-t="seg.hint"></p>
       <div id="segOpts" class="hidden"><p class="hint" id="segState" role="status"></p></div>
       <label class="chk"><input type="checkbox" id="segLaps" aria-describedby="segLapsHint"> <span data-t="seg.laps"></span></label>
-      <p class="hint" id="segLapsHint" data-t="seg.lapsHint"></p>
-      <h4 id="segFieldsName" data-t="seg.fields"></h4>
-      <div id="segFields" role="group" aria-labelledby="segFieldsName"></div></fieldset>
+      <p class="hint" id="segLapsHint" data-t="seg.lapsHint"></p></fieldset>
+    <!-- what each of them shows, chosen whether or not either is on (the maintainer, 2026-12-23), on a plate of its own:
+         under the two boxes on theirs, its boxes read as more of them (the maintainer, 2027-01-02) -->
+    <fieldset class="sub" id="segWindow"><legend data-t="seg.fields"></legend>
+      <div id="segFields"></div></fieldset>
     <!-- the figures the "Nearby" table shows of each rider, four at most (js/board.js, specs/714-board-fields) -->
     <fieldset class="sub board-fields"><legend data-t="board.fields"></legend>
       <p class="hint" id="boardHint" data-t="board.hint"></p><p class="hint hidden" id="boardBehind" data-t="board.siteBehind"></p>
