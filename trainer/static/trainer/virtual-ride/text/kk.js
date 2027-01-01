@@ -749,7 +749,7 @@ const TEXT_KK = {
     "ev.catWomen": "Әйелдер",
     "ev.stravaLink": "Strava сілтемесі",
     "mp.startsOn": "Старт {when}",
-    "mp.raceMode": "Режим",
+    "mp.raceMode": "Жарыс түрі",
     "mp.modeGroup": "Топтық жарыс",
     "mp.modeItt": "Бөлек старт",
     "mp.raceGap": "Санаттар арасындағы аралық, с",

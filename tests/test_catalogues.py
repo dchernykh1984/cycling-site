@@ -116,6 +116,15 @@ def test_the_ride_s_page_names_no_key_in_a_setting_s_name(language):
     assert re.findall(r'"[\w.]+\.label": "[^"]*\([^"]*\b[A-Z]\b[^"]*"', words) == []
 
 
+@pytest.mark.parametrize("language", ["ru", "kk", "en"])
+def test_a_race_s_kind_is_not_named_as_the_ride_s_mode(language):
+    # a group race or a time trial was picked in "Mode", a field named as the page's whole section on solo riding,
+    # workouts and races is (the maintainer, 2027-01-02)
+    words = Path(settings.BASE_DIR, f"trainer/static/trainer/virtual-ride/text/{language}.js").read_text("utf-8")
+    section, field = (re.search(rf'"{key}": "(.+)"', words)[1] for key in (r"sec\.mode", r"mp\.raceMode"))
+    assert section != field
+
+
 def test_the_kazakh_catalogue_names_a_region_and_an_event_one_way():
     # A region is "aimaq" everywhere, never "olke", "onir" or the oblast's "oblys"; an event is "is-shara", and
     # "oqiga" (a happening) is kept only where the English speaks of stories or moments.

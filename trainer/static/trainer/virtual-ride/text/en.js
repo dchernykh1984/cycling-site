@@ -749,7 +749,7 @@ const TEXT_EN = {
     "ev.catWomen": "Women",
     "ev.stravaLink": "Strava link",
     "mp.startsOn": "Starts {when}",
-    "mp.raceMode": "Mode",
+    "mp.raceMode": "Kind of race",
     "mp.modeGroup": "Group race",
     "mp.modeItt": "Individual time trial",
     "mp.raceGap": "Gap between categories, s",
