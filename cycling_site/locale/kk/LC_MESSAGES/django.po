@@ -5945,11 +5945,11 @@ msgstr "Discord сайтта көрсетілген серверді немес�
 
 #: trainer/views.py
 msgid ""
-"Strava did not allow uploading activities: the live segments come with the "
-"Strava connection for your rides, which needs it. Connect again and keep "
-"both permissions on."
+"Strava did not allow uploading activities: the segments come with the Strava "
+"connection for your rides, which needs it. Connect again and keep both "
+"permissions on."
 msgstr ""
-"Strava жаттығуларды жүктеуге рұқсат бермеді: live сегменттер заездтерге "
+"Strava жаттығуларды жүктеуге рұқсат бермеді: сегменттер заездтерге "
 "арналған Strava қосылымы арқылы жұмыс істейді, ал оған бұл рұқсат керек. "
 "Қайта қосып, екі рұқсатты да қосулы қалдырыңыз."
 
@@ -6186,8 +6186,8 @@ msgstr "Қызметті қосқанда оның сайтында осы бр�
 
 #: trainer/views.py
 #, python-format
-msgid "Strava (%(athlete)s) is connected for your rides, but did not allow reading your efforts on segments, so the virtual ride has no live segments. Connect again and keep that permission on."
-msgstr "Strava (%(athlete)s) заездтер үшін қосылды, бірақ сегменттердегі нәтижелеріңізді оқуға рұқсат бермеді, сондықтан виртуалды заездта live сегменттер жоқ. Қайта қосып, бұл рұқсатты қосулы қалдырыңыз."
+msgid "Strava (%(athlete)s) is connected for your rides, but did not allow reading your efforts on segments, so the virtual ride has no Strava segments. Connect again and keep that permission on."
+msgstr "Strava (%(athlete)s) заездтер үшін қосылды, бірақ сегменттердегі нәтижелеріңізді оқуға рұқсат бермеді, сондықтан виртуалды заездта Strava сегменттері жоқ. Қайта қосып, бұл рұқсатты қосулы қалдырыңыз."
 
 #: trainer/views.py
 msgid "This Strava account already gets another member's rides. If it is not yours, sign out of it on strava.com and connect again."
@@ -6312,8 +6312,8 @@ msgid "Sign-in to this site."
 msgstr "Сайтқа кіру."
 
 #: accounts/templates/accounts/profile.html
-msgid "Sign-in to this site, your virtual rides sent there and the live segments."
-msgstr "Сайтқа кіру, виртуалды заездтерді соған жіберу және live сегменттер."
+msgid "Sign-in to this site, your virtual rides sent there and Strava segments in a ride."
+msgstr "Сайтқа кіру, виртуалды заездтерді соған жіберу және заездегі Strava сегменттері."
 
 #: accounts/templates/accounts/profile.html
 msgid "Your rides are not sent there: connect it again."

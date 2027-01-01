@@ -579,7 +579,7 @@ class StravaGrantTests(TestCase):
         self.assertTrue(SocialAccount.objects.filter(user=self.user, uid="7").exists())  # it signs in all the same
         self.assertFalse(StravaConnection.objects.exists())
         said = gettext(
-            "Strava did not allow uploading activities: the live segments come with the Strava connection "
+            "Strava did not allow uploading activities: the segments come with the Strava connection "
             "for your rides, which needs it. Connect again and keep both permissions on."
         )
         self.assertIn(said, [str(message) for message in get_messages(back.wsgi_request)])
@@ -589,7 +589,7 @@ class StravaGrantTests(TestCase):
         with translation_override("kk"):
             trainer = reverse("virtual_ride")
             said = gettext(
-                "Strava did not allow uploading activities: the live segments come with the Strava connection "
+                "Strava did not allow uploading activities: the segments come with the Strava connection "
                 "for your rides, which needs it. Connect again and keep both permissions on."
             )
         back = _connecting(self.client, "read,activity:read_all", next=trainer)

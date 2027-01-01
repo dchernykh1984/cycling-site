@@ -5954,11 +5954,11 @@ msgstr "Discord не знает сервера или категории, кот
 
 #: trainer/views.py
 msgid ""
-"Strava did not allow uploading activities: the live segments come with the "
-"Strava connection for your rides, which needs it. Connect again and keep "
-"both permissions on."
+"Strava did not allow uploading activities: the segments come with the Strava "
+"connection for your rides, which needs it. Connect again and keep both "
+"permissions on."
 msgstr ""
-"Strava не разрешила загружать тренировки: live сегменты работают через "
+"Strava не разрешила загружать тренировки: сегменты работают через "
 "подключение Strava для заездов, а ему нужно это разрешение. Подключите её "
 "ещё раз и оставьте оба разрешения включёнными."
 
@@ -6195,8 +6195,8 @@ msgstr "Подключается аккаунт, в который сейчас 
 
 #: trainer/views.py
 #, python-format
-msgid "Strava (%(athlete)s) is connected for your rides, but did not allow reading your efforts on segments, so the virtual ride has no live segments. Connect again and keep that permission on."
-msgstr "Strava (%(athlete)s) подключена для заездов, но не разрешила читать ваши результаты на сегментах, поэтому live сегментов в виртуальном заезде нет. Подключите её ещё раз и оставьте это разрешение включённым."
+msgid "Strava (%(athlete)s) is connected for your rides, but did not allow reading your efforts on segments, so the virtual ride has no Strava segments. Connect again and keep that permission on."
+msgstr "Strava (%(athlete)s) подключена для заездов, но не разрешила читать ваши результаты на сегментах, поэтому сегментов Strava в виртуальном заезде нет. Подключите её ещё раз и оставьте это разрешение включённым."
 
 #: trainer/views.py
 msgid "This Strava account already gets another member's rides. If it is not yours, sign out of it on strava.com and connect again."
@@ -6324,8 +6324,8 @@ msgid "Sign-in to this site."
 msgstr "Вход на сайт."
 
 #: accounts/templates/accounts/profile.html
-msgid "Sign-in to this site, your virtual rides sent there and the live segments."
-msgstr "Вход на сайт, отправка туда виртуальных заездов и live сегменты."
+msgid "Sign-in to this site, your virtual rides sent there and Strava segments in a ride."
+msgstr "Вход на сайт, отправка туда виртуальных заездов и сегменты Strava в заезде."
 
 #: accounts/templates/accounts/profile.html
 msgid "Your rides are not sent there: connect it again."

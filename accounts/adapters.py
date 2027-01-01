@@ -437,7 +437,7 @@ def _strava_grant(request, sociallogin) -> None:
             sociallogin,
             messages.WARNING,
             lambda: _(
-                "Strava did not allow uploading activities: the live segments come with the Strava connection "
+                "Strava did not allow uploading activities: the segments come with the Strava connection "
                 "for your rides, which needs it. Connect again and keep both permissions on."
             ),
         )
@@ -459,7 +459,7 @@ def _strava_grant(request, sociallogin) -> None:
             lambda: (
                 _(
                     "Strava (%(athlete)s) is connected for your rides, but did not allow reading your efforts on "
-                    "segments, so the virtual ride has no live segments. Connect again and keep that permission on."
+                    "segments, so the virtual ride has no Strava segments. Connect again and keep that permission on."
                 )
                 % {"athlete": connection.athlete_name or connection.athlete_id}
             ),
