@@ -20,6 +20,7 @@ const PACK = {
   reach: 220,   // m around the rider they are drawn within
   ahead: 3,     // m before another's wheel a faster rider is drawn moving out to pass
   soon: 2,      // s before it, where that is farther: steering over takes as long
+  each: .4,     // of that sooner for each lane more there is to cross
   closing: .3,  // m/s faster than the rider ahead that counts as coming up on them
   wait: 4       // m a rider is drawn held back at most rather than going over across another beside them
 };
@@ -63,15 +64,20 @@ function packRiders(riders, lanes, held) {
       const off = (drawnOn(q) - on) * Math.sign(lane - on);
       return Math.abs(drawnAt(q) - drawnAt(p)) < PACK.row && off > half && off < Math.abs(lane - on) + half;
     }));
+    // whether they would ride up on the one drawn last on a lane within so many times that way
+    const up = (j, times) => {
+      const gap = last[j] - PACK.row - p.s;
+      return gap >= 0 && v > lastV[j] + PACK.closing && gap < times * Math.max(PACK.ahead, (v - lastV[j]) * PACK.soon);
+    };
+    const far = Math.min(...lanes.map((lane, j) => (up(j, 2) || last[j] - PACK.row < p.s ? Infinity : Math.abs(lane - on)))); // to the nearest lane free
     let best = -1, bestS = -Infinity, bestCost = Infinity;
     const open = [];
     lanes.forEach((lane, j) => {
       const x = held ? held(p.s, lane) : lane; if (open.some(o => Math.abs(o - x) < PACK.lat - .05)) return;
       open.push(x);
-      const mine = Math.abs(x - on) < half, free = last[j] - PACK.row, s = Math.min(p.s, free) - (across(x) ? PACK.wait : 0);
-      const ahead = (mine ? 1 : 2) * Math.max(PACK.ahead, (v - lastV[j]) * PACK.soon);
+      const mine = Math.abs(x - on) < half, s = Math.min(p.s, last[j] - PACK.row) - (across(x) ? PACK.wait : 0);
       let cost = Math.abs(lane - own) * .1 + (mine ? 0 : .05) + j * 1e-4;
-      if (free >= p.s && p.s > free - ahead && v > lastV[j] + PACK.closing) cost += 2; // riding up on them
+      if (up(j, mine ? 1 + PACK.each * clamp(far / PACK.lat - 1, 0, 4) : 2)) cost += 2; // riding up on them
       if (!mine && Math.abs(lane - own) < half && behind(lane)) cost += 1; // back in front of one
       if (s > bestS + 1e-6 || (Math.abs(s - bestS) <= 1e-6 && cost < bestCost)) { best = j; bestS = s; bestCost = cost; }
     });

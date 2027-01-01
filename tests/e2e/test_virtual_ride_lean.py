@@ -190,21 +190,25 @@ def test_a_rider_steers_over_to_another_lane_leaning_into_it_then_out_of_it(page
 
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("faster", [1, 2, 4, 6])  # m/s
-@pytest.mark.parametrize("staggered", [False, True])
+@pytest.mark.parametrize("ahead", ["one", "two", "five"])
 def test_one_who_comes_up_on_others_is_beside_them_before_their_wheels_meet(
-    page: Page, live_server, faster: int, staggered: bool
+    page: Page, live_server, faster: int, ahead: str
 ):
     """Steering over takes a second and more, sliding over took half: moving out as late as before, one 4 m/s faster was
     0.2 m from the other's line as their wheels met. Behind two, the second 3 m on and on the next lane, they moved out
-    behind the second, changed their mind and swung back through the first."""
+    behind the second, changed their mind and swung back through the first. Behind five abreast, four lanes to cross,
+    they moved out as late as for one and went through the fourth or the fifth."""
     _ride(page, live_server, "center")
     apart = page.evaluate(
-        """([faster, staggered]) => {
+        """([faster, ahead]) => {
           const others = [another('Child', 1500, 1)], out = []; me.rank = 2; me.s = 1470;
-          if (staggered) {
-            others.push(another('Parent', 1503, 3));
-            others[1].vis = { s: 1503, lane: me.lane - PACK.lat, back: 0, side: 0, pull: 0, v: 9 };
-          }
+          const beside = (s, over) => {
+            const b = another('Parent', s, 3); others.push(b);
+            b.vis = { s, lane: me.lane - over * PACK.lat, back: 0, side: 0, pull: 0, v: 9 };
+            return b;
+          };
+          if (ahead === 'two') beside(1503, 1);
+          if (ahead === 'five') [-1, 1, 2, 3].forEach(over => { const b = beside(1500, over); b.lane = b.vis.lane; });
           for (let i = 0; i < 2400 && me.s < 1505 + 9 * i / 60; i++) {
             others.forEach(b => { b.v = 9; b.s += b.v / 60; }); me.v = 9 + faster; me.s += me.v / 60;
             drawRidersApart(1 / 60, false);
@@ -213,7 +217,7 @@ def test_one_who_comes_up_on_others_is_beside_them_before_their_wheels_meet(
             });
           }
           return [Math.min(...out), out.length]; }""",
-        [faster, staggered],
+        [faster, ahead],
     )
     assert apart[1] > 3 and 0.5 < apart[0] < 1, apart
 
