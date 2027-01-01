@@ -11,6 +11,7 @@ import json
 import re
 from dataclasses import dataclass
 from functools import lru_cache
+from importlib import import_module
 from pathlib import Path
 
 from django.conf import settings
@@ -44,6 +45,8 @@ MAPS = Path(__file__).resolve().parent / "static" / "trainer" / "virtual-ride" /
 # a ring its map lets be ridden either way is two routes to the page and so in the rides kept: the second's id is the
 # first's with this after it (js/reverse.js)
 REVERSE = "-reverse"
+# the names the climbs' routes bore till they were renamed (issue #827): an app not updated since still sends them
+_RENAMED = import_module("trainer.migrations.0055_climbs_named_for_their_places").RENAMED
 
 
 # The strongest wind a ride's time on its route counts in, m/s (the maintainer, 2026-12-13). Every route is a loop, and
@@ -333,6 +336,11 @@ def route_names() -> dict[str, tuple[str, ...]]:
     """Each route's names in the languages its map gives them, by the route's id: a ride is found by them whatever
     language its page was in when it was saved."""
     return {route: tuple(names.values()) for route, names in route_names_by_language().items()}
+
+
+def name_now(route: str, name: str) -> str:
+    """The name a page gave ``route``, or the one it bears now where the page still calls it by its old one."""
+    return _RENAMED.get(route, {}).get(name, name)
 
 
 def named(rides, query: str):

@@ -1364,6 +1364,7 @@ def save_ride(request, payload: RideIn):
     if kept is not None:
         return Status(HTTPStatus.OK, _held(kept, _rule_named(request.auth, data["group_id"])))
     data["finished_at"] = _ridden_at(data.pop("finished_at"), request.auth)
+    data["route_name"] = records.name_now(data["route"], data["route_name"])
     group_id = data.pop("group_id")
     track = data.pop("track")
     rr = data.pop("rr") or []
@@ -1907,7 +1908,7 @@ def create_group(request, payload: GroupIn):
             event = _tied_event(event.pk, request.auth, lock=True)
         group = GroupRide.objects.create(
             route=payload.route,
-            route_name=payload.route_name,
+            route_name=records.name_now(payload.route, payload.route_name),
             kind=payload.kind,
             host=request.auth,
             start_at=start,

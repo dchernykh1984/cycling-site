@@ -27,6 +27,7 @@ from calendar_app import ride_picture
 from calendar_app.models import Competition, Discipline, EventType
 from calendar_app.views import _selected_discipline_ids
 from locations.models import Location, LocationProposal
+from tests.test_virtual_ride_route_points import name_changes
 from trainer.models import GroupRide, GroupRideMember
 
 DRAFT = {
@@ -204,6 +205,16 @@ class VirtualRaceDraftTests(TestCase):
         # the next event on that route finds it: one venue for the route's start
         self.assertEqual(self.chosen(), venue.pk)
         self.assertEqual(Location.objects.filter(name_en=venue.name_en).count(), 1)
+
+    def test_an_app_not_updated_yet_finds_the_start_of_a_route_renamed_since(self):
+        # by the old name it sends a second place stood beside the route's own (issue #827, review)
+        venues = []
+        for names in (name_changes("medeu").values(), name_changes("medeu")):
+            said = {f"route_name_{lang}": name for lang, name in zip(("ru", "kk", "en"), names, strict=True)}
+            self.draft(start_lat="43.2381", start_lng="76.9452", picture_route="medeu", **said)
+            venues.append(self.form_page().context["form"]["location"].value())
+        self.assertIsNotNone(venues[0])
+        self.assertEqual(*venues)
 
     def test_a_participant_s_draft_proposes_the_start_for_review(self):
         rider = User.objects.create_user(

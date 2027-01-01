@@ -63,6 +63,7 @@ from ratings.results import needs as rating_needs
 from registrations import registering
 from registrations.models import counts, taken_places
 from trainer import discord
+from trainer.records import name_now
 
 from . import changes, last_view, organizers, repeat, reports, ride_picture, schedule
 from . import draft as drafts
@@ -1748,7 +1749,8 @@ class SubmitDraftView(ParticipantRequiredMixin, View):
             draft[field] = list(named.values_list("pk", flat=True))
         # the virtual ride's (calendar_app.draft): its route's start in the virtual world, registration with its
         # categories, the route's track and the race the event is to hold
-        names = {lang: request.POST.get(f"route_name_{lang}", "") for lang in ("ru", "kk", "en")}
+        route = request.POST.get("picture_route", "")
+        names = {lang: name_now(route, request.POST.get(f"route_name_{lang}", "")) for lang in ("ru", "kk", "en")}
         location = drafts.virtual_venue(
             request.user, request.POST.get("start_lat"), request.POST.get("start_lng"), names
         )

@@ -62,7 +62,11 @@ class OwnFinishTests(MemberClientMixin, TestCase):
         self.assertEqual(self.post(self.client_h, "/rides", _ride(finish_m=-1)).status_code, 422)
 
 
-class RenamedRouteTests(TestCase):
+def name_changes(route: str) -> dict[str, str]:
+    return importlib.import_module("trainer.migrations.0055_climbs_named_for_their_places").RENAMED[route]
+
+
+class RenamedRouteTests(MemberClientMixin, TestCase):
     def test_rides_kept_under_the_small_ring_s_old_names_bear_its_new_ones(self):
         # what a ride's pages show is the name it was saved with (the maintainer, 2026-12-28)
         renamed = importlib.import_module("trainer.migrations.0051_small_ring_renamed")
@@ -96,6 +100,16 @@ class RenamedRouteTests(TestCase):
         self.assertEqual([*rides.exclude(route="center").values_list("route_name", flat=True)], new)
         self.assertEqual([*rides.filter(route="center").values_list("route_name", flat=True)], old)
         self.assertEqual([*GroupRide.objects.order_by("pk").values_list("route_name", flat=True)], new)
+
+    def test_an_app_not_updated_yet_has_its_rides_kept_under_the_route_s_new_name(self):
+        # the old name sent after the renaming stood in the records again (issue #827, review)
+        old, new = next(iter(name_changes("medeu").items()))
+        client = self.member(_user("anna"))
+        for route, kept in (("medeu", new), ("center", old)):  # the same words of another route are its own
+            ride = self.post(client, "/rides", _ride(route=route, route_name=old)).json()["ride"]
+            self.assertEqual(ride["route_name"], kept)
+        group = self.post(client, "/groups", {"route": "medeu", "route_name": old, "start_in_s": 60}).json()
+        self.assertEqual(group["route_name"], new)
 
     def test_the_start_place_of_a_renamed_route_is_the_one_its_next_event_looks_for(self):
         # kept under the old name, the next event on the route added a second place beside it (issue #827, review)
