@@ -54,6 +54,8 @@ test('a Mac whose macOS the app\'s engine no longer takes gets the file made for
   assert.equal(file('darwin', 'arm64', '13.0'), 'virtual-ride-1.2.3-mac-arm64.zip');
   assert.equal(file('linux', 'x64', '6.8.0'), 'virtual-ride-1.2.3-linux-x64.zip', 'another system\'s number is no macOS');
   assert.equal(zipFor({ ...release, assets: release.assets.slice(0, 1) }, 'darwin', 'x64', '12.7.6'), null, 'never the usual file, which does not start there');
+  process.getSystemVersion = () => '12.7.6'; // Electron's own, which the app goes by
+  try { assert.equal(file('darwin', 'x64'), old); } finally { delete process.getSystemVersion; }
 });
 
 test('the program of a version, where the build puts it, and the place of the one running', () => {
