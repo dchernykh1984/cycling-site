@@ -1359,7 +1359,14 @@ function addChannels(G, T, ground) {
       let run = [];
       for (const p of [...pts, null]) if (p && !inAnother(c, p)) run.push(p); else { if (run.length > 1) wallOf(P, I, run, .35); run = []; }
     }
-    if (c.brook) band(P, I, line, c.half + .3, (p, i) => line[i].y - .05); // its floor, in sight beside water narrower than it
+    // its floor, in sight beside water narrower than it: down with the land where that falls away by its ends, as the water
+    // goes -- kept level there, it lay over half the Shubaroy (review, 2027-01-01) --, and .6 m on past them: the land is
+    // left out for half a metre more (holesOf)
+    if (c.brook) {
+      const on = (p, q) => { const k = .6 / (Math.hypot(p.x - q.x, p.z - q.z) || 1); return { x: p.x + (p.x - q.x) * k, z: p.z + (p.z - q.z) * k, y: p.y }; };
+      const bed = [on(line[0], line[1]), ...line, on(line[line.length - 1], line[line.length - 2])], floor = (p, i) => Math.min(bed[i].y, ground(p.x, p.z)) - .05;
+      band(P, I, bed, c.half + .3, floor, floor);
+    }
   });
   meshOf(G, P, I, new THREE.MeshLambertMaterial({ color: 0xc2beb4, side: THREE.DoubleSide }), 'channels');
 }
