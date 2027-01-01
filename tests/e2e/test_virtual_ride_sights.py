@@ -229,8 +229,9 @@ def test_a_footbridge_of_every_kind_goes_over_the_road_and_leaves_it_free(page: 
 
 @pytest.mark.django_db(transaction=True)
 def test_a_quiet_sight_is_drawn_and_told_nobody_of(page: Page, live_server):
-    """A billboard, a bridge by a greater sight ("quiet"): it stands by the road, and neither the route's card, nor the
-    map in the corner, nor the ride says a word of it -- on every route of its map, or on those it names alone."""
+    """A billboard, a bridge by a greater sight ("quiet"): it stands by the road, and neither the line under the route
+    cards, nor the map in the corner, nor the ride says a word of it -- on every route of its map, or on those it names
+    alone."""
     _trainer_in_its_menu(page, live_server, lang="en")
     page.evaluate("() => { pickRoute('center'); settings.mode = 'free'; $('#bots').value = '0'; startRace(); }")
     page.wait_for_function("phase === 'countdown'", polling=100)
@@ -247,16 +248,15 @@ def test_a_quiet_sight_is_drawn_and_told_nobody_of(page: Page, live_server):
                 rideHooks.sight = l => told.add(l.name); lms.forEach(l => {{ l.toldPass = null; }});
                 for (let s = 0; s < T.L; s += 20) {{ me.s = s; me.v = 8; stepRide(1 / 60, {_STILL}, 0); }}
                 rideHooks.sight = sight; renderMenu();
-                const card = document.querySelector('#routes .route[aria-pressed=true]');
-                return [card.textContent.includes(lm.name), told.has(lm.name), marks];
+                return [$('#routeSights').textContent.includes(lm.name), told.has(lm.name), marks];
             }};
             const drawn = scenery.children.some(o => o.isGroup && o.position.x === lm.x && o.position.z === lm.z);
             const plain = look(undefined), quiet = look(true), here = look(['center']), there = look(['medeu']);
             return {{ drawn, plain, quiet, here, there }};
         }}"""
     )
-    in_card, in_ride, marks = seen["plain"]
-    assert in_card and in_ride and seen["drawn"], seen
+    in_line, in_ride, marks = seen["plain"]
+    assert in_line and in_ride and seen["drawn"], seen
     assert seen["quiet"] == seen["here"] == [False, False, marks - 1], seen
     assert seen["there"] == seen["plain"], seen
 
