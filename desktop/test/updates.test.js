@@ -9,7 +9,7 @@ import { after, test } from 'node:test';
 
 import { BROUGHT, PROGRAM, atWork, bring, drop, gone, newest, placeOf, putInPlace, starting, unpackedIn, zipFor } from '../lib/updates.js';
 
-const { build } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+const { build, scripts } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 const scratch = mkdtempSync(path.join(tmpdir(), 'virtual-ride-updates-'));
 after(() => rmSync(scratch, { recursive: true, force: true }));
 const folder = (...at) => { const to = path.join(scratch, ...at); mkdirSync(to, { recursive: true }); return to; };
@@ -42,6 +42,18 @@ test('a release\'s zip for this computer, named as the build names it, with the 
     assert.equal(zipFor({ ...release, assets: [{ ...asset, digest: null }] }, platform, arch), null, 'no hash, nothing to check it against');
   }
   assert.equal(zipFor({ version: '1.2.3' }, 'linux', 'x64'), null);
+});
+
+test('a Mac whose macOS the app\'s engine no longer takes gets the file made for it, and the usual one once its macOS is newer', () => {
+  const asset = name => ({ name, size: 7, digest: `sha256:${'a'.repeat(64)}`, browser_download_url: name });
+  const old = /'-c\.artifactName=(.+)'$/.exec(scripts['dist:old-macos'])[1].replace('${version}', '1.2.3').replace('${os}', 'mac').replace('${arch}', 'x64').replace('${ext}', 'zip');
+  const release = { version: '1.2.3', assets: ['virtual-ride-1.2.3-mac-x64.zip', old, 'virtual-ride-1.2.3-mac-arm64.zip', 'virtual-ride-1.2.3-linux-x64.zip'].map(asset) };
+  const file = (...computer) => (zipFor(release, ...computer) || {}).url;
+  for (const macOS of ['10.15.7', '11.7.10', '12.7.6']) assert.equal(file('darwin', 'x64', macOS), old, macOS);
+  for (const macOS of ['13.0', '15.7.1', '27.3.1']) assert.equal(file('darwin', 'x64', macOS), 'virtual-ride-1.2.3-mac-x64.zip', macOS);
+  assert.equal(file('darwin', 'arm64', '13.0'), 'virtual-ride-1.2.3-mac-arm64.zip');
+  assert.equal(file('linux', 'x64', '6.8.0'), 'virtual-ride-1.2.3-linux-x64.zip', 'another system\'s number is no macOS');
+  assert.equal(zipFor({ ...release, assets: release.assets.slice(0, 1) }, 'darwin', 'x64', '12.7.6'), null, 'never the usual file, which does not start there');
 });
 
 test('the program of a version, where the build puts it, and the place of the one running', () => {

@@ -32,10 +32,14 @@ export function newest(releases, current) {
   return best && { version: best.version, url: best.url, assets: best.assets };
 }
 
-// the release's zip for this computer, { url, size, sha256 } as GitHub lists it; null where it has none
+// the release's zip for this computer, { url, size, sha256 } as GitHub lists it; null where it has none. A Mac whose macOS
+// is older than the app's engine takes has one of its own, on the last engine that runs there (package.json's
+// dist:old-macos, issue #833), and the usual one once its macOS is newer
 const SYSTEM = { darwin: 'mac', win32: 'win', linux: 'linux' };
-export function zipFor(release, platform = process.platform, arch = process.arch) {
-  const name = `virtual-ride-${release.version}-${SYSTEM[platform]}-${arch}.zip`;
+export const MACOS = 13; // the oldest the app's engine takes
+export function zipFor(release, platform = process.platform, arch = process.arch, macOS = process.getSystemVersion?.()) {
+  const old = platform === 'darwin' && parseInt(macOS, 10) < MACOS ? '-old-macos' : '';
+  const name = `virtual-ride-${release.version}-${SYSTEM[platform]}-${arch}${old}.zip`;
   const asset = (Array.isArray(release.assets) ? release.assets : []).find(a => a.name === name);
   const digest = asset && /^sha256:([0-9a-f]{64})$/.exec(asset.digest || '');
   return digest ? { url: asset.browser_download_url, size: asset.size, sha256: digest[1] } : null;
