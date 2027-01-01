@@ -192,14 +192,29 @@ def test_on_a_phone_each_device_in_readings_keeps_its_whole_name(page: Page, liv
 
 
 @pytest.mark.django_db(transaction=True)
-def test_on_a_computer_readings_stands_as_narrow_as_the_nearby_table_s_figures(page: Page, live_server):
-    """(review) on a 1280 px screen Readings ran the whole section, a reading's name 900 px from its dropdown, while the
-    Nearby table's figures beside it are held to 560 px: one width for both."""
-    page.set_viewport_size({"width": 1280, "height": 900})
+@pytest.mark.parametrize(("width", "columns"), [(390, 1), (834, 1), (1280, 2)], ids=["phone", "tablet", "computer"])
+def test_readings_and_the_nearby_table_s_figures_stand_in_two_columns_on_a_computer(
+    page: Page, live_server, width: int, columns: int
+):
+    """(#786) both stood in one column beside an empty half of the plate. (review) on a 1280 px screen Readings ran the
+    whole section, a reading's name 900 px from its dropdown: a row is no wider than 560 px at any width."""
+    page.set_viewport_size({"width": width, "height": 900})
     _trainer_in_its_menu(page, live_server, "en")
     _with(page, TRAINER_AND_METER)
-    widths = page.evaluate("[$('#srcList'), $('#boardFields')].map(e => Math.round(e.getBoundingClientRect().width))")
-    assert widths[0] == widths[1] <= 560, widths
+    for rows in ("#srcList .src", "#boardFields .board-field"):
+        at = page.evaluate(
+            """rows => [...document.querySelectorAll(rows)].map(e => e.getBoundingClientRect())
+              .map(r => [Math.round(r.left), Math.round(r.width)])""",
+            rows,
+        )
+        assert len({left for left, _ in at}) == columns and max(wide for _, wide in at) <= 560, (rows, at)
+    # and on a computer the second column of every plate begins at one line
+    if columns == 2:
+        seconds = page.evaluate(
+            """() => ['#srcList .src', '#segFields .chk', '#boardFields .board-field'].map(rows =>
+              Math.max(...[...document.querySelectorAll(rows)].map(e => e.getBoundingClientRect().left)))"""
+        )
+        assert max(seconds) - min(seconds) < 1, seconds
 
 
 @pytest.mark.django_db(transaction=True)

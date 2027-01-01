@@ -120,10 +120,13 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-align:c
 .sub > legend ~ *{clear:both}
 .sub > legend,.sub > h3{font-size:15px;font-weight:600;margin:0 0 4px}
 .sub > h4{font-size:14px;font-weight:600;margin:12px 0 0} /* a part of a plate, named as a reading's devices are */
-/* a route's checkpoints read on into a second column where two of 420 px fit, on a computer: Medeu's 34 stood two
-   screens tall in one (#786) */
-#routeControlList{columns:420px 2;column-gap:32px}
-#routeControlList .chk{break-inside:avoid}
+/* A plate's long list reads on into a second column where two of 420 px fit, on a computer (#786): Medeu's 34
+   checkpoints stood two screens tall in one. A row with a dropdown at its end no wider than 560 px: across a whole
+   plate the name ran 900 px from it (review) */
+#routeControlList,#boardFields{columns:420px 2;column-gap:32px}
+#routeControlList > *,#boardFields > *{break-inside:avoid;max-width:560px}
+#srcList{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));column-gap:32px}
+.src{max-width:560px}
 .findbox{margin-top:10px}.findbox .hint{margin:0 0 8px} /* the devices to search for, then the search */
 #pauseFind .hint{margin:8px 0 0} /* the pause's: the search first, in sight on a phone held sideways */
 #pauseFind{overflow:auto} /* in the room it took as the pause opened: longer words scroll in it, the buttons stay */
@@ -295,7 +298,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-align:c
 @media (max-width:340px){.vol{gap:4px}.vol input{width:44px}#btnRecords{padding-left:10px;padding-right:10px}}
 
 /* what the segments' windows show, two columns of boxes on their plate in Appearance; one on a phone */
-#segFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+#segFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:3%} /* 32 px on a computer, as the other plates' */
 @media (max-width:420px){ #segFields{grid-template-columns:1fr} }
 
 /* ---------- hud (always over 3D, theme-independent) ---------- */
@@ -887,8 +890,6 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-align:c
 }
 /* the riders table's figures in the setup: a row a figure, its checkbox and, for an averaged one, what of it to show
    (js/board.js) */
-#boardFields{display:grid;gap:0;max-width:560px}
-#srcList{max-width:560px} /* Readings as narrow: on a computer a reading's name ran 900 px from its dropdown (review) */
 .board-field select{margin-left:auto} /* a long figure's name sends its choice to the next line: at the right, as above */
 /* a desktop under 1280 px keeps its table under 300 px, off the plates in the middle: its three columns a size smaller,
    from the third on, so the names keep some letters (review, 1200 x 720) */
