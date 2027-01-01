@@ -434,10 +434,12 @@ class BLEDev {
     this.reconnecting = false;
   }
   // The next try at once. dev: the same device as a search has just found it, in a frame of its own: taken in place of the
-  // one tried till now, whose frame may never answer again. Without frames it is the very one tried: that try goes on
-  wakeUp(dev = this.dev) {
+  // one tried till now, whose frame may never answer again. Without frames it is the very one tried: that try goes on.
+  // quiet: not the member's search but the page's or the app's own, which comes round all the ride: that the device does
+  // not come in is said once, not after each
+  wakeUp(dev = this.dev, quiet) {
     if (dev !== this.dev) { leave(this.dev); this.dev = dev; this.found = true; if (this.giveUp) this.giveUp(); }
-    if (this.wake) { this.retries = 0; this.wake(); }
+    if (this.wake) { if (!quiet) this.retries = 0; this.wake(); }
   }
   disconnect() { this.manual = true; try { this.dev.gatt.disconnect(); } catch (e) {} leave(this.dev); }
 }
@@ -623,7 +625,7 @@ const Sensors = {
     // chosen in the browser's list by "Add a device", one that came in before its maker's way could be asked for is opened anew
     if (known && !quiet && known.status === 'online' && known.unasked && !known.way) this.remove(known);
     else if (known) {
-      if (known.reconnecting) known.wakeUp(dev); else { if (known.dev !== dev) leave(dev); if (known.status === 'online' && !quiet) btSay(t('bt.already')); }
+      if (known.reconnecting) known.wakeUp(dev, quiet); else { if (known.dev !== dev) leave(dev); if (known.status === 'online' && !quiet) btSay(t('bt.already')); }
       return;
     }
     const d = new BLEDev(dev); this.devs.push(d); this.changed();
@@ -729,7 +731,7 @@ const Sensors = {
     this.aside = []; this.searchedAt = performance.now();
     if (!names.length && !waking.length) return;
     this.searching = true;
-    if (waking.length) setTimeout(() => waking.forEach(d => { if (d.status !== 'online' && this.devs.includes(d)) d.wakeUp(); }), WAKE_AFTER_MS);
+    if (waking.length) setTimeout(() => waking.forEach(d => { if (d.status !== 'online' && this.devs.includes(d)) d.wakeUp(d.dev, true); }), WAKE_AFTER_MS);
     try { await window.desktop.searchDevices(names); } catch (e) { console.warn('[trainer] the search for devices: ' + errWords(e)); } finally { this.searching = false; }
   },
   // the search itself, called by the app with a gesture: the device found comes in as one opened with the page

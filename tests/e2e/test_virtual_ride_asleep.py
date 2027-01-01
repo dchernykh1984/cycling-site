@@ -227,3 +227,18 @@ def test_a_sensor_taken_off_while_it_is_tried_stays_off(page: Page, live_server)
     # asked for again in another frame, it came in by itself, connected
     page.evaluate("new Promise(done => setTimeout(done, 500))")
     assert page.evaluate("Sensors.devs.length") == 0
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_sensor_that_does_not_come_in_is_said_once_in_a_ride_however_often_it_is_tried(page: Page, live_server):
+    _with_sensors(page, live_server, STRAP, reopens=True)
+    page.evaluate("() => { window.said = []; toast = words => said.push(words); phase = 'race'; }")
+    page.evaluate("name => air.sleep(name)", STRAP)
+    for tried in range(1, 4):  # each try in a frame of its own
+        page.wait_for_function("([n, k]) => air.devices[n].waits.length === k", arg=[STRAP, tried], polling=100)
+        page.evaluate("air.limits[45000].pop()()")
+    page.wait_for_function("name => air.devices[name].waits.length === 4", arg=STRAP, polling=100)
+    words = page.evaluate(
+        "name => [t('dev.lost', { name }), t('dev.lostWhy', { name, msg: t('dev.noAnswer') })]", STRAP
+    )
+    assert page.evaluate("said") == words
