@@ -172,6 +172,9 @@ def year(user, which: int) -> dict:
         # a year whose read failed is not held for the hour: the button goes on from it (review)
         intervals._forget(user, f"training-year-{which}")
         raise
+    if not older:
+        connection.history_read_at = timezone.now()
+        connection.save(update_fields=["history_read_at"])
     return {**found, "older": bool(older)}
 
 

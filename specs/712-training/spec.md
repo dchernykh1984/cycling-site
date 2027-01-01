@@ -424,13 +424,17 @@ gone from the ride; the bike's gears stay in its settings.
 ### Rides from services
 
 - **FR-712-060**: With intervals.icu connected, opening Training -- the member's own, or their coach opening it --
-  reads the rides of the last 7 days; "Fetch the whole history", a button on Progress with a line saying the curves of
-  past years need it, reads the rest -- a year at a time, newest first, each year one request the page makes after
-  the last, counting up as they come, until intervals.icu has nothing older -- each year's answer says whether any
+  reads the rides of the last 7 days; "Fetch the whole history", a button with a line saying the curves of past years
+  need it, reads the rest -- a year at a time, newest first, each year one request the page makes after
+  the last, until intervals.icu has nothing older -- each year's answer says whether any
   activity lies before it (one call for activities older than the year with a limit of 1), so a year without rides
-  does not end the run --; the result says how many rides came,
-  how many were already there, and why any failed; fetched again, its years are said anew, not once more under the
-  last run's (the maintainer, 2026-12-29). The coach's reads go through the member's connection, whose key the
+  does not end the run --. The button stands over Plan, Progress and Records, after whose training it is, until the
+  whole history has been read: at the foot of Progress nobody found it (the maintainer, issue #834). Then it goes back
+  there, for rides put into intervals.icu later. Its line says the years read so far, how many of their rides came and
+  how many were already there, anew with every run (the maintainer, 2026-12-29), and moves nothing under it. A year read
+  within the hour (FR-712-065) is passed by, so a run a failure or another part's opening broke off goes on where it
+  was: pressed again after a failure, by itself in the part opened. At its end the numbers on screen are drawn with what
+  came, unless something is being filled in among them. The coach's reads go through the member's connection, whose key the
   coach never sees (decision 4); sending a workout to intervals.icu is the member's alone -- their calendar is theirs to
   fill, a coach plans on the site (the maintainer, 2026-12-22) -- and a coach's send is refused.
 - **FR-712-061**: Of a ride only its sums are kept: start, time, distance, climb, work (kJ), calories, mean and maximum

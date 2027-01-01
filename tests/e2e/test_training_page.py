@@ -786,33 +786,84 @@ def test_a_failure_is_said_once_and_goes_as_the_next_press_works(page: Page, liv
 
 
 @pytest.mark.django_db(transaction=True)
-def test_the_history_read_anew_says_its_years_once(page: Page, live_server, member):
-    """(the maintainer, 2026-12-29) Every run set the same years under those of the last one."""
+def test_the_history_goes_on_past_the_years_just_read_and_says_what_came_in_one_line(page: Page, live_server, member):
+    """Every run set the same years under the last one's (the maintainer, 2026-12-29); over the parts, a line more with
+    each year moved the page (issue #834). A year read within the hour is refused, and the run stopped at it."""
     from tests.test_virtual_ride_intervals import _connected
 
     _connected(member)
-    this_year, fails = timezone.localdate().year, [True]
+    this_year, fails, held = timezone.localdate().year, [True], set()
 
     def read(route: Route):
         year = int(route.request.url.rsplit("/", 1)[1])
-        if year == this_year - 1 and fails and fails.pop():
+        if year in held:
+            route.fulfill(status=429, json={"detail": "asked a moment ago"})
+        elif year == this_year - 1 and fails and fails.pop():
             route.fulfill(status=503, json={"detail": "intervals.icu did not answer"})
         else:
-            route.fulfill(json={"came": 1, "already": 0, "failed": [], "older": year > this_year - 2})
+            held.add(year)
+            came = int(year > this_year - 3)
+            route.fulfill(json={"came": came, "already": 0, "failed": [], "older": year > this_year - 2})
 
     page.route("**/api/v1/training/sync/week", lambda r: r.fulfill(json={"came": 0, "already": 0, "failed": []}))
     page.route("**/api/v1/training/sync/year/*", read)
     _open(page, live_server, member, "progress/")
-    go = page.get_by_role("button", name="Fetch the whole history")
-    lines = go.locator("xpath=following-sibling::div/div")
+    go, line = page.get_by_role("button", name="Fetch the whole history"), page.locator("#training-history p")
+    parts = page.locator(".training-parts")
+    at = parts.bounding_box()
     go.click()
     expect(page.locator(".alert-danger")).to_be_visible()
-    expect(lines).to_have_count(1)
-    for _run in ("on from the year that failed", "anew", "and again"):
-        go.press("Enter")
-        expect(lines.last).to_have_text("The whole history is here.")
-        expect(go).to_be_focused()  # greyed, it drops the focus
-        expect(lines).to_have_count(4)
+    expect(line).to_have_text(f"{this_year}: 1 new, 0 already here")
+    go.press("Enter")
+    expect(line).to_have_text(
+        f"The whole history is here. {this_year - 2} \u2013 {this_year - 1}: 2 new, 0 already here"
+    )
+    expect(go).to_be_focused()  # greyed, it drops the focus
+    go.press("Enter")
+    expect(line).to_have_text("The whole history is here.")
+    page.evaluate("scrollTo(0, 0)")
+    assert parts.bounding_box() == at
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_history_is_fetched_over_the_parts_goes_on_in_another_and_its_numbers_are_drawn(
+    page: Page, live_server, member
+):
+    """(the maintainer, issue #834) At the foot of Progress nobody found the button that brings the years' curves."""
+    from tests.test_virtual_ride_intervals import _connected
+
+    _connected(member)
+    this_year, held, drawn = timezone.localdate().year, list[Route](), list[str]()
+
+    def read(route: Route):
+        if not route.request.url.endswith(f"/{this_year}"):
+            held.append(route)
+        elif held:  # read a moment ago, in the part before
+            route.fulfill(status=429, json={"detail": "asked a moment ago"})
+        else:
+            route.fulfill(json={"came": 2, "already": 1, "failed": [], "older": True})
+
+    page.route("**/api/v1/training/sync/week", lambda r: r.fulfill(json={"came": 0, "already": 0, "failed": []}))
+    page.route("**/api/v1/training/sync/year/*", read)
+    page.on("request", lambda r: drawn.append(r.url) if "/api/v1/training/records" in r.url else None)
+    _open(page, live_server, member)
+    go, line = page.get_by_role("button", name="Fetch the whole history"), page.locator("#training-history p")
+    top = "el => el.getBoundingClientRect().top"
+    assert go.evaluate(top) < page.locator(".training-parts").evaluate(top)
+    go.click()
+    expect(line).to_have_text(f"{this_year}: 2 new, 1 already here")
+    page.get_by_role("link", name="Records").click()
+    page.wait_for_url("**/training/records/")
+    expect(go).to_be_disabled()  # goes on by itself
+    expect(page.locator("#training-main")).to_contain_text("Period")
+    expect(page.locator("#training-main")).not_to_contain_text("Loading")
+    while len(held) < 2:
+        page.wait_for_timeout(50)
+    assert len(drawn) == 1
+    held[1].fulfill(json={"came": 5, "already": 0, "failed": [], "older": False})
+    expect(line).to_have_text(f"The whole history is here. {this_year - 1}: 5 new, 0 already here")
+    expect(go).to_be_enabled()
+    assert len(drawn) == 2
 
 
 @pytest.mark.django_db(transaction=True)

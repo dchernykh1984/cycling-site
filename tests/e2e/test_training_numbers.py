@@ -234,16 +234,15 @@ def test_the_history_goes_on_being_read_as_another_period_is_chosen(page: Page, 
     page.route("**/training/sync/week*", lambda route: route.fulfill(json={"came": 0, "already": 0, "failed": []}))
     page.route("**/training/sync/year/*", lambda route: years.append(route))
     _open(page, live_server, member, "progress/")
-    go = page.get_by_role("button", name="Fetch the whole history")
-    lines = go.locator("xpath=following-sibling::div/div")
+    go, line = page.get_by_role("button", name="Fetch the whole history"), page.locator("#training-history p")
     with page.expect_request("**/training/sync/year/*"):
         go.click()
     _choose(page, "year")
     expect(go).to_be_disabled()  # still at it
     years.pop().fulfill(json={"came": 1, "already": 0, "failed": [], "older": False})
-    expect(lines.last).to_have_text("The whole history is here.")
+    expect(line).to_contain_text("The whole history is here.")
     _choose(page, "all")
-    expect(lines).to_have_count(2)
+    expect(line).to_contain_text("The whole history is here.")
     expect(go).to_be_enabled()
     page.unroute_all()
 

@@ -431,6 +431,8 @@ class IntervalsConnection(models.Model):
     athlete_name = models.CharField(max_length=120, blank=True, default="")
     api_key = models.TextField()  # sealed
     connected_at = models.DateTimeField(auto_now_add=True)
+    # when Training read the last year of their rides there is: till then its button stands over the parts (issue #834)
+    history_read_at = models.DateTimeField(null=True, blank=True)
 
     def __str__(self) -> str:
         return f"{self.user_id} -> intervals.icu {self.athlete_id}"

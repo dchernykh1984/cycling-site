@@ -5,6 +5,7 @@
   var W = JSON.parse(document.getElementById('training-words').textContent);
   var C = JSON.parse(document.getElementById('training-config').textContent);
   var main = document.getElementById('training-main');
+  var past = document.getElementById('training-history'), redraw = null; // redraw: the numbers on screen, asked for and drawn anew
   var LANGUAGES = ['ru', 'kk', 'en'];
   var PARTS = ['warmup', 'interval', 'rest', 'cooldown'];
   var LONGEST_S = 6 * 3600; // a workout's, and so a step's: training/steps.py MAX_SECONDS
@@ -87,11 +88,9 @@
   function keep(box) { box.dataset.drawn = fieldsOf(box); return box; }
   // about to be drawn anew: what was filled in is saved by now, or given up (review)
   function letGo() { [].forEach.call(main.querySelectorAll('[data-drawn]'), keep); }
+  function filled() { return [].some.call(main.querySelectorAll('[data-drawn]'), function (box) { return fieldsOf(box) !== box.dataset.drawn; }); }
   // another person or another part takes the page away with what is filled in on it: asked first (the maintainer, 2026-12-28)
-  function mayGo() {
-    var filled = [].some.call(main.querySelectorAll('[data-drawn]'), function (box) { return fieldsOf(box) !== box.dataset.drawn; });
-    return !filled || window.confirm(say('unsaved'));
-  }
+  function mayGo() { return !filled() || window.confirm(say('unsaved')); }
   // all at once: one by one, Chromium moved the page by the height of those already out as the pressed button went
   function clear(node) { node.textContent = ''; return node; }
   function button(text, onClick, look) {
@@ -1010,7 +1009,7 @@
     main.appendChild(line);
     main.appendChild(data);
     put(shown);
-    return renew;
+    return redraw = renew;
   }
 
   // ------------------------------------------------------------- Progress
@@ -1051,7 +1050,6 @@
   }
   function progress() {
     var read = null; // what the week's read from intervals.icu says, once
-    var history = C.intervals && historyButton(); // under the numbers, not drawn anew with them: it goes on reading
     var renew = board(function (days) {
       return synced.then(function () { // whatever the days: drawn once, not again under the reader's hands as the week comes (review)
         // the member's own entries, each to delete when it was a mistake (FR-712-050, review)
@@ -1066,7 +1064,7 @@
       thresholdPart(box, found[0], found[2]);
       weightPart(box, found[0], found[3], renew);
       volumePart(box, found[0]);
-      if (history && !history.parentNode) main.appendChild(history);
+      if (past && past.hidden) { main.appendChild(past); past.hidden = false; } // under the numbers, not drawn anew with them
     });
     // the week's read from intervals.icu: asked a moment ago (429) it says nothing, failed it says why -- either way the
     // rest of Progress is drawn (review)
@@ -1144,26 +1142,41 @@
         return [inFigures(w[by]), String(w.rides), figure(w.hours), figure(w.km), figure(w.climb_m), w.kcal + (w.estimate ? ' (' + say('estimate') + ')' : '')];
       }))));
   }
-  // the whole history, a year at a time, newest first, until intervals.icu has nothing older (FR-712-060)
-  function historyButton() {
-    var said = el('div', { class: 'small', 'aria-live': 'polite' });
-    // a run a failure stopped goes on, pressed again, from the year it stopped at: the years read before it are held
-    // for the hour, the failed one is not (review)
-    var from = 'training-history-from-' + (C.member || 'own');
-    var go = button(say('history'), function () {
-      var year = Number(sessionStorage.getItem(from));
-      if (!year) { year = new Date().getFullYear(); clear(said); } // read anew: every run set its years under the last one's
+  // The whole history, a year at a time, newest first, until intervals.icu has nothing older (FR-712-060): over the parts
+  // until it is here, then at the foot of Progress (training/views.py). What came is said in the line that says what it is
+  // for: over the parts, a line more with every year moved the page under its reader. A year read within the hour is
+  // passed by, so pressed again, or gone on with in another part, it starts where it was
+  if (past) (function () {
+    var line = past.querySelector('p'), go = past.querySelector('button'), left = 'training-history-' + (C.member || 'own');
+    function read() {
+      var year = new Date().getFullYear(), newest = 0, came = 0, already = 0, before = failure();
+      line.style.minHeight = line.offsetHeight + 'px';
       return (function next() {
-        return api('/sync/year/' + year, { method: 'POST', read: true }).then(function (read) {
-          said.appendChild(el('div', { text: say('history_year', { year: year, came: read.came, already: read.already }) }));
-          if (read.older && year > 1990) { year -= 1; return next(); }
-          sessionStorage.removeItem(from);
-          said.appendChild(el('div', { text: say('history_done') }));
+        return api('/sync/year/' + year, { method: 'POST', read: true }).then(function (found) {
+          newest = newest || year;
+          came += found.came;
+          already += found.already;
+          return found.older;
+        }, function (error) {
+          if (error.status === 429) return true;
+          throw error;
+        }).then(function (older) {
+          var on = older && year > 1990, sums = newest && (on || came + already) ? say('history_year', { year: year < newest ? year + ' \u2013 ' + newest : year, came: came, already: already }) : '';
+          line.textContent = (on ? '' : say('history_done') + ' ') + sums || '\u00a0';
+          year -= 1;
+          if (on) return next();
+          unsay(before);
+          // the numbers it was read for, unless something is being filled in among them
+          if (redraw && !filled()) return redraw();
         });
-      }()).catch(function (error) { sessionStorage.setItem(from, String(year)); failed(error); });
-    });
-    return el('div', { class: 'mt-3' }, [el('p', { class: 'small text-body-secondary mb-1', text: say('history_why') }), go, said]);
-  }
+      }()).catch(failed);
+    }
+    go.addEventListener('click', function () { waits(go, read()); });
+    // another part opened meanwhile breaks the year's request off: it goes on there
+    window.addEventListener('pagehide', function () { if (go.disabled) sessionStorage.setItem(left, '1'); });
+    if (sessionStorage.getItem(left) && !past.hidden) go.click();
+    sessionStorage.removeItem(left);
+  }());
 
   // -------------------------------------------------------------- Records
   function seconds(s) { return s < 60 ? say('len_s', { seconds: s }) : s < 3600 ? say('len_min', { minutes: s / 60 }) : say('len_h', { hours: s / 3600 }); }

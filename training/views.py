@@ -45,6 +45,7 @@ def training(request, part: str = "plan"):
     mine = member == request.user
     query = "" if mine else f"?member={member.pk}"
     mentees = access.mentees(request.user)
+    connection = IntervalsConnection.objects.filter(user=member).first()
     context = {
         "part": part,
         "member": member,
@@ -61,6 +62,10 @@ def training(request, part: str = "plan"):
         "notice": mine
         and ManagedMember.objects.filter(member=member, accepted_at__isnull=False, training_told=False).exists(),
         "unreadable": OwnPlanMoved.objects.filter(user=member, unreadable=True).exists(),
+        # the button that reads the whole history: over the parts until it is here -- at the foot of Progress nobody
+        # found it (the maintainer, issue #834) --, then back there, for rides put in intervals.icu later
+        "history_due": connection is not None and connection.history_read_at is None,
+        "history_again": connection is not None and connection.history_read_at is not None and part == "progress",
         "config": {
             "part": part,
             "api": "/api/v1/training",
@@ -71,7 +76,7 @@ def training(request, part: str = "plan"):
             "edits_ready": at_least(request.user, EDIT_READY_WORKOUTS),
             # the field that fills a workout's steps in from words (FR-712-018): the longest text it takes, or nothing
             "words_max": assistant.MAX_TEXT if assistant.offered(request.user) else None,
-            "intervals": IntervalsConnection.objects.filter(user=member).exists(),
+            "intervals": connection is not None,
             # where the member themselves connects it: another's is not theirs to connect
             "connect": f"{reverse('account_profile')}#service-intervals" if mine else None,
             "ftp": ftp.reference(member),  # the shares of FTP of a workout looked at are told in watts with it
