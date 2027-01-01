@@ -585,6 +585,9 @@ opens on a list of the three and Guest, and each picks their own.
     at most 350 MB, a map's pack at most 500 MB.
   - The first online ride on a map starts at once on medium and downloads the pack meanwhile; the next ride uses it.
   - Unpacking MUST refuse a path outside the pack's folder, and a pack MUST hold no code.
+- **FR-DSK-080**: Only the ten newest releases of the app, and the ten newest artifacts of each of its builds, MUST be
+  kept, whatever their age: a release that comes out deletes the older ones (the maintainer, 2027-01-01; issue #835).
+  Their tags MUST stay, which the next version is counted from, and the packs' releases MUST NOT be touched.
 - **FR-DSK-063**: The site MUST link to the releases from the cabinet's virtual rides section and mention the app in
   one line on the virtual ride page.
 - **FR-DSK-064**: The app MUST carry its fonts: offline it looks as online.
