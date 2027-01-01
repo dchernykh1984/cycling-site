@@ -27,6 +27,18 @@ def test_each_setting_stands_in_the_section_it_is_about(page: Page, live_server)
 
 
 @pytest.mark.django_db(transaction=True)
+def test_group_rides_says_where_what_it_gathers_is_chosen(page: Page, live_server):
+    """The button gathers what the mode is, a race only with "Race against rivals" chosen a section higher, and nothing
+    by it said so: a line over it, in every mode."""
+    _trainer_in_its_menu(page, live_server)
+    for mode, button in (("free", "Gather a ride"), ("plan", "Gather a workout"), ("race", "Gather a race")):
+        page.click(f"#modeSeg [data-mode='{mode}']")
+        expect(page.locator("#mpCreate")).to_have_text(button)
+        expect(page.locator("#mpKindHint + .mp-create")).to_be_visible()
+        expect(page.locator("#mpKindHint")).to_have_text("A ride, a workout or a race is chosen in \u201cMode\u201d.")
+
+
+@pytest.mark.django_db(transaction=True)
 def test_what_the_chosen_route_passes_stands_on_one_line_under_the_cards(page: Page, live_server):
     """In every card, the lists of sights pushed the start and the finish two screens down on a computer and four on a
     phone: one line under the cards names the chosen route and its sights, those told on the road."""

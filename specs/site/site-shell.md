@@ -615,6 +615,7 @@ settings page lists who else is on it, each with what they ride and where -- a w
 or their group's kind: a ride or a workout together, a group race, a time trial
 (`tests/e2e/test_virtual_ride_kinds.py`) -- and
 the open rides and races, each card saying which; a member gathers one
+-- what the mode is, a line over the button saying it is chosen in the mode's section (#786) --
 on the chosen route with a start 20 s to 1 h away (the
 page offers 30 s to 1 h) or at a date and time on their own clock, up to a year ahead; one host's races start an
 hour apart at least, ten waiting at most (every lobby lists them all), and a member joins any race an hour from the
