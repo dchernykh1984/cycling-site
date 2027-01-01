@@ -65,7 +65,10 @@ way only is seen from behind there.
      metre from the edge line where a paved strip goes on past it. The page works that line out from the road
      as wide as it is there (`js/track.js` `keptLine`), so a route gives none: a point carries a fourth value
      only where the rider leaves it, a share of the way out to it from the road's middle -- by a corner's apex
-     the laps took, 0 in the middle of a turn on the road.
+     the laps took, 0 in the middle of a turn on the road. The page evens that share out over 8 m either side
+     (`APEX_EASE`): from point to point along straight lines the rider swerved by 16 degrees before a corner. A rider
+     leans by their line's curve (issue #783), so a break in it shows as a jerk: `tests/e2e/test_virtual_ride_lean.py`
+     goes over every route for one.
      `test_a_rider_alone_keeps_along_the_edge_of_the_carriageway` goes over every route.
 
 ## Proposed on top -- keep these too

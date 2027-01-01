@@ -65,6 +65,14 @@ function buildTrack(r) {
       const k2 = k + 1 < src.length ? k + 1 : 0, s1 = k2 > k ? ptS[k2] : L, f = s1 > ptS[k] ? clamp((D[i] - ptS[k]) / (s1 - ptS[k]), 0, 1) : 0;
       share[i] = own(src[k]) + (own(src[k2]) - own(src[k])) * f;
     }
+    // out to an apex and back along a curve, the mean of APEX_EASE samples either side: on straight lines from point to
+    // point the rider swerved 16 degrees within 5 m where a corner's began (#783). A turn on the road keeps its points' own
+    const back = i => { const a = at(i - TURN_HELD_K), b = at(i + TURN_HELD_K); return TX[a] * TX[b] + TZ[a] * TZ[b] < -.8; };
+    share = share.map((told, i) => {
+      if (back(i)) return told;
+      let sum = 0; for (let k = -APEX_EASE; k <= APEX_EASE; k++) sum += share[at(i + k)];
+      return sum / (2 * APEX_EASE + 1);
+    });
   }
   // the streets it rides, each from the point where it begins (maps.js): { s, n: its names, null where none } -- on a
   // kids' map's route its biomes, each from where it begins
@@ -274,7 +282,7 @@ function laneHeights(T, zones, seamY) {
 // mean of as many: never nearer the edge than a place allows, in before the road narrows, and straight on past a bus bay
 // or a crossing's mouth. Round a bend to their own side no nearer its middle than BEND_M. A corner taken by its apex and a
 // turn on the road: so much of all that as the route says there (T.share)
-const KEEP_EDGE_M = 1.5, KEEP_LINE_M = .5, KEEP_EASE = 15, BEND_M = 5, BEND_EASE = 5, BEND_HELD = 3;
+const KEEP_EDGE_M = 1.5, KEEP_LINE_M = .5, KEEP_EASE = 15, BEND_M = 5, BEND_EASE = 5, BEND_HELD = 3, APEX_EASE = 2;
 function keptLine(T) {
   const { N, TX, TZ, hand, route } = T, W = route.width || 8, M = N - 1, at = i => ((i % M) + M) % M;
   const eased = (A, n, reach = n) => {
