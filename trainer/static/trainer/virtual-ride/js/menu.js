@@ -16,6 +16,14 @@ function pickRoute(id) {
   if (r && (r.of || r.both_ways)) settings.reverse = Object.assign({}, settings.reverse, { [baseId(r)]: !!r.of });
   routeSel = id; store.set('route', id); settings.route = id; saveSettings(); renderMenu(); if (MP.status === 'on') mpSchedule(200);
 }
+// what the chosen route passes, on a line under the cards: in every card, the lists pushed the start and the finish two
+// screens down on a computer and four on a phone (#786)
+function renderSights(T) {
+  const r = T.route, near = nearLandmarks(T); if (r.of) near.sort((a, c) => a.s - c.s); // the maps list them as the first way passes them
+  const sights = near.filter(l => sightTold(T, l)).map(l => l.name);
+  $('#routeSights').classList.toggle('hidden', !sights.length);
+  $('#routeSights').textContent = sights.length ? t('route.sights', { route: r.name, list: sights.join(', ') }) : '';
+}
 function renderMenu() {
   const city = (ROUTES.find(r => r.id === routeSel) || ROUTES[0]).city; // the map of the chosen route: its routes are listed
   $('#cities').innerHTML = '';
@@ -32,8 +40,8 @@ function renderMenu() {
     b.innerHTML = '<b></b><span class="meta"></span><span class="desc"></span>';
     b.querySelector('b').textContent = r.name;
     b.querySelector('.meta').textContent = t('route.meta', { d: fmt1(T.L / 1000), g: Math.round(T.gain) }) + (pb ? ', ' + t('route.record', { t: fmtTime(pb) }) : '');
-    const near = nearLandmarks(T); if (r.of) near.sort((a, c) => a.s - c.s); // the maps list them as the first way passes them
-    const sights = near.filter(l => sightTold(T, l)).map(l => l.name); b.querySelector('.desc').textContent = r.desc + (sights.length ? t('route.sights', { list: sights.join(', ') }) : ''); b.appendChild(cv);
+    b.querySelector('.desc').textContent = r.desc; b.appendChild(cv);
+    if (r.id === routeSel) renderSights(T);
     b.onclick = () => pickRoute(r.id);
     box.appendChild(b);
   });

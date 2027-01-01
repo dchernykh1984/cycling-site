@@ -521,7 +521,7 @@ const TEXT_KK = {
     "res.file": "Файлға сақтау",
     "route.meta": "{d}\u00a0км, биіктік {g}\u00a0м",
     "route.record": "рекорд {t}",
-    "route.sights": " Жолда: {list}.",
+    "route.sights": "{route}, жолда: {list}.",
     "shots.take": "Сурет түсіру",
     "shots.taken": "Сурет түсіру (түсірілгені: {n})",
     "shots.title": "Заездтің суреттері",

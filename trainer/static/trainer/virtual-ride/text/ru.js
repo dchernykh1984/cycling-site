@@ -521,7 +521,7 @@ const TEXT_RU = {
     "res.file": "Сохранить в файл",
     "route.meta": "{d}\u00a0км, набор {g}\u00a0м",
     "route.record": "рекорд {t}",
-    "route.sights": " По пути: {list}.",
+    "route.sights": "{route}, по пути: {list}.",
     "shots.take": "Сделать снимок",
     "shots.taken": "Сделать снимок (уже сделано: {n})",
     "shots.title": "Снимки заезда",
