@@ -2699,8 +2699,9 @@ def test_a_river_in_pieces_on_the_map_runs_as_one(page: Page, live_server):
           const over = c.pts.filter(q => near(q) && wet(q.x, q.z) > q.y + 1).length;
           const at = Math.round(routeNearest(T, c.pts[0].x, c.pts[0].z).s);
           if (over) out.push(r.id + ': water over the channel by ' + at + ' m, at ' + over + ' of its points');
+          // a brook's floor lies under its water
           let across = 0;
-          for (let i = 0; i < wall.count; i++) if (c.pts.some((q, k) => k && segDist(
+          for (let i = 0; i < wall.count; i++) if (c.pts.some((q, k) => k && wall.getY(i) > c.pts[k - 1].y && segDist(
             wall.getX(i), wall.getZ(i), c.pts[k - 1].x, c.pts[k - 1].z, q.x, q.z) < c.half - .5)) across++;
           if (across) out.push(r.id + ': a wall in the water of the channel by ' + at + ' m');
         });
@@ -2752,22 +2753,33 @@ def test_a_brook_under_a_bridge_runs_on_the_floor_of_an_opening_wider_than_itsel
         page,
         live_server,
         """
-        const narrow = [...(T.rivers || [])].filter(([w]) => w.w < 2.5).map(([, line]) => line);
-        const brooks = (T.channels || []).filter(c => narrow.some(line => line.includes(c.pts[0])));
+        const narrow = [...(T.rivers || [])].filter(([w]) => w.w < 2.5);
+        const brooks = (T.channels || []).flatMap(({ pts }) =>
+          narrow.filter(([, line]) => line.includes(pts[0])).map(([w]) => ({ pts, half: w.w / 2 })));
         if (!brooks.length) return;
         out.push('seen:' + r.id);
         const top = ({ attributes, index }) => surfaceOf(attributes.position.array, index.array);
         const [walls, wet] = ['channels', 'water'].map(name => top(kids.find(m => m.name === name).geometry));
-        brooks.forEach(({ pts }) => pts.slice(2, -2).forEach((p, i) => {
-          const a = pts[i + 1], b = pts[i + 3], L = Math.hypot(b.x - a.x, b.z - a.z) || 1;
-          const at = off => [p.x - (b.z - a.z) / L * off, p.z + (b.x - a.x) / L * off];
-          const where = r.id + ' at ' + Math.round(routeNearest(T, p.x, p.z).s) + ' m';
-          const floor = [-1.1, -.6, 0, .6, 1.1].map(off => walls(...at(off)));
-          if (floor.some(y => y == null)) out.push(where + ': a hole in the floor');
-          else if (floor.some(y => y > p.y + .3)) out.push(where + ': a wall in the opening');
-          const water = wet(...at(0));
-          if (water != null && !(water > floor[2])) out.push(where + ': the water under its floor');
-        }));
+        const past = (p, q) => ({ x: p.x + (p.x - q.x) / 12, z: p.z + (p.z - q.z) / 12, y: p.y }); // half a metre of 6
+        brooks.forEach(({ pts, half }) => {
+          const ends = [past(pts[0], pts[1]), ...pts, past(pts[pts.length - 1], pts[pts.length - 2])];
+          along(ends, .5).forEach((p, i, line) => {
+            const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)];
+            const L = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+            const at = off => [p.x - (b.z - a.z) / L * off, p.z + (b.x - a.x) / L * off];
+            const where = r.id + ' at ' + Math.round(routeNearest(T, p.x, p.z).s) + ' m';
+            // to both its ends, where the land falls away under it, and across all its water
+            [-.9 * half, 0, .9 * half].forEach(off => {
+              const water = wet(...at(off)), floor = walls(...at(off));
+              if (water != null && floor != null && floor > water) out.push(where + ': the water under its floor');
+            });
+            [-1.1, -.6, 0, .6, 1.1].forEach(off => {
+              const floor = walls(...at(off));
+              if (floor == null && overHole(T, ...at(off), false)) out.push(where + ': a hole in the floor');
+              if (floor > p.y + .3) out.push(where + ': a wall in the opening');
+            });
+          });
+        });
         """,
     )
     assert not faults, faults
