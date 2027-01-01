@@ -2582,7 +2582,7 @@ def test_a_river_under_the_route_s_bridge_is_seen_beside_it(page: Page, live_ser
           const most = Math.max(...covers).toFixed(1);
           if (most > .6) out.push(r.id + ': ' + most + ' m of land over the river past its channel at ' + km(p));
         }));
-        r.water.filter(w => w.pts && w.w >= 4).forEach(w => {
+        r.water.filter(w => w.pts && w.w >= 2).forEach(w => {
           const all = along(w.pts.map(q => xzOf(T, q)), 1), under = all.filter(q => inRoad(T, q.x, q.z) > 0);
           const by = all.filter(q => inRoad(T, q.x, q.z) < 0 && under.some(p => far(p, q) < 8));
           const high = by.map(q => [wet(q.x, q.z), routeNearest(T, q.x, q.z).y, q]).find(([y, road]) => y > road - 2);
@@ -2738,6 +2738,36 @@ def test_no_land_hangs_inside_a_river_s_channel(page: Page, live_server):
           const at = Math.round(routeNearest(T, pts[0].x, pts[0].z).s);
           if (hung) out.push(r.id + ': ' + hung + ' m2 of land inside the channel at ' + at + ' m');
         }
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_brook_under_a_bridge_runs_on_the_floor_of_an_opening_wider_than_itself(page: Page, live_server):
+    # a stream is as narrow as in life (issue #807), and its bridge's opening is not: walled by the width of its water,
+    # Medeu's and the Cosmostation's were slits 85 cm wide and 4 m deep. From wall to wall there is a floor, the water
+    # on it, and no hole beside the water
+    faults = _faults(
+        page,
+        live_server,
+        """
+        const narrow = [...(T.rivers || [])].filter(([w]) => w.w < 2.5).map(([, line]) => line);
+        const brooks = (T.channels || []).filter(c => narrow.some(line => line.includes(c.pts[0])));
+        if (!brooks.length) return;
+        out.push('seen:' + r.id);
+        const top = ({ attributes, index }) => surfaceOf(attributes.position.array, index.array);
+        const [walls, wet] = ['channels', 'water'].map(name => top(kids.find(m => m.name === name).geometry));
+        brooks.forEach(({ pts }) => pts.slice(2, -2).forEach((p, i) => {
+          const a = pts[i + 1], b = pts[i + 3], L = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+          const at = off => [p.x - (b.z - a.z) / L * off, p.z + (b.x - a.x) / L * off];
+          const where = r.id + ' at ' + Math.round(routeNearest(T, p.x, p.z).s) + ' m';
+          const floor = [-1.1, -.6, 0, .6, 1.1].map(off => walls(...at(off)));
+          if (floor.some(y => y == null)) out.push(where + ': a hole in the floor');
+          else if (floor.some(y => y > p.y + .3)) out.push(where + ': a wall in the opening');
+          const water = wet(...at(0));
+          if (water != null && !(water > floor[2])) out.push(where + ': the water under its floor');
+        }));
         """,
     )
     assert not faults, faults

@@ -300,6 +300,7 @@ function riverProfile(T, w, drawn) {
 // (T.rivers), a river under no bridge on its land as before
 const RIVER_CHANNEL_M = .5, RIVER_SHOWN_M = .04; // the water drawn that much over its profile (addWater)
 const CHANNEL_ON = 4, CHANNEL_ON_M = .1; // points past a gorge's channel looked at, and a bank over its water there
+const CHANNEL_HALF_M = 1.25; // half a bridge's opening at the least, however small the brook in it: as wide as its water, it was a slit 4 m deep
 function channelRivers(T, water, drawn) {
   T.rivers = new Map(); T.channels = [];
   water.forEach(w => {
@@ -313,10 +314,11 @@ function channelRivers(T, water, drawn) {
 // there, out to where it is on the land again -- its ends hid under the land for 12 to 40 m --, else on its land
 // as before: a fold of the land over a river that never rises hid it for 85 m (review, 2026-12-21)
 function channelsOf(T, w, profile, drawn, gorge = false) {
+  const half = Math.max(w.w / 2, CHANNEL_HALF_M);
   let run = [];
   // the land left out over it: up to its highest across the channel, a slope's by one wall over the river's middle
   const landOver = (p, i, line) => {
-    const a = line[i - 1] || p, b = line[i + 1] || p, L = Math.hypot(b.x - a.x, b.z - a.z) || 1, dx = (a.z - b.z) / L * w.w / 2, dz = (b.x - a.x) / L * w.w / 2;
+    const a = line[i - 1] || p, b = line[i + 1] || p, L = Math.hypot(b.x - a.x, b.z - a.z) || 1, dx = (a.z - b.z) / L * half, dz = (b.x - a.x) / L * half;
     return Math.max(...[-1, 0, 1].map(k => drawn(p.x + dx * k, p.z + dz * k)));
   };
   const flush = end => {
@@ -332,7 +334,7 @@ function channelsOf(T, w, profile, drawn, gorge = false) {
           if (landOver(profile[i], i, profile) > profile[i].y + CHANNEL_ON_M) { from = Math.min(from, i - 1); to = Math.max(to, i + 1); }
         run = profile.slice(Math.max(0, from), to + 1);
       }
-      T.channels.push({ pts: run, half: w.w / 2, land: run.map(landOver) });
+      T.channels.push({ pts: run, half, brook: w.w / 2 < half, land: run.map(landOver) });
     } else if (bridge || !gorge) run.forEach(p => { p.y = drawn(p.x, p.z); }); // away from its bridges a gorge's river lies as carved
     run = [];
   };
