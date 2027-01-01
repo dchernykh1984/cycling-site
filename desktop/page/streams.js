@@ -20,6 +20,10 @@ export const LOOKS = {
   stream: { deep: 0x2c5660, shallow: 0x86a9a6, foam: 0xf4f8f8, speed: 1.7, gloss: 0.75, foamy: 0.6, grain: 1, bank: 1.3, ground: ['#8f8c85', '#a7a39a', '#77736c', '#bcb7ad', '#6a665f'], lumps: [0x9a968e, 0x857f76, 0xaaa59b, 0x8d8679] },
   chocolate: { deep: 0x5c3317, shallow: 0x8a5a2f, foam: 0xf6e8cf, speed: 0.45, gloss: 0.55, foamy: 0.7, grain: 0.42, bank: 0.9, ground: ['#c79a5c', '#b88648', '#d8b077', '#a8763c', '#e3c491'], lumps: [0x3a1f0e, 0x55301a, 0xf4e6cf, 0x6b3d1e] },
 };
+// A stream less than FULL_BANK_M wide has less of a bank and smaller stones, as much less as it is narrower: with a
+// river's, a brook of half a metre lay in a strip of pebbles four metres wide and read as half a river (issue #807)
+const FULL_BANK_M = 2.5;
+export const bankShare = half => Math.min(1, 2 * half / FULL_BANK_M);
 // a kids' river wider than this is a sea: left as the web lays it
 export const SEA_FROM_M = 30;
 // which look a kids' river has by its colour: brown is chocolate, anything else water
@@ -174,7 +178,7 @@ export function startStreams(appSky) {
 
   // One river along its middle's points [[x, z], ...], `half` metres to each side: its bank, its water and its lumps
   function lay(line, half, name, land, beds = [], keep = stones => stones) {
-    const look = LOOKS[name], n = line.length;
+    const look = LOOKS[name], n = line.length, share = bankShare(half);
     if (n < 2) return;
     const wet = { at: [], across: [], along: [], fall: [], wide: [], index: [] }, dry = { at: [], uv: [], tone: [], index: [] }, lying = [];
     let run = 0, before = null;
@@ -194,7 +198,7 @@ export function startStreams(appSky) {
         wet.at.push(px, ground(px, pz) + WATER_UP_M, pz); wet.across.push(k); wet.along.push(run); wet.fall.push(fall); wet.wide.push(half);
       }
       // the bank: from beyond the water on one side to beyond it on the other, its outer edge wandering and fading
-      const out = [0, 1].map(side => half + look.bank * (0.55 + 0.9 * cellRandom(Math.round(x * 0.5), Math.round(z * 0.5), 20 + side)));
+      const out = [0, 1].map(side => half + look.bank * share * (0.55 + 0.9 * cellRandom(Math.round(x * 0.5), Math.round(z * 0.5), 20 + side)));
       [[-out[0], 0], [-half * 0.92, 1], [-half * 0.3, 1], [half * 0.3, 1], [half * 0.92, 1], [out[1], 0]].forEach(([k, seen]) => {
         const px = x + rx * k, pz = z + rz * k;
         dry.at.push(px, ground(px, pz) + BANK_UP_M, pz); dry.uv.push(k / 2.6, run / 2.6); dry.tone.push(1, 1, 1, seen);
@@ -208,7 +212,7 @@ export function startStreams(appSky) {
       // lumps: on the banks here and there, a few in a wide river's stream; each by its place, the same on every pass
       const cx = Math.round(x), cz = Math.round(z);
       if (cellRandom(cx, cz, 31) < 0.3) {
-        const side = cellRandom(cx, cz, 32) < 0.5 ? -1 : 1, k = side * half * (0.82 + 0.5 * cellRandom(cx, cz, 33)), size = 0.14 + 0.5 * cellRandom(cx, cz, 34) ** 2;
+        const side = cellRandom(cx, cz, 32) < 0.5 ? -1 : 1, k = side * half * (0.82 + 0.5 * cellRandom(cx, cz, 33)), size = (0.14 + 0.5 * cellRandom(cx, cz, 34) ** 2) * share;
         lying.push({ x: x + rx * k, y: ground(x + rx * k, z + rz * k), z: z + rz * k, size, turn: cellRandom(cx, cz, 35) * 6.283, tint: look.lumps[Math.floor(cellRandom(cx, cz, 36) * look.lumps.length)] });
       }
       if (half >= 2.5 && cellRandom(cx, cz, 37) < 0.07) {
