@@ -1,5 +1,6 @@
 """A rider leans into a bend and into another lane (issue #783; the maintainer, 2026-12-30): seen from outside the bike
-leans, in first person the world does, by half the bike's angle; and what turned a rider sharply is smoothed."""
+leans, in first person the world does, by half the bike's angle, held steady the bars alone; and what turned a rider
+sharply is smoothed."""
 
 import itertools
 
@@ -291,28 +292,47 @@ def test_a_bunch_sorts_itself_out_with_nobody_ridden_through_and_nobody_thrown_a
 
 
 @pytest.mark.django_db(transaction=True)
-def test_in_first_person_the_world_leans_by_half_and_the_eyes_are_the_leaning_rider_s(page: Page, live_server):
+def test_in_first_person_the_world_leans_by_half_and_held_steady_the_bars_alone(page: Page, live_server):
     _ride(page, live_server, "medeu")
-    seen = page.evaluate(
-        """() => bends().map(at => ['fpv', 'steady'].map(view => {
-          me.s = at; advanceRide = () => { me.s = at; me.v = 30 / 3.6; };
-          setView(view, true); for (let i = 0; i < 240; i++) drawFrame(16);
-          const g = playerAvatar.g, eyes = new THREE.Vector3(0, look.h * playerAvatar.ch.size, 0), deg = 180 / Math.PI;
-          g.updateMatrixWorld(); eyes.applyMatrix4(g.matrixWorld).sub(camera.position);
+    page.evaluate(
+        """() => { window.seenAt = () => {
+          const g = playerAvatar.g, head = new THREE.Vector3(0, look.h * playerAvatar.ch.size, 0), deg = 180 / Math.PI;
+          g.updateMatrixWorld(); head.applyMatrix4(g.matrixWorld);
           const o = riderPos(me.vis, {}), e = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ');
-          return { bike: g.rotation.z * deg, world: -e.z * deg, bars: -bars.rotation.z * deg,
-            off: Math.abs(eyes.x * o.rx + eyes.z * o.rz) }; // the camera beside the figure's eyes, metres
-        }))"""
+          const over = p => (p.x - o.px) * o.rx + (p.z - o.pz) * o.rz; // metres beside the wheels
+          return { bike: g.rotation.z * deg, world: -e.z * deg, bars: -bars.rotation.z * deg, head: over(head),
+            eyes: over(camera.position), up: camera.position.y - o.py - look.h * playerAvatar.ch.size };
+        }; }"""
     )
-    for swaying, steady in seen:
-        # the world by half the bike's lean, the bars before the eyes by the other half
-        assert abs(swaying["bike"]) > 10, seen
+    seen = page.evaluate(
+        """() => bends().map(at => {
+          me.s = at; advanceRide = () => { me.s = at; me.v = 30 / 3.6; };
+          const [swaying, steady] = ['fpv', 'steady'].map(view => {
+            setView(view, true); for (let i = 0; i < 240; i++) drawFrame(16);
+            return seenAt();
+          });
+          // the button pressed in the bend: how far the bars are off the bike's lean on the way to each view
+          const flights = ['fpv', 'steady'].map(view => {
+            setView(view); let off = 0;
+            for (let i = 0; i < 60; i++) {
+              drawFrame(16); const now = seenAt(); off = Math.max(off, Math.abs(now.world + now.bars - now.bike));
+            }
+            return off;
+          });
+          return { swaying, steady, flights };
+        })"""
+    )
+    for swaying, steady, flights in ((bend["swaying"], bend["steady"], bend["flights"]) for bend in seen):
+        # the world by half the bike's lean, the bars before the eyes by the other half; the eyes go over to the bend's
+        # inside with the rider's head
+        assert abs(swaying["bike"]) > 10 and abs(swaying["head"]) > 0.25, seen
         assert swaying["world"] == pytest.approx(swaying["bike"] / 2, abs=0.3), seen
         assert swaying["bars"] == pytest.approx(swaying["bike"] / 2, abs=0.3), seen
-        # the steady one's world stands level, and its bars with it
-        assert abs(steady["world"]) < 0.3 and abs(steady["bars"]) < 0.01, seen
-        # either way the eyes go over to the bend's inside with the rider's head: nobody beside them leans into them
-        assert max(swaying["off"], steady["off"]) < 0.02, seen
+        assert swaying["eyes"] == pytest.approx(swaying["head"], abs=0.02), seen
+        # held steady the camera leans not at all, neither its world nor its place: the bars alone, as far as the bike
+        assert abs(steady["world"]) < 0.3 and abs(steady["eyes"]) < 0.001 and abs(steady["up"]) < 0.001, seen
+        assert steady["bars"] == pytest.approx(steady["bike"], abs=0.01) and abs(steady["bike"]) > 10, seen
+        assert max(flights) < 0.5, seen
 
 
 @pytest.mark.django_db(transaction=True)

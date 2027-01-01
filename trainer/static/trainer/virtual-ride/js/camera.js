@@ -1,6 +1,6 @@
 'use strict';
 /* ---------------- Камера ---------------- */
-const cam = { q: new THREE.Quaternion(), init: false };
+const cam = { q: new THREE.Quaternion(), init: false, share: 0 };
 const _p0 = {}, _p1 = {}, _m4 = new THREE.Matrix4(), _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _qd = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
 let viewMode = 'fpv';
 // The views a ride cycles through (the maintainer, 2026-12-03): first person, a camera close behind, the far one --
@@ -35,15 +35,17 @@ function updateCamera(dt, cad, speed) {
   const R = inView(), watched = R !== me, vm = R.vis || R, o = riderPos(vm, _p0), a = sampleAt(T, vm.s + 9, _p1); // where the rider is drawn (js/pack.js)
   const head = riderHeading(vm);
   if (watched) { cad = drawnCad(R.cad, R.P); speed = R.v; }
-  // the steady first person sways not at all: no bob, no lean to either side, no roll, the bars still. In a bend its world
-  // stands level, the swaying one's leans by half as far as the bike (the maintainer, 2026-12-31)
+  // the steady first person sways not at all: no bob, no lean to either side, no roll. In a bend its eyes stay upright over
+  // the wheels, and the bars alone lean (the maintainer, 2027-01-01); the swaying one's world leans by its share of the
+  // bike's angle, half of it (2026-12-31)
   const steady = viewMode === 'steady', sw = steady ? 0 : look.sway, ph = R.phase, rough = Math.min(1, speed / 12);
-  const lean = leanOf(vm), roll = steady ? 0 : lean / 2;
+  const lean = leanOf(vm), over = steady ? 0 : lean, share = viewMode === 'fpv' ? .5 : 0;
   // (the maintainer, 2026-11-29) The camera at the rider's own height: the figure's eyes in first person, the same framing
   // of it from behind and round it -- each of its distances scaled as the figure is (figureSize, race.js)
   const ch = watched ? R.ch : playerAvatar.ch, k = (ch && ch.size) || 1, h = look.h * k;
-  // the eyes, over to the inside of a bend with the figure's: held over the wheels, a neighbour's head leant into them
-  _eye.set(o.px + o.rx * h * Math.sin(lean), o.py + h * Math.cos(lean), o.pz + o.rz * h * Math.sin(lean));
+  // the eyes, over to the inside of a bend with the figure's. shortcut: the steady view's stay over the wheels, and one riding
+  // close by on a bend's outside leans up to them, their helmet under the bars at the limit; hide such a one if it bothers
+  _eye.set(o.px + o.rx * h * Math.sin(over), o.py + h * Math.cos(over), o.pz + o.rz * h * Math.sin(over));
   if (BEHIND[viewMode]) {
     // вид сзади, ближний или дальний: камера едет за гонщиком по той же полосе
     const c = BEHIND[viewMode];
@@ -53,7 +55,7 @@ function updateCamera(dt, cad, speed) {
     if (!cam.cinit) { cam.follow.set(_v3.x - b.tx * speed / CHASE_RATE, _v3.y, _v3.z - b.tz * speed / CHASE_RATE); cam.cinit = true; } else cam.follow.lerp(_v3, 1 - Math.exp(-dt * CHASE_RATE));
     _v2.set(f.x + f.rx * fl, f.y + 1.05 * k, f.z + f.rz * fl);
     _lp.copy(cam.follow); _m5.lookAt(_lp, _v2, camera.up); _lq.setFromRotationMatrix(_m5);
-    flyTo(dt, Math.min(look.fov, 78), o, head, k);
+    flyTo(dt, Math.min(look.fov, 78), o, head, k, share);
   } else {
     const bob = (Math.sin(ph * 2) * .012 + (Math.random() - .5) * .006 * rough) * sw;
     const lat = Math.sin(ph) * .025 * sw * (cad > 0 ? 1 : 0);
@@ -62,11 +64,11 @@ function updateCamera(dt, cad, speed) {
     _v2.set(a.x + a.rx * al, a.y + h - .25, a.z + a.rz * al); // as far down the road at any height
     _m4.lookAt(_lp, _v2, camera.up); _qd.setFromRotationMatrix(_m4);
     if (!cam.init) { cam.q.copy(_qd); cam.init = true; } else cam.q.slerp(_qd, 1 - Math.exp(-dt * 5));
-    _e.set(Math.sin(ph * 2 + 1) * .006 * sw, 0, Math.sin(ph) * .018 * sw * (cad > 0 ? 1 : 0) - roll);
+    _e.set(Math.sin(ph * 2 + 1) * .006 * sw, 0, Math.sin(ph) * .018 * sw * (cad > 0 ? 1 : 0) - lean * share);
     _lq.copy(cam.q).multiply(_qd.setFromEuler(_e));
-    flyTo(dt, look.fov, o, head, k);
-    bars.rotation.z = -Math.sin(ph) * .02 * sw - roll; // the bike's other half
+    flyTo(dt, look.fov, o, head, k, share);
   }
+  bars.rotation.z = -Math.sin(ph) * .02 * sw - lean * (1 - cam.share); // the rest of the bike's lean
   // the own figure where its rider is: on the road as any other's while another is watched
   placeFigure(playerAvatar.g, own);
   poseRider(playerAvatar, me.phase, own.s);
@@ -74,8 +76,8 @@ function updateCamera(dt, cad, speed) {
 }
 // the camera put at the view's pose (_lp, _lq, fov) -- or, flying there after a switch, eased between the pose it left,
 // carried on with the rider (o, facing head), and that one; the figure shown, or the bars within reach of its eyes
-// (its size k)
-function flyTo(dt, fov, o, head, k) {
+// (its size k); share: of the bike's lean, what the camera leans by there
+function flyTo(dt, fov, o, head, k, share) {
   const f = cam.from;
   let e = 1;
   if (f) { f.t += dt; const u = Math.min(1, f.t / VIEW_FLY_S); e = u * u * (3 - 2 * u); if (u >= 1) cam.from = null; }
@@ -84,6 +86,7 @@ function flyTo(dt, fov, o, head, k) {
     camera.position.lerpVectors(_fp.copy(f.p).applyQuaternion(_yq).add(_v1.set(o.px, o.py, o.pz)), _lp, e);
     camera.quaternion.copy(_yq).multiply(f.q).slerp(_lq, e); setFov(f.fov + (fov - f.fov) * e);
   } else { camera.position.copy(_lp); camera.quaternion.copy(_lq); setFov(fov); }
+  cam.share = f ? f.share + (share - f.share) * e : share;
   const inHead = camera.position.distanceTo(_eye) < VIEW_FLY_BODY_M * k;
   // the figure of the rider in view, its head before the eyes, gives way to the bars; one's own, while another is
   // watched, is on the road as any other (js/watch.js)
@@ -97,7 +100,7 @@ function flyTo(dt, fov, o, head, k) {
 function poseOnRider() {
   const R = inView(), vm = R.vis || R, o = riderPos(vm, {}), q = new THREE.Quaternion().setFromAxisAngle(_up, -riderHeading(vm));
   const p = camera.position.clone().sub(_v1.set(o.px, o.py, o.pz)).applyQuaternion(q);
-  return { p, q: q.multiply(camera.quaternion), fov: camera.fov, t: 0 };
+  return { p, q: q.multiply(camera.quaternion), fov: camera.fov, share: cam.share, t: 0 };
 }
 function setView(v, quiet) {
   // a press flies the camera from where it is, mid-flight too; a quiet one (a ride's start, the menu) puts it there, and
