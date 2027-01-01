@@ -392,8 +392,8 @@ function segSayMissing() {
 /* ---- the setup: the box, its fields, and whether the member's Strava lets it work ---- */
 function renderSegments() {
   const s = settings.segments || {}; $('#segOn').checked = !!s.on; $('#segLaps').checked = !!s.laps;
-  // what Strava's segments need first, while they are on. What the window shows, a segment's or a lap's, is a setting
-  // of its own in Appearance, there whatever these boxes say (the maintainer, 2026-12-23)
+  // what Strava's segments need first, while they are on. What the windows show is a setting of its own beside them,
+  // there whatever these boxes say (the maintainer, 2026-12-23)
   $('#segOpts').classList.toggle('hidden', !s.on);
   const box = $('#segFields');
   if (!box.children.length) box.innerHTML = SEG_FIELDS.map(f => '<label class="chk"><input type="checkbox" data-seg="' + f[0] + '"> <span>' + escapeHTML(f[1]()) + '</span></label>').join('');
@@ -404,7 +404,7 @@ function readSegments() {
   const fields = {}; $('#segFields').querySelectorAll('input').forEach(i => { fields[i.dataset.seg] = i.checked; });
   settings.segments = { on: $('#segOn').checked, laps: $('#segLaps').checked, fields };
 }
-// a line under the box: what the member needs first, or how many of their segments the chosen route takes
+// a line under Strava's box: what the member needs first, or how many of their segments the chosen route takes
 function renderSegState() {
   const el = $('#segState'); el.textContent = ''; el.classList.remove('alert');
   if (!segOn()) return;
