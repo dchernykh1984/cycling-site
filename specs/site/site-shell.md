@@ -447,8 +447,8 @@ the admins told: a ride is not kept without its track, and its page says so in i
 The setup page lays its sections one a row -- the route, the mode, group rides ("With friends" until #723), the rider,
 the devices and the bike, the ones set once last; then a sixth, Appearance (the maintainer, 2026-12-23; Graphics, the
 desktop app's alone, until then): what the ride's screen shows, what matters most first (#786) -- "Sensor readings"; the
-segments' windows, two boxes saying which to show (the mode's until 2027-01-02) and, under a name of its own, what they
-show, chosen whether or not either is on (`tests/e2e/test_virtual_ride_segments.py`); the Nearby table's figures, these
+segments' windows to show, two boxes (the mode's until 2027-01-02), then what those windows show, chosen whether or not
+either is on (`tests/e2e/test_virtual_ride_segments.py`); the Nearby table's figures, these
 and the readings in two columns on a computer --, each on a plate of its own under its name, framed and shaded apart
 from the section, as a group ride's card is, and so are a race's checkpoints in the second
 (`tests/e2e/test_virtual_ride_appearance.py`), and over them the view while riding, with the rider until 2027-01-02

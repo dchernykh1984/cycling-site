@@ -28,7 +28,7 @@ answers to its four questions).
   race), 13 bib (a race with protocols). A figure a rider has none of shows a dash: a bot's cadence and heart rate, a
   free ride's place and finish.
 - **FR-714-002**: The choice is made in section 2 "Mode" (in Appearance, on a plate of its own, since the maintainer
-  moved it, 2026-12-23), in a frame "What the Nearby table shows", drawn as "Segment windows" is: a
+  moved it, 2026-12-23), in a frame "What the Nearby table shows", drawn as "What the segment windows show" is: a
   checkbox a figure, and beside each averaged one a list "Now" (the default), "Average over 3 s", "Average over 10 s",
   "Average over 30 s" -- the words and choices of "Show" in Readings, the Devices block's until 2026-12-23
   (`AVG_CHOICES`, `js/bluetooth.js`). The

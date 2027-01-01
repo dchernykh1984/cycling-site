@@ -12,7 +12,7 @@ _PLACES = {
     "fMode": "bots level",
     "fRider": "height mass hrmax",
     "fGraphics .cols": "view headlight lamps quality skyMode skyDate skyTime",
-    "segWindow": "segOn segLaps",
+    "segWhose": "segOn segLaps",
 }
 
 

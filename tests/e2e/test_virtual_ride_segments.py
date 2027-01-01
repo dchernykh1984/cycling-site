@@ -176,7 +176,7 @@ def test_the_live_segments_box_asks_for_strava_s_permission_and_its_window_s_fie
 @pytest.mark.django_db(transaction=True)
 def test_what_the_windows_show_is_chosen_whether_or_not_one_is_on(page: Page, live_server):
     """(the maintainer, 2026-12-23) what the segments' windows show is a setting like any other in Appearance; the two
-    boxes over it say only which windows show. The fields came and went with those boxes."""
+    boxes on the plate over it say only which windows show. The fields came and went with those boxes."""
     _trainer_in_its_menu(page, live_server)
     expect(page.locator("#segOn")).not_to_be_checked()
     expect(page.locator("#segLaps")).not_to_be_checked()
