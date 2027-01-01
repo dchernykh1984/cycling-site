@@ -246,12 +246,12 @@ once; confirming the address unlocks everything that writes.
    release's file for them named under the link, as under the virtual ride page's own (the maintainer, 2026-12-25: most
    people do not know which processor they have; `static/trainer/app-platform.js`, `tests/e2e/test_app_platform.py`):
    what the browser tells -- where it keeps the processor to itself, the file for each --, a Mac's by its macOS too
-   (issue #833): one older than the app's engine takes is named with the file made for it, or told to update where an
-   Apple chip has none, and where the browser tells neither, the files for all three are named and where a Mac says
-   which it is; a system the app has no file for, as a phone's, said not to be supported yet -- a phone's and a tablet's on this card alone: over the ride,
-   which works there, it read as the ride's own (riders' letters, 2026-12-26) --, one the browser does not name left out
-   -- its room kept until its words come, on either page: nothing under it moves; the API lists
-   and revokes them as well
+   (issue #833): one older than the app's engine takes has a file made for it with an Intel processor, with an Apple
+   chip it is to be updated, and where the browser tells neither, all three files are named, each with its Mac, and
+   where a Mac says which it is; a system the app has no file for, as a phone's, said not to be supported yet -- a
+   phone's and a tablet's on this card alone: over the ride, which works there, it read as the ride's own (riders'
+   letters, 2026-12-26) --, one the browser does not name left out -- its room kept until its words come, on either
+   page: nothing under it moves; the API lists and revokes them as well
    ([api](api.md) Story 1, 7a, `tests/test_virtual_ride_app_tokens.py`).
 5b. **Given** a member whose phones send their tracks for their entries (issue #447), **Then** a "Tracker phones"
    card after the virtual rides lists each -- the event, when it was allowed and last used -- with "Revoke", a POST

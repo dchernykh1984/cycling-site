@@ -9148,8 +9148,12 @@ msgid "Your system: {system}. The file for it: {file}, or, with an Intel process
 msgstr "Сіздің жүйеңіз: {system}. Оған арналған файл: {file}, ал процессоры Intel болса, {other} (Apple мәзірі, «Осы Mac туралы»)."
 
 #: trainer/templates/trainer/_app_platform.html
-msgid "For macOS {macos} or newer: {apple} (Apple chip) or {other} (Intel), older: {old} (Apple menu, About This Mac)."
-msgstr "macOS {macos} және жаңасына: {apple} (Apple чипі) немесе {other} (Intel), ескісіне: {old} (Apple мәзірі, «Осы Mac туралы»)."
+msgid "Apple chip: {apple} (macOS {macos}+); Intel: {intel}, for macOS {olds} {old} (Apple menu, About This Mac)."
+msgstr "Apple чипі: {apple} (macOS {macos}+); Intel: {intel}, macOS {olds} үшін {old} (Apple мәзірі, «Осы Mac туралы»)."
+
+#: trainer/templates/trainer/_app_platform.html
+msgid "Your system: {system}. Intel: {old}; Apple chip: update the system first (Apple menu, About This Mac)."
+msgstr "Сіздің жүйеңіз: {system}. Intel: {old}; Apple чипі: алдымен жүйені жаңартыңыз (Apple мәзірі, «Осы Mac туралы»)."
 
 #: trainer/templates/trainer/_app_platform.html
 msgid "Your system: {system}. The app needs macOS {macos} or newer: update the system, then take {file}."
