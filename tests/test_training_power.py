@@ -7,7 +7,8 @@ import random
 import uuid
 
 import pytest
-from django.db import transaction
+from django.db import connection, transaction
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
@@ -150,7 +151,7 @@ def test_a_ride_left_out_hides_the_numbers_its_efforts_are_in_and_no_others_and_
 def _in_sight(member) -> dict:
     """Every estimate, test's result and threshold heart rate that is seen, by its kind and its days from ``DAY``."""
     values = [(v.kind, v.day, v.watts) for v in _shown(member).exclude(kind=FtpValue.Kind.ACCEPTED)]
-    values += [("threshold", v.day, v.bpm) for v in ftp.standing(ThresholdHr.objects.filter(user=member))]
+    values += [("threshold", v["day"], v["bpm"]) for v in progress.series(member)["threshold_hr"]]
     return {(kind, (day - DAY).days): of for kind, day, of in values}
 
 
@@ -220,6 +221,48 @@ def test_an_estimate_made_before_it_kept_its_rides_is_given_them_by_its_number()
         assert {day for kind, day in _in_sight(member) if kind == "estimate"} == {0, 5, 10} - hidden, ride
         ftp.count_power(ride, True)
         assert {day for kind, day in _in_sight(member) if kind == "estimate"} == {0, 5, 10}
+
+
+@pytest.mark.django_db
+def test_an_estimate_is_given_its_rides_by_the_ftp_of_its_time_not_by_one_accepted_since():
+    member = _member()
+    ride = _site(member, 250)
+    saving.after_save(ride)
+    FtpValue.objects.filter(user=member, kind=FtpValue.Kind.ESTIMATE).update(at=NOON, made_of=[], watts=249)
+    later = datetime.timedelta(days=30)  # an FTP against which the ride is no hard one
+    FtpValue.objects.create(user=member, day=DAY + later, at=NOON + later, watts=400, kind=FtpValue.Kind.ACCEPTED)
+    ftp.count_power(ride, False)
+    assert [value.kind for value in _shown(member)] == [FtpValue.Kind.ACCEPTED] * 2
+
+
+@pytest.mark.django_db
+def test_a_long_history_s_estimates_are_given_their_rides_by_no_more_queries_than_a_short_one_s():
+    """A thousand days of them, read from a service, took five thousand queries, twelve seconds, at the first ride whose
+    power a member took out of count (review)."""
+    asked = []
+    for name, days in (("short", 2), ("long", 20)):
+        member = _member(name)
+        _site(member, 262)
+        easy = _site(member, 100)
+        for off in range(days):
+            ftp.estimate(member, DAY + datetime.timedelta(days=off))
+        _estimates(member).update(made_of=[])
+        with CaptureQueriesContext(connection) as queries:
+            ftp.count_power(easy, False)
+        assert _estimates(member).exclude(made_of=[]).count() == days
+        asked.append(len(queries))
+    assert asked[0] == asked[1]
+
+
+@pytest.mark.django_db
+def test_an_estimate_made_after_a_service_s_ride_is_left_out_is_made_without_it():
+    member = _member()
+    _site(member, 262)
+    read = _service(member, 320, off=1)
+    day = DAY + datetime.timedelta(days=2)
+    assert ftp.estimate(member, day).watts == 320
+    ftp.count_power(read, False)
+    assert ftp.estimate(member, day).watts == 262
 
 
 @pytest.mark.django_db
