@@ -107,12 +107,17 @@ function nameBikes() { for (const o of $('#bikeType').options) { const b = BIKE_
 function renderDifficulty() { const el = $('#difficulty'), v = el.value + '%'; $('#difficultyV').textContent = v; el.setAttribute('aria-valuetext', v); }
 function fillSettings() { $('#appLook').classList.toggle('hidden', !window.desktop); $('#quality').value = quality(); renderWheel(); $('#trainer').value = settings.trainer; $('#mass').value = settings.mass; $('#height').value = settings.height || 178; $('#bikeType').innerHTML = Object.keys(BIKE_TYPES).map(k => '<option value="' + k + '"></option>').join(''); $('#bikeType').value = BIKE_TYPES[settings.bikeType] ? settings.bikeType : 'road'; nameBikes(); $('#bikeKg').value = settings.bikeKg || bikeType().kg; renderBodyHint(); $('#bots').value = settings.bots; $('#level').value = settings.level; $('#difficulty').value = difficultyOf(settings); renderDifficulty(); $('#hrmax').value = hrmaxGiven() ? settings.hrmax : ''; $('#hrmaxHint').textContent = t('body.hrmaxHint', { n: HRMAX_ASSUMED }); $('#view').value = settings.view; $('#cadSpeed').value = settings.cadSpeed || 'physics'; $('#musicVol').value = settings.musicVol || 0; $('#ergBy').value = settings.ergBy === 'lead' ? 'lead' : 'trainer'; renderWind(); renderSegments(); renderBoardFields(); $('#mpDiscord').checked = !!settings.discordRoom; $('#mpEvent').checked = !!settings.mpEvent; $('#mpPlanFor').value = settings.mpPlanFor === 'all' ? 'all' : 'own'; $('#hrvOn').checked = !!settings.hrv; renderKits(); Folds.render(); appHooks.filled.forEach(hook => hook()); }
 // One who never gave their maximum heart rate saw zones worked out from the default and was told nowhere (the maintainer,
-// 2026-12-26): its field stands empty, and while a strap is on they are asked for it under the devices.
+// 2026-12-26): its field stands empty, and while a strap is on they are asked for it under the devices, the words
+// leading to the field among the rider's own.
 const hrmaxGiven = () => !!settings.hrmaxGiven || settings.hrmax !== HRMAX_ASSUMED;
 function askHrMax() {
   const el = $('#hrmaxAsk'), ask = !hrmaxGiven() && Sensors.live('hr').length > 0;
-  if (el.classList.contains('hidden') === ask) { el.textContent = t('body.hrmaxAsk', { n: HRMAX_ASSUMED }); el.classList.toggle('hidden', !ask); }
+  if (el.classList.contains('hidden') === ask) { el.firstElementChild.textContent = t('body.hrmaxAsk', { n: HRMAX_ASSUMED }); el.classList.toggle('hidden', !ask); }
 }
+$('#hrmaxAsk a').onclick = e => {
+  e.preventDefault();
+  const field = $('#hrmax'); Folds.show(field); field.scrollIntoView({ block: 'center' }); field.focus({ preventScroll: true });
+};
 // the wind's box, kept with the other settings: its direction and speed shown while it is on
 function renderWind() {
   const w = settings.wind || {}; $('#windOn').checked = !!w.on; $('#windFrom').value = String(w.from || 0); $('#windMs').value = w.ms || 5;

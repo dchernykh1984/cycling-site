@@ -10,6 +10,7 @@ from tests.e2e.test_virtual_ride import _trainer_in_its_menu
 _PLACES = {
     "fRoute": "routeWay startFrom startKm startPoint finishAt finishKm finishPoint windOn windFrom windMs",
     "fMode": "bots level segOn segLaps",
+    "fRider": "height mass hrmax view headlight",
 }
 
 
