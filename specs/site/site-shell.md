@@ -869,9 +869,11 @@ number is read before a sight by the line, which waits for it. The riders are dr
 own half of the road (a one-way road's whole width), clear of its edge and middle, a shoulder (0.7 m) apart and a bike
 and a hand (1.9 m) behind one another, a start's riders stand on a grid in rows, the first to come (the order they
 joined) in front; one coming up on a slower rider is drawn moving out to pass on the left some 3 m before their wheel --
-or 2 s before it, where that is farther -- and back in once clear, steering over along a curve, leaning into it and then
+or 2 s before it, where that is farther, and sooner the more riders abreast there are to go round -- and back in once
+clear, steering over along a curve, leaning into it and then
 out of it (issue #783: they slid over bolt upright), never across another who rides beside them -- they wait behind,
-drawn a little back from their own metres -- and forward past the one ahead only once they are over; a lone rider keeps their own lane. Among a crowd the 120 nearest within 220 m are drawn and the eight
+drawn a little back from their own metres -- and forward past the one ahead only once they are over. Where no lane comes
+free they are let through as their own metres come past the other's: those alone count. A lone rider keeps their own lane. Among a crowd the 120 nearest within 220 m are drawn and the eight
 nearest named -- near where they stand, not along the route, so on a road ridden there and back a rider on the way
 back meets the bots and members still on their way out (the maintainer, 2026-11-30); a thousand riders stand within a few hundred metres behind the line (`tests/e2e/test_virtual_ride_pack.py`).
 The lobby lists a ride's members in the order they joined. Free rides can be finished from the pause menu, and lap the route as long as their riders like; a workout whose plan is done rides on as a free ride, the
