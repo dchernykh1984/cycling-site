@@ -544,10 +544,12 @@ class MapsTests(SimpleTestCase):
                 colours = [[int(c[i : i + 2], 16) for i in (1, 3, 5)] for c in told]
                 for _, green, blue in colours:  # bare steel, bare concrete, brown wood: none of them yellow
                     self.assertLess(green - blue, 60, what)
-                if len(colours) == 1:  # bare: a row whitewashed on a film is a painted one
-                    self.assertLess(max(colours[0]), 190, what)
-                if banded or len(colours) == 1 or max(abs(a - b) for a, b in zip(*colours, strict=True)) < 20:
-                    continue  # bare, a block's ends a shade darker
+                if banded:
+                    continue
+                if len(colours) == 1 or max(abs(a - b) for a, b in zip(*colours, strict=True)) < 20:
+                    # bare, a block's ends a shade darker; a row whitewashed on a film is no bare one, but painted
+                    self.assertLess(min(map(max, colours)), 190, what)
+                    continue
                 first, second = colours
                 if first[0] > 2 * max(first[1:]):  # a railing in red and white, so much of each
                     self.assertTrue(min(second) > 200 and edge["stripes"] == [1, 1], what)
