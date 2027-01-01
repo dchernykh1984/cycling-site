@@ -1310,8 +1310,8 @@ wide, a concrete barrier down one under 4 m -- and one road ridden twice has one
 with nobody by keeps along the edge of the carriageway on their own side, on every route (the maintainer, 2026-12-28:
 they rode by the edge of Medeu's second lane): 1.5 m in from its asphalt's edge, or half a metre from the edge line of a
 paved strip, straight on past a bus bay or a crossing's mouth, farther in where the road narrows and round a tight bend
-to that side. Only where a route's points say so do they leave it -- a corner the source track took by its apex, a turn
-on the road --, and a bunch spreads from it towards the road's middle, the camera on it, always on the road
+to that side. Only where a route's points say so do they leave it -- a corner the source track took by its apex, over to
+it and back along a curve (issue #783), a turn on the road --, and a bunch spreads from it towards the road's middle, the camera on it, always on the road
 (`tests/e2e/test_virtual_ride_surroundings.py`). On a map whose
 traffic keeps left (its `"drive": "left"`: Cyprus; the maintainer, 2026-12-26) all of it is the other way round: the
 riders on the left half, out and back alike, a turn on the road bearing left into its circle and round it to the right. A sight

@@ -134,6 +134,31 @@ def test_the_lean_comes_and_goes_evenly_along_every_route(page: Page, live_serve
     assert not jerks, jerks
 
 
+@pytest.mark.scenes
+@pytest.mark.django_db(transaction=True)
+def test_a_rider_s_line_does_not_swerve_where_the_road_runs_straight(page: Page, live_server):
+    """Their line goes over to a corner's apex and back along a curve: on straight lines from point to point of the
+    route it broke by 16 degrees within 5 m before a corner of the Institute's lap (#783). By a turn on the road itself
+    they ride a line of its own."""
+    _asked(page, live_server)
+    swerves = page.evaluate(
+        """() => ROUTES.flatMap(r => {
+          lay(r); const T = world.T, a = {}, b = {}, out = [];
+          const turned = (s, m) => {
+            sampleAt(T, s - m, a); sampleAt(T, s + m, b);
+            return Math.abs(Math.atan2(a.tx * b.tz - a.tz * b.tx, a.tx * b.tx + a.tz * b.tz));
+          };
+          for (let s = 0; s < T.L; s++) {
+            const round = 1 / Math.abs(turnAt(s, .5)); // metres
+            if (round > 14 || [-3, -2, -1, 0, 1, 2, 3].some(m => turned(s + m, 1.5) / 3 > 1 / 25)) continue;
+            if ([-60, -40, -20, 0, 20, 40, 60].some(m => turned(s + m, 30) > 2)) continue; // a turn on the road
+            out.push(`${r.id} at ${s} m: round ${round.toFixed(1)} m`); s += 20;
+          }
+          return out; })"""
+    )
+    assert not swerves, swerves
+
+
 @pytest.mark.django_db(transaction=True)
 def test_a_rider_steers_over_to_another_lane_leaning_into_it_then_out_of_it(page: Page, live_server):
     _asked(page, live_server)
