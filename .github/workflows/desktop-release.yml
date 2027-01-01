@@ -1,10 +1,10 @@
 name: Desktop release
 
 # The virtual ride's desktop app (desktop/, issue #618, FR-DSK-060): every merge touching the app or the trainer's shared
-# files makes a release of its own -- zips for macOS arm64 and x64 (Intel), Windows x64 and arm64, Linux x64 and arm64 --
-# its version from the conventional commits since the last desktop-v* tag (desktop/scripts/next-version.mjs). Of two
-# merges one after the other only the later is released. A change to the packs alone makes none: they are released on
-# their own (desktop-packs.yml), and the app fetches their newer versions itself.
+# files makes a release of its own -- zips for macOS arm64, x64 (Intel) and an old macOS (x64, issue #833), Windows x64
+# and arm64, Linux x64 and arm64 -- its version from the conventional commits since the last desktop-v* tag
+# (desktop/scripts/next-version.mjs). Of two merges one after the other only the later is released. A change to the packs
+# alone makes none: they are released on their own (desktop-packs.yml), and the app fetches their newer versions itself.
 on:
   push:
     branches: [main]
@@ -65,6 +65,9 @@ jobs:
         run: node node_modules/electron/install.js
       - run: npm version "${{ needs.version.outputs.version }}" --no-git-tag-version --allow-same-version
       - run: npx electron-builder ${{ matrix.target }} --publish never
+      - name: The file for an old macOS, on the last engine that runs there
+        if: runner.os == 'macOS'
+        run: npm run dist:old-macos
       - uses: actions/upload-artifact@v7
         with:
           name: zips-${{ matrix.os }}

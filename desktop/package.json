@@ -7,12 +7,16 @@
   "license": "MIT",
   "type": "module",
   "main": "main.js",
+  "config": {
+    "oldMacosElectron": "32.3.3"
+  },
   "scripts": {
     "start": "electron .",
     "lint": "node scripts/check.js",
     "test": "node --test \"test/*.test.js\"",
     "smoke": "node --test \"smoke/*.test.js\"",
-    "dist": "electron-builder --publish never"
+    "dist": "electron-builder --publish never",
+    "dist:old-macos": "electron-builder --mac zip --x64 --publish never -c.electronVersion=$npm_package_config_oldMacosElectron '-c.artifactName=virtual-ride-${version}-${os}-${arch}-old-macos.${ext}'"
   },
   "devDependencies": {
     "electron": "45.7.0",

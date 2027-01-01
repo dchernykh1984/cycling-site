@@ -63,7 +63,8 @@ The questions and every answer are kept outside the repository with the working 
 - **Release.**
   - Built on every merge that touches the app or the shared code.
   - Versions by release-please, as for the referee apps; zip archives for the referee apps' five platforms -- Linux
-    x64 and arm64, Windows x64 and arm64, macOS arm64 -- and for Intel Macs, macOS x64 (the maintainer, 2026-12-25).
+    x64 and arm64, Windows x64 and arm64, macOS arm64 -- and for Intel Macs, macOS x64 (the maintainer, 2026-12-25),
+    those with an old macOS having one of their own (the maintainer, 2027-01-01; issue #833).
   - No code signing: on macOS `xattr -dr com.apple.quarantine` in the instructions, on Windows "Run anyway" -- once:
     the app brings every newer version itself (the maintainer, 2026-12-26), and what an app downloads carries no
     browser's mark for the system to ask about.
@@ -552,13 +553,16 @@ opens on a list of the three and Guest, and each picks their own.
   the three languages which file is whose. The version is worked out from the conventional commits since the app's last
   tag; a merge with only refactor, chore or build commits makes a patch release (default; release-please's PR flow if
   the maintainer chooses it).
+  - An Intel Mac with macOS 10.15 to 12, which the app's engine no longer takes, has a zip of its own,
+    `mac-x64-old-macos`: the same app on the last engine that runs there (the maintainer, 2027-01-01; issue #833). That
+    engine gets no more security fixes, and the notes say so.
 - **FR-DSK-061**: The app MUST tell a member a newer release exists and, at their word, MUST update itself (the
   maintainer, 2026-12-26: every release had to be downloaded by hand). It looks only at the app's own releases (their
   tag), not the packs'.
   - A small window names the version once and stays reachable from the Account menu, in it and not beside it: a Mac's
-    menu bar takes submenus alone. "Update" downloads the release's zip for this computer into a folder beside the app,
-    showing the share that has come, with Cancel; a ride goes on meanwhile. The file MUST match the size and the SHA-256
-    GitHub lists for it.
+    menu bar takes submenus alone. "Update" downloads the release's zip for this computer -- a Mac's by its macOS too:
+    the usual one once an old macOS is updated -- into a folder beside the app, showing the share that has come, with
+    Cancel; a ride goes on meanwhile. The file MUST match the size and the SHA-256 GitHub lists for it.
   - Nothing of the app is touched before the member's second word, "Restart"; a ride under way is asked about first.
     The new version is started from where it was unpacked and says it runs on this computer; only then does the old one
     go, and the new one takes its place and opens there; the app opened by hand meanwhile closes at once and leaves it
