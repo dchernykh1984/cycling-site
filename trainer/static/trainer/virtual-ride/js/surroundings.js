@@ -1447,7 +1447,7 @@ function addLines(G, T, lines, ground) {
 // A river's band has a point every WATER_STEP_M, each edge's on the land under it: 6 m apart, the land dipped between
 // two by up to 1.5 m, and the water's edge hung over it there (the Cosmostation's). In a pipe under the road it goes
 // PIPE_FROM_ROAD_M from the asphalt, under its shoulder
-const RIVER_AREA_FALL_M = 3, WATER_STEP_M = 2, PIPE_FROM_ROAD_M = .5;
+const RIVER_AREA_FALL_M = 3, WATER_STEP_M = 2, PIPE_FROM_ROAD_M = .5, BROOK_OVER_M = .5;
 function addWater(G, T, water, ground) {
   const P = [], I = [], mat = litFromAbove(new THREE.MeshLambertMaterial({ color: 0x5d7c8c, side: THREE.DoubleSide })), streams = [];
   const lines = water.filter(w => w.pts).flatMap(w => along(w.pts.map(p => xzOf(T, p)), 6));
@@ -1487,7 +1487,10 @@ function addWater(G, T, water, ground) {
           for (const j of [i - 1, i + 1]) if (run[j]) dip = Math.max(dip, (y + ground(run[j].x + dx, run[j].z + dz)) / 2 - ground((run[i].x + run[j].x) / 2 + dx, (run[i].z + run[j].z) / 2 + dz));
           return y - dip;
         };
-        const up = profile ? (e, i) => Math.min(run[i].y, under(e, i) + RIVER_BED_M) + .04 : e => ground(e.x, e.z) + .04;
+        // a brook goes over its land's humps up to BROOK_OVER_M, most of them a hand high: a river shows beside one, a brook
+        // was gone whole, and ran down a hillside in dashes
+        const over = (e, y) => { const land = ground(e.x, e.z); return w.w < BROOK_M && land > y && land < y + BROOK_OVER_M && !overHole(T, e.x, e.z, false) ? land : y; };
+        const up = profile ? (e, i) => over(e, Math.min(run[i].y, under(e, i) + RIVER_BED_M)) + .04 : e => ground(e.x, e.z) + .04;
         band(P, I, run, w.w / 2, up, up); // its middle too: across a slope it lay under the land, drawn straight from edge to edge
         streams.push({ pts: run.map(q => ({ x: q.x, z: q.z, bed: profile && overHole(T, q.x, q.z, false) ? q.y : null })), half: w.w / 2, index: [from, I.length] }); // bed: the water's height in a channel of its own (T.channels), for the app's river
       }
