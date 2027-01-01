@@ -20,16 +20,16 @@ const TAG = /^desktop-v(\d+)\.(\d+)\.(\d+)$/;
 const parts = version => String(version).split('.').map(Number);
 const later = (a, b) => { for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i]; return false; };
 
-// the newest published release after `current`, { version, url, assets }, or null
+// the newest published release after `current`, { version, assets }, or null
 export function newest(releases, current) {
   let best = null;
   for (const r of Array.isArray(releases) ? releases : []) {
     const found = !r.draft && !r.prerelease && TAG.exec(r.tag_name || '');
     if (!found) continue;
     const version = found.slice(1, 4).map(Number);
-    if (later(version, parts(current)) && (!best || later(version, best.parts))) best = { parts: version, version: version.join('.'), url: r.html_url, assets: r.assets };
+    if (later(version, parts(current)) && (!best || later(version, best.parts))) best = { parts: version, version: version.join('.'), assets: r.assets };
   }
-  return best && { version: best.version, url: best.url, assets: best.assets };
+  return best && { version: best.version, assets: best.assets };
 }
 
 // the release's zip for this computer, { url, size, sha256 } as GitHub lists it; null where it has none. A Mac whose macOS

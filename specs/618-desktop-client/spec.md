@@ -207,7 +207,7 @@ opens on a list of the three and Guest, and each picks their own.
    restart, opens again as the new version.
 3. **Given** an update that cannot be done -- a folder the app may not write in, another file than the release's, a
    version that does not start on this computer --, **Then** the version there stays as it was, and the reason and the
-   release's page are shown.
+   newest release's page are shown.
 4. **Given** a member's cabinet, **Then** its virtual rides section has the download link and the list of the
    member's app tokens, each with "Revoke"; the virtual ride page says in one line that the app exists.
 
@@ -570,7 +570,7 @@ opens on a list of the three and Guest, and each picks their own.
   - Only what a release brings is replaced: on Windows and Linux the person's own files in the app's folder stay, and a
     Mac's app keeps the name it was given.
   - Where it cannot be done -- also for an app macOS runs from a hidden read-only copy, never moved from where the
-    browser put it -- the window says why and offers the release's page.
+    browser put it -- the window says why and offers the newest release's page.
 - **FR-DSK-078**: The setup page's last line MUST name the app's version, in the app alone, the same on every system:
   a Mac's menu names it, nothing in the app did on Windows and Linux (the maintainer, 2026-12-25).
 - **FR-DSK-079**: The app's menu -- the accounts, the language, the view, an update put off -- MUST be in sight on every
@@ -587,7 +587,8 @@ opens on a list of the three and Guest, and each picks their own.
   - Unpacking MUST refuse a path outside the pack's folder, and a pack MUST hold no code.
 - **FR-DSK-080**: Only the ten newest releases of the app, and the ten newest artifacts of each of its builds, MUST be
   kept, whatever their age: a release that comes out deletes the older ones (the maintainer, 2027-01-01; issue #835).
-  Their tags MUST stay, which the next version is counted from, and the packs' releases MUST NOT be touched.
+  Their tags MUST stay, which the next version is counted from, and the packs' releases MUST NOT be touched. The
+  app's button of the download page MUST open the newest release's: the one a window names may be gone by then.
 - **FR-DSK-063**: The site MUST link to the releases from the cabinet's virtual rides section and mention the app in
   one line on the virtual ride page.
 - **FR-DSK-064**: The app MUST carry its fonts: offline it looks as online.
