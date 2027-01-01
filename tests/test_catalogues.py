@@ -109,6 +109,13 @@ def test_the_ride_s_page_sends_to_its_sections_by_name_not_by_number(language):
     assert re.findall(rf"(?:{blok}\w*|block|section) \d|\d-{blok}\w*", words) == []
 
 
+@pytest.mark.parametrize("language", ["ru", "kk", "en"])
+def test_the_ride_s_page_names_no_key_in_a_setting_s_name(language):
+    # "Headlight (L during a ride)": each key is written on its own button in a ride (the maintainer, 2027-01-02)
+    words = Path(settings.BASE_DIR, f"trainer/static/trainer/virtual-ride/text/{language}.js").read_text("utf-8")
+    assert re.findall(r'"[\w.]+\.label": "[^"]*\([^"]*\b[A-Z]\b[^"]*"', words) == []
+
+
 def test_the_kazakh_catalogue_names_a_region_and_an_event_one_way():
     # A region is "aimaq" everywhere, never "olke", "onir" or the oblast's "oblys"; an event is "is-shara", and
     # "oqiga" (a happening) is kept only where the English speaks of stories or moments.

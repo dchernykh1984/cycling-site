@@ -550,7 +550,7 @@ const TEXT_KK = {
     "sky.at": "Таңдау…",
     "sky.zone": "Трассаның жергілікті уақыты",
     "sky.together": "Бірлескен заезд пен жарыста аспан бәріне бірдей — трассаның нақты уақыты.",
-    "headlight.label": "Шам (заезд кезінде L пернесі)",
+    "headlight.label": "Шам",
     "headlight.auto": "Ымыртта өзі жанады",
     "headlight.on": "Қосулы",
     "headlight.off": "Өшірулі",

@@ -550,7 +550,7 @@ const TEXT_RU = {
     "sky.at": "Выбрать…",
     "sky.zone": "Местное время трассы",
     "sky.together": "В совместном заезде и гонке небо у всех одно — настоящее время трассы.",
-    "headlight.label": "Фара (клавиша L в заезде)",
+    "headlight.label": "Фара",
     "headlight.auto": "Сама в сумерках",
     "headlight.on": "Включена",
     "headlight.off": "Выключена",
