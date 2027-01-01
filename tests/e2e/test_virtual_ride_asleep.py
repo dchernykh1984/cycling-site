@@ -298,6 +298,29 @@ def test_a_trainer_that_wakes_is_taken_control_of_once_however_many_tries_waited
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_try_given_up_while_it_reads_a_trainer_s_services_tells_the_trainer_nothing(page: Page, live_server):
+    _with_sensors(page, live_server, TRAINER)
+    page.evaluate(
+        """name => {
+            air.sleep(name); air.told = [];
+            const d = Sensors.devs[0], svc = d.svc.bind(d);
+            d.svc = async (...of) => {
+                if (!window.goOn) await new Promise(go => { window.goOn = go; });
+                return svc(...of);
+            };
+        }""",
+        TRAINER,
+    )
+    page.wait_for_function("name => air.devices[name].waits.length === 1", arg=TRAINER, polling=100)
+    page.evaluate("name => air.wake(name)", TRAINER)
+    page.wait_for_function("!!window.goOn", polling=50)  # it answered, and is slow to say what it has
+    page.evaluate("air.limits[45000].pop()()")
+    _all_in(page, TRAINER)  # by the next try
+    page.evaluate("() => { goOn(); return new Promise(done => setTimeout(done, 500)); }")
+    assert page.evaluate("air.told") == [[0], [7]]
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_sensor_the_app_s_search_finds_in_a_ride_is_said_to_be_back_not_to_have_failed(page: Page, live_server):
     _with_sensors(page, live_server, STRAP, app=True)
     page.evaluate("() => { window.said = []; toast = words => said.push(words); phase = 'race'; }")
