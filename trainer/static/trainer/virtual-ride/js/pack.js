@@ -53,13 +53,13 @@ function packRiders(riders, lanes, held) {
   const order = riders.slice().sort((a, b) => b.s - a.s || a.rank - b.rank);
   const drawnOn = q => (q.r.vis ? q.r.vis.lane : q.r.lane), drawnAt = q => q.s + (q.r.vis ? q.r.vis.back : 0);
   const rows = new Map(), rowOf = q => Math.floor(drawnAt(q) / PACK.row);
-  order.forEach(q => { const k = rowOf(q); if (!rows.has(k)) rows.set(k, []); rows.get(k).push(q); });
+  order.filter(q => q.r.vis).forEach(q => { const k = rowOf(q); if (!rows.has(k)) rows.set(k, []); rows.get(k).push(q); });
   order.forEach((p, i) => {
     const on = drawnOn(p), own = p.r.lane, v = p.r.v || 0;
     // whether a rider close behind is on this lane as drawn now
     const behind = lane => { for (let k = i + 1; k < order.length && order[k].s >= p.s - PACK.row - PACK.ahead; k++) if (Math.abs(drawnOn(order[k]) - lane) < half) return true; return false; };
     // whether somebody is drawn beside them on the way over to a lane, or on it
-    const across = lane => [-1, 0, 1].some(k => (rows.get(rowOf(p) + k) || []).some(q => {
+    const across = lane => p.r.vis && [-1, 0, 1].some(k => (rows.get(rowOf(p) + k) || []).some(q => {
       const off = (drawnOn(q) - on) * Math.sign(lane - on);
       return Math.abs(drawnAt(q) - drawnAt(p)) < PACK.row && off > half && off < Math.abs(lane - on) + half;
     }));
