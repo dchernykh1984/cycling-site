@@ -490,17 +490,17 @@ class RideHistoryTests(MemberClientMixin, TestCase):
 
     def test_a_route_is_found_by_its_name_in_any_language_and_script(self):
         names = records.route_names()
-        for route in ("medeu", "oldtown"):  # saved from a Russian page: its name in Cyrillic
+        for route in ("small-ring", "oldtown"):  # saved from a Russian page: its name in Cyrillic
             VirtualRide.objects.create(
                 user=self.user, route=route, route_name=names[route][0], duration_s=1500, distance_m=10600
             )
         with translation_override("en"):
             url = reverse("account_virtual_rides")
-        medeu, oldtown = names["medeu"][0], names["oldtown"][0]
+        ring, oldtown = names["small-ring"][0], names["oldtown"][0]
         # Latin for Cyrillic, any case, a word of its Kazakh name alone and one of its English name
-        for query in ("med", "MEDEU", names["medeu"][1].split()[-1], "climb"):
+        for query in ("kru", "KRUG", names["small-ring"][1].split()[-1], "ring"):
             found = self.client_a.get(url, {"q": query})
-            self.assertContains(found, medeu)
+            self.assertContains(found, ring)
             self.assertNotContains(found, oldtown)
         self.assertContains(self.client_a.get(url, {"q": "old"}), oldtown)  # by the name it was not saved with
         self.assertContains(self.client_a.get(url, {"q": "zzz"}), 'Nothing found for "zzz".')  # what was looked for

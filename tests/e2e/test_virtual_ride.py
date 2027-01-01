@@ -2711,7 +2711,7 @@ def test_a_city_s_button_lists_its_routes_and_picks_the_first_of_them(page: Page
     expect(routes).to_have_text(["east", "west"])
     assert page.evaluate("routeSel") == "east"
     almaty.click()
-    names = ["Climb to Medeu", "Cosmostation", "Granfondo 2026", "Granfondo 2026, the big lap", "Industrial Zone"]
+    names = ["Medeu", "Cosmostation", "Granfondo 2026", "Granfondo 2026, the big lap", "Industrial Zone"]
     expect(routes).to_have_text([*names, "Central loop", "Old centre", "Shirokaya Shchel", "Almaty Small Ring"])
     assert page.evaluate("routeSel") == "medeu"  # in the order the maintainer gave, 2026-12-28
     cities.get_by_role("button", name="Almaty Region").click()
