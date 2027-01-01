@@ -25,8 +25,8 @@ describe('the app with no site', () => {
 
   before(async () => {
     app = await electron.launch({
-      // a Linux runner has no GPU: WebGL in software there
-      args: [path.resolve(here, '..'), ...(process.platform === 'linux' ? ['--use-angle=swiftshader-webgl', '--enable-unsafe-swiftshader'] : [])],
+      // a Linux runner has no GPU: WebGL in software there; what the tests play is heard by nobody
+      args: [path.resolve(here, '..'), '--mute-audio', ...(process.platform === 'linux' ? ['--use-angle=swiftshader-webgl', '--enable-unsafe-swiftshader'] : [])],
       // a closed port: the site is unreachable, as offline
       env: { ...process.env, VIRTUAL_RIDE_SITE: 'http://127.0.0.1:9', VIRTUAL_RIDE_USER_DATA: mkdtempSync(path.join(tmpdir(), 'virtual-ride-')) },
     });
@@ -456,6 +456,19 @@ describe('the app with no site', () => {
     assert.equal(opened, true);
     assert.match(page.url(), /^app:\/\/trainer\/virtual-ride\.html/);
     assert.equal(app.windows().length, 1);
+  });
+
+  test('the menu\'s music plays by itself at the volume kept: as an account\'s settings arrive, and from the start', async () => {
+    // (#823) it waited for the first press, as a browser makes a page do
+    const heard = () => page.evaluate(() => { const m = document.querySelector('#music'); return [m.paused, m.volume]; });
+    const arrives = musicVol => page.evaluate(volume => replaceSettings({ ...settings, musicVol: volume }, {}), musicVol);
+    await arrives(0);
+    assert.deepEqual(await heard(), [true, 0]);
+    await arrives(10);
+    assert.deepEqual(await heard(), [false, 0.05]);
+    await page.reload(); // the app opened again, nothing pressed in it
+    await page.waitForFunction(() => window.appReady === true, null, { timeout: 60000 });
+    assert.deepEqual(await heard(), [false, 0.05]);
   });
 });
 

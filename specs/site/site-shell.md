@@ -473,7 +473,8 @@ slider stands at the bottom right on a computer, beside Start in the menu as amo
 which leaves it no room beside (the records
 close by their Close button or by a click on the dimmed page beside their card); its volume is kept with the member's
 settings (`musicVol`), as their height is -- 0, silent, for a new one, the web's and the app's alike (a page that sounds
-unasked is the maintainer's bane), a kept one sounding from the page's first touch. The music plays while the setup page
+unasked is the maintainer's bane), a kept one sounding from the page's first touch, and in the app, which waits for no
+touch, from its start or as the account's settings arrive (issue #823). The music plays while the setup page
 is on screen and the volume is above 0 -- from the first touch of the slider, as a browser lets a page sound -- and
 stops for a ride; a browser that refuses to play it stays silent, and on an iPhone, which lets no page set an element's
 volume, the slider only turns the music on and off (the world's sounds go through Web Audio and follow it). The same
