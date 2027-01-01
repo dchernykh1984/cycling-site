@@ -21,7 +21,9 @@ SCRIPT = Path(settings.BASE_DIR) / "trainer/static/trainer/app-platform.js"
 AS = """([ua, touch, platform, told]) => {
   const is = (name, value) => Object.defineProperty(navigator, name, { value, configurable: true });
   is('userAgent', ua); is('maxTouchPoints', touch);
-  const answer = () => told ? Promise.resolve(told) : Promise.reject(new Error('refused'));
+  // as Chromium: only what it is asked for
+  const pick = asked => Object.fromEntries(asked.map(one => [one, told[one]]));
+  const answer = asked => told ? Promise.resolve(pick(asked)) : Promise.reject(new Error('refused'));
   is('userAgentData', platform ? { platform, getHighEntropyValues: answer } : undefined);
 }"""
 
