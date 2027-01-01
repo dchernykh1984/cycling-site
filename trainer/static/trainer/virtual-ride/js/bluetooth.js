@@ -20,7 +20,7 @@ const asked = () => { try { if (isIOS() && top.navigator.bluetooth) return top; 
 // Each device is asked for in an empty hidden frame of its own (rooms: a device's frame; room: the next one's). A browser
 // gives a page one channel to all its Bluetooth, and on a Mac ends it for good when a device it was asked to connect has
 // been silent for three minutes: of the sensors left alone for ten minutes none came back, the trainer took no grade
-// and "Find sensors" did nothing until the page was opened anew (issue #839). A frame has a channel of its own, so there
+// and "Find devices" did nothing until the page was opened anew (issue #839). A frame has a channel of its own, so there
 // only the silent device's ends. It is made before it is needed: a press reaches the frames there are. A browser's own
 // Bluetooth alone is asked so: one brought into the page, as Bluefy's, is the page's alone
 const rooms = new WeakMap(), answers = new WeakMap(); // answers: what gatt.connect() last promised for a device

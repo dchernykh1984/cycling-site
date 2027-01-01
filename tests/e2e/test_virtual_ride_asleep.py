@@ -1,5 +1,5 @@
 """Sensors left alone until they fall asleep come back as they wake (issue #839): after ten or fifteen minutes in the
-menu none did, in the app too, and "Find sensors" did nothing until the page was opened anew. A browser gives each frame
+menu none did, in the app too, and "Find devices" did nothing until the page was opened anew. A browser gives each frame
 one channel to its Bluetooth and, on a Mac, ends it for good when a device it was asked to connect has been silent for
 three minutes: nothing asked in that frame is answered any more (seen in Chromium, with its own stand-in adapter)."""
 
