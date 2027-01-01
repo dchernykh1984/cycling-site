@@ -137,6 +137,7 @@ const TEXT_EN = {
     "dev.unnamed": "Device",
     "dev.connecting": "connecting",
     "dev.online": "connected",
+    "dev.noAnswer": "no answer",
     "dev.reconnecting": "reconnecting",
     "dev.reconnectingWhy": "reconnecting, the browser said: {msg}",
     "dev.reconnectingWhyApp": "reconnecting, the system said: {msg}",

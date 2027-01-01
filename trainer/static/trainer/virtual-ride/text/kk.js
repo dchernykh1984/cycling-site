@@ -137,6 +137,7 @@ const TEXT_KK = {
     "dev.unnamed": "Құрылғы",
     "dev.connecting": "қосылуда",
     "dev.online": "байланыста",
+    "dev.noAnswer": "датчик жауап бермейді",
     "dev.reconnecting": "қайта қосылуда",
     "dev.reconnectingWhy": "қайта қосылуда, браузердің жауабы: {msg}",
     "dev.reconnectingWhyApp": "қайта қосылуда, жүйенің жауабы: {msg}",

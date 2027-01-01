@@ -4458,7 +4458,8 @@ def test_the_desktop_app_searches_for_remembered_devices_itself_and_says_no_word
     expect(page.locator("#btHint")).not_to_have_text(page.evaluate("t('bt.autoBlocked')"))
     assert page.evaluate("Sensors.saved.map(s => [s.id, s.name])") == [["hr-1", "HRM Pro"]]
     assert page.evaluate("Sensors.wanted().length") == 0
-    # gone to sleep, it is the page's own to wake: the search is asked to run, and to take no device by that name
+    # gone to sleep, it is the page's own to wake, and asked for by its name too: the frame it was tried in may never
+    # answer again, and the one found is taken in its place (issue #839)
     asked = page.evaluate(
         """async () => { searched.length = 0; const d = Sensors.devs[0]; let woken = 0;
              d.status = 'reconnecting'; d.wakeUp = () => { woken++; };
@@ -4466,7 +4467,7 @@ def test_the_desktop_app_searches_for_remembered_devices_itself_and_says_no_word
              window.desktop.searchDevices = async names => { searched.push(names); await wait(); };
              await Sensors.appSearch(); return { names: searched[0], woken }; }"""
     )
-    assert asked == {"names": [], "woken": 1}, asked
+    assert asked == {"names": ["HRM Pro"], "woken": 1}, asked
     # one that went away is waited for in the app's own words
     said = page.evaluate("t('dev.findApp', { names: 'HRM Pro' })")
     expect(page.locator("#findWhat")).to_have_text(said)
