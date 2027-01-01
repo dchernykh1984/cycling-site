@@ -934,6 +934,7 @@ describe('a newer version of the app', () => {
     const end = await (await app.browserWindow(page)).evaluateHandle(win => ({ closed: new Promise(done => { win.once('closed', () => done()); }) }));
     return () => end.evaluate(({ closed }) => closed);
   };
+  const LATEST = 'https://github.com/dchernykh1984/cycling-site/releases/latest'; // not the page of the one a window names: it may be deleted by then (issue #835)
   // the app as Guest, version 99.0.0 of it out, its zip `bytes` sent as far as `wait` lets it; `args` it is started with,
   // `before` what it noted then; it goes with its test `t`, whatever came of that
   async function start(t, bytes, sha256, { wait = Promise.resolve(), args = [], before: noted = {} } = {}) {
@@ -942,7 +943,7 @@ describe('a newer version of the app', () => {
     const site = http.createServer(async (request, answer) => {
       if (request.url === '/a.zip') { answer.write(bytes.subarray(0, bytes.length / 2)); await wait; answer.end(bytes.subarray(bytes.length / 2)); return; }
       const assets = [{ name, size: bytes.length, digest: `sha256:${sha256}`, browser_download_url: `http://${request.headers.host}/a.zip` }];
-      answer.end(JSON.stringify([{ tag_name: 'desktop-v99.0.0', html_url: 'https://example.com/99', draft: false, prerelease: false, assets }]));
+      answer.end(JSON.stringify([{ tag_name: 'desktop-v99.0.0', draft: false, prerelease: false, assets }]));
     });
     site.listen(0, '127.0.0.1'); await once(site, 'listening');
     writeFileSync(path.join(data, 'prefs.json'), JSON.stringify({ computer: noted }));
@@ -1037,9 +1038,17 @@ describe('a newer version of the app', () => {
     assert.equal(failed.text, words.updateByHand.replace('{why}', words.whyNot.file));
     assert.deepEqual([failed.buttons, failed.done], [[words.download, words.later], undefined]);
     await pressAway(win);
-    assert.equal(await app.evaluate(() => globalThis.opened), 'https://example.com/99');
+    assert.equal(await app.evaluate(() => globalThis.opened), LATEST);
     assert.ok(await until(() => !kept().updateLeft)); // what came of it is gone from beside the app
     assert.deepEqual(readdirSync(place), [PROGRAM[process.platform].split('/')[0]]);
+  });
+
+  test('with no file for this computer is named, and the page is offered', async t => {
+    const { app, win, words } = await start(t, randomBytes(8), 'none');
+    await app.evaluate(({ shell }) => { shell.openExternal = async url => { globalThis.opened = url; }; });
+    assert.deepEqual((await shown(win)).buttons, [words.download, words.later]);
+    await pressAway(win);
+    assert.equal(await app.evaluate(() => globalThis.opened), LATEST);
   });
 
   test('that does not start on this computer is not put in place: the version there goes on, and the page is offered', async t => {

@@ -175,6 +175,8 @@ function chooseDevice(parent, list, callback) {
 // window of the app's own, then kept in the menu. At the member's word it is brought beside the app while a ride goes
 // on, and at their next one it takes the app's place.
 const RELEASES = process.env.VIRTUAL_RIDE_RELEASES || 'https://api.github.com/repos/dchernykh1984/cycling-site/releases?per_page=30';
+// the newest release's page: the one a window names may be deleted by the time its button is pressed (issue #835)
+const DOWNLOAD = 'https://github.com/dchernykh1984/cycling-site/releases/latest';
 // the app's own place, none in a working tree; a test names a program of its own
 const PLACE = process.env.VIRTUAL_RIDE_PROGRAM || app.isPackaged ? placeOf(process.env.VIRTUAL_RIDE_PROGRAM || process.execPath) : null;
 let newer = null, updating = null, brought = null, failed = (told(FAILED) || [])[0];
@@ -218,7 +220,7 @@ async function update(why) {
       const zip = PLACE && zipFor(release);
       const text = zip ? words.updateWhat.replace('{now}', app.getVersion()).replace('{mb}', mb(zip.size)) : app.isPackaged && !PLACE ? words.updateMove : '';
       const answer = await say({ title: named(words.updateAsk), text, buttons: { ...(zip ? { update: words.updateGo } : { page: words.download }), later: words.later } });
-      if (answer === 'page') shell.openExternal(release.url);
+      if (answer === 'page') shell.openExternal(DOWNLOAD);
       if (answer !== 'update') return win.close();
       const loading = done => say({
         title: named(words.updateLoading), text: done === null ? words.updateCheck : words.updateDone.replace('{done}', mb(done)).replace('{all}', mb(zip.size)),
@@ -247,7 +249,7 @@ async function update(why) {
   } catch (error) {
     brought = null; dropLeft();
     if (win.isDestroyed()) return; // cancelled
-    if (await say({ title: words.updateFailed, text: words.updateByHand.replace('{why}', words.whyNot[error.message] || error.message), buttons: { page: words.download, later: words.later } }) === 'page') shell.openExternal(release.url);
+    if (await say({ title: words.updateFailed, text: words.updateByHand.replace('{why}', words.whyNot[error.message] || error.message), buttons: { page: words.download, later: words.later } }) === 'page') shell.openExternal(DOWNLOAD);
     win.close();
   }
 }
