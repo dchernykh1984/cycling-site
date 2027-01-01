@@ -690,6 +690,7 @@ const TEXT_KK = {
     "finish.end": "Трасса соңында",
     "finish.km": "Километрде…",
     "finish.point": "Көрікті жерде…",
+    "finish.none": "Жоқ",
     "finish.kmLabel": "Мәре километрі",
     "finish.pointLabel": "Мәре орны",
     "finish.at": "Мәре {km} км-де: заезд {ride} км.",

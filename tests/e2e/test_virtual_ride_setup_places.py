@@ -120,6 +120,19 @@ def test_the_way_round_just_chosen_stays_where_it_was_pressed(page: Page, live_s
 
 
 @pytest.mark.django_db(transaction=True)
+def test_changing_the_mode_slides_no_page_on_a_computer(page: Page, live_server):
+    """From a workout back to a free ride the page slid down a row, its header hidden (the maintainer, 2027-01-02): the
+    finish, gone in a workout, came back over the mode's buttons, and the one pressed keeps its place."""
+    page.set_viewport_size({"width": 1440, "height": 1800})  # the header and the mode's buttons in one window
+    _trainer_in_its_menu(page, live_server)
+    at = "mode => [$('.setup').scrollTop, $(`#modeSeg [data-mode=${mode}]`).getBoundingClientRect().top]"
+    for mode in ("plan", "free", "race", "plan", "race", "free"):
+        before = page.evaluate(at, mode)
+        page.click(f"#modeSeg [data-mode='{mode}']")
+        assert page.evaluate(at, mode) == before, mode
+
+
+@pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize(("width", "columns"), [(390, 1), (834, 1), (1280, 2)], ids=["phone", "tablet", "computer"])
 def test_a_race_s_checkpoints_stand_under_its_mode_in_two_columns_on_a_computer(
     page: Page, live_server, width: int, columns: int

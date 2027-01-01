@@ -174,14 +174,15 @@ function renderFinishAt(r, room) {
   // shown at the route's end where no point is left past the start, or none was once the start passed them all
   const at = c.at === FINISH_AT.POINT && (!points || c.point === FINISH_AT.END) ? FINISH_AT.END : c.at;
   $('#finishAt').querySelector('option[value="point"]').hidden = !points;
-  $('#finishAt').value = at;
+  // a workout's choice stands shut, none: with the row gone, the page slid under the section as the mode changed, its
+  // header hidden (the maintainer, 2027-01-02)
+  $('#finishAt').value = plan ? 'none' : at;
   if (document.activeElement !== $('#finishKm')) $('#finishKm').value = c.km || '';
   $('#finishKm').max = kmWords(startSpan(r).L).replace(',', '.');
   $('#finishKmField').classList.toggle('hidden', c.at !== FINISH_AT.KM || plan);
   $('#finishPointField').classList.toggle('hidden', at !== FINISH_AT.POINT || plan);
-  $('#finishAtField').classList.toggle('hidden', plan);
   fillPoints($('#finishPoint'), offered, c.point);
-  $('#finishAt').disabled = $('#finishKm').disabled = $('#finishPoint').disabled = !!room;
+  $('#finishAt').disabled = $('#finishKm').disabled = $('#finishPoint').disabled = !!room || plan;
   const hint = $('#finishHint'), span = startSpan(r);
   if (room) {
     // the laps of an event's race are the member's own; without a bib they are not known, and nothing is said of them
