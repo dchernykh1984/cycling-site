@@ -17,18 +17,19 @@
   // for Intel -- every Mac with an Apple chip takes a newer macOS (issue #833)
   var MACOS = 13, OLDEST = 10.15, OLD = "x64-old-macos";
   var CHIPS = { x64: "x64", arm64: "ARM64", x86: "x86 (32-bit)", arm: "ARM (32-bit)" };
-  function zip(chip) { return "\u2026-" + FILES[name] + "-" + chip + ".zip"; }
+  function zip(chip) { return FILES[name] + "-" + chip + ".zip"; }
   function say(chip, macos) { // macos: a Mac's, as a number, where the browser gives it away
-    var mac = name === "macOS", old = mac && macos < MACOS, which, system = name, words = {};
-    if (old) system += " " + (chip ? macos : "10.15\u201312"); // no closer by Safari's own version
+    var mac = name === "macOS", old = mac && macos < MACOS, olds = OLDEST + "\u2013" + (MACOS - 1), which, system = name, words;
+    if (old) system += " " + (chip ? macos : olds); // no closer by Safari's own version
     if (chip) system += ", " + (mac ? (chip === "arm64" ? "Apple (ARM64)" : "Intel") : CHIPS[chip]);
     if (!FILES[name] || chip === "x86" || chip === "arm" || (old && macos < OLDEST)) which = "none";
     else if (old && chip === "arm64") which = "update";
-    else if (chip || old) which = "known";
-    else which = !mac ? "either" : macos ? "mac" : "macs";
+    else if (chip) which = "known";
+    else which = !mac ? "either" : old ? "old" : macos ? "mac" : "macs";
     words = {
-      "{system}": system, "{file}": "virtual-ride-" + zip(old && chip !== "arm64" ? OLD : chip || (mac ? "arm64" : "x64")),
-      "{other}": zip(mac ? "x64" : "arm64"), "{apple}": zip("arm64"), "{old}": zip(OLD), "{macos}": MACOS,
+      "{system}": system, "{file}": "virtual-ride-\u2026-" + zip(old && chip !== "arm64" ? OLD : chip || (mac ? "arm64" : "x64")),
+      "{other}": "\u2026-" + zip(mac ? "x64" : "arm64"), "{apple}": zip("arm64"), "{intel}": zip("x64"), "{old}": zip(OLD),
+      "{macos}": MACOS, "{olds}": olds,
     };
     places.forEach(function (place) {
       place.textContent = place.dataset[which].replace(/\{\w+\}/g, function (word) { return words[word]; });

@@ -44,11 +44,11 @@ def _file(name: str) -> str:
     return f"virtual-ride-\u2026-{name}.zip"
 
 
-# the longest words, a computer's: Macs whose browsers keep their processor, or their macOS too, to themselves, and one
-# whose macOS is to be updated. A phone's width has a phone's
+# the longest words, a computer's: Macs whose browsers keep their processor, or their macOS too, to themselves, and ones
+# whose macOS is old. A phone's width has a phone's
 FIREFOX_MAC = (FIREFOX % "Macintosh; Intel Mac OS X 10.15", 0, None, None)
 APPLE_MONTEREY = (CHROME, 0, "macOS", _chip("arm", system="12.7.6"))
-MACS = [_safari("26.1"), FIREFOX_MAC, APPLE_MONTEREY]
+MACS = [_safari("26.1"), FIREFOX_MAC, _safari("15.6.1"), APPLE_MONTEREY]
 CASES = {
     "windows-x64": ((CHROME, 0, "Windows", _chip("x86")), "Windows, x64", "win-x64"),
     "windows-arm": ((CHROME, 0, "Windows", _chip("arm")), "Windows, ARM64", "win-arm64"),
@@ -60,8 +60,6 @@ CASES = {
     "mac-intel-12": ((CHROME, 0, "macOS", _chip("x86", system="12.7.6")), "macOS 12.7, Intel", "mac-x64-old-macos"),
     "mac-catalina": ((CHROME, 0, "macOS", _chip("x86", system="10.15.7")), "macOS 10.15, Intel", "mac-x64-old-macos"),
     "mac-mojave": ((CHROME, 0, "macOS", _chip("x86", system="10.14.6")), "macOS 10.14, Intel", None),
-    "safari-catalina": (_safari("15.6.1"), "macOS 10.15\u201312", "mac-x64-old-macos"),
-    "safari-16.0": (_safari("16.0"), "macOS 10.15\u201312", "mac-x64-old-macos"),
     "linux-x64": ((CHROME, 0, "Linux", _chip("x86")), "Linux, x64", "linux-x64"),
     "android": ((CHROME_ANDROID, 5, "Android", _chip("")), "Android", None),
     "chromeos": ((CHROME, 0, "Chrome OS", _chip("x86")), "ChromeOS", None),
@@ -108,8 +106,18 @@ def test_a_processor_the_browser_keeps_to_itself_is_asked_of_the_reader(page: Pa
 )
 def test_a_mac_whose_macos_the_browser_does_not_give_away_is_told_the_file_for_an_old_one_too(page: Page, mac: tuple):
     """These run on macOS older than the app's engine takes and on newer ones (issue #833)."""
-    usual = "For macOS 13 or newer: \u2026-mac-arm64.zip (Apple chip) or \u2026-mac-x64.zip (Intel)"
-    assert _said(page, mac) == f"{usual}, older: \u2026-mac-x64-old-macos.zip (Apple menu, About This Mac)."
+    apple = "Apple chip: mac-arm64.zip (macOS 13+)"
+    intel = "Intel: mac-x64.zip, for macOS 10.15\u201312 mac-x64-old-macos.zip"
+    assert _said(page, mac) == f"{apple}; {intel} (Apple menu, About This Mac)."
+
+
+@pytest.mark.parametrize("version", ["15.0", "15.6.1", "16.0"])
+def test_a_safari_of_an_old_macos_alone_names_its_file_for_intel_and_tells_an_apple_chip_to_update(
+    page: Page, version: str
+):
+    """By Apple's release notes these run on macOS 10.15 to 12, on either chip, and call every Mac an Intel one."""
+    told = "Intel: mac-x64-old-macos.zip; Apple chip: update the system first (Apple menu, About This Mac)."
+    assert _said(page, _safari(version)) == f"Your system: macOS 10.15\u201312. {told}"
 
 
 def test_a_mac_with_an_apple_chip_is_told_to_update_an_old_macos(page: Page):
