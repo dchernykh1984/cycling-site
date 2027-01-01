@@ -448,12 +448,13 @@ The setup page lays its sections one a row -- the route, the mode, group rides (
 the devices and the bike, the ones set once last; then a sixth, Appearance (the maintainer, 2026-12-23; Graphics, the
 desktop app's alone, until then): what the ride's screen shows, what matters most first (#786) -- "Readings"; the
 segments' windows, two boxes saying which to show (the mode's until 2027-01-02) and, under a name of its own, what they
-show, chosen whether or not either is on (`tests/e2e/test_virtual_ride_segments.py`); the Nearby table's figures --,
-each on a plate of its own under its name, framed and shaded apart from the section, as a group ride's card is, and so
-are a race's checkpoints in the second (`tests/e2e/test_virtual_ride_appearance.py`), and over them the view while
-riding, with the rider until 2027-01-02 (#786), and in the desktop app alone the headlight, the lamps along the route,
-how the app draws on this computer and the date and time the sky shows -- now, or one chosen (2026-12-14) -- with the
-lines on where the rides go under them all;
+show, chosen whether or not either is on (`tests/e2e/test_virtual_ride_segments.py`); the Nearby table's figures, these
+and the readings in two columns on a computer --, each on a plate of its own under its name, framed and shaded apart
+from the section, as a group ride's card is, and so are a race's checkpoints in the second
+(`tests/e2e/test_virtual_ride_appearance.py`), and over them the view while riding, with the rider until 2027-01-02
+(#786), and in the desktop app alone the headlight, the lamps along the route, how the app draws on this computer and
+the date and time the sky shows -- now, or one chosen (2026-12-14) -- with the lines on where the rides go under them
+all;
 a 320 px phone never scrolls it sideways,
 whatever a remembered device is called or a menu has chosen, Safari included, and the route cards keep
 inside their section. Each section folds by its header, as the cabinet's do (the maintainer, 2026-12-09): the whole header is

@@ -54,8 +54,9 @@ faces it turns with the world's up, not the screen's (`clouds.js`: the clouds st
 The app's own settings stand first in the setup page's sixth section, Appearance (`#graphicsBox`; Graphics, the app's
 alone, until the maintainer made it the web's too, 2026-12-23), hidden on the web: under the view, which is the web's
 too, the rider's headlight, switched with L in a ride (both with the rider until #786, 2027-01-02), and the lamps along
-the route; beside them, in `#appLook`, the quality preset and the sky's date and time (2026-12-14). A new setting of how
-the app draws goes there. After them, on the web too, what the ride's screen shows, each on a plate of its own (`.sub`): the Nearby table's figures, a segment window's, "Readings".
+the route; beside them, in `#appLook`, the quality preset and the sky's date and time (2026-12-14). A new setting of
+how the app draws goes there. After them, on the web too, what the ride's screen shows, each on a plate of its own
+(`.sub`): "Readings", the segments' windows with the boxes that show them, the Nearby table's figures (#786).
 The page's last line, in the app alone, is the app's version (`#appVersion`, `desktop/page/app.js`; the maintainer,
 2026-12-25).
 
