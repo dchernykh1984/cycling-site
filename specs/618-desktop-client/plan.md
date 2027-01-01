@@ -192,6 +192,8 @@ three.js no longer ships a classic-script build.
   - login and a confirmed e-mail required;
   - accepts only a loopback redirect (`http://127.0.0.1:<port>/callback`, `http://[::1]:<port>/callback`) -- RFC 8252
     7.3 and RFC 9700 4.1: PKCE alone does not stop an attacker who starts the flow with their own redirect;
+  - goes on in the reader's language, a member's kept one or the one picked in this browser, whatever language the app
+    asks in; the way back to the app names it (`lang`) for the app's own page there (issue #822);
   - names the signed-in account, with a link to switch, and everything the token allows: rides including deleting
     them, records, settings, group rides, connecting and disconnecting Strava and intervals.icu;
   - "Allow" is a POST with CSRF. It makes the code, good for five minutes and one exchange (the earlier token of the

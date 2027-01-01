@@ -520,7 +520,8 @@ async function startSignIn() {
       site: SITE, lang: language(), installation: accounts.installation, name: `Virtual Ride, ${process.platform}`,
       // a test names a file to write the address to instead of opening a browser
       open: url => { allowPage = url; return process.env.VIRTUAL_RIDE_OPEN_FILE ? writeFileSync(process.env.VIRTUAL_RIDE_OPEN_FILE, url) : openAllow(url); },
-      answered: error => page(error ? words.refused : words.back),
+      // in the language of the site's page it follows
+      answered: (error, lang) => { const said = TEXT[LANGUAGES.includes(lang) ? lang : language()]; return page(error ? said.refused : said.back); },
       // the exchange through Chromium's network, as every other call: the system's proxy and certificates (review)
       post: async (url, body) => {
         const answer = await net.fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body), redirect: 'error', credentials: 'omit' });

@@ -2,14 +2,17 @@
 browser with its loopback address, a PKCE challenge and its installation; "Allow" sends the app a one-time code."""
 
 import re
+from functools import wraps
 from urllib.parse import urlencode
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponseRedirect
 from django.shortcuts import redirect, render
-from django.urls import reverse
+from django.urls import reverse, translate_url
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.translation import get_language
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
@@ -35,6 +38,21 @@ def _asked(params) -> dict | None:
     return asked if good else None
 
 
+def _in_the_readers_language(view):
+    """The app opens its page in its own language, the computer's until somebody has signed in there (#822): the page
+    goes on in the reader's -- the one a member keeps on the site, else the one picked in this browser."""
+
+    @wraps(view)
+    def shown(request):
+        kept = getattr(request.user, "preferred_language", "") or request.COOKIES.get(settings.LANGUAGE_COOKIE_NAME)
+        here = request.get_full_path()
+        theirs = translate_url(here, kept) if kept in dict(settings.LANGUAGES) else here
+        return redirect(theirs) if request.method == "GET" and theirs != here else view(request)
+
+    return shown
+
+
+@_in_the_readers_language
 @login_required
 def app_allow(request):
     if needs_email_confirmation(request.user):
@@ -44,8 +62,10 @@ def app_allow(request):
         return render(request, "trainer/app_allow.html", {"meta_title": _("Desktop app"), "refused": True}, status=400)
     back = asked["redirect_uri"]
     if request.method == "POST":  # the site's CSRF middleware has checked the form
+        # the app answers this browser with a page of its own, in the language of this one
+        known = {"state": asked["state"], "lang": get_language()}
         if "allow" not in request.POST:
-            return HttpResponseRedirect(f"{back}?{urlencode({'error': 'access_denied', 'state': asked['state']})}")
+            return HttpResponseRedirect(f"{back}?{urlencode({'error': 'access_denied', **known})}")
         code = app_tokens.issue_code(
             request.user,
             redirect_uri=back,
@@ -53,7 +73,7 @@ def app_allow(request):
             installation=asked["installation"],
             name=asked["name"][:80],
         )
-        return HttpResponseRedirect(f"{back}?{urlencode({'code': code, 'state': asked['state']})}")
+        return HttpResponseRedirect(f"{back}?{urlencode({'code': code, **known})}")
     return render(
         request,
         "trainer/app_allow.html",

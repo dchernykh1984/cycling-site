@@ -293,6 +293,9 @@ opens on a list of the three and Guest, and each picks their own.
   - "Allow" MUST be a POST with CSRF protection.
   - The redirect MUST be parsed strictly: an exact host and path, no user part (`http://127.0.0.1:1@evil.example/`),
     S256 PKCE only. Tests send each of these variants.
+  - The page MUST open in its reader's language, whatever the app speaks before anybody has signed in there: the one the
+    member keeps on the site, else the one picked in this browser, else the app's. The app's own last page in the
+    browser, "go back to the app", speaks the same one (issue #822).
   - The page MUST name the signed-in account, with a way to switch, and everything the token allows:
     - rides, including deleting them, and sending them to Strava and intervals.icu;
     - records and settings;

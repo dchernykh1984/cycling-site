@@ -6,8 +6,9 @@ import hashlib
 import secrets
 import uuid
 from datetime import timedelta
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit
 
+from django.conf import settings
 from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -15,6 +16,7 @@ from django.utils.translation import gettext
 
 from accounts import roles
 from accounts.models import User
+from tests.language_urls import in_language
 from trainer import app_tokens
 from trainer.models import AppCode, AppToken, GroupRide
 
@@ -103,12 +105,37 @@ class AllowPageTests(TestCase):
         self.assertEqual(f"{home.scheme}://{home.netloc}{home.path}", BACK)
         got = parse_qs(home.query)
         self.assertEqual(got["state"], ["s-1"])
+        self.assertEqual(got["lang"], ["ru"])  # the app's own page after this one speaks its language (#822)
         # only the code's hash is kept
         self.assertEqual(AppCode.objects.get().code_hash, hashlib.sha256(got["code"][0].encode()).hexdigest())
         refused = parse_qs(
             urlsplit(self.client.post(self.url, {**_asked(self.challenge), "deny": "1"})["Location"]).query
         )
-        self.assertEqual(refused["error"], ["access_denied"])
+        self.assertEqual((refused["error"], refused["lang"]), (["access_denied"], ["ru"]))
+
+    def test_it_opens_in_the_reader_s_language_not_in_the_app_s(self):
+        """An app on an English computer opened it in English for a member who reads the site in Russian (#822)."""
+        asked = _asked(self.challenge)
+        english = in_language(self.url, "en")
+        self.assertEqual(self.client.get(english, asked).status_code, 200)  # no language of theirs: the app's stays
+        self.client.cookies[settings.LANGUAGE_COOKIE_NAME] = "kk"
+        self.assertRedirects(self.client.get(english, asked), f"{in_language(self.url, 'kk')}?{urlencode(asked)}")
+        self.member.preferred_language = "ru"
+        self.member.save()
+        # the one kept on the site over the one picked in this browser, and the page does not go round in circles
+        self.assertRedirects(self.client.get(english, asked), f"{in_language(self.url, 'ru')}?{urlencode(asked)}")
+        for form in ({"allow": "1"}, {"deny": "1"}):  # a press is never lost to it
+            self.assertIn(BACK, self.client.post(english, {**asked, **form})["Location"])
+
+    def test_a_guest_meets_the_sign_in_in_the_language_picked_in_this_browser(self):
+        # none picked, or none of the site's: the app's own stays
+        for language, lands in ((None, "en"), ("kk", "kk"), ("xx", "en"), ("", "en")):
+            guest = Client()
+            if language is not None:
+                guest.cookies[settings.LANGUAGE_COOKIE_NAME] = language
+            answer = guest.get(in_language(self.url, "en"), _asked(self.challenge), follow=True)
+            sign_in = in_language(reverse("account_login"), lands)
+            self.assertTrue(answer.redirect_chain[-1][0].startswith(sign_in), (language, answer.redirect_chain))
 
     def test_a_guest_signs_in_first_and_an_unconfirmed_member_confirms_first(self):
         guest = Client()
