@@ -544,7 +544,8 @@ opens on a list of the three and Guest, and each picks their own.
 - **FR-DSK-053**: With "Connect automatically" on, the app MUST search for the rider's remembered Bluetooth devices
   by itself -- at the start and again while one is away -- with no chooser shown, taking the device of a name asked
   for (of two of one name, the one it remembers); a device known from the account by its name becomes the one
-  connected, not a second entry. The app's words never speak of a browser or its flags.
+  connected, not a second entry. With it off, it MUST search so for the devices lost on this visit: one that fell
+  asleep before the start comes back as it wakes (issue #839). The app's words never speak of a browser or its flags.
 - **FR-DSK-051**: The app MUST install the ANT+ stick's driver where the system needs one and allows it (Windows:
   WinUSB; Linux: a udev rule), asking for rights once; otherwise it MUST show the steps.
 

@@ -1142,3 +1142,79 @@ describe('a newer version of the app', () => {
     });
   }
 });
+
+// Chromium's own stand-in for the computer's Bluetooth, told by the browser's DevTools session: no radio is asked
+describe('a strap lost in the menu', () => {
+  const ADDRESS = '0A:00:00:00:00:01', HEART = '0000180d-0000-1000-8000-00805f9b34fb', NAME = 'HRM Pro';
+  let app, page, tell;
+
+  before(async () => {
+    const free = http.createServer().listen(0, '127.0.0.1');
+    await once(free, 'listening');
+    const { port } = free.address();
+    free.close();
+    app = await electron.launch({
+      args: [path.resolve(here, '..'), '--mute-audio', `--remote-debugging-port=${port}`, ...(process.platform === 'linux' ? ['--use-angle=swiftshader-webgl', '--enable-unsafe-swiftshader'] : [])],
+      env: { ...process.env, VIRTUAL_RIDE_SITE: 'http://127.0.0.1:9', VIRTUAL_RIDE_USER_DATA: mkdtempSync(path.join(tmpdir(), 'virtual-ride-')) },
+    });
+    const list = await app.firstWindow(), opened = app.waitForEvent('window');
+    const { webSocketDebuggerUrl } = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json();
+    const devtools = new WebSocket(webSocketDebuggerUrl), answers = [];
+    await once(devtools, 'open');
+    tell = (method, params) => new Promise((done, fail) => {
+      devtools.send(JSON.stringify({ id: answers.push([done, fail]), method: `BluetoothEmulation.${method}`, params }));
+    });
+    devtools.onmessage = async ({ data }) => {
+      const { id, error, result, method, params } = JSON.parse(data);
+      if (id) { const [done, fail] = answers[id - 1]; if (error) fail(new Error(error.message)); else done(result); return; }
+      if (method === 'BluetoothEmulation.gattOperationReceived') {
+        if (params.type === 'discovery') { // its services, which the stand-in forgets with each link lost
+          const { serviceId } = await tell('addService', { address: ADDRESS, serviceUuid: HEART });
+          await tell('addCharacteristic', { serviceId, characteristicUuid: HEART.replace('180d', '2a37'), properties: { notify: true } });
+        }
+        await tell('simulateGATTOperationResponse', { ...params, code: 0 });
+      }
+      if (method === 'BluetoothEmulation.characteristicOperationReceived') await tell('simulateCharacteristicOperationResponse', { characteristicId: params.characteristicId, type: params.type, code: 0 });
+    };
+    await tell('enable', { state: 'powered-on', leSupported: true });
+    await tell('simulatePreconnectedPeripheral', { address: ADDRESS, name: NAME, manufacturerData: [], knownServiceUuids: [HEART] });
+    await list.click('#list li:first-child button');
+    page = await opened;
+    await page.waitForFunction(() => typeof phase !== 'undefined' && phase === 'menu' && window.appReady === true, null, { timeout: 60000 });
+  });
+
+  after(async () => { await app.close(); });
+
+  // it is heard, again and again as a strap is, until the page has it in
+  const heard = async () => {
+    for (let i = 0; i < 40; i++) {
+      await tell('simulateAdvertisement', { entry: { deviceAddress: ADDRESS, rssi: -40, scanRecord: { uuids: [HEART], appearance: 0, txPower: 0 } } });
+      if (await page.evaluate(() => Sensors.devs.some(d => d.status === 'online'))) return true;
+      await new Promise(done => setTimeout(done, 250));
+    }
+    return false;
+  };
+
+  test('the app finds it again by its name, with no window shown', async () => {
+    // the stand-in gives a device no name: named as the app hears of it
+    await app.evaluate(({ BrowserWindow }, name) => {
+      const { webContents } = BrowserWindow.getAllWindows()[0], [own] = webContents.listeners('select-bluetooth-device');
+      webContents.removeAllListeners('select-bluetooth-device');
+      webContents.on('select-bluetooth-device', (event, list, answer) => own(event, list.map(d => ({ ...d, deviceName: name })), answer));
+    }, NAME);
+    await page.evaluate(name => { Sensors.remember({ dev: { id: 'kept', name } }); Sensors.auto = true; void Sensors.appSearch(); }, NAME);
+    assert.ok(await heard(), 'it came in');
+    // where it was connected nothing is answered any more, as after three minutes of a strap's silence on a Mac (#839)
+    await page.evaluate(() => { window.first = Sensors.devs[0].dev; first.gatt.connect = () => new Promise(() => {}); });
+    await tell('simulateGATTDisconnection', { address: ADDRESS });
+    await page.waitForFunction(() => Sensors.devs[0].status === 'reconnecting');
+    assert.ok(await heard(), 'it came back');
+    assert.deepEqual(await page.evaluate(() => Sensors.devs.map(d => [d.name, d.dev === first])), [[NAME, false]]);
+    assert.equal(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length), 1);
+  });
+
+  test('a search the page never answers is let go of, and the next can start', async () => {
+    await page.evaluate(() => { Sensors.searched = () => new Promise(() => {}); });
+    assert.equal(await page.evaluate(() => window.desktop.searchDevices(['any'])), true);
+  });
+});
