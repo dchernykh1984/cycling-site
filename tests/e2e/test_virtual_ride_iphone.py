@@ -171,7 +171,11 @@ def test_what_an_iphone_s_bluetooth_never_answers_holds_nothing_up(page: Page):
     page.evaluate(_browser(_BROWSERS["bluefy"][0]))
     page.evaluate(
         """() => { window.later = setTimeout; window.waits = 0;
-            setTimeout = (fn, ms = 0) => { waits += ms; return later(fn, ms / 50); }; }"""
+            // a wait called off is none waited; a whole try's limit, which nothing here comes to, is not hurried
+            const clear = clearTimeout, asked = {};
+            setTimeout = (fn, ms = 0) => { const id = later(fn, ms > 20000 ? ms : ms / 50);
+                waits += asked[id] = ms; return id; };
+            clearTimeout = id => { waits -= asked[id] || 0; clear(id); }; }"""
     )
     for name in ("js/i18n.js", "js/bluetooth.js"):
         page.add_script_tag(path=trainer_page.PAGE.parent / "virtual-ride" / name)

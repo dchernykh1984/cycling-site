@@ -146,7 +146,13 @@ without the chooser where the browser lists the site's devices (`navigator.bluet
 `chrome://flags/#enable-web-bluetooth-new-permissions-backend`), and
 elsewhere opens the chooser with that device alone in it. With "Connect automatically" on, the page opens every
 remembered device it may as it starts and tries each until it wakes; where the browser does not allow it, the box says
-which flag turns it on, and on an iPhone, where none does, to press Connect beside the device. A remembered device not
+which flag turns it on, and on an iPhone, where none does, to press Connect beside the device. Sensors left alone until
+they fall asleep come back as they wake, before a ride and in it, and one asleep holds up no other (issue #839: after
+ten or fifteen minutes in the menu none came back, and "Find devices" did nothing until the page was opened anew): each
+device is asked for in a hidden frame of its own, for a browser may end a frame's whole Bluetooth over one silent device;
+a try to connect ends after 45 s, a device chosen that gave no answer by then is said to have given none; and the device
+a search finds is taken in place of the one tried till then (`js/bluetooth.js` askFor,
+`tests/e2e/test_virtual_ride_asleep.py`, and in the app `desktop/smoke/start.test.js`). A remembered device not
 connected -- one the page keeps trying and cannot reach, one it waits
 for, but none the member disconnected on this visit -- is searched for with "Find devices", wherever the member is (the
 maintainer, 2026-12-04: the trainer came in as the page opened, the strap put on and the pedals turned afterwards never

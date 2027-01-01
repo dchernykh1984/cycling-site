@@ -137,6 +137,7 @@ const TEXT_RU = {
     "dev.unnamed": "Устройство",
     "dev.connecting": "подключение",
     "dev.online": "на связи",
+    "dev.noAnswer": "датчик не отвечает",
     "dev.reconnecting": "переподключение",
     "dev.reconnectingWhy": "переподключение, ответ браузера: {msg}",
     "dev.reconnectingWhyApp": "переподключение, ответ системы: {msg}",

@@ -17,6 +17,38 @@ const fits = (dv, o, n) => o + n <= dv.byteLength;
 // page the ride stands in a frame, and there the press on "Connect over Bluetooth" came to nothing (a rider in Bluefy,
 // 2026-12-26), so a frame asks through the site's page around it -- another site's lets no frame look (the catch)
 const asked = () => { try { if (isIOS() && top.navigator.bluetooth) return top; } catch (e) {} return window; };
+// Each device is asked for in an empty hidden frame of its own (rooms: a device's frame; room: the next one's). A browser
+// gives a page one channel to all its Bluetooth, and on a Mac ends it for good when a device it was asked to connect has
+// been silent for three minutes: of the sensors left alone for ten minutes none came back, the trainer took no grade
+// and "Find sensors" did nothing until the page was opened anew (issue #839). A frame has a channel of its own, so there
+// only the silent device's ends. It is made before it is needed: a press reaches the frames there are. A browser's own
+// Bluetooth alone is asked so: one brought into the page, as Bluefy's, is the page's alone
+const rooms = new WeakMap(), answers = new WeakMap(); // answers: what gatt.connect() last promised for a device
+let room = null;
+function nextRoom() {
+  room = null;
+  if (isIOS() || typeof Bluetooth === 'undefined' || !(navigator.bluetooth instanceof Bluetooth)) return;
+  room = document.createElement('iframe'); room.hidden = true; document.body.append(room);
+}
+nextRoom();
+// A device asked of the browser's Bluetooth by `how`, or null. A frame that gave none is the next one again, in place of
+// the one made meanwhile: a press that asks twice -- for a remembered device, then in the browser's list -- reached it alone
+async function askFor(how) {
+  const own = room; let dev = null;
+  if (own) nextRoom();
+  try { dev = await how((own ? own.contentWindow : asked()).navigator.bluetooth); } finally { if (own && dev) rooms.set(dev, own); else if (own) { room.remove(); room = own; } }
+  return dev;
+}
+// A device of no more use: its frame goes, once a connection still waited for in it is answered -- taken away before, it
+// ends the next connection to the same device as that comes in -- or can be answered no more
+async function leave(dev) {
+  const own = rooms.get(dev); if (!own) return;
+  try { await Promise.race([answers.get(dev), new Promise(r => setTimeout(r, LEFT_MS))]); } catch (e) {}
+  own.remove();
+}
+const noAnswer = () => Object.assign(new Error(t('dev.noAnswer')), { silent: true });
+const TRY_MS = 45000; // how long one try to connect may take, an iPhone's silences (within) among them
+const LEFT_MS = 240000; // how long a frame left waits for an answer: a Mac's browser forgets a silent device in three minutes
 const CONTROL_ANSWER_MS = 2000; // how long a trainer may take to answer a command
 // On an iPhone what is asked of a device may never be answered: Bluefy so leaves a subscription whose readings come, and
 // a write that asks for no answer (other sites' makers, on real iPhones and iPads, 2026-12-26); whether it answers of
@@ -146,17 +178,23 @@ class BLEDev {
   // a service the device lacks is null; the first refusal is kept, the reason a device with none of them did not connect
   async svc(server, u) { try { return await this.has(server.getPrimaryService(u)); } catch (e) { this.svcErr = this.svcErr || e; return null; } }
   // a service's point; one it lacks is an error, the browser's or, with no answer at all, the page's own
-  async point(svc, uuid) { const ch = await this.has(svc.getCharacteristic(uuid)); if (!ch) throw new Error('no answer'); return ch; }
+  async point(svc, uuid) { const ch = await this.has(svc.getCharacteristic(uuid)); if (!ch) throw noAnswer(); return ch; }
   async sub(svc, uuid, fn) {
     const ch = await this.point(svc, uuid);
     if (!this.ls.has(ch)) { this.ls.add(ch); ch.addEventListener('characteristicvaluechanged', e => { try { fn(e.target.value); } catch (err) {} }); }
     await within(IOS_BEGUN_MS, ch.startNotifications()); return ch;
   }
+  // one try to connect, TRY_MS at most: of a device asleep a browser may never say a word (rooms)
   async connect() {
-    this.link = (this.link || 0) + 1; // each connection is told apart, so an answer from the last one is not taken for this one's
+    let late; const limit = new Promise((yes, no) => { this.giveUp = () => { this.link++; no(noAnswer()); }; late = setTimeout(() => this.giveUp(), TRY_MS); });
+    try { await Promise.race([this.reach(), limit]); } finally { clearTimeout(late); this.giveUp = null; }
+  }
+  async reach() {
+    const { dev } = this, link = this.link = (this.link || 0) + 1; // each connection is told apart, so an answer from the last one is not taken for this one's
+    const given = () => { if (link !== this.link) throw noAnswer(); }; // given up meanwhile
     this.refused = false; this.missed = 0; // nor a refusal: a trainer connected again has refused nothing yet
     this.halted = false; this.turnedAt = Infinity; this.restart = false; // nor a stop: it is started below
-    this.svcErr = null; this.mute = false; const server = await this.dev.gatt.connect();
+    this.svcErr = null; this.mute = false; answers.set(dev, dev.gatt.connect()); const server = await answers.get(dev); given();
     const ftms = await this.svc(server, UUID.ftms), cp = await this.svc(server, UUID.cp), csc = await this.svc(server, UUID.csc), hr = await this.svc(server, UUID.hr);
     if (ftms) {
       this.hasFtms = true;
@@ -183,9 +221,13 @@ class BLEDev {
     }
     if (hr) { try { await this.sub(hr, UUID.hrMeas, dv => this.onHR(dv)); this.roles.add('hr'); } catch (e) {} }
     if (!ftms && !cp && !csc && !hr) throw this.svcErr || new Error('no supported services');
-    if (!this._d) { this._d = () => this.onDisc(); this.dev.addEventListener('gattserverdisconnected', this._d); }
+    given();
+    if (this.heard !== dev) { this.heard = dev; dev.addEventListener('gattserverdisconnected', () => { if (dev === this.dev) this.onDisc(); }); }
     // in, and so searched for again should it go -- unless the member disconnected it while this try was under way
     this.status = 'online'; this.retries = 0; this.err = ''; this.offSince = null; if (!this.manual) { Sensors.left.delete(this.dev.id); if (this.dev.name) Sensors.left.delete(nameKey(this.dev.name)); } Sensors.changed();
+    // another still away is searched for at once, not a whole wait later -- now alone: one that never connects would be
+    // searched for without a pause
+    Sensors.searchedAt = -Infinity;
     // its first link on this visit, the member's or the page's -- not its waking from sleep: a meter ticked so is
     // offered its calibration (Calib)
     if (!this.linkedOnce) { this.linkedOnce = true; Calib.linked(this); }
@@ -371,15 +413,18 @@ class BLEDev {
     if (this.zeroEnds) this.zeroEnds();
     this.zero = null; this.ctrl = false; this.wheelRpm = this.crankRpm = this.hrV = this.powerV = 0; this.pw = this.pc = null; this.hrFrom = null;
     if (this.manual || this.reconnecting) return;
-    this.reconnecting = true; this.status = 'reconnecting'; if (this.offSince == null) this.offSince = performance.now(); Sensors.changed();
+    this.reconnecting = true; this.status = 'reconnecting'; if (this.offSince == null) this.offSince = performance.now(); Sensors.searchedAt = -Infinity; Sensors.changed();
     if (phase === 'race') { toast(t('dev.lost', { name: this.name }), 3.5); soundEvent('lost'); }
     while (!this.manual) {
       // the next try at once when the member has just searched (wakeUp): the browser reaches the device now
-      await new Promise(r => { this.wake = r; setTimeout(r, Math.min(1000 + this.retries * 1000, 5000)); });
-      this.wake = null;
+      if (!this.found) await new Promise(r => { this.wake = r; setTimeout(r, Math.min(1000 + this.retries * 1000, 5000)); });
+      this.wake = null; this.found = false;
       if (this.manual) break;
       this.retries++;
       try { await this.connect(); this.pw = this.pc = null; Trainer.sent = Trainer.held = null; Sensors.cameIn(this, t('dev.back', { name: this.name })); if (phase === 'race') soundEvent('back'); break; } catch (e) {
+        if (this.found) continue; // found anew, this try given up for it
+        // the frame it was tried in may never answer again: asked for in another, where the browser lets a page do it
+        if (e.silent) Sensors.again({ id: this.dev.id });
         // the browser says nothing of why a link dropped, only why a try to connect again failed: its words, for diagnosis
         this.err = errWords(e); Sensors.changed(); console.warn('[trainer] ' + this.name + ' did not connect again: ' + this.err);
         if (this.retries === 1 && phase === 'race') toast(window.desktop ? t('dev.lostWhyApp', { name: this.name, msg: this.err }) : t('dev.lostWhy', { name: this.name, msg: this.err }), 6);
@@ -387,8 +432,13 @@ class BLEDev {
     }
     this.reconnecting = false;
   }
-  wakeUp() { if (this.wake) { this.retries = 0; this.wake(); } }
-  disconnect() { this.manual = true; try { this.dev.gatt.disconnect(); } catch (e) {} }
+  // The next try at once. dev: the same device as a search has just found it, in a frame of its own: taken in place of the
+  // one tried till now, whose frame may never answer again. Without frames it is the very one tried: that try goes on
+  wakeUp(dev = this.dev) {
+    if (dev !== this.dev) { leave(this.dev); this.dev = dev; this.found = true; if (this.giveUp) this.giveUp(); }
+    if (this.wake) { this.retries = 0; this.wake(); }
+  }
+  disconnect() { this.manual = true; try { this.dev.gatt.disconnect(); } catch (e) {} leave(this.dev); }
 }
 const SERVICES = [...new Set([UUID.ftms, UUID.cp, UUID.csc, UUID.hr, ...OWN_WAYS.map(way => way.service)])];
 // The readings a ride takes from its devices, each from the devices that send it (the maintainer, 2026-12-03: a power
@@ -482,6 +532,7 @@ const Sensors = {
   known: false, autoEarly: undefined,
   // since when the page has known this rider's devices; the ids of those the member disconnected on this visit
   since: performance.now(), left: new Set(), chooseAgain: new Set(),
+  aside: [], // names the app's searches have taken of late (appSearch)
   // Each rider's devices and auto-connect box apart in this browser: a member's by their id, a guest's by none -- another
   // member signing in here neither sees nor connects them (the maintainer, 2026-11-29)
   key(k) { return this.rider == null ? k : k + ':' + this.rider; },
@@ -554,7 +605,7 @@ const Sensors = {
     this.picking = true;
     try {
       if (this.searching && window.desktop && window.desktop.stopSearch) await window.desktop.stopSearch().catch(() => {});
-      dev = await asked().navigator.bluetooth.requestDevice(options);
+      dev = await askFor(bt => bt.requestDevice(options));
     } catch (e) {
       if (e && e.name === 'NotFoundError') return; // окно выбора закрыто
       // Bluefy refuses with a bare number, the same for a list the rider closed as for one it did not open: a rider read
@@ -570,7 +621,10 @@ const Sensors = {
     const known = this.devs.find(d => d.dev.id === dev.id);
     // chosen in the browser's list by "Add a device", one that came in before its maker's way could be asked for is opened anew
     if (known && !quiet && known.status === 'online' && known.unasked && !known.way) this.remove(known);
-    else if (known) { if (known.status !== 'online') known.wakeUp(); else if (!quiet) btSay(t('bt.already')); return; }
+    else if (known) {
+      if (known.reconnecting) known.wakeUp(dev); else { if (known.dev !== dev) leave(dev); if (known.status === 'online' && !quiet) btSay(t('bt.already')); }
+      return;
+    }
     const d = new BLEDev(dev); this.devs.push(d); this.changed();
     try {
       await d.connect(); this.remember(d);
@@ -578,7 +632,7 @@ const Sensors = {
     } catch (e) {
       console.warn('[trainer] ' + d.name + ' did not connect: ' + errWords(e));
       if (quiet) { d.err = errWords(e); d.onDisc(); return; }
-      this.devs = this.devs.filter(x => x !== d); this.changed();
+      this.devs = this.devs.filter(x => x !== d); this.changed(); d.disconnect(); // reached later, it would stay connected, unseen
       btSay(t('bt.failed') + ' ' + whyWords(errWords(e)), true);
     }
   },
@@ -603,7 +657,7 @@ const Sensors = {
   },
   async permitted(entry) {
     if (!this.canReopen()) return null;
-    try { return (await navigator.bluetooth.getDevices()).find(x => x.id === entry.id) || null; } catch (e) { return null; }
+    try { return await askFor(async bt => (await bt.getDevices()).find(x => x.id === entry.id) || null); } catch (e) { return null; }
   },
   async reopen(entry) {
     if (!this.supported()) { btHint(isIOS() ? t('bt.iosAdd') : t('bt.noneAdd'), true); return; }
@@ -620,7 +674,7 @@ const Sensors = {
   forget(entry) {
     this.saved = this.saved.filter(s => s.id !== entry.id); if (this.known) store.set(this.key('devices'), this.saved);
     this.forgetGives(entry.name || entry.id); this.changed(); this.toAccount();
-    this.permitted(entry).then(dev => { if (dev && dev.forget) dev.forget().catch(() => {}); });
+    this.permitted(entry).then(async dev => { if (!dev) return; if (dev.forget) await dev.forget().catch(() => {}); leave(dev); });
   },
   setAuto(on) {
     this.auto = on;
@@ -642,14 +696,14 @@ const Sensors = {
     // the desktop app has no browser's list of devices a site may open: it searches for them itself (appSearch)
     if (window.desktop) return this.appSearch();
     if (!this.canReopen()) { this.saysWhy(); return; }
-    let permitted = [];
-    try { permitted = await navigator.bluetooth.getDevices(); } catch (e) { return; }
-    for (const entry of this.saved) {
-      const dev = permitted.find(x => x.id === entry.id);
-      if (!dev) continue;
-      if (dev.watchAdvertisements) dev.watchAdvertisements().catch(() => {}); // so the browser looks for it while it sleeps
-      this.open(dev, true);
-    }
+    for (const entry of [...this.saved]) await this.again(entry);
+  },
+  // a remembered device opened by itself where the browser lets it
+  async again(entry) {
+    const dev = await this.permitted(entry);
+    if (!dev) return;
+    if (dev.watchAdvertisements) dev.watchAdvertisements().catch(() => {}); // so the browser looks for it while it sleeps
+    this.open(dev, true);
   },
   // In the desktop app (the maintainer, 2026-12-13: ANT+ came in by itself and Bluetooth did not, under words about a
   // browser's flag): the app searches for the remembered devices that are not connected, by their names, with no
@@ -659,16 +713,19 @@ const Sensors = {
   // one the member took off on this visit is not searched for, by its id or -- kept under another id, the account's
   // name for it -- by its name (review, 2026-12-13: taken off while it was still trying, it came back by itself)
   wanted() { return this.saved.filter(s => s.name && !this.left.has(s.id) && !this.left.has(nameKey(s.name)) && !this.devs.some(d => d.status === 'online' && (d.dev.id === s.id || sameName(d.dev.name, s.name)))); },
+  // Those the app searches for: with "Connect automatically" off, the ones connected on this visit and lost alone -- a meter
+  // that fell asleep before the start comes back as its pedals turn (issue #839)
+  sought() { return this.wanted().filter(s => this.auto || this.devs.some(d => d.dev.id === s.id || sameName(d.dev.name, s.name))); },
   async appSearch() {
-    if (!window.desktop || !window.desktop.searchDevices || !this.auto || !this.supported() || this.searching || this.picking) return;
-    // What is asked of the search: the devices the page does not hold yet, by their names -- one of them is taken --
-    // in turn, another first each time. One the page holds and keeps trying needs no taking, only the search itself:
-    // a Mac reaches a sleeping device only while it searches, so it is woken a little into the search. Asked for by
-    // name too, it was the one found first and taken each time, and the others never were (review, 2026-12-13).
-    const held = s => this.devs.some(d => d.dev.id === s.id || sameName(d.dev.name, s.name));
-    const all = this.wanted().filter(s => !held(s)).map(s => s.name), turn = all.length ? (this.searchTurn = (this.searchTurn || 0) + 1) % all.length : 0;
-    const names = [...all.slice(turn), ...all.slice(0, turn)], waking = this.devs.filter(d => d.status !== 'online' && !this.left.has(d.dev.id));
-    this.searchedAt = performance.now();
+    if (!window.desktop || !window.desktop.searchDevices || !this.supported() || this.searching || this.picking) return;
+    // What is asked of the search: the devices away, by their names, one of which is taken -- one the page holds and keeps
+    // trying too: its own frame may never answer again (rooms), and the one found is taken in its place. Those the last
+    // searches took and that have not come in stand aside until the others have had their search: found first and taken
+    // each time, one kept the others from ever being found (review, 2026-12-13). A Mac reaches a sleeping device only while
+    // it searches, so those the page tries are woken a little into the search.
+    const away = this.sought().map(s => s.name), fresh = away.filter(name => !this.aside.some(x => sameName(x, name))), names = fresh.length ? fresh : away;
+    const waking = this.devs.filter(d => d.status !== 'online' && !(d instanceof AntDev) && !this.left.has(d.dev.id));
+    this.aside = []; this.searchedAt = performance.now();
     if (!names.length && !waking.length) return;
     this.searching = true;
     if (waking.length) setTimeout(() => waking.forEach(d => { if (d.status !== 'online' && this.devs.includes(d)) d.wakeUp(); }), WAKE_AFTER_MS);
@@ -679,15 +736,14 @@ const Sensors = {
     let dev = null;
     // every device in reach, the app choosing among them by name -- a browser's own filter takes a name letter for
     // letter, and the account's spelling of one may be a space or a letter's case apart (sameName)
-    try { dev = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: SERVICES }); } catch (e) { return; }
+    try { dev = await askFor(bt => bt.requestDevice({ acceptAllDevices: true, optionalServices: SERVICES })); } catch (e) { return; }
     // no longer wanted when it is found -- taken off or forgotten by the member while the search for it was under way,
     // or "Connect automatically" unticked: left be (review, 2026-12-13: forgotten, it came back and went to the account)
-    if (!this.auto || !this.wanted().some(s => s.id === dev.id || sameName(s.name, dev.name))) return;
+    if (!this.sought().some(s => s.id === dev.id || sameName(s.name, dev.name))) { leave(dev); return; }
     // not waited for: a meter found as it fell asleep again never finishes connecting, and the search for the others
-    // must go on (review, 2026-12-13) -- as one opened with the page is tried until it wakes. Once it is in, with
-    // another still away: searched for again at once, not a whole wait later -- only then, or one that never
-    // connects would be searched for without a pause
-    this.open(dev, true).then(() => { if (this.devs.some(d => d.dev.id === dev.id && d.status === 'online') && this.wanted().length) this.searchedAt = -Infinity; });
+    // must go on (review, 2026-12-13) -- as one opened with the page is tried until it wakes
+    this.aside = [...this.sought().map(s => s.name).filter(name => !names.some(x => sameName(x, name))), dev.name];
+    this.open(dev, true);
   },
   // The remembered devices not connected for FIND_AFTER_MS and more -- the ones the page keeps trying and cannot reach,
   // and the ones it waits for -- but none the member disconnected on this visit, nor any where the browser has no
