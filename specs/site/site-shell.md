@@ -1315,8 +1315,10 @@ the map cuts in pieces runs as one
 level (the maintainer, 2026-12-27; `test_a_river_crosses_a_route_s_road_under_a_bridge`), a mountain stream is as
 narrow as its water is in life, 0.6 m unless a source tells it wider, its bank of pebbles in the desktop app as small
 as it is (the maintainer, 2026-12-30, issue #807;
-`test_a_stream_is_as_narrow_as_it_is_in_life_unless_a_source_tells_it_wider`) and runs on the floor of its bridge's
-opening, 2.5 m wide at the least (`test_a_brook_under_a_bridge_runs_on_the_floor_of_an_opening_wider_than_itself`), and a river's
+`test_a_stream_is_as_narrow_as_it_is_in_life_unless_a_source_tells_it_wider`), goes over its land's humps up to half a
+metre, where one would hide the whole of it (`test_a_brook_is_not_cut_in_dashes_by_its_land`), and runs on the floor of
+its bridge's opening, 2.5 m wide at the least
+(`test_a_brook_under_a_bridge_runs_on_the_floor_of_an_opening_wider_than_itself`), and a river's
 water that falls down a slope is drawn by its line, not as a flat sheet --; canals and ponds; trees in rows, woods,
 parks and alone.
 Every route carries them, the

@@ -2786,6 +2786,37 @@ def test_a_brook_under_a_bridge_runs_on_the_floor_of_an_opening_wider_than_itsel
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_brook_is_not_cut_in_dashes_by_its_land(page: Page, live_server):
+    # the land stands a hand over a stream here and there: water 2.5 m wide showed beside such a hump, a brook of 0.6 m
+    # (issue #807) was gone across its whole width, in 118 places on the Cosmostation's hillsides. Looked at as far as
+    # so narrow a stream is seen
+    faults = _faults(
+        page,
+        live_server,
+        """
+        const water = kids.find(m => m.name === 'water' && m.userData.streams);
+        const brooks = water ? water.userData.streams.filter(s => s.half < 1.25) : [];
+        if (!brooks.length) return;
+        out.push('seen:' + r.id);
+        const top = ({ attributes, index }) => surfaceOf(attributes.position.array, index.array);
+        const wet = top(water.geometry), ground = drawnLand(kids);
+        let all = 0, gone = 0;
+        brooks.forEach(({ pts, half }) => pts.slice(1).forEach((p, i) => {
+          const a = pts[i], L = Math.hypot(p.x - a.x, p.z - a.z) || 1, x = (a.x + p.x) / 2, z = (a.z + p.z) / 2;
+          if (p.bed != null || a.bed != null || routeGap(T, x, z) > 300) return;
+          all++;
+          if ([-.9, 0, .9].every(k => {
+            const at = [x - (p.z - a.z) / L * half * k, z + (p.x - a.x) / L * half * k], y = wet(...at);
+            return y == null || ground(...at) > y;
+          })) gone++;
+        }));
+        if (gone > .03 * all) out.push(r.id + ': ' + Math.round(100 * gone / all) + '% of its brooks under the land');
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
 def test_no_piece_of_the_water_is_turned_face_down(page: Page, live_server):
     # round a sharp bend a river's band folds over itself, and the fold's unlit underside was a black patch on the
     # water by the Cosmostation's bridge at 22.6 km (review).
