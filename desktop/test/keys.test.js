@@ -10,13 +10,13 @@ const events = read('../../trainer/static/trainer/virtual-ride/js/events.js');
 const headlight = read('../page/headlight.js');
 // how each key is heard: the page's handler (its letter, or its place on another alphabet's layout), the headlight's
 const heard = {
-  V: "k === 'v'", P: "k === 'p'", Space: "e.key === ' '", '[': "k === '['", ']': "k === ']'",
+  V: "k === 'v'", U: "k === 'u'", P: "k === 'p'", Space: "e.key === ' '", '[': "k === '['", ']': "k === ']'",
   '-': "e.code === 'Minus'", '+': "e.code === 'Equal'", ArrowLeft: "e.key === 'ArrowLeft'",
   ArrowRight: "e.key === 'ArrowRight'",
 };
 // what each control's key does there: its own button pressed, or the same thing done
 const does = {
-  '#btnView': "$('#btnView').click()", '#btnPhoto': 'snapshot()', '#btnPause': "$('#btnPause').click()",
+  '#btnView': "$('#btnView').click()", '#btnTurn': 'askTurn()', '#btnPhoto': 'snapshot()', '#btnPause': "$('#btnPause').click()",
   '#gDown': "$('#gDown').click()", '#gUp': "$('#gUp').click()", '#lockDown': 'PowerLock.step(-1)', '#lockUp': 'PowerLock.step(1)',
   '#stepBack': 'planStepBy(-1)', '#stepNext': 'planStepBy(1)',
 };
