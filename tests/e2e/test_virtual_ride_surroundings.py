@@ -1082,7 +1082,7 @@ def test_the_viewpoint_over_the_lake_lies_level_with_its_road_and_clear_of_it(pa
         const G = kids.find(o => o.isGroup && o.position.x === lm.x && o.position.z === lm.z);
         const ground = kids.find(m => m.name === 'land').userData.ground;
         const say = (...words) => faults.push(words.join(' '));
-        const side = roadsNear(T, r.roads);
+        const side = roadsNear(T, r.roads), tri = new THREE.Triangle(), n = new THREE.Vector3();
         // how far past the asphalt and its lay-by
         const past = (x, z) => {
           const s = T.D[firstPassAt(T, x, z)]; return routeGap(T, x, z) - halfAt(T, s) - laybyAt(T, s, -1);
@@ -1101,6 +1101,13 @@ def test_the_viewpoint_over_the_lake_lies_level_with_its_road_and_clear_of_it(pa
               const over = y - routeAcross(T, x, z).y - ROAD_LIFT_M;
               if (y > box.max.y - .5 && Math.abs(over) > .1) say('the slab off its level by', over);
             });
+            // each of its faces looks out: one turned in shades itself in stripes in the app (review)
+            const at = m.geometry.attributes.position, I = m.geometry.index.array; m.geometry.computeBoundingBox();
+            const middle = m.geometry.boundingBox.getCenter(new THREE.Vector3());
+            for (let t = 0; t < I.length; t += 3) {
+              tri.setFromAttributeAndIndices(at, I[t], I[t + 1], I[t + 2]);
+              if (tri.getNormal(n).dot(tri.getMidpoint(v).sub(middle)) <= 0) say('a face of the slab turned in');
+            }
           } else if (name === 'grounds') {
             corners(m, ({ x, y, z }) => {
               if (y < ground(x, z)) say('the path in the land by', ground(x, z) - y);
