@@ -183,3 +183,16 @@ def test_a_hint_stands_nearer_to_its_own_control_than_to_the_next(page: Page, li
     boxes = {"mpEvent", "mpDiscord", "mpRaceDraft", "btAuto", "hrvOn", "segOn", "segLaps"}
     assert boxes | {"startFrom", "finishAt"} <= hints.keys(), hints
     assert [control for control, (own, following) in hints.items() if own >= following] == [], hints
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_hint_whose_box_is_gone_stands_off_the_row_above_it(page: Page, live_server):
+    """In the app, its site a deploy behind, the calendar's box is gone and its hint says why: kept as near as to its
+    box, it touched the row that gathers (review)."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate("() => { siteBehind = f => f === 'gather'; $('#mpDelay').value = 'at'; renderPlanEditor(); }")
+    expect(page.locator("#mpEventL")).to_be_hidden()
+    gap = page.evaluate(
+        "$('#mpEventHint').getBoundingClientRect().top - $('.mp-create').getBoundingClientRect().bottom"
+    )
+    assert gap >= 8, gap

@@ -465,7 +465,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-align:c
 /* a hint stands nearer to its own control than to what comes next, a box's right under its box, whose 44 px row leaves
    12 px under its words already (the maintainer, 2027-01-02: each stood nearer to the next box than to its own); 12 px
    over the next box too, as its words in two lines on a narrow phone fill its row */
-:is(.chk, .cols) + .hint{margin-top:0}
+:is(.chk:not(.hidden), .cols) + .hint{margin-top:0}
 :is(.hint, .mp-create, #segOpts) + .chk{margin-top:12px}
 #mpHint{margin-top:18px}
 /* snapshots (js/shots.js; the maintainer, 2026-12-16): the camera button counts them, a flash says one was taken, the
