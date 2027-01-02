@@ -14,8 +14,8 @@ function trackLevel(T, x, z, n) {
 /* "grounds": [{ of, pts }, ...]: what is laid on the land, each a ring of [latitude, longitude] with no hole in it: "asphalt" a
    lane's, "paving" a paddock's or a car park's, "gravel" the pebbles inside a racetrack's barriers, "runoff" the smooth
    asphalt past its kerbs, on the pebbles, "concrete" an apron's, "green" and "blue" painted asphalt; and on any road's land:
-   "tarmac" a square's or a car park's, of the road's own colour, with "lawn" and "slabs" on it, its islands' grass and paving; the
-   kinds lie one on another by the number they have here. Each ring is cut along the land's own cells and laid GROUND_UP_M over it,
+   "tarmac" a square's or a car park's, of the road's own colour, with "lawn" and "slabs" on it, its islands' grass and paving, or
+   "gravel" where it has no asphalt; the kinds lie one on another by the number they have here. Each ring is cut along the land's own cells and laid GROUND_UP_M over it,
    so that no corner of the land comes through; on a land with no fine cells (js/land.js) it is cut along its wide ones */
 const GROUND_LOOKS = { asphalt: ['#807870', 0], paving: ['#a69686', 0], concrete: ['#c2b8a4', 1], gravel: ['#8c8279', 1], runoff: ['#968a7e', 2], green: ['#389a78', 3], blue: ['#66a2c2', 3],
   tarmac: ['#6c6a67', 0], lawn: ['#54722f', 2], slabs: ['#94867a', 3] };

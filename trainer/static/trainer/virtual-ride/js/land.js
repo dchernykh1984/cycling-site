@@ -61,13 +61,21 @@ function cutLand(T, x, z, n, under, cover) {
 // off the coarse plane and never moved. shape: (x, z, n) => the terrain's height, n the road's nearest point
 function fineGrid(T, pos, x0, z0, x1, z1, nx, nz, shape) {
   const cw = (x1 - x0) / nx, ch = (z1 - z0) / nz, k = Math.max(2, Math.round(Math.max(cw, ch) / T.route.fine)), m = k + 1, w = nx * k + 1;
-  const patch = new Int32Array(nx * nz).fill(-1), cells = [];
+  const patch = new Int32Array(nx * nz).fill(-1), cells = [], cut = (ix, iz) => { if (patch[ix + nx * iz] < 0) { patch[ix + nx * iz] = cells.length; cells.push([ix, iz]); } };
+  // and where its own relief has a detail that is "fine" too, whole as far as that is: the crest of the dam the Cosmostation's
+  // road climbs goes on 180 m from it, 14 m wide, and lay on one plane with its foot
+  const own = T.route.relief ? (T.route.relief.detail || []).filter(g => g.fine) : [], inOwn = (x, z) => {
+    const { lat, lon } = unproj(x, z, T.origin); return Math.max(0, ...own.map(g => (gridAt(g, lat, lon, g.in) || 0) / DETAIL_FADE));
+  };
+  own.forEach(({ lat: [la, dla, nr], lon: [lo, dlo, nc], in: into }) => into.forEach((v, i) => {
+    if (v > 0) { const q = proj(la + Math.floor(i / nc) * dla, lo + i % nc * dlo, T.origin); cut(Math.floor((q.x - x0) / cw), Math.floor((q.z - z0) / ch)); }
+  }));
   for (let i = 0; i < T.N; i += 4) {
     const x = T.X[i] - x0, z = T.Z[i] - z0, R = FINE_REACH_M + 10; // the road's points 16 m apart
     for (let ix = Math.max(0, Math.floor((x - R) / cw)); ix <= Math.min(nx - 1, Math.floor((x + R) / cw)); ix++)
       for (let iz = Math.max(0, Math.floor((z - R) / ch)); iz <= Math.min(nz - 1, Math.floor((z + R) / ch)); iz++) {
         if (patch[ix + nx * iz] >= 0 || Math.hypot(Math.max(ix * cw - x, 0, x - (ix + 1) * cw), Math.max(iz * ch - z, 0, z - (iz + 1) * ch)) > R) continue;
-        patch[ix + nx * iz] = cells.length; cells.push([ix, iz]);
+        cut(ix, iz);
       }
   }
   const coarse = groundOf(pos, x0, z0, x1, z1, nx, nz), H = new Float32Array(cells.length * m * m);
@@ -77,7 +85,7 @@ function fineGrid(T, pos, x0, z0, x1, z1, nx, nz, shape) {
     for (let b = 0; b < m; b++) for (let a = 0; a < m; a++) {
       const x = xAt(ix * k + a), z = zAt(iz * k + b), n = nearest(T, x, z), plane = coarse(x, z), o = p * m * m + a + b * m;
       near[o] = n.d; along[o] = n.s;
-      const by = 1 - smooth((n.d - FINE_FULL_M) / (FINE_REACH_M - FINE_FULL_M));
+      const by = Math.max(1 - smooth((n.d - FINE_FULL_M) / (FINE_REACH_M - FINE_FULL_M)), own.length && inOwn(x, z));
       H[o] = by > 0 ? plane + (shape(x, z, n) - plane) * by : plane;
     }
   });

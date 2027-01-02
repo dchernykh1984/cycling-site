@@ -1,32 +1,24 @@
 'use strict';
-/* A checkpoint over the road, an eco-post's or a toll's: a canopy across the route where it passes the sight's
-   place, lm.w metres along the road (12 unless given) and TOLL_ROOF_M over it, on pillars beyond its edges; a booth
-   each side and its barrier arm raised; the name (lm.sign) on the canopy's front over the road both ways. */
-const TOLL_ROOF_M = 5.6, TOLL_SIDE_M = 4;
-addObject('tollgate', (G, lm, T, { lam, box, cyl }) => {
-  const n = routeNearest(T, lm.x, lm.z), o = sampleAt(T, n.s, {}), W = T.route.width, along = lm.w || 12;
-  // stand it on the road: the group at the road's middle and height, turned along it
+/* A checkpoint over the road, an eco-post's or a toll's: a canopy across the route where it passes the sight's place, from
+   lm.out[0] metres left of the road's middle, to the riders on their way there, to lm.out[1] right of it, lm.w metres along
+   the road and TOLL.clear over it, on rows of square timber columns on stone feet, none on the road; along its fronts both
+   ways a landscape (lm.picture, its colours: the sky, the snow, the woods, the grass) with the name on it (lm.sign, lm.ink); and a barrier's arm each side, raised. */
+const TOLL = { clear: 5, thick: 1.5, post: .7, foot: 1.2, stone: 1, in: .9, off: 1.2, arm: 3.4, wood: 0xc8943c, rock: 0x6f5a49, under: 0xbcb9b0, top: 0xc5c8c6, white: 0xefeee9 };
+addObject('tollgate', (G, lm, T, { lam, box }) => {
+  const { s } = routeNearest(T, lm.x, lm.z), o = sampleAt(T, s, {}), half = halfAt(T, s), C = TOLL, [left, right] = lm.out, wide = left + right, deep = lm.w;
+  // stand it on the road: the group at the road's middle and height, turned along it, its own x to the riders' left
   G.position.set(o.x, o.y, o.z); G.rotation.y = Math.atan2(o.tx, o.tz);
-  const span = W + 2 * TOLL_SIDE_M, roof = lam(lm.c || 0x7d8a96), white = lam(0xefeee9), red = lam(0xc3323b);
-  box(span + 1, .8, along, roof, 0, TOLL_ROOF_M, 0);
-  [-1, 1].forEach(k => {
-    [-along / 2 + .6, along / 2 - .6].forEach(z => cyl(.3, .3, TOLL_ROOF_M, white, k * (span / 2), 0, z, 10));
-    // a booth on each side, beyond the road's edge
-    box(2.2, 2.6, 3, white, k * (W / 2 + 2.2), 0, 0); box(2.4, .25, 3.2, roof, k * (W / 2 + 2.2), 2.6, 0);
-    // the barrier arm, raised, at the booth's road side
-    const arm = box(.12, W / 2 + .5, .12, red, k * (W / 2 + 1), 1.1, -1.6); arm.rotation.z = -k * .12;
-  });
-  // the name on the canopy's front, over the road, to the riders coming each way
-  const tex = canvasTex(1024, 128, (c, w, h) => {
-    c.fillStyle = '#1d4f3a'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffffff'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    let size = 76; c.font = '700 ' + size + 'px Golos Text, sans-serif';
-    const sign = written(lm.sign);
-    while (c.measureText(sign).width > w * .92 && size > 12) { size *= .92; c.font = '700 ' + size + 'px Golos Text, sans-serif'; }
-    c.fillText(sign, w / 2, h / 2 + 3);
-  });
-  const face = new THREE.MeshBasicMaterial({ map: tex }), green = lam(0x1d4f3a);
-  [-1, 1].forEach(k => {
-    const board = new THREE.Mesh(new THREE.BoxGeometry(W + 2, 1.1, .2), [green, green, green, green, face, green]);
-    board.position.set(0, TOLL_ROOF_M + .4, k * (along / 2 + .15)); if (k < 0) board.rotation.y = Math.PI; G.add(board);
-  });
+  const wood = lam(C.wood), rock = lam(C.rock), white = lam(C.white), edge = lam(lm.c || 0x5f8a4a);
+  const face = printed(new THREE.MeshBasicMaterial({ map: canvasTex(2048, Math.round(2048 * C.thick / wide), (c, w, h) => {
+    const [sky, snow, wood, grass] = lm.picture; c.fillStyle = sky; c.fillRect(0, 0, w, h);
+    [[snow, .7, .55, .1], [wood, .8, .28, .23]].forEach(([colour, base, tall, each]) => { // peaks, and hills before them
+      c.fillStyle = colour; c.beginPath(); c.moveTo(0, h); for (let i = 0; i <= 200; i++) c.lineTo(w * i / 200, h * (base - tall * (1 - Math.abs(Math.sin(i * each) * .7 + Math.sin(i * each * 2.3) * .3)))); c.lineTo(w, h); c.fill();
+    });
+    c.fillStyle = grass; c.fillRect(0, h * .8, w, h); c.fillStyle = lm.ink; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '700 ' + h * .56 + 'px Golos Text, sans-serif'; c.fillText(written(lm.sign), w / 2, h * .42);
+  }) }));
+  box(wide, C.thick, deep, [edge, edge, lam(C.top), lam(C.under), face, face], (left - right) / 2, C.clear, 0);
+  [left - C.in, half + C.off, -half - C.off, C.in - right].forEach(x => [-1, 1].forEach(k => {
+    const z = k * (deep / 2 - C.in); box(C.foot, C.stone, C.foot, rock, x, 0, z); box(C.post, C.clear - C.stone, C.post, wood, x, C.stone, z);
+  }));
+  [-1, 1].forEach(k => { const x = k * (half + .4); box(.3, 1.2, .3, white, x, 0, 0); box(.1, C.arm, .1, white, x + k * .1, 1.2, 0).rotation.z = -k * .05; });
 });

@@ -994,10 +994,11 @@ def test_rails_that_meet_come_to_one_line_and_a_lay_by_has_one_round_it(page: Pa
               if (!(step <= .05)) faults.push(`${r.id}: rails ${step.toFixed(2)} m apart at ${Math.round(p.s)} m`);
             }));
             for (const e of (r.edges || []).filter(e => e.k === 'layby')) {
-              bays++;
               const s0 = routeAt(T, e.from), s1 = routeAt(T, e.to), o = {};
               const round = lines.filter((_, i) => rails[i].side === e.side).flat()
                 .map(run => run.filter(p => p.s > s0 && p.s < s1)).filter(run => run.length);
+              if (!round.length) continue; // one with no rail at all: a strip of gravel by the road
+              bays++;
               const long = round.length === 1 ? round[0][round[0].length - 1].s - round[0][0].s : 0;
               if (long < .85 * (s1 - s0)) faults.push(`${r.id}: no one rail round the lay-by at ${Math.round(s0)} m`);
               for (const p of round.flat()) {
@@ -1047,7 +1048,9 @@ def test_a_lay_by_lies_level_with_its_road_and_nothing_comes_up_through_it(page:
         // the uppermost there of all that is drawn, each triangle over the places it covers
         scenery.updateMatrixWorld(true);
         scenery.traverse(m => {
-          if (!m.isMesh || m.isInstancedMesh || !new THREE.Box3().setFromObject(m).intersectsBox(box)) return;
+          // the far relief is not drawn over the route's own land (js/world.js addRelief)
+          if (!m.isMesh || m.isInstancedMesh || m.name === 'relief') return;
+          if (!new THREE.Box3().setFromObject(m).intersectsBox(box)) return;
           const at = m.geometry.attributes.position, index = m.geometry.index, n = index ? index.count : at.count;
           const corner = k => v.fromBufferAttribute(at, index ? index.getX(k) : k).applyMatrix4(m.matrixWorld).clone();
           for (let t = 0; t < n; t += 3) {
@@ -1091,7 +1094,8 @@ def test_the_viewpoint_over_the_lake_lies_level_with_its_road_and_clear_of_it(pa
         page,
         live_server,
         """
-        const lm = world.lms.find(l => l.type === 'viewpoint'), faults = [], parts = {}, v = new THREE.Vector3();
+        const lm = world.lms.find(l => l.type === 'viewpoint' && l.slab);
+        const faults = [], parts = {}, v = new THREE.Vector3();
         const G = kids.find(o => o.isGroup && o.position.x === lm.x && o.position.z === lm.z);
         const ground = kids.find(m => m.name === 'land').userData.ground;
         const say = (...words) => faults.push(words.join(' '));
@@ -1142,7 +1146,236 @@ def test_the_viewpoint_over_the_lake_lies_level_with_its_road_and_clear_of_it(pa
         """,
     )
     assert not faults, faults
-    assert parts == {"slab": 1, "grounds": 1, "handrail": 1, "gazebo": 3, "footing": 1, "bin": 3}, parts
+    assert parts == {"slab": 1, "grounds": 1, "handrail": 1, "gazebo": 2, "footing": 1, "bin": 3}, parts
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_small_things_by_the_cosmostation_s_road_stand_on_their_land_with_no_tree_in_them(page: Page, live_server):
+    # the checkpoints, the shelters for waste bins, the gazebos, the stairs, the hut and the house the films show by the
+    # road (issue #802): none over the asphalt but high -- a checkpoint's arms and its booth stood on it, where the road
+    # is wider than its route's --, none hanging or sunk, no tree through one -- a spruce stood in two of the gazebos,
+    # which kept trees off one place for all of them --, and a stair goes up over its bank, both its edges: the bank
+    # falls across it, and the ends of its steps were inside
+    faults, seen = _cosmostation(
+        page,
+        live_server,
+        """
+        const OVER_M = 4.5, WALKED = ['gazebo', 'shelter', 'booth'], ROOFED = [...WALKED, 'house'];
+        const types = ['gate', 'tollgate', 'binshelter', 'viewpoint', 'mast', 'stairs', 'house'];
+        const faults = [], seen = {}, v = new THREE.Vector3();
+        const ground = kids.find(m => m.name === 'land').userData.ground, cuts = kids.filter(m => m.name === 'cut');
+        const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0);
+        scenery.updateMatrixWorld(true);
+        const first = (l, k) => world.lms.findIndex(o => o.x === l.x && o.z === l.z) === k; // a told one is there twice
+        for (const lm of world.lms.filter((l, k) => types.includes(l.type) && first(l, k))) {
+          const off = o => Math.hypot(o.position.x - lm.x, o.position.z - lm.z);
+          const G = kids.filter(o => o.isGroup && o.children.length).reduce((a, o) => off(o) < off(a) ? o : a);
+          const say = (...words) => faults.push([lm.type, lm.lat, ...words].join(' '));
+          seen[lm.type] = (seen[lm.type] || 0) + 1;
+          G.traverse(m => {
+            const at = m.isMesh && !m.isInstancedMesh && m.geometry.attributes.position;
+            for (let k = 0; at && k < at.count; k++) {
+              const { x, y, z } = v.fromBufferAttribute(at, k).applyMatrix4(m.matrixWorld);
+              if (inRoad(T, x, z) > .1 && y < routeNearest(T, x, z).y + OVER_M) return say('over the asphalt', x, z);
+            }
+          });
+          for (const part of G.children) {
+            const box = new THREE.Box3().setFromObject(part), mid = box.getCenter(new THREE.Vector3());
+            const hangs = box.min.y - lowestUnder(ground, box), deep = ground(mid.x, mid.z) - part.position.y;
+            if (part.userData.stands && hangs > 0) say(part.name, 'hangs over its land by', hangs);
+            if (WALKED.includes(part.name) && deep > .15) say(part.name, 'in the land by', deep);
+            box.expandByVector(v.set(1, 9, 1));
+            if (ROOFED.includes(part.name) && trunks.some(t => box.containsPoint(t))) say('a tree in a', part.name);
+          }
+          if (lm.type !== 'stairs') continue;
+          const foot = routeNearest(T, lm.x, lm.z).y;
+          const line = lm.line.map(([lat, lon, h]) => ({ ...proj(lat, lon, T.origin), h: foot + h }));
+          line.slice(1).forEach((b, i) => [0, .25, .5, .75, 1].forEach(u => [-1, 0, 1].forEach(side => {
+            const a = line[i], dx = b.x - a.x, dz = b.z - a.z, off = side * STAIRS.w / 2 / Math.hypot(dx, dz);
+            const x = a.x + dx * u + dz * off, z = a.z + dz * u - dx * off;
+            ray.set(new THREE.Vector3(x, foot + 50, z), down);
+            const bank = Math.max(ground(x, z), ...ray.intersectObjects(cuts).slice(0, 1).map(r => r.point.y));
+            const over = a.h + (b.h - a.h) * u - bank;
+            if (over < -.1 || over > 1.6) say('a stair', over.toFixed(2), 'm over its bank at', i + u, side);
+          })));
+        }
+        // the visitor centre's houses, deck and boards: a tree stood in its wall, bushes on the rest
+        const centre = world.lms.find(l => l.type === 'visitorcentre');
+        const its = kids.find(o => o.isGroup && o.position.x === centre.x && o.position.z === centre.z);
+        for (const p of plants) {
+          if (Math.hypot(p.x - centre.x, p.z - centre.z) > 50) continue;
+          ray.set(new THREE.Vector3(p.x, p.y + 50, p.z), down);
+          if (ray.intersectObject(its, true).length) faults.push(`a plant in the visitor centre at ${p.x}, ${p.z}`);
+        }
+        return [faults, seen];
+        """,
+    )
+    assert not faults, faults
+    assert seen == {
+        "gate": 2, "tollgate": 1, "binshelter": 3, "viewpoint": 7, "mast": 1, "stairs": 2, "house": 2
+    }, seen  # fmt: skip
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_rivers_far_bank_above_kommunalnik_stands_whole_in_concrete(page: Page, live_server):
+    # over the rail a rider saw a grass slope with the river lying on it, where a slab of concrete plates goes up to a
+    # ledge and a wall 690 m long stands behind it (issue #802). Whole and in one line with no land through it or over
+    # it, the land level behind its top, the river in its bed along its foot and white under its three sills
+    faults, seen = _cosmostation(
+        page,
+        live_server,
+        """
+        const lm = world.lms.find(l => l.type === 'riverbank'), run = riverbankRun(T, lm), B = RIVERBANK;
+        const faults = new Set(), seen = { places: 0, high: [], sills: 0, wet: 0 };
+        const G = kids.find(o => o.isGroup && o.position.x === lm.x && o.position.z === lm.z);
+        const ground = kids.find(m => m.name === 'land').userData.ground;
+        const river = kids.find(m => m.name === 'water' && m.userData.streams).geometry;
+        const water = surfaceOf(river.attributes.position.array, river.index.array);
+        scenery.updateMatrixWorld(true);
+        const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0);
+        const top = (x, z) => {
+          ray.set(new THREE.Vector3(x, lm.line[0][2] + 50, z), down); return ray.intersectObject(G, true)[0];
+        };
+        run.forEach((p, i) => {
+          const say = (...words) => faults.add(words.join(' ') + ' at ' + p.s.toFixed()), q = run[i + 1];
+          if (q && !(p.y > q.y && p.y - q.y < .3 * B.step)) say('the top steps by', (p.y - q.y).toFixed(2));
+          const road = routeNearest(T, p.x, p.z);
+          if (p.s > 385 && p.s < 465) seen.high.push(p.y - road.y);
+          if (!q || !i) return;
+          // its section from the slab's foot to the ground behind: how high, and nothing of the land over it
+          const section = [[-13, null], [-12, null], [-8, null], [-3, -B.wall], [-.4, -B.wall], [.25, 0], [4, 0]];
+          for (const f of [0, .3, .6]) for (const [out, h] of section) {
+            const x = p.x + (q.x - p.x) * f + p.rx * out, z = p.z + (q.z - p.z) * f + p.rz * out, hit = top(x, z);
+            seen.places++; if (!hit) { say('a hole', out, 'm out'); continue; }
+            const off = hit.point.y - p.y - (q.y - p.y) * f - h;
+            if (h != null && Math.abs(off) > .3) say('its section', off.toFixed(2), 'm off', out, 'm out');
+            if (!overHole(T, x, z) && ground(x, z) > hit.point.y) say('land over it', out, 'm out');
+          }
+          const back = ground(p.x + p.rx * (B.back - .5), p.z + p.rz * (B.back - .5)) - p.y;
+          if (back < -.6 || back > .1) say('the land behind it', back.toFixed(2), 'm off its top');
+          if (p.s < 60 || p.s > 440) return;
+          const x = p.x - p.rx * 18, z = p.z - p.rz * 18, wet = water(x, z);
+          if (wet == null || wet < ground(x, z)) say('no river at its foot');
+          else if (Math.abs(p.y - wet - 12) > 3) say('the river', (p.y - wet).toFixed(1), 'm under its top');
+        });
+        for (const [p, q] of [[run[0], run[1]], [run[run.length - 1], run[run.length - 2]]]) {
+          const L = Math.hypot(q.x - p.x, q.z - p.z); // its two ends stand against the land: a slit was left beside one
+          for (let out = -12; out < 1; out++) {
+            const x = p.x + (p.x - q.x) / L * .3 + p.rx * out, z = p.z + (p.z - q.z) / L * .3 + p.rz * out;
+            if (overHole(T, x, z)) faults.add(`a slit past its end at ${p.s.toFixed()}, ${out} m out`);
+          }
+        }
+        // the river whole along it: the road's slope, over cells 8 m wide, lay on half its water and once right across
+        const bed = riverbankBed(T, lm);
+        bed.slice(1).forEach((q, i) => {
+          const p = bed[i], L = Math.hypot(q.x - p.x, q.z - p.z);
+          for (const out of [-2, -1, 0, 1, 2]) {
+            const x = p.x - (q.z - p.z) / L * out, z = p.z + (q.x - p.x) / L * out, wet = water(x, z);
+            if (wet == null || overHole(T, x, z)) continue;
+            seen.wet++; if (ground(x, z) > wet + .2) faults.add(`land over the river at ${i * 3}, ${out} m out`);
+          }
+        });
+        for (const p of plants) { // a spruce grew through the slab
+          const far = q => Math.hypot(q.x - p.x, q.z - p.z), q = run.reduce((a, b) => far(b) < far(a) ? b : a);
+          const dx = p.x - q.x, dz = p.z - q.z, out = dx * q.rx + dz * q.rz, along = Math.abs(dx * q.rz - dz * q.rx);
+          if (along < B.step && out > -B.foot && out < B.cap) faults.add(`a plant ${out} m out at ${q.s}`);
+        }
+        G.traverse(o => { if (o.name === 'sill') seen.sills++; });
+        return [[...faults], seen];
+        """,
+    )
+    assert not faults, faults
+    assert seen["places"] > 2500 and seen["sills"] == 3 and seen["wet"] > 1000, seen
+    assert len(seen["high"]) > 10 and min(seen["high"]) > 7 and max(seen["high"]) < 11, seen  # measured on photos
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_avalanche_walls_above_kommunalnik_are_whole_and_of_one_height(page: Page, live_server):
+    # one was nine pieces from 1.3 to 3.4 m high by turns, the rock's face coming over the low ones and before them: to
+    # a rider "gnawed in places" (issue #802). From the road a rider sees the wall alone from its foot to its top
+    faults, seen = _cosmostation(
+        page,
+        live_server,
+        """
+        const faults = new Set(), ray = new THREE.Raycaster();
+        const ground = kids.find(m => m.name === 'land').userData.ground;
+        // the far relief is not drawn over the route's own land: its shader leaves it out there
+        const solid = kids.filter(m => m.isMesh && !m.isInstancedMesh && !/^land|^water|^relief/.test(m.name));
+        const walls = r.edges.filter(e => e.of === 'cast'); let seen = 0;
+        scenery.updateMatrixWorld(true);
+        for (const { from, to, h } of walls) for (let s = routeAt(T, from) + 1; s < routeAt(T, to) - 1; s += 2) {
+          const o = sampleAt(T, s, {}), say = (...words) => faults.add(words.join(' ') + ' at ' + s);
+          const left = up => {
+            ray.set(new THREE.Vector3(o.x, o.y + up, o.z), new THREE.Vector3(-o.rx, 0, -o.rz)); ray.far = 9;
+            return ray.intersectObjects(solid, true)[0];
+          };
+          for (const up of [.3, 1.5, h - .3]) {
+            const hit = left(up), of = hit ? hit.object.name : 'nothing', near = hit ? hit.distance - .3 : 0; seen++;
+            if (of !== 'wall') say(of, up, 'm up');
+            else if (ground(o.x - o.rx * near, o.z - o.rz * near) > o.y + .3) say('land before it');
+          }
+          const over = left(h + .3); if (over && over.object.name === 'wall') say('higher');
+        }
+        return [[...faults], [walls.length, seen > 450]];
+        """,
+    )
+    assert not faults, faults
+    assert seen == [2, True], seen
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_new_dam_is_whole_with_its_spillway_stairs_and_terrace(page: Page, live_server):
+    # below the Ayusai visitor centre the road climbed green mounds, a dozen grey boxes on them for the dam's spillway
+    # and nothing on its top (issue #802). The dam's body is the land's own: a level crest over its two faces; the
+    # spillway has no hole in it and no land in it, its stairs lie on the land, and nothing comes up through the terrace
+    # over its top
+    faults, seen = _cosmostation(
+        page,
+        live_server,
+        """
+        const lm = world.lms.find(l => l.type === 'spillway'), faults = new Set(), S = SPILLWAY;
+        const { b, L, half, at } = spillwayFrame(lm, T), [north, south] = S.bands;
+        const seen = { boxes: 0, stairs: 0, terrace: 0 };
+        const G = kids.find(o => o.isGroup && o.position.x === lm.x && o.position.z === lm.z);
+        const ground = kids.find(m => m.name === 'land').userData.ground;
+        const say = (...words) => faults.add(words.join(' '));
+        scenery.updateMatrixWorld(true);
+        const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0);
+        const top = (x, z) => {
+          ray.set(new THREE.Vector3(x, b.y + 50, z), down); return ray.intersectObject(G, true)[0];
+        };
+        // the crest north of the spillway, and its two faces down to the valley and the bowl
+        for (const s of [-45, -60, -80, -110]) {
+          const over = ground(...at(L + 3, s)) - b.y;
+          if (over < 0 || over > 3) say('the crest', over.toFixed(1), 'm over the spillway at', s);
+          const falls = [L - 45, L + 80].map(u => Math.round(b.y - ground(...at(u, s))));
+          if (s > -70 && Math.min(...falls) < 10) say('no dam: its faces fall by', falls, 'at', s);
+        }
+        for (let u = 1; u < L; u += 3.1) for (let s = -half - north.w + .4; s < half + south.w; s += 2.3) {
+          const [x, z] = at(u, s), hit = top(x, z); seen.boxes++;
+          if (!overHole(T, x, z)) say('land in the spillway at', u.toFixed(), s.toFixed());
+          if (!hit || hit.point.y < lm.foot[2] - 1) say('a hole in the spillway at', u.toFixed(), s.toFixed());
+        }
+        for (const { side, w } of S.bands) for (let u = -S.out + 1; u < L - 8; u += 1.3) {
+          const [x, z] = at(u, side * (half + S.wall / 2 + w + S.stair / 2)), hit = top(x, z);
+          const over = hit ? hit.point.y - ground(x, z) : -9; seen.stairs++;
+          if (over < .02 || over > .9) say('a stair', over.toFixed(2), 'm over the land at', u.toFixed());
+        }
+        const ring = lm.platform.map(p => xzOf(T, p)).map(p => [p.x, p.z]), [[x0, z0]] = ring;
+        for (let x = x0 - 25; x < x0 + 25; x += .7) for (let z = z0 - 25; z < z0 + 25; z += .7) {
+          if (!insideRing(ring, x, z) || ringGap(ring, x, z) < .3) continue;
+          const hit = top(x, z), level = routeAcross(T, x, z).y + ROAD_LIFT_M; seen.terrace++;
+          const of = hit ? hit.object.name || hit.object.parent.name : 'nothing', off = hit ? hit.point.y - level : 0;
+          if (of !== 'grounds') say('on the terrace', of);
+          else if (Math.abs(off) > .1) say('the terrace', off.toFixed(2), 'm off the road');
+          if (!overHole(T, x, z) && ground(x, z) > level - .02) say('land through the terrace');
+        }
+        for (const p of plants) if (overHole(T, p.x, p.z) || insideRing(ring, p.x, p.z)) say('a tree in the dam');
+        return [[...faults], seen];
+        """,
+    )
+    assert not faults, faults
+    assert seen["boxes"] > 500 and seen["stairs"] > 100 and seen["terrace"] > 300, seen
 
 
 @pytest.mark.django_db(transaction=True)
@@ -1500,9 +1733,8 @@ def test_the_shoulder_lies_over_the_shelf_under_it(page: Page, live_server):
 @pytest.mark.django_db(transaction=True)
 def test_the_ground_by_the_mudflow_dam_and_the_holiday_huts_below_it_lies_as_in_the_film(page: Page, live_server):
     # the mudflow dam's face was one even slope from its crest down past the lowest road: behind that road's blocks a
-    # bank stood 4 to 6 m high, where the maintainer's film has level ground (review, 2026-12-27). The steps of the
-    # spillway beside it are level across, whatever the ground under them does: four leaned like ski jumps, an end up
-    # to 2.7 m over the other. And the holiday huts a kilometre below stood half in mounds up to 6 m high (review)
+    # bank stood 4 to 6 m high, where the maintainer's film has level ground (review, 2026-12-27). And the holiday huts
+    # a kilometre below stood half in mounds up to 6 m high (review)
     found = _cosmostation(
         page,
         live_server,
@@ -1511,26 +1743,15 @@ def test_the_ground_by_the_mudflow_dam_and_the_holiday_huts_below_it_lies_as_in_
           const o = sampleAt(T, s, {}), q = halfAt(T, s) + off;
           return Math.round((land(o.x + o.rx * q, o.z + o.rz * q) - o.y) * 10) / 10;
         };
-        const walls = kids.filter(m => m.name === 'wall').map(m => m.geometry.attributes.position.array);
-        const steps = T.route.edges.filter(e => e.level).map(e => {
-          const [a, b] = e.pts.map(p => xzOf(T, p)), tops = [];
-          for (const P of walls) for (let i = 0; i < P.length; i += 3) {
-            const [x, y, z] = P.slice(i, i + 3), up = y - land(x, z);
-            if (up > .5 && segDist(x, z, a.x, a.z, b.x, b.z) < e.thick / 2 + .2) tops.push([y, up]);
-          }
-          const [ys, ups] = [0, 1].map(k => tops.map(t => t[k]));
-          return [Math.max(...ys) - Math.min(...ys), Math.max(...ups)];
-        });
         const huts = T.route.buildings.filter(b => b.h === 2.6).flatMap(b => b.pts).map(p => {
           const { x, z } = xzOf(T, p), n = routeNearest(T, x, z), s = Math.min(n.s, T.L - n.s); // there or back
           return s > 10300 && s < 10420 ? land(x, z) - n.y : null;
         }).filter(v => v != null);
         return { inside: [11460, 11480, 11500].map(s => over(s, 15)), face: [11600, 11620].map(s => over(s, 20)),
-          steps, huts };
+          huts };
         """,
     )
     assert max(map(abs, found["inside"])) < 1.5 and max(found["face"]) < -4, found
-    assert len(found["steps"]) == 13 and all(lean < 0.1 and 0.5 < high < 4 for lean, high in found["steps"]), found
     assert len(found["huts"]) >= 8 and max(found["huts"]) < 3.5, found
 
 
@@ -1610,15 +1831,17 @@ _COSMOSTATION = """async (check) => {
     scene = new THREE.Scene(); renderer = { capabilities: { getMaxAnisotropy: () => 1 } }; makeMaterials();
   }
   const r = ROUTES.find(x => x.id === 'kosmostantsiya'); await surroundingsOf(r); const w = buildWorld(r);
-  // the spruces' trunks, each as its place: a long route's stand in cells
-  const trunks = [], m = new THREE.Matrix4();
+  // the spruces' trunks, each as its place: a long route's stand in cells; and the bushes too, as its plants
+  const trunks = [], plants = [], m = new THREE.Matrix4();
   scenery.traverse(o => {
-    if (o.name !== 'trunks') return;
+    if (!['trunks', 'grown'].includes(o.name)) return;
     for (let k = 0; k < o.count; k++) {
-      o.getMatrixAt(k, m); trunks.push(new THREE.Vector3().setFromMatrixPosition(m));
+      o.getMatrixAt(k, m); plants.push(new THREE.Vector3().setFromMatrixPosition(m));
+      if (o.name === 'trunks') trunks.push(plants[plants.length - 1]);
     }
   });
-  return new Function('r', 'T', 'W', 'kids', 'trunks', check)(r, w.T, r.width, scenery.children, trunks);
+  const told = [r, w.T, r.width, scenery.children, trunks, plants];
+  return new Function('r', 'T', 'W', 'kids', 'trunks', 'plants', check)(...told);
 }"""
 
 
@@ -3387,7 +3610,7 @@ def test_every_sight_is_built_once_though_passed_both_ways(page: Page, live_serv
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_checkpoint_built_from_its_way_back_keeps_its_booth_on_its_side(page: Page, live_server):
+def test_a_checkpoint_built_from_its_way_back_keeps_its_arm_on_its_side(page: Page, live_server):
     # (review, 2026-12-08) a sight nearer the start than it is told ahead is built from its way back: a checkpoint so
     # built took that way's side and stood its booth across the road from where its first pass has it
     page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
@@ -3398,12 +3621,14 @@ def test_a_checkpoint_built_from_its_way_back_keeps_its_booth_on_its_side(page: 
           scene = new THREE.Scene(); renderer = { capabilities: { getMaxAnisotropy: () => 1 } }; makeMaterials();
         }
         const r = ROUTES.find(r => r.id === 'kosmostantsiya'); await surroundingsOf(r); const w = buildWorld(r);
-        const [first, back] = w.lms.filter(l => l.type === 'gate'), at = lm => {
-          const G = addLandmark(new THREE.Group(), lm, w.T, null, null), b = G.children[0].position;
+        const back = w.lms.find(l => l.type === 'gate' && l.of), first = back && back.of, at = lm => {
+          const G = addLandmark(new THREE.Group(), lm, w.T, null, null);
+          const b = G.children.find(o => o.name === 'arm').position;
           return [G.position.x + b.x, G.position.z + b.z];
         };
+        if (!back) return null;
         const a = at(first), b = at(back);
-        return back && back.of === first ? Math.hypot(a[0] - b[0], a[1] - b[1]) : null;
+        return Math.hypot(a[0] - b[0], a[1] - b[1]);
     }"""
     )
     assert gap is not None and gap < 0.01, gap

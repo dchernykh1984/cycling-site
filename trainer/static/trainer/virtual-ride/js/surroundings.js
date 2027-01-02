@@ -136,7 +136,7 @@ function cutMedian(T, z, s) {
 // the land's shader leaves it out: the zone as boxes along the route, 50 m long at most, wide enough for the bend.
 function holesOf(T, W) {
   if (T.holes) return T.holes; // a world's, once: its cuttings (underCuts, T.channels) are laid before its land
-  const out = [], a = {}, b = {}, m = {};
+  const out = [...(T.boxes || [])], a = {}, b = {}, m = {};
   T.holes = out;
   // a road going on down a cutting under the route: its cutting, as boxes 40 m long at most
   (T.route.roads || []).filter(r => r.onward).forEach(r => {
@@ -203,9 +203,9 @@ function holesOf(T, W) {
 }
 // whether (x, z) lies in a box the land leaves out (holesOf), a tunnel's but where tunnels is false: no pavement or
 // barrier stands there, a street crosses it on a deck
-const inBox = (boxes, x, z) => boxes.some(([a, b]) => {
+const inBox = (boxes, x, z, more = 0) => boxes.some(([a, b]) => { // or within so many metres more of one
   const dx = x - a.x, dz = z - a.y;
-  return Math.abs(dx * a.z + dz * a.w) < b.x && Math.abs(dz * a.z - dx * a.w) < b.y;
+  return Math.abs(dx * a.z + dz * a.w) < b.x + more && Math.abs(dz * a.z - dx * a.w) < b.y + more;
 });
 function overHole(T, x, z, tunnels = true) {
   const holes = holesOf(T, T.route.width); return inBox(tunnels ? holes : holes.filter(h => h[2] !== 'tunnel'), x, z);

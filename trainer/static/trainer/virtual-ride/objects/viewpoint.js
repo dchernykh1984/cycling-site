@@ -3,15 +3,15 @@
    the path down begins (lm.slab, its four corners, clockwise from above), a steel handrail from it (lm.handrail: its two posts, then the place its
    bar comes down to), the path of trodden earth (lm.path, a line), gazebos (lm.gazebos, [latitude, longitude, metres square,
    the roof's colour] each, open to the road), what is left of an old building's footings (lm.footings, a line each) and
-   bins (lm.bins). */
+   bins (lm.bins). Or gazebos alone. */
 const VIEWPOINT = { path: 1.5, step: .75, up: .05, bar: .07, concrete: 0x9c978c, earth: 0x8d8069, dark: 0x35383a, wood: 0x6d5a44, bin: 0x1f7d6b, lid: 0x17574c };
 addObject('viewpoint', (G, lm, T, { land }) => {
-  const { at, part } = sightParts(G, lm, T, land), V = VIEWPOINT, zero = { x: 0, y: 0, z: 0 }, high = (x, z) => land(lm.x + x, lm.z + z);
-  // the turn of a front to the road, and the highest land under a floor of w by w metres
-  const facing = p => { const o = sampleAt(T, routeNearest(T, lm.x + p.x, lm.z + p.z).s, {}); return Math.atan2(o.x - lm.x - p.x, o.z - lm.z - p.z); };
-  const over = (p, w) => Math.max(...[-.5, 0, .5].flatMap(i => [-.5, 0, .5].map(j => high(p.x + i * w, p.z + j * w))));
+  const { at, part, facing, over } = sightParts(G, lm, T, land), V = VIEWPOINT, zero = { x: 0, y: 0, z: 0 }, high = (x, z) => land(lm.x + x, lm.z + z);
+  const road = p => routeAcross(T, lm.x + p.x, lm.z + p.z).y + ROAD_LIFT_M + V.up;
+  (lm.gazebos || []).forEach(([lat, lon, w, roof]) => { const p = at([lat, lon]); part('gazebo', { ...p, y: over(p, w) }, facing(p), (k, root) => gazeboShapes(k, root, w, roof)); });
+  if (!lm.slab) return; // gazebos alone
   // the slab lies in the road's own plane, its body down in the bank
-  const P = [], I = [], road = p => routeAcross(T, lm.x + p.x, lm.z + p.z).y + ROAD_LIFT_M + V.up, slab = lm.slab.map(at).map(p => ({ ...p, y: road(p), foot: Math.min(p.y, road(p)) - SIGHT_ROOT_M }));
+  const P = [], I = [], slab = lm.slab.map(at).map(p => ({ ...p, y: road(p), foot: Math.min(p.y, road(p)) - SIGHT_ROOT_M }));
   slab.forEach((p, i) => { const q = slab[(i + 1) % 4], n = P.length / 3; P.push(p.x, p.y, p.z, q.x, q.y, q.z, q.x, q.foot, q.z, p.x, p.foot, p.z); I.push(n, n + 1, n + 2, n, n + 2, n + 3); });
   // its top turned up: turned down, it shaded itself in stripes in the app
   const n = P.length / 3; slab.forEach(p => P.push(p.x, p.y, p.z)); I.push(n, n + 2, n + 1, n, n + 3, n + 2);
@@ -25,7 +25,6 @@ addObject('viewpoint', (G, lm, T, { land }) => {
     [[a, 1], [b, 1], [end, .3]].forEach(([p, h]) => k.box(V.bar, h + SIGHT_ROOT_M, V.bar, V.dark, p.x, p.y - SIGHT_ROOT_M, p.z));
     k.bar([a.x, a.y + 1, a.z], [b.x, b.y + 1, b.z], V.bar, V.bar, V.dark); k.bar([b.x, b.y + 1, b.z], [end.x, end.y + .3, end.z], V.bar, V.bar, V.dark);
   }, false);
-  lm.gazebos.forEach(([lat, lon, w, roof]) => { const p = at([lat, lon]); part('gazebo', { ...p, y: over(p, w) }, facing(p), (k, root) => gazeboShapes(k, root, w, roof)); });
   lm.footings.forEach(line => {
     const [p, q] = line.map(at), L = Math.hypot(q.x - p.x, q.z - p.z), mid = { x: (p.x + q.x) / 2, z: (p.z + q.z) / 2 };
     part('footing', { ...mid, y: Math.max(p.y, q.y) }, Math.atan2(p.z - q.z, q.x - p.x), (k, root) => {

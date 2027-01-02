@@ -443,7 +443,8 @@ def test_every_word_painted_in_the_world_is_in_the_page_s_language(page: Page, l
     cyrillic, latin = "[\u0400-\u04ff]", "[A-Za-z]"
     own, foreign = (latin, cyrillic) if lang == "en" else (cyrillic, latin)
     assert sum(bool(re.search(own, word)) for word in said) > 20, said
-    kept = {*trainer_page.LOGOS, "\u0410\u041b\u041c\u0410\u0422\u042b-1000 \u0416\u042b\u041b"}
+    # a road sign's own word is the same in every country
+    kept = {*trainer_page.LOGOS, "STOP", "\u0410\u041b\u041c\u0410\u0422\u042b-1000 \u0416\u042b\u041b"}
     assert [word for word in said if re.search(foreign, word) and word not in kept] == []
 
 

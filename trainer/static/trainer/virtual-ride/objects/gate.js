@@ -1,37 +1,37 @@
 'use strict';
-/* A checkpoint's lift gate across the route and its guard's booth, both on the side of the road lm.side gives -- right
-   or left of the riders on its first pass, the way up (OpenStreetMap's outline put the booth in the road) --: the
-   gate's post beyond the road's edge, its red and white arm raised -- open, a ride does not stop for it --, and the
-   booth (lm.booth, its outline: only its size is taken) GATE_BOOTH_M tall beside it, standing at the road's level or
-   the land's highest under it, its walls down into the land. */
-const GATE_BOOTH_M = 2.8, GATE_ARM_STRIPE = 1;
-addObject('gate', (G, lm, T, { lam, box, cyl, land }) => {
-  G.userData.spread = true;
-  const W = T.route.width;
+/* A checkpoint's lift gate on the route: its arm raised -- open, a ride does not stop for it -- on a post beyond the road's
+   edge, on the side of the riders on its first pass, the way up, that lm.side gives; with lm.both an arm on either side,
+   each over its own half of the road, the left one with a sign to stop; lm.c the arm's colour between its white. Where
+   lm.booth has its plan, four corners, its first side to the road, the guard's white booth stands, under a roof of four
+   slopes of the colour lm.roof. */
+const GATE = { stripe: 1, lean: .08, high: 1.1, walls: 2.5, over: .75, up: 1.05, white: 0xe8e6df, glass: 0x2f3f4a, board: .025, stop: .34 };
+addObject('gate', (G, lm, T, { land }) => {
+  const { at, part } = sightParts(G, lm, T, land), g = GATE, stripe = new THREE.Color(lm.c || 0xc3323b).getHex();
   // its first pass, and the side it is told on there: built from its way back alone -- a checkpoint nearer the start
-  // than it is told ahead -- its booth stood across the road (review, 2026-12-08)
-  const o = sampleAt(T, T.D[firstPassAt(T, lm.x, lm.z)], {}), side = (lm.of || lm).side === 'left' ? -1 : 1;
-  G.position.set(lm.x, 0, lm.z);
-  const ring = lm.booth.map(p => { const q = proj(p[0], p[1], T.origin); return [q.x, q.z]; });
-  const xs = ring.map(p => p[0]), zs = ring.map(p => p[1]), bw = Math.max(2.4, Math.min(4, Math.max(...xs) - Math.min(...xs))), bd = Math.max(2.4, Math.min(4, Math.max(...zs) - Math.min(...zs)));
-  // the booth beyond the shoulder, its long side to the road, a few metres before the gate
-  const off = W / 2 + 2.5 + bd / 2, bx = o.x + o.rx * off * side - o.tx * 4, bz = o.z + o.rz * off * side - o.tz * 4;
-  let by = o.y; for (const [a, b] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) by = Math.max(by, land(bx + o.tx * bw / 2 * a + o.rx * bd / 2 * b, bz + o.tz * bw / 2 * a + o.rz * bd / 2 * b));
-  const white = lam(0xe8e6df), glass = lam(0x2f3f4a), roof = lam(0x4f6b4a);
-  const booth = new THREE.Group(); booth.position.set(bx - lm.x, by, bz - lm.z); booth.rotation.y = Math.atan2(o.tx, o.tz); G.add(booth);
-  [[0, -2, 0, bw, GATE_BOOTH_M + 2, bd, white], [0, GATE_BOOTH_M, 0, bw + .4, .25, bd + .4, roof]].forEach(([x, y, z, w, h, d, m]) => {
-    const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y + h / 2, z); booth.add(b);
+  // than it is told ahead -- it stood across the road (review, 2026-12-08)
+  const s0 = T.D[firstPassAt(T, lm.x, lm.z)], o = sampleAt(T, s0, {}), half = halfAt(T, s0), side = (lm.of || lm).side === 'left' ? -1 : 1, turn = Math.atan2(o.tx, o.tz);
+  (lm.both ? [-1, 1] : [side]).forEach(s => {
+    const x = o.x + o.rx * s * (half + .8), z = o.z + o.rz * s * (half + .8), n = Math.ceil((lm.both ? half : 2 * half) + .5) / g.stripe;
+    const along = h => [-s * g.lean * h, g.high + h, 0]; // a little back from the road; its own x is to the riders' left
+    const arm = part('arm', { x: x - lm.x, y: land(x, z), z: z - lm.z }, turn, (k, root) => {
+      k.box(.35, 1.4 + root, .35, g.white, 0, -root, 0); k.bar(along(-.7), along(0), .3, .16, g.white);
+      for (let i = 0; i < n; i++) k.bar(along(i * g.stripe), along((i + 1) * g.stripe), .12, .08, i % 2 ? g.white : stripe);
+    });
+    if (!lm.both || s > 0) return;
+    const red = printed(new THREE.MeshBasicMaterial({ map: canvasTex(128, 128, (c, w, h) => {
+      c.fillStyle = '#c3323b'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffffff'; c.font = '700 44px Golos Text, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('STOP', w / 2, h / 2 + 3);
+    }) }));
+    [1, -1].forEach(f => { const m = new THREE.Mesh(new THREE.CircleGeometry(g.stop, 8, Math.PI / 8), red); m.position.set(along(n - 1.2)[0], along(n - 1.2)[1], f * .05); if (f < 0) m.rotation.y = Math.PI; arm.add(m); });
   });
-  [[0, bd / 2 + .01, 0], [0, -bd / 2 - .01, Math.PI], [bw / 2 + .01, 0, Math.PI / 2], [-bw / 2 - .01, 0, -Math.PI / 2]].forEach(([x, z, r]) => {
-    const w = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(bw, bd) * .6, .9), glass); w.position.set(x, 1.5, z); w.rotation.y = r; booth.add(w);
+  if (!lm.booth) return;
+  const p = planOf(lm.booth.map(at));
+  part('booth', p, p.turn, (k, root) => {
+    k.box(p.L, g.walls + root, p.W, g.white, 0, -root, 0);
+    for (let y = .3; y < g.walls; y += .28) k.box(p.L + g.board, .02, p.W + g.board, 0xbfbdb5, 0, y, 0); // its boards' joints
+    [[0, p.W / 2, 0, p.L], [p.L / 2, 0, Math.PI / 2, p.W], [-p.L / 2, 0, Math.PI / 2, p.W]].forEach(([x, z, ry, w]) => k.box(w * .45, .9, .06, g.glass, x, 1.05, z, ry));
+    for (let n = 0; n < 4; n++) {
+      const a = n * Math.PI / 2, wide = (n % 2 ? p.W : p.L) / 2 + g.over, out = (n % 2 ? p.L : p.W) / 2 + g.over;
+      k.slab([[-wide, 0], [wide, 0], [0, Math.hypot(out, g.up)]], .06, new THREE.Color(lm.roof).getHex(), Math.sin(a) * out, g.walls, Math.cos(a) * out, a, -Math.asin(out / Math.hypot(out, g.up)));
+    }
   });
-  // the gate: its post beyond the edge on the booth's side, the arm raised along the post
-  const px = o.x + o.rx * side * (W / 2 + .8), pz = o.z + o.rz * side * (W / 2 + .8), py = land(px, pz);
-  const post = new THREE.Mesh(new THREE.BoxGeometry(.35, 1.4, .35), white); post.position.set(px - lm.x, py + .5, pz - lm.z); G.add(post);
-  const arm = new THREE.Group(); arm.position.set(px - lm.x, py + 1.1, pz - lm.z); G.add(arm);
-  const red = lam(0xc3323b), len = W + .5;
-  for (let k = 0; k * GATE_ARM_STRIPE < len; k++) {
-    const piece = new THREE.Mesh(new THREE.BoxGeometry(.12, GATE_ARM_STRIPE, .08), k % 2 ? white : red); piece.position.y = (k + .5) * GATE_ARM_STRIPE; arm.add(piece);
-  }
-  arm.rotation.y = Math.atan2(o.tx, o.tz); arm.rotation.x = -.08; // up, a little back from the road
 });
