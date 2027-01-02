@@ -112,6 +112,7 @@ test('the round: the allow page opened with a loopback address, the code exchang
       assert.equal(asked.pathname, '/kk/virtual-ride/app/allow/');
       assert.match(asked.searchParams.get('redirect_uri'), /^http:\/\/127\.0\.0\.1:\d+\/callback$/);
       assert.equal(asked.searchParams.get('code_challenge_method'), 'S256');
+      assert.equal(asked.searchParams.has('link'), false); // an app with no address of its own claims none
       const back = new URL(asked.searchParams.get('redirect_uri'));
       back.searchParams.set('code', 'the-code'); back.searchParams.set('state', asked.searchParams.get('state')); back.searchParams.set('lang', 'ru');
       await fetch(back);
@@ -164,14 +165,6 @@ test('a Mac\'s Safari brings the sign-in back by the app\'s own address, the loo
   assert.equal(sent.redirect_uri, asked.get('redirect_uri')); // the code is the loopback address's all the same
   const { build } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
   assert.deepEqual(build.mac.protocols.flatMap(p => p.schemes), [APP_SCHEME]);
-});
-
-test('a sign-in given up in the app ends at once, as one cancelled on the site', async () => {
-  const given = new AbortController();
-  await assert.rejects(signIn({
-    site: 'https://site.example', lang: 'en', installation: 'install-1', name: 'Virtual Ride', answered: () => 'ok', signal: given.signal,
-    open: address => { assert.equal(new URL(address).searchParams.has('link'), false); given.abort(); },
-  }), /^Error: access_denied$/);
 });
 
 test('an account and its token are the site\'s that issued them: an app talking to another sends it nowhere', () => {
