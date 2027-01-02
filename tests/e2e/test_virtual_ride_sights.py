@@ -176,6 +176,20 @@ def test_a_restaurant_on_a_bend_leaves_the_road_free_and_shows_it_its_name(page:
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_royal_tulip_s_lit_name_stands_clear_of_its_round_tower(page: Page, live_server):
+    check = """
+    if (!lm.rotunda) return true;
+    const tower = proj(...lm.rotunda.at, T.origin), at = new THREE.Vector3(); G.updateMatrixWorld(true);
+    const board = G.children.find(m => m.geometry.type === 'BoxGeometry'), { width } = board.geometry.parameters;
+    for (let u = -width / 2; u <= width / 2; u += 1) {
+      const d = board.localToWorld(at.set(u, 0, 0)), off = Math.hypot(d.x - tower.x, d.z - tower.z) - lm.rotunda.r;
+      if (off < 1) { out.push(`its board ${off.toFixed(1)} m off the tower`); return; }
+    }
+    """
+    _check(page, live_server, "building", check)
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_footbridge_that_is_a_sight_leaves_the_road_free(page: Page, live_server):
     _check(page, live_server, "footbridge", "const low = lowOver(T, G); if (low) out.push(low);")
 

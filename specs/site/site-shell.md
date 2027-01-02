@@ -1411,8 +1411,8 @@ meanwhile is told a lap on; none is told of over another rider's ride watched, t
 stands in or over the results. A
 Ferris wheel's rim is as thick as a rider sees it from the route, thicker the further it stands off (Kok-Tobe's from
 Granfondo); a building OpenStreetMap
-outlines may be one, drawn to its outline and height with its name lit on its roof (the Royal Tulip hotel by
-Medeu's way). Tests:
+outlines may be one, drawn to its outline and height, a round tower under a dome at its corner (the big hotel by
+Medeu's way); no building of the scene bears a business's name. Tests:
 `tests/test_virtual_ride_maps.py`, `tests/e2e/test_virtual_ride.py`, `tests/e2e/test_virtual_ride_surroundings.py`,
 `tests/e2e/test_virtual_ride_points.py`. A lake drawn from its outline (`objects/lake.js`) is
 flat at the lowest of the land round its shore, and the land meets it along the outline: within a cell and a half of
