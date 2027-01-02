@@ -104,8 +104,8 @@ export function startStreams(appSky) {
     const look = LOOKS[name];
     const m = new THREE.ShaderMaterial({
       uniforms: { ...shared, ...FAR_SUN_UNIFORMS, deep: { value: new THREE.Color(look.deep) }, shallow: { value: new THREE.Color(look.shallow) }, foamCol: { value: new THREE.Color(look.foam) }, speed: { value: look.speed }, gloss: { value: look.gloss }, foamy: { value: look.foamy }, grain: { value: look.grain } },
-      transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-      // the page draws with a logarithmic depth buffer (js/render.js): without its chunks the land hides the water
+      transparent: true, depthWrite: false,
+      // where the page's depth is logarithmic (js/render.js) a shader writes its own: without these chunks the land hides the water there
       vertexShader: [
         '#include <common>', '#include <logdepthbuf_pars_vertex>', 'attribute float across, along, fall, wide; varying vec3 vWP; varying float vAcross, vAlong, vFall, vWide;',
         'void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vWP = w.xyz; vAcross = across; vAlong = along; vFall = fall; vWide = wide; gl_Position = projectionMatrix * viewMatrix * w;', '#include <logdepthbuf_vertex>', '}',
@@ -168,7 +168,7 @@ export function startStreams(appSky) {
       }
     });
     map.wrapS = map.wrapT = THREE.RepeatWrapping;
-    const m = new THREE.MeshLambertMaterial({ map, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+    const m = new THREE.MeshLambertMaterial({ map, vertexColors: true, transparent: true, depthWrite: false });
     grounds.set(name, m);
     return m;
   };

@@ -18,7 +18,7 @@ addObject('viewpoint', (G, lm, T, { land }) => {
   meshOf(G, P, I, new THREE.MeshLambertMaterial({ color: V.concrete, side: THREE.DoubleSide }), 'slab');
   // the path on the land, its middle a row of its own; the app keeps its grass off it as off a road
   const Q = [], J = []; band(Q, J, along(lm.path.map(at), V.step), V.path / 2, p => high(p.x, p.z) + V.up, p => high(p.x, p.z) + V.up); faceUp(Q, J);
-  meshOf(G, Q, J, laidOver(new THREE.MeshLambertMaterial({ color: V.earth }), 1), 'grounds').userData.of = 'gravel';
+  meshOf(G, Q, J, new THREE.MeshLambertMaterial({ color: V.earth }), 'grounds').userData.of = 'gravel';
   (T.roadsDrawn = T.roadsDrawn || []).push({ w: V.path, pts: lm.path });
   const [a, b, end] = lm.handrail.map(at).map((p, i) => ({ ...p, y: i < 2 ? road(p) : p.y }));
   part('handrail', zero, 0, k => {
