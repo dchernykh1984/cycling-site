@@ -1,7 +1,7 @@
 // The app starts and the trainer reaches its menu as a guest with no site, and keeps to its own page and the site's
 // API (issue #618). Run with a display: `npm run smoke` (CI: under xvfb, with software WebGL).
 import assert from 'node:assert/strict';
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -560,6 +560,32 @@ describe('low on a card too weak for it', () => {
     await page.waitForTimeout(4000); // one look more: it runs
     assert.deepEqual(await drawn(), [0, 0.8, true]);
   });
+});
+
+test('a Mac with no card whatever way it is asked for starts itself anew twice and stays, and the next start shows its list at once', { skip: process.platform !== 'darwin' && 'a Mac\'s alone' }, async () => {
+  const data = mkdtempSync(path.join(tmpdir(), 'virtual-ride-')), mark = `smoke-of=${path.basename(data)}`, sleep = ms => new Promise(on => { setTimeout(on, ms); });
+  const args = [path.resolve(here, '..'), '--mute-audio', '--use-angle=swiftshader-webgl', '--enable-unsafe-swiftshader', `--${mark}`];
+  const env = { ...process.env, VIRTUAL_RIDE_SITE: 'http://127.0.0.1:9', VIRTUAL_RIDE_USER_DATA: data, VIRTUAL_RIDE_ANSWERS: '' };
+  const way = () => existsSync(path.join(data, 'prefs.json')) && JSON.parse(readFileSync(path.join(data, 'prefs.json'), 'utf8')).computer.card.way;
+  const running = () => spawnSync('pgrep', ['-f', mark]).stdout.toString().split('\n').filter(Boolean).map(Number); // each start is a process of its own
+  try {
+    spawn(ELECTRON, args, { env, stdio: 'ignore' });
+    for (let i = 0; i < 200 && way() !== 2; i++) await sleep(100);
+    assert.equal(way(), 2);
+    await sleep(2500);
+    const third = running();
+    assert.equal(third.length, 1);
+    await sleep(2500);
+    assert.deepEqual([running(), way()], [third, 2]);
+  } finally {
+    for (let quiet = 0; quiet < 15; quiet++) { for (const pid of running()) { quiet = 0; process.kill(pid, 'SIGKILL'); } await sleep(100); }
+  }
+  const app = await electron.launch({ args, env });
+  try {
+    const list = await app.browserWindow(await app.firstWindow());
+    for (let i = 0; i < 100 && !await list.evaluate(win => win.isVisible()); i++) await sleep(100);
+    assert.deepEqual([await list.evaluate(win => win.isVisible()), way()], [true, 2]);
+  } finally { await app.close(); }
 });
 
 test('a Mac\'s card whose process fails on and on is asked for the other way at the next start, and that way is kept', { skip: process.platform !== 'darwin' && 'a Mac\'s alone' }, async () => {
