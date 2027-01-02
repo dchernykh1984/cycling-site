@@ -1315,14 +1315,15 @@ function addRails(grp, T, W, rails, ground, onRoad) {
     });
   }
 }
-// Traffic lights where the route's road has them: a pole each side beyond the edge, its lights turned to the riders
-// coming on that side -- a ride's lights always green. Where a street comes in there (onRoad) one stands before it as
-// they come, or else past it: on Medeu one stood in the middle of its street (review, 2026-12-27)
-const SIGNAL_POLE_M = 4.2, SIGNAL_ASIDE_M = 20;
+// Traffic lights where the route's road has them, turned to the riders coming on their side -- a ride's lights always green.
+// Where a street comes in there (onRoad) one stands before it as they come, or else past it: on Medeu one stood in the
+// middle of its street (review, 2026-12-27). One light for each way, on its own right, before its crossing: [lat, lon,
+// heading, sign] -- where its riders go, in degrees from the north --, an arm over the road with a sign on it (js/roadside.js
+// SIGNS), its stop line before it. OpenStreetMap has a point for each way of one crossing: with a pole on both sides at every one, the climb to Medeu
+// met two and three pairs in a row (the maintainer, #802). One with no heading is such a point not looked at yet: a pole each side
+const SIGNAL_ASIDE_M = 20, STOP_BEFORE_M = 2;
 function addSignals(grp, T, W, list, ground, onRoad) {
-  const pole = new THREE.MeshLambertMaterial({ color: 0x55595e }), dark = new THREE.MeshLambertMaterial({ color: 0x24272a });
-  const lens = [0x3a1512, 0x3a3112, null].map(c => c == null ? new THREE.MeshBasicMaterial({ color: 0x3dff6e }) : new THREE.MeshLambertMaterial({ color: c }));
-  const o = {};
+  const o = {}, bins = new Map(), line = paintBin(bins), white = new THREE.Color(ZEBRA[1]);
   list.forEach(p => {
     const q = proj(p[0], p[1], T.origin), n = routeNearest(T, q.x, q.z);
     // on the route's road going on past its turn, by that road's edges: by the turn's, both of Dostyk's at Al-Farabi stood
@@ -1337,18 +1338,21 @@ function addSignals(grp, T, W, list, ground, onRoad) {
       const off = ((by ? by.l.r.w / 2 : wallAt(T, side > 0 ? 1 : 0, n.s + m)) + 1.2) * side; // a dual road's left one past its other half
       return { x: o.x + o.rx * off, z: o.z + o.rz * off };
     };
-    [-1, 1].forEach(side => {
-      const on = side * T.hand, free = m => { const p = at(m, side); return !onRoad(p.x, p.z); };
+    const told = p[2] != null, way = told && (at(0, 1), Math.sin(p[2] * Math.PI / 180) * o.tx - Math.cos(p[2] * Math.PI / 180) * o.tz > 0 ? 1 : -1);
+    (told ? [way] : [-1, 1]).forEach(on => {
+      const side = on * T.hand, free = m => { const p = at(m, side); return !onRoad(p.x, p.z); };
       let m = 0; while (m > -SIGNAL_ASIDE_M && !free(m * on)) m--;
       if (!free(m * on)) { m = 0; while (m < SIGNAL_ASIDE_M && !free(m * on)) m++; }
-      const g = new THREE.Group(), { x, z } = at(m * on, side), y = ground(x, z);
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(.08, .1, SIGNAL_POLE_M + .5, 8), pole); post.position.y = (SIGNAL_POLE_M - .5) / 2; g.add(post);
-      const head = new THREE.Mesh(new THREE.BoxGeometry(.4, 1.1, .3), dark); head.position.y = SIGNAL_POLE_M - .1; g.add(head);
-      lens.forEach((m, k) => { const l = new THREE.Mesh(new THREE.CircleGeometry(.12, 12), m); l.position.set(0, SIGNAL_POLE_M + .25 - k * .35, .16); g.add(l); });
-      // the riders on their own side of the road come along it, those on the other against it: the lights face them
-      g.position.set(x, y, z); g.rotation.y = Math.atan2(-o.tx * side * T.hand, -o.tz * side * T.hand); g.name = 'signal'; grp.add(g);
+      const { x, z } = at(m * on, side), half = by ? by.l.r.w / 2 : halfAt(T, n.s), g = roadMast(told ? Math.min(half, MAST_ARM_M) : 0, p[3], true, T.hand);
+      g.position.set(x, ground(x, z), z); g.rotation.y = Math.atan2(-o.tx * on, -o.tz * on); g.name = 'signal'; grp.add(g);
+      if (!told || by) return;
+      // across their own half, or a one-way road's whole width, or its other half's
+      const O = otherOf(T), i = sampleOf(T, n.s), gap = O && O.w[i] ? O.gap[i] : 0, s = n.s - on * STOP_BEFORE_M;
+      const [a, b] = !T.route.oneway ? (side > 0 ? [0, half] : [-half, 0]) : side > 0 ? [-half, half] : [-half - gap - (gap && O.w[i]), -half - gap];
+      if (b > a) onAsphalt(line, T, s, s + ZEBRA_LINE_M, a, b, white);
     });
   });
+  if (line.I.length) { const m = edgeMesh(line); m.name = 'paint'; grp.add(m); }
 }
 function addTrees(grp, list, many = false) { // many: a new route's thousands, their poplars of fewer faces
   // a kids' map's tree ('fairy') is its trunk alone here, its own model drawn over it (js/fairy.js)

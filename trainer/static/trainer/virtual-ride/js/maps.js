@@ -20,8 +20,9 @@
 // or "bows", one without its film (js/homes.js) }, drawn as
 // OpenStreetMap's are), trees ({ rows: [lines], woods: [rings], pts: [places] }, and woods by
 // their leaves where OpenStreetMap gives them: firs, broad, mixed; leaf, broadleaved with no poplar) in place of the
-// scattered ones -- a gorge's only with firs --, traffic lights (signals: [[latitude, longitude], ...] on its road,
-// always green for its riders), a mountain road's guardrails and chevrons (rails: { from, to }: [latitude, longitude]
+// scattered ones -- a gorge's only with firs --, traffic lights (signals: [[latitude, longitude,
+// heading, sign], ...] on its road, one for each way before its crossing, its riders going so many degrees from the north, always
+// green for them; sign "walkers" or "main", on its arm -- the crossing is one of its "edges", "zebra"), a mountain road's guardrails and chevrons (rails: { from, to }: [latitude, longitude]
 // each, on its first pass; posts: their colour, the desktop app's on high; beam: false where its "edges" tell the
 // barrier, by a film) and
 // what stands round it (js/surroundings.js) -- each where OpenStreetMap maps it:

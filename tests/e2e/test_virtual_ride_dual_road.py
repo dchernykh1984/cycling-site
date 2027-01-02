@@ -595,11 +595,8 @@ def test_traffic_lights_and_a_bridge_s_piers_stand_beside_both_halves_not_betwee
         ] }})""",
     )
     found = page.evaluate("""() => {
-      const lamp = new Set(); scenery.traverse(o => {
-        if (o.geometry && o.geometry.type === 'CircleGeometry' && o.parent.parent) lamp.add(o.parent);
-      });
       const at = o => { const e = o.position; return by([e.x, e.y, e.z]); };
-      return { lights: [...lamp].map(at), piers: named('piers').flatMap(corners).map(by) };
+      return { lights: named('signal').map(at), piers: named('piers').flatMap(corners).map(by) };
     }""")
     lights = sorted((light["side"], round(light["off"], 1)) for light in found["lights"])
     assert lights == [(-1, 16.2), (1, 1.2)], lights
@@ -716,7 +713,7 @@ def test_nothing_that_stands_by_a_road_of_many_widths_stands_on_it(page: Page, l
       const none = new Float32Array(T.N), v = new THREE.Vector3(), M = new THREE.Matrix4();
       const other = otherOf(T) || { w: none, up: none }, on = {};
       const land = scenery.children.filter(m => m.name.startsWith('land'));
-      const own = ['road', 'onward', 'median', 'hatch', 'relief'];
+      const own = ['road', 'onward', 'median', 'hatch', 'paint', 'relief'];
       const look = (m, x, y, z) => {
         const n = routeNearest(T, x, z), far = onOther(T, x, z, -.6), i = sampleOf(T, n.s);
         // a tree by the far half stands past its shoulder

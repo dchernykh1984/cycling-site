@@ -87,7 +87,7 @@ const paintUp = p => PAINT_UP_M + (p.level ? 0 : LEVEL_UNDER_M);
 // stood 9 cm over it on a climb (2026-12-28) --, not on the land let down under it
 const overRoad = (T, e, runs) => (e.pts ? runs.map(run => run.map(p => { const n = routeAcross(T, p.x, p.z); return n.d < LEVEL_FROM_M ? { ...p, y: Math.max(p.y, n.y - LEVEL_UNDER_M) } : p; })) : runs);
 function edgePaint(bins, T, e, runs) {
-  const bin = edgeBin(bins, 'paint', () => edgeMat()), c = new THREE.Color(e.c);
+  const bin = paintBin(bins), c = new THREE.Color(e.c);
   const [a, b] = [].concat(e.w, e.w), s0 = e.pts ? 0 : routeAt(T, e.from), s1 = e.pts ? null : routeAt(T, e.to); // one that widens or narrows along its way
   const up = p => e.up || paintUp(p); // "up": so high over the land there, a crossing's stripes on a road's own asphalt
   overRoad(T, e, runs).forEach(run => {

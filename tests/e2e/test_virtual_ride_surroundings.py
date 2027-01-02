@@ -4152,7 +4152,30 @@ def test_a_traffic_light_and_a_house_stand_off_the_asphalt(page: Page, live_serv
         page,
         live_server,
         """
-        const lights = kids.filter(m => m.name === 'signal').map(g => g.position);
+        const lights = kids.filter(m => m.name === 'signal' || m.name === 'crossing').map(g => g.position);
+        // a light turned to riders on their own side, and a crossing's stripes on the asphalt (#802)
+        kids.filter(m => m.name === 'signal').forEach(({ position: p, rotation }) => {
+          const s = routeNearest(T, p.x, p.z).s, o = sampleAt(T, s, {});
+          const right = (p.x - o.x) * Math.cos(rotation.y) - (p.z - o.z) * Math.sin(rotation.y);
+          if (right * T.hand < 0) out.push(`${r.id}: a traffic light on the wrong side at ${Math.round(s)} m`);
+        });
+        const paint = kids.filter(m => m.name === 'paint').flatMap(m => {
+          const q = m.geometry.attributes.position;
+          return Array.from({ length: q.count }, (_, i) => [q.getX(i), q.getY(i), q.getZ(i)]);
+        });
+        (r.edges || []).filter(e => e.k === 'zebra').forEach(e => {
+          const s = (routeAt(T, e.from) + routeAt(T, e.to)) / 2, o = sampleAt(T, s, {}), half = halfAt(T, s);
+          const over = paint.filter(([x, , z]) => Math.hypot(x - o.x, z - o.z) < half + 1)
+            .map(([x, y, z]) => y - routeAcross(T, x, z).y - roadLiftAt(T, s));
+          if (over.length < 8 * Math.floor(half) || over.some(up => up < .01 || up > .08))
+            out.push(`${r.id}: a crossing off the asphalt at ${Math.round(s)} m, ${over.length} corners, `
+              + `${Math.min(...over)} to ${Math.max(...over)} m over it`);
+          // one of a lane apart from the other way's went on over the grass beside it
+          const past = paint.filter(([x, , z]) => Math.abs((x - o.x) * o.tx + (z - o.z) * o.tz) < 3
+            && Math.abs(Math.abs((x - o.x) * o.rx + (z - o.z) * o.rz) - half - 1.6) < 1.5);
+          if (past.length && !otherOf(T)?.w[sampleOf(T, s)])
+            out.push(`${r.id}: a crossing past the road at ${Math.round(s)} m`);
+        });
         const by = (l, x, z) => { const n = nearestOn(l.q, x, z); return n && n.d < l.r.w / 2; };
         const onWay = (x, z) => T.onwardLines.some(l => by(l, x, z));
         const roofed = (x, z) => r.tunnels && cutGround(T, routeNearest(T, x, z).s) != null;  // a tunnel's roof
