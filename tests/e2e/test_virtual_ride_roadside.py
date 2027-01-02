@@ -1088,20 +1088,23 @@ def test_a_village_s_wires_hang_over_the_roofs_of_its_houses(page: Page, live_se
         page,
         live_server,
         """line => {
-          const pts = line([320, 56], [330, 56], [330, 65], [320, 65]);
-          const wires = [{ k: 'minor', pts: line([300, 60], [350, 60], [400, 60], [450, 60]) }];
-          return { lines: wires, buildings: [{ h: 7, kind: 'home', roof: '#a5573b', pts }] };
+          const home = (x, h) => ({ h, kind: 'home', roof: '#a5573b',
+            pts: line([x, 56], [x + 10, 56], [x + 10, 65], [x, 65]) });
+          const wires = [{ k: 'minor', pts: line([300, 60], [350, 60], [400, 60], [450, 60], [500, 60]) }];
+          return { lines: wires, buildings: [home(320, 7), home(370, 10)] };
         }""",
     )
-    wire, roof, poles = page.evaluate("""() => {
-      const M = new THREE.Matrix4(), over = named('wires').flatMap(corners).filter(([x]) => x > 318 && x < 332);
-      const ridge = Math.max(...named('roofs').flatMap(corners).map(([, y]) => y)), [im] = named('poles');
+    first, second, poles = page.evaluate("""() => {
+      const M = new THREE.Matrix4(), [im] = named('poles'), wires = named('wires').flatMap(corners);
+      const roofs = named('roofs').flatMap(corners), by = (list, x) => list.filter(p => p[0] > x - 2 && p[0] < x + 12);
+      const over = x => Math.min(...by(wires, x).map(p => p[1])) - Math.max(...by(roofs, x).map(p => p[1]));
       const tall = Array.from({ length: im.count }, (_, i) => { im.getMatrixAt(i, M); return M.elements[5]; });
-      return [Math.min(...over.map(([, y]) => y)), ridge, tall.map(v => +v.toFixed(1))];
+      return [over(320), over(370), tall.map(v => +v.toFixed(1))];
     }""")
-    assert wire > roof + 0.4, (wire, roof)
-    # by taller poles at the span's ends; the next span's other pole is as it was
-    assert poles[0] == poles[1] > poles[2] == poles[3], poles
+    # well over the second's ridge too: its span counts from what the first has raised their pole by, not from the land
+    assert first > 2 and second > 1.5, (first, second)
+    # by taller poles at the two spans' ends; the last span's other pole is as it was
+    assert poles[1] > poles[0] > poles[4] and poles[1] > poles[2] > poles[3] == poles[4], poles
 
 
 @pytest.mark.django_db(transaction=True)
