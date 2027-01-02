@@ -58,7 +58,8 @@ the route; beside them, in `#appLook`, the quality preset and the sky's date and
 how the app draws goes there. After them, on the web too, what the ride's screen shows, each on a plate of its own
 (`.sub`): "Sensor readings", which segments' windows to show, what they show, the Nearby table's figures (#786).
 The page's last line, in the app alone, is the app's version (`#appVersion`, `desktop/page/app.js`; the maintainer,
-2026-12-25).
+2026-12-25) and what draws: the card's name, or that the processor does (issue #864). Ask for it first when somebody's
+picture stutters.
 
 A member may watch another rider through their eyes (#715, `js/watch.js`): the camera, the HUD, the riders drawn,
 the name tags, the sounds of a place and of the tyres, the speed's blur and the watched rider's beam (on medium and
