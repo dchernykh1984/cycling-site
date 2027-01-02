@@ -288,8 +288,23 @@ function reachRoute(T, r, wide) {
 // a road's line, a row every ROAD_STEP_M; on a land cut fine twice as often where it comes to the route's own road: a row by
 // that road lies under it whole (addRoads onRoute), and with the next one 5 m off its edge a corner lay 1.5 m in the bank
 const ROAD_STEP_M = 5, ROAD_MEET_M = 12;
+// A turn the map makes in one point goes round an arc, just wide enough for the road's inner edge and no further off that point than the road
+// is wide: the gravel of its one leg lay across the other's (#802)
+const TURN_FROM = .45, TURN_STEP = .4;
+function roundTurns(line, w) {
+  const q = line.filter((p, i) => !i || Math.hypot(p.x - line[i - 1].x, p.z - line[i - 1].z) > .5); // a point told twice has no way through it
+  return q.flatMap((p, i) => {
+    const a = q[i - 1], b = q[i + 1]; if (!a || !b) return [p];
+    const la = Math.hypot(p.x - a.x, p.z - a.z), lb = Math.hypot(b.x - p.x, b.z - p.z), from = Math.atan2(p.z - a.z, p.x - a.x), by = Math.atan2(b.z - p.z, b.x - p.x) - from;
+    const turn = Math.atan2(Math.sin(by), Math.cos(by)), half = Math.abs(turn) / 2; if (2 * half < TURN_FROM || half > 1.5) return [p];
+    const t = Math.min(la * .45, lb * .45, Math.min(w / 2 + .5, w / (1 / Math.cos(half) - 1)) * Math.tan(half)), n = Math.ceil(2 * half / TURN_STEP), step = 2 * t / Math.tan(half) * Math.sin(half / n);
+    const arc = [{ x: p.x - Math.cos(from) * t, z: p.z - Math.sin(from) * t }];
+    for (let k = 0; k < n; k++) { const at = from + turn * (k + .5) / n; arc.push({ x: arc[k].x + Math.cos(at) * step, z: arc[k].z + Math.sin(at) * step }); }
+    return arc;
+  });
+}
 function roadLine(T, r) {
-  const q = along(r.pts.map(p => xzOf(T, p)), ROAD_STEP_M);
+  const q = along(roundTurns(r.pts.map(p => xzOf(T, p)), r.w), ROAD_STEP_M);
   if (!T.route.fine) return q;
   const by = q.map(p => pastRoad(T, p.x, p.z, routeNearest(T, p.x, p.z)) < ROAD_MEET_M);
   return q.flatMap((p, i) => (i && (by[i] || by[i - 1]) ? [{ x: (p.x + q[i - 1].x) / 2, z: (p.z + q[i - 1].z) / 2 }, p] : [p]));
