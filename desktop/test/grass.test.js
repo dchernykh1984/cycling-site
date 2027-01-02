@@ -97,4 +97,6 @@ test('grass keeps off all of the route\'s asphalt: a turn\'s circle at its end a
   assert.ok(!on(60, -12), 'nor where the road is one');
   assert.deepEqual(places, [statue, { x: 300, z: 6, r: 9.25 }]);
   assert.deepEqual(asphaltOf(T, [], null, () => 3.5, [statue]), { roads: [T.route.roads[0], street], places: [statue] });
+  T.route.roads.push({ w: 3, c: '#8a7a5c', pts: [[43, 77], [43.02, 77]] }); // a dirt track left out on a slope (js/surroundings.js offSteep)
+  assert.deepEqual(asphaltOf(T, [], null, () => 3.5, []).roads, [T.route.roads[0], street], 'and grows where no track is drawn');
 });
