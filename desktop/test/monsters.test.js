@@ -335,10 +335,13 @@ test('a flock is drawn in one call a shape: each bird in sight where its figure 
   assert.ok(grp.children.every(b => !b.visible), 'a flock far from the rider costs nothing');
 });
 
-test('the bridge casts its shadow from a little behind its sheets: its flags, lit as by the sky, shaded themselves in teeth', () => {
-  const scenery = new THREE.Group(), [bridge, land] = ['bridge', 'land'].map(name => { const m = new THREE.Mesh(); m.name = name; scenery.add(m); return m; });
+test('by the sea the bridge and the land cast their shadows from a little behind their sheets: its flags, lit as by the sky, and cliffs the sun skims shaded themselves in teeth', () => {
+  const scenery = new THREE.Group(), sheets = ['bridge', 'land', 'land near', 'road'].map(name => { const m = new THREE.Mesh(); m.name = name; scenery.add(m); return m; });
   Object.assign(globalThis, { quality: () => 'high', appHooks: { frame: [] }, scenery, window: { THREE }, world: { fair: {} } });
+  const behind = () => sheets.map(m => m.customDepthMaterial?.polygonOffset || false);
   startMonsters(); appHooks.frame.forEach(f => f());
-  assert.deepEqual([bridge, land].map(m => m.customDepthMaterial?.polygonOffset || false), [true, false]);
+  assert.deepEqual(behind(), [false, false, false, false], 'a kids\' map without monsters is left as it was');
+  globalThis.world = { fair: { monsters: [] } }; appHooks.frame.forEach(f => f());
+  assert.deepEqual(behind(), [true, true, true, false]);
   ['quality', 'appHooks', 'scenery', 'window', 'world'].forEach(k => delete globalThis[k]);
 });
