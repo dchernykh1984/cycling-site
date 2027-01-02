@@ -68,8 +68,8 @@ def test_a_real_route_s_own_zones_follow_one_another_from_its_start_to_its_end()
         assert set(zones) <= set(table["zones"]), (route_id, sorted(set(zones) - set(table["zones"])))
         assert all(zone != following for zone, following in itertools.pairwise(zones)), route_id
     routes = list(_routes())
-    # one whose surroundings lie in a file of their own has them, not its scenery's zone alone
-    assert not {route["id"] for route in routes if route.get("apart")} - set(told)
+    # one whose surroundings lie in a file of their own has them, not its scenery's zone alone; a kids' one its biomes'
+    assert not {route["id"] for route in routes if route.get("apart") and not route.get("biomes")} - set(told)
     measured = [route for route in routes if route["id"] in told]
     assert measured, "no route with zones of its own"
     for route in measured:
@@ -87,6 +87,16 @@ def test_no_zone_names_a_biome_no_route_has():
     assert set(_table()["biomes"]) == biomes
 
 
+def _monsters_sounds(table: dict) -> set[str]:
+    """What a kids' route's monsters are heard to do: each moment's sound, and what each says out of sight."""
+    names: set[str] = set()
+    for monster in table["monsters"].values():
+        deep = monster["deep"]
+        names |= {what[0] for what in monster.values() if isinstance(what, list)}
+        names |= {*deep.get("calls", []), *([deep["loop"]] if "loop" in deep else [])}
+    return names
+
+
 def test_every_sound_a_zone_animal_or_thing_names_is_in_the_table():
     table = _table()
     sounds = table["sounds"]
@@ -97,9 +107,10 @@ def test_every_sound_a_zone_animal_or_thing_names_is_in_the_table():
         named += spots.get("day", []) + spots.get("night", [])
     for kind in ("animals", "things"):
         for what in table[kind].values():
-            named += [what[k] for k in ("loop", "fire", "burst", "bed", "flap", "sail", "creak") if what.get(k)]
+            voices = ("loop", "fire", "burst", "bed", "flap", "sail", "creak", "splash", "blow")
+            named += [what[k] for k in voices if what.get(k)]
             named += what.get("calls", [])
-    named += list(table["events"].values())
+    named += [*table["events"].values(), *_monsters_sounds(table)]
     for own in table["routes"].values():
         for what in own.get("animals", {}).values():
             named += [what[k] for k in ("loop", "fire", "flap") if what.get(k)] + what.get("calls", [])
@@ -124,6 +135,37 @@ def test_a_zone_s_day_is_the_web_s_own_and_its_night_and_things_may_be_the_pack_
         }
     )
     assert not packed, packed
+
+
+def test_a_kids_route_s_tunnels_have_zones_of_their_own_and_its_monsters_are_heard_on_the_web_too():
+    # #814: the sound follows the road into a rock and under the sea at their mouths, whatever biome they lie in, and a
+    # monster's leap is heard where the app's pack is not
+    table = _table()
+    ways = {way["k"] for route in _routes() for way in route.get("through", [])}
+    assert ways - {"bridge"} == set(table["through"]) - {"tube"}
+    assert set(table["through"].values()) <= set(table["zones"])
+    assert all(table["zones"][table["through"][way]]["blend"] < 100 for way in ("rock", "glass"))
+    assert {m["k"] for route in _routes() for m in route.get("monsters", [])} == set(table["monsters"])
+    for kind, monster in table["monsters"].items():
+        assert {"in", "out", "cry", "deep"} <= set(monster) and 0 < monster["ref"] < monster["range"], kind
+    assert not [name for name in _monsters_sounds(table) if table["sounds"][name].get("pack")]
+
+
+def test_no_animal_that_lives_in_a_kids_biome_is_called_by_its_zone():
+    # the cats of Kitty Town meowed off to one side, none of those walking there (the maintainer, 2027-01-02): an animal
+    # drawn is heard from where it is, and a tunnel's zone names none of its own biome's either
+    table = _table()
+    found = []
+    for route in _routes():
+        through = [table["through"][k] for way in route.get("through", []) for k in way if k in table["through"]]
+        through += [table["through"][way["k"]] for way in route.get("through", []) if way["k"] in table["through"]]
+        for biome in route.get("biomes", []):
+            kinds = {animal["k"] for animal in biome.get("animals", [])} | ({"bat"} if through else set())
+            own = {call for kind in kinds for call in table["animals"].get(kind, {}).get("calls", [])}
+            for zone in {table["biomes"][_slug(biome["name"]["en"])], *through}:
+                spots = table["zones"][zone].get("spots", {})
+                found += [(zone, call) for call in spots.get("day", []) + spots.get("night", []) if call in own]
+    assert not found, sorted(set(found))
 
 
 def test_every_web_sound_has_its_file_and_every_file_its_sound():
@@ -169,6 +211,11 @@ def test_every_sound_file_is_credited():
 
 def test_the_animals_that_sound_are_animals_a_map_has():
     kinds = {a["k"] for route in _routes() for b in route.get("biomes", []) for a in b.get("animals", [])}
+    kinds |= {
+        thing[0] for route in _routes() for thing in route.get("things", [])
+    }  # a waterfall moves as an animal does
+    # the bats of a kids' route's tunnels in the rock are hung there by the tunnels (fairy/sea.js)
+    kinds |= {"bat" for route in _routes() for way in route.get("through", []) if way["k"] == "rock"}
     strays = sorted(set(_table()["animals"]) - kinds)
     assert not strays, strays
 

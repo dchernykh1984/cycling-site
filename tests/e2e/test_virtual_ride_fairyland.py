@@ -66,7 +66,7 @@ def test_a_kids_route_grows_and_lives_anew_each_day_on_a_road_that_never_changes
           });
         }"""
     )
-    assert len(seen) == 5 and all(row[1:] == [True, True, True, True] for row in seen), seen
+    assert len(seen) == 6 and all(row[1:] == [True, True, True, True] for row in seen), seen
 
 
 @pytest.mark.django_db(transaction=True)
@@ -168,9 +168,9 @@ def test_a_plant_grows_only_in_a_biome_that_has_it_and_off_the_road(page: Page, 
     faults = page.evaluate(
         """() => ROUTES.filter(r => r.biomes && !r.of).flatMap(r => {
           const T = buildWorld(r, 5).T, m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion();
-          const k = new THREE.Vector3(), out = [];
+          const k = new THREE.Vector3(), out = [], set = new Set((r.things || []).map(thing => thing[0]));
           scenery.traverse(o => {
-            if (!o.isInstancedMesh || o.name !== 'plants') return;
+            if (!o.isInstancedMesh || o.name !== 'plants' || set.has(o.userData.kind)) return; // its own things: below
             const kind = o.userData.kind, room = FAIRY_PLANTS[kind].room || 0;
             for (let i = 0; i < o.count; i++) {
               o.getMatrixAt(i, m); m.decompose(p, q, k);
@@ -181,6 +181,47 @@ def test_a_plant_grows_only_in_a_biome_that_has_it_and_off_the_road(page: Page, 
             }
           });
           return out.slice(0, 5);
+        })"""
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
+def test_nothing_that_grows_or_stands_on_a_kids_route_is_drawn_over_its_road(page: Page, live_server):
+    """Each plant and each thing of its own by its shape as drawn: the rocks of a waterfall set beside one leg of a
+    serpentine covered half of the road over it (#814)."""
+    _page(page, live_server)
+    faults = page.evaluate(
+        """() => ROUTES.filter(r => r.biomes && !r.of).flatMap(r => {
+          const { T, fair } = buildWorld(r, 5), v = new THREE.Vector3(), m = new THREE.Matrix4();
+          const out = new Set(), half = r.width / 2;
+          const look = (kind, mesh, at) => {
+            const g = mesh.geometry, pos = g.attributes.position;
+            if (!g.boundingSphere) g.computeBoundingSphere();
+            const R = g.boundingSphere.radius * at.getMaxScaleOnAxis(), road = [];
+            v.copy(g.boundingSphere.center).applyMatrix4(at);
+            const n = routeNearest(T, v.x, v.z);
+            if (n.d > R + half) return;
+            for (let d = -R - 3; d <= R + 3; d += .5) road.push(sampleAt(T, n.s + d, {}));
+            for (let i = 0; i < pos.count; i++) {
+              v.fromBufferAttribute(pos, i).applyMatrix4(at);
+              const near = road.filter(p => Math.hypot(v.x - p.x, v.z - p.z) < half);
+              if (!near.some(p => v.y > p.y + .25 && v.y < p.y + 3.5)) continue;
+              out.add(r.id + ': ' + kind + ' at ' + Math.round(n.s) + ' m'); return;
+            }
+          };
+          scenery.updateMatrixWorld(true);
+          fair.chunks.forEach(c => c.meshes.forEach(o => {
+            if (!o.isInstancedMesh) { look(c.kind, o, o.matrixWorld); return; }
+            for (let i = 0; i < o.count; i++) {
+              o.getMatrixAt(i, m); look(c.kind, o, m.clone().premultiply(o.matrixWorld));
+            }
+          }));
+          fair.animals.filter(a => a.move === 'rest').forEach(a => {
+            a.g.position.set(a.x, a.y, a.z); a.g.rotation.y = a.dir; a.g.updateMatrixWorld(true);
+            a.g.traverse(o => { if (o.isMesh) look(a.kind, o, o.matrixWorld); });
+          });
+          return [...out];
         })"""
     )
     assert not faults, faults
@@ -219,7 +260,7 @@ def test_the_kids_scene_stands_as_it_should(page: Page, live_server):
                   if (Math.hypot(up.x, up.z) > .03) out.leant++;
                   if (Math.hypot(up.x, up.z) > .03 && Math.abs(up.x) > .02 && Math.abs(up.z) > .02) out.ways++;
                 }
-                if (def.face) {
+                if (def.face && !(r.things || []).some(thing => thing[0] === o.userData.kind)) { // nor one told how
                   // to the road's point nearest it, of all the route's: 16 m off, the coarse one was up to 58 degrees
                   // away (review, 2026-12-06)
                   const c = routeNearest(T, p.x, p.z).s, n = {};
@@ -274,7 +315,7 @@ def test_an_animal_is_there_one_ride_and_not_another_and_moves_its_way(page: Pag
           };
           const rides = [1, 2, 3, 4].map(there);
           // each moving one where its way has it now and a few seconds on; a flier high over the land
-          const faults = [], still = ['stand', 'sleep'];
+          const faults = [], still = ['stand', 'sleep', 'rest', 'sway', 'bob'];
           ROUTES.filter(x => x.biomes && !x.of).forEach(x => buildWorld(x, 3).fair.animals.forEach(a => {
             const p0 = FAIRY_MOVES[a.move](a, 0), what = x.id + ': ' + a.kind + ' ';
             // away from where it was at some time in three seconds: a bunny on a line of 8.7 m hopped to its end and
@@ -286,8 +327,10 @@ def test_an_animal_is_there_one_ride_and_not_another_and_moves_its_way(page: Pag
             if (a.move === 'fly' && p0.up < 5) faults.push(what + 'flew ' + p0.up.toFixed(1) + ' m up');
             if (a.move === 'swim' && a.y == null) faults.push(what + 'swam off its pond');
             // and none in a house -- an elf stood inside its mushroom house (2026-12-06)
-            const inside = (p, b) => Math.hypot(p.x - b.x, p.z - b.z) < b.r;
-            if (!a.def.fly && world.fair.bigs.some(b => [0, 1, 2, 3].some(t => inside(FAIRY_MOVES[a.move](a, t), b))))
+            const own = b => b.x === a.x && b.z === a.z; // a thing's own room
+            const inside = (p, b) => !own(b) && Math.hypot(p.x - b.x, p.z - b.z) < b.r;
+            const over = a.def.fly || a.def.lives === 'deep'; // it passes over them
+            if (!over && world.fair.bigs.some(b => [0, 1, 2, 3].some(t => inside(FAIRY_MOVES[a.move](a, t), b))))
               faults.push(what + 'in a house');
           }));
           return { differ: new Set(rides).size === rides.length, faults: faults.slice(0, 5) };
@@ -316,8 +359,10 @@ def test_butterflies_and_bees_go_from_flower_to_flower_over_the_grass(page: Page
             appHooks.taller = taller;
             const w = buildWorld(r, 3), plants = [];
             w.fair.chunks.forEach(c => {
-              const def = FAIRY_PLANTS[c.kind], b = fairyBounds(fairyModel(def.build)[0]), im = c.meshes[0];
-              if (def.trunk) return; // a tree: it flies among them
+              const def = FAIRY_PLANTS[c.kind], im = c.meshes[0];
+              // a tree: it flies among them; nor what stands in the sea, nor a bridge
+              if (!def || def.trunk || def.lives) return;
+              const b = fairyBounds(fairyModel(def.build)[0]);
               for (let i = 0; i < im.count; i++) {
                 im.getMatrixAt(i, M);
                 const [x, y, z] = [12, 13, 14].map(k => M.elements[k]), sc = Math.hypot(...M.elements.slice(0, 3));
@@ -542,7 +587,7 @@ def test_a_kids_route_runs_across_hills_and_where_its_land_is_flat_so_is_the_lan
     _page(page, live_server)
     relief = {rid: shape["relief"] for rid, shape in _generator().SHAPES.items()}
     seen = page.evaluate(
-        """(relief) => ROUTES.filter(r => r.biomes && !r.of).map(r => {
+        """(relief) => ROUTES.filter(r => relief[r.id]).map(r => {
           buildWorld(r, 7);
           const T = world.T, stand = world.fair.stand, o = {}, B = r.biomes, share = relief[r.id];
           const across = B.map(() => 0), rise = B.map(() => 0);
@@ -891,8 +936,8 @@ def test_every_kids_plant_lies_within_its_chunk_s_view_sphere(page: Page, live_s
               mid.set(c.x, c.y, c.z);
               c.meshes.forEach(o => {
                 const pos = o.geometry.attributes.position;
-                for (let j = 0; j < o.count; j++) {
-                  o.getMatrixAt(j, m);
+                for (let j = 0; j < (o.count || 1); j++) {
+                  if (o.isInstancedMesh) o.getMatrixAt(j, m); else { o.updateMatrixWorld(); m.copy(o.matrixWorld); }
                   for (let i = 0; i < pos.count; i++) {
                     const d = v.fromBufferAttribute(pos, i).applyMatrix4(m).distanceTo(mid) - c.R;
                     if (d > .01) past[o.userData.kind] = Math.max(past[o.userData.kind] || 0, +d.toFixed(1));

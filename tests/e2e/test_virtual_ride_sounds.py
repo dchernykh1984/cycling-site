@@ -656,6 +656,73 @@ def test_a_call_under_way_as_the_rider_comes_near_is_heard_from_where_it_has_got
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("route", ["sea-of-monsters", "sea-of-monsters-reverse"])
+def test_a_tunnel_is_heard_from_mouth_to_mouth_and_the_road_outside_it_as_its_land(page: Page, live_server, route: str):
+    """(#814) A tunnel in the rock, the one of glass under the sea and the rift under it sound from their mouths on, not
+    over the three hundred metres a meadow takes to turn into a wood; the same the other way round."""
+    _trainer_in_its_menu(page, live_server)
+    zones = page.evaluate("SOUND_TABLE.through")
+    ways = page.evaluate("id => buildTrack(ROUTES.find(r => r.id === id)).route.through", route)
+    stretches = [(zones[way["k"]], way["from"], way["to"]) for way in ways if way["k"] in zones]
+    stretches += [(zones["tube"], *way["tube"]) for way in ways if "tube" in way]
+    assert len(stretches) == 6, stretches
+    for zone, start, end in stretches:
+        places = [start - 30, start + 30, end - 30, end + 30]
+        assert [at.get(zone, 0) for at in page.evaluate(_ZONES, [route, places])] == [0, 1, 1, 0], (zone, start)
+    for at in page.evaluate(_ZONES, [route, list(range(0, 13370, 7))]):
+        assert min(at.values()) >= 0 and sum(at.values()) == pytest.approx(1, abs=0.01), at
+
+
+# the moments of a monster's leaps heard at a place on the road, or under the water there, as the site's clock runs
+# SECONDS on: [the sound, how high the monster is just before and just after its loudest, its gain, its rate, when it
+# began, whether it goes with the monster]
+_LEAPS_HEARD = """([which, m, under, seconds]) => {
+    const o = sampleAt(world.T, m, {}), M = world.fair.monsters[which], told = [], kept = soundShot;
+    const high = t => mnAt(M, t, [])[3], place = s => s.at({}).x;
+    camera.position.set(o.x, under ? -5 : o.y + 2, o.z);
+    soundShot = (name, p, gain, ref, s, rate, beat, call) => {
+        const t = call.at - world.fair.day / 1000 + (SOUND_TABLE.sounds[name].peak || 0) / rate;
+        if (beat) told.push([[name, high(t - .1), high(t + .1), gain, rate, call.at], s, place(s)]);
+    };
+    for (let i = 0; i < seconds * 10; i++) { siteAt += 100; fairyTick(world, fairyClock(world)); soundTick(); }
+    soundShot = kept;
+    return told.map(([heard, s, x]) => [...heard, place(s) !== x]);
+}"""
+
+
+def _by_the_monsters(page: Page, live_server) -> None:
+    _trainer_in_its_menu(page, live_server)
+    for _ in range(10):
+        page.locator("#musicVol").press("ArrowRight")
+    page.evaluate(_KITTY_TOWN.replace("flower-kitties", "sea-of-monsters"))
+    page.wait_for_function("phase === 'countdown'", polling=100)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_monster_is_heard_as_it_leaps_alike_on_every_page_and_lower_from_under_the_water(
+    page: Page, live_server, context: BrowserContext
+):
+    """(#814) The sounds are in step with what the monsters do: each moment of a leap once, its file's loudest as the
+    monster drawn breaks the water or the ground, its cry going with it; by the clock every rider shares."""
+    _by_the_monsters(page, live_server)
+    sea = page.evaluate(_LEAPS_HEARD, [0, 3896, False, 240])  # two of its rounds, two minutes each
+    assert sorted(name for name, *_ in sea) == ["sea-cry"] * 2 + ["sea-fall"] * 2 + ["sea-rise"] * 2, sea
+    for name, before, after, _, rate, _, goes in sea:
+        assert rate == 1 and goes == (name == "sea-cry"), sea
+        assert {"sea-rise": before < 0 < after, "sea-fall": before > 0 > after, "sea-cry": before > 0 < after}[name], (
+            sea
+        )
+    low = page.evaluate(_LEAPS_HEARD, [0, 3896, True, 120])
+    assert len(low) == 3 and {(gain, rate) for _, _, _, gain, rate, *_ in low} == {(0.6, 0.7)}, low
+    land = page.evaluate(_LEAPS_HEARD, [1, 5600, False, 140])
+    count = {name: sum(heard[0] == name for heard in land) for name in ("land-burst", "land-roar", "land-thud")}
+    assert count["land-burst"] == 4 and count["land-roar"] == 2 and count["land-thud"] > 6, land
+    other = context.new_page()
+    _by_the_monsters(other, live_server)
+    assert other.evaluate(_LEAPS_HEARD, [0, 3896, False, 240]) == sea
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_device_whose_link_drops_in_a_ride_is_heard_and_again_as_it_comes_back_bluetooth_or_ant(
     page: Page, live_server
 ):

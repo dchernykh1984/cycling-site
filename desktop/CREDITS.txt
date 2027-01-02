@@ -124,10 +124,12 @@ Sounds (the page's and the sounds pack's: public domain, CC0 or CC BY; tmp/tasks
   scripts/virtual_ride/sounds.py
 - The rest made by the site itself (scripts/virtual_ride/sound_synth.py, CC0): wind, leaves, bamboo knocking,
   fizz, drips, chimes, a dragon's wings and fire, a butterfly's wings and a snail's squelch to a thumb, a
-  volcano, a windmill, ice, a ride's moments, a rider's tyres
+  volcano, a windmill, ice, a monster's weight falling on the sea or the ground, a ride's moments, a rider's
+  tyres
 - CC-BY-3.0: https://creativecommons.org/licenses/by/3.0/ -- CC-BY-4.0: https://creativecommons.org/licenses/by/4.0/ -- CC0-1.0: https://creativecommons.org/publicdomain/zero/1.0/
 - Short nature soundscape, Lamington National Park, Australia.ogg, ssimple (CC-BY-3.0) -- https://commons.wikimedia.org/wiki/File:Short_nature_soundscape%2C_Lamington_National_Park%2C_Australia.ogg: australia.mp3
 - Bear with cubs, Denali National Park, National Park Service (LicenseRef-Public-Domain) -- https://www.nps.gov/subjects/sound/gallery.htm: baby-roar.mp3
+- Spotted bat, Yosemite National Park, National Park Service (LicenseRef-Public-Domain) -- https://www.nps.gov/subjects/sound/gallery.htm: bat.mp3
 - Bee sounds near Cologne, Germany - reinsamba.wav, reinsamba (CC-BY-3.0) -- https://commons.wikimedia.org/wiki/File:Bee_sounds_near_Cologne%2C_Germany_-_reinsamba.wav: bees.mp3, buzz-big.mp3, buzz.mp3
 - Walk in the rainforest.ogg, ezwa (PDSounds) (LicenseRef-Public-Domain) -- https://commons.wikimedia.org/wiki/File:Walk_in_the_rainforest.ogg: birds-forest.mp3, jungle.mp3
 - Hermit thrush, Yosemite National Park, National Park Service (LicenseRef-Public-Domain) -- https://www.nps.gov/subjects/sound/gallery.htm: birds-forest.mp3, thrush.mp3
@@ -138,6 +140,7 @@ Sounds (the page's and the sounds pack's: public domain, CC0 or CC BY; tmp/tasks
 - Yellowstone sound library - Mountain Bluebird - 001.mp3, NPS & MSU Acoustic Atlas, Yellowstone sound library (LicenseRef-Public-Domain) -- https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Mountain_Bluebird_-_001.mp3: birds-meadow.mp3, bluebird.mp3
 - Yellowstone sound library - Common Yellowthroat - 001.mp3, NPS & MSU Acoustic Atlas, Yellowstone sound library (LicenseRef-Public-Domain) -- https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Common_Yellowthroat_-_001.mp3: birds-meadow.mp3
 - Yellowstone sound library - Red-Winged Blackbird - 001.mp3, NPS & MSU Acoustic Atlas, Yellowstone sound library (LicenseRef-Public-Domain) -- https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Red-Winged_Blackbird_-_001.mp3: blackbird.mp3
+- Water bubbles chortling.ogg, stephan (PDSounds) (LicenseRef-Public-Domain) -- https://commons.wikimedia.org/wiki/File:Water_bubbles_chortling.ogg: bubbles.mp3, undersea.mp3
 - Herd of Ortalis ruficauda Guacharacas in Henri Pittier national park Venezuela.ogg, Bobjgalindo (CC-BY-4.0) -- https://commons.wikimedia.org/wiki/File:Herd_of_Ortalis_ruficauda_Guacharacas_in_Henri_Pittier_national_park_Venezuela.ogg: chachalaca.mp3, jungle.mp3
 - Fringilla coelebs song.ogg, Amada44 (CC-BY-3.0) -- https://commons.wikimedia.org/wiki/File:Fringilla_coelebs_song.ogg: chaffinch.mp3
 - Gurren einer Katze.ogg, Mattes (LicenseRef-Public-Domain) -- https://commons.wikimedia.org/wiki/File:Gurren_einer_Katze.ogg: chirrup.mp3
@@ -153,17 +156,20 @@ Sounds (the page's and the sounds pack's: public domain, CC0 or CC BY; tmp/tasks
 - Country night noise.ogg, hc (PDSounds) (LicenseRef-Public-Domain) -- https://commons.wikimedia.org/wiki/File:Country_night_noise.ogg: crickets.mp3
 - Green treefrog, Everglades National Park, National Park Service (LicenseRef-Public-Domain) -- https://www.nps.gov/subjects/sound/gallery.htm: croak.mp3
 - Corvus cornix.ogg, Oona Räisänen (Mysid) (LicenseRef-Public-Domain) -- https://commons.wikimedia.org/wiki/File:Corvus_cornix.ogg: crow.mp3
+- 161691 felixblume dolphin-screaming-underwater-in-caribbean-sea-mexico.wav, Felix Blume (CC0-1.0) -- https://commons.wikimedia.org/wiki/File:161691_felixblume_dolphin-screaming-underwater-in-caribbean-sea-mexico.wav: dolphin.mp3
 - Yellowstone sound library - Bald Eagle - 001.mp3, NPS & MSU Acoustic Atlas, Yellowstone sound library (LicenseRef-Public-Domain) -- https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Bald_Eagle_-_001.mp3: eagle-far.mp3
 - Bald eagle, Yellowstone National Park, National Park Service (LicenseRef-Public-Domain) -- https://www.nps.gov/subjects/sound/gallery.htm: eagle.mp3
 - Turdus merula 2.ogg, Oona Räisänen (Mysid) (LicenseRef-Public-Domain) -- https://commons.wikimedia.org/wiki/File:Turdus_merula_2.ogg: eurasian-blackbird.mp3, wood-birds.mp3
 - Eichelhäher ruf.ogg, Amada44 (CC-BY-3.0) -- https://commons.wikimedia.org/wiki/File:Eichelh%C3%A4her_ruf.ogg: eurasian-jay.mp3
 - Campfire sound ambience.ogg, Glaneur de sons (CC-BY-3.0) -- https://commons.wikimedia.org/wiki/File:Campfire_sound_ambience.ogg: fire-crackle.mp3
 - Northern flicker, Yosemite National Park, National Park Service (LicenseRef-Public-Domain) -- https://www.nps.gov/subjects/sound/gallery.htm: flicker.mp3
+- Original foghorn at East Brother Island Lighthouse.ogg, Elwood P. Dowd (CC0-1.0) -- https://commons.wikimedia.org/wiki/File:Original_foghorn_at_East_Brother_Island_Lighthouse.ogg: foghorn.mp3
 - Pseudacris triseriata chorus.wav, Dawn VanDeman (CC0-1.0) -- https://commons.wikimedia.org/wiki/File:Pseudacris_triseriata_chorus.wav: frogs.mp3
 - Yellowstone sound library - Beryl Spring - 001.mp3, NPS & MSU Acoustic Atlas, Yellowstone sound library (LicenseRef-Public-Domain) -- https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Beryl_Spring_-_001.mp3: fumarole.mp3, geyser-pool.mp3, hotspring.mp3
 - Yellowstone sound library - American Dipper & Canada Geese - 001.mp3, NPS & MSU Acoustic Atlas, Yellowstone sound library (LicenseRef-Public-Domain) -- https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_American_Dipper_%26_Canada_Geese_-_001.mp3: geese.mp3
 - Yellowstone sound library - Beehive Geyser - 001.mp3, NPS & MSU Acoustic Atlas, Yellowstone sound library (LicenseRef-Public-Domain) -- https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Beehive_Geyser_-_001.mp3: geyser-burst.mp3
 - Yellowstone sound library - Anemone Group - 001.mp3, NPS & MSU Acoustic Atlas, Yellowstone sound library (LicenseRef-Public-Domain) -- https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Anemone_Group_-_001.mp3: geysers.mp3
+- Herd of goats bleating.ogg, stephan (PDSounds) (LicenseRef-Public-Domain) -- https://commons.wikimedia.org/wiki/File:Herd_of_goats_bleating.ogg: goat.mp3
 - Bare-faced go-away Bird (Corythaixoides personata) (022A-WA03044X0032-0005M0).ogg, British Library (CC-BY-4.0) -- https://commons.wikimedia.org/wiki/File:Bare-faced_go-away_Bird_%28Corythaixoides_personata%29_%28022A-WA03044X0032-0005M0%29.ogg: goaway.mp3
 - Stridulation of Chorthippus albomarginatus.wav, Natural History Museum, London (CC-BY-3.0) -- https://commons.wikimedia.org/wiki/File:Stridulation_of_Chorthippus_albomarginatus.wav: grasshoppers.mp3
 - Parus major.ogg, Oona Räisänen (Mysid) (LicenseRef-Public-Domain) -- https://commons.wikimedia.org/wiki/File:Parus_major.ogg: great-tit.mp3
@@ -178,6 +184,10 @@ Sounds (the page's and the sounds pack's: public domain, CC0 or CC BY; tmp/tasks
 - Yellowstone sound library - Killdeer - 001.mp3, NPS & MSU Acoustic Atlas, Yellowstone sound library (LicenseRef-Public-Domain) -- https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Killdeer_-_001.mp3: killdeer.mp3
 - Grey-headed Kingfisher (Halcyon leucocephala) (022A-WA03044X0041-0008M0).ogg, British Library (CC-BY-4.0) -- https://commons.wikimedia.org/wiki/File:Grey-headed_Kingfisher_%28Halcyon_leucocephala%29_%28022A-WA03044X0041-0008M0%29.ogg: kingfisher.mp3
 - LaughingKookaburra.ogg, Kuco (LicenseRef-Public-Domain) -- https://commons.wikimedia.org/wiki/File:LaughingKookaburra.ogg: kookaburra.mp3
+- Avalanche, Denali National Park, National Park Service (LicenseRef-Public-Domain) -- https://www.nps.gov/subjects/sound/gallery.htm: land-burst.mp3, land-dig.mp3
+- Rockslide, Yosemite National Park, National Park Service (LicenseRef-Public-Domain) -- https://www.nps.gov/subjects/sound/gallery.htm: land-burst.mp3, pebbles.mp3
+- Bison, Yellowstone National Park, National Park Service (LicenseRef-Public-Domain) -- https://www.nps.gov/subjects/sound/gallery.htm: land-roar.mp3
+- American alligator, Everglades National Park, National Park Service (LicenseRef-Public-Domain) -- https://www.nps.gov/subjects/sound/gallery.htm: land-roar.mp3, sea-cry.mp3
 - Yellowstone sound library - Common Loon - 001.mp3, NPS & MSU Acoustic Atlas, Yellowstone sound library (LicenseRef-Public-Domain) -- https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Common_Loon_-_001.mp3: loon.mp3
 - Pica pica.ogg, Oona Räisänen (Mysid) (LicenseRef-Public-Domain) -- https://commons.wikimedia.org/wiki/File:Pica_pica.ogg: magpie.mp3
 - Yellowstone sound library - American Coots - 001.mp3, NPS & MSU Acoustic Atlas, Yellowstone sound library (LicenseRef-Public-Domain) -- https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_American_Coots_-_001.mp3: marsh.mp3
@@ -186,7 +196,6 @@ Sounds (the page's and the sounds pack's: public domain, CC0 or CC BY; tmp/tasks
 - Yellowstone sound library - Clark’s Nutcracker - 001.mp3, NPS & MSU Acoustic Atlas, Yellowstone sound library (LicenseRef-Public-Domain) -- https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Clark%E2%80%99s_Nutcracker_-_001.mp3: nutcracker.mp3
 - Spotted owl, Yosemite National Park, National Park Service (LicenseRef-Public-Domain) -- https://www.nps.gov/subjects/sound/gallery.htm: owl.mp3
 - Kea (Nestor notabilis) song.ogg, Department of Conservation, New Zealand (CC-BY-4.0) -- https://commons.wikimedia.org/wiki/File:Kea_%28Nestor_notabilis%29_song.ogg: parrot.mp3
-- Rockslide, Yosemite National Park, National Park Service (LicenseRef-Public-Domain) -- https://www.nps.gov/subjects/sound/gallery.htm: pebbles.mp3
 - Vocal-individuality-cues-in-the-African-penguin-(Spheniscus-demersus)-a-source-filter-theory-srep17255-s2.oga, Favaro L, Gamba M, Alfieri C, Pessani D, McElligott A (CC-BY-4.0) -- https://commons.wikimedia.org/wiki/File:Vocal-individuality-cues-in-the-African-penguin-%28Spheniscus-demersus%29-a-source-filter-theory-srep17255-s2.oga: penguin.mp3
 - Nature sounds ambience in a Dordogne pond.ogg, Glaneur de sons (CC-BY-3.0) -- https://commons.wikimedia.org/wiki/File:Nature_sounds_ambience_in_a_Dordogne_pond.ogg: pond-night.mp3
 - On a pebble beach.ogg, earthcalling (PDSounds) (LicenseRef-Public-Domain) -- https://commons.wikimedia.org/wiki/File:On_a_pebble_beach.ogg: pond.mp3, shingle.mp3
@@ -200,6 +209,8 @@ Sounds (the page's and the sounds pack's: public domain, CC0 or CC BY; tmp/tasks
 - Chickens, Minute Man National Historical Park, National Park Service (LicenseRef-Public-Domain) -- https://www.nps.gov/subjects/sound/gallery.htm: rooster.mp3
 - Royal Natal National Park dawn chorus (W1CDR0001146 BD3).ogg, British Library (CC-BY-4.0) -- https://commons.wikimedia.org/wiki/File:Royal_Natal_National_Park_dawn_chorus_%28W1CDR0001146_BD3%29.ogg: savanna.mp3
 - African Scops Owl (Otus senegalensis) (022A-WA03044X0041-0006M0).ogg, British Library (CC-BY-4.0) -- https://commons.wikimedia.org/wiki/File:African_Scops_Owl_%28Otus_senegalensis%29_%28022A-WA03044X0041-0006M0%29.ogg: scops-owl.mp3
+- Killer whales, Glacier Bay National Park, National Park Service (LicenseRef-Public-Domain) -- https://www.nps.gov/subjects/sound/gallery.htm: sea-cry.mp3
+- Bathtub water splashes.ogg, gradha (PDSounds) (LicenseRef-Public-Domain) -- https://commons.wikimedia.org/wiki/File:Bathtub_water_splashes.ogg: sea-fall.mp3, sea-rise.mp3, splash.mp3
 - Sheep bleating.ogg, earthcalling (PDSounds) (LicenseRef-Public-Domain) -- https://commons.wikimedia.org/wiki/File:Sheep_bleating.ogg: sheep.mp3
 - Waves.ogg, Dsw4 (LicenseRef-Public-Domain) -- https://commons.wikimedia.org/wiki/File:Waves.ogg: shingle.mp3, waves.mp3
 - Hedgehog O.ogg, Ullus (CC0-1.0) -- https://commons.wikimedia.org/wiki/File:Hedgehog_O.ogg: snuffle.mp3
@@ -209,8 +220,11 @@ Sounds (the page's and the sounds pack's: public domain, CC0 or CC BY; tmp/tasks
 - 184809 qubodup first-day-of-urban-spring-in-berlin-2013-04-14.flac, qubodup (CC0-1.0) -- https://commons.wikimedia.org/wiki/File:184809_qubodup_first-day-of-urban-spring-in-berlin-2013-04-14.flac: town.mp3
 - Elephant voice - trumpeting.ogg, தகவலுழவன் (CC0-1.0) -- https://commons.wikimedia.org/wiki/File:Elephant_voice_-_trumpeting.ogg: trumpet.mp3
 - Great Blue Turaco (Corythaeola cristata) (022A-WA03044X0043-0035M0).ogg, British Library (CC-BY-4.0) -- https://commons.wikimedia.org/wiki/File:Great_Blue_Turaco_%28Corythaeola_cristata%29_%28022A-WA03044X0043-0035M0%29.ogg: turaco.mp3
+- Light wind at the sea surface, underwater recording, Glacier Bay National Park, National Park Service, C. Gabriele (LicenseRef-Public-Domain) -- https://www.nps.gov/glba/learn/nature/soundclips.htm: undersea.mp3
 - Réveil des oiseaux.ogg, Joseph Sardin (CC0-1.0) -- https://commons.wikimedia.org/wiki/File:R%C3%A9veil_des_oiseaux.ogg: village-birds.mp3
 - Yellow-rumped warbler, Grand Teton National Park, National Park Service (LicenseRef-Public-Domain) -- https://www.nps.gov/subjects/sound/gallery.htm: warbler.mp3
+- Humpback whale contact calls, Glacier Bay National Park, National Park Service, C. Gabriele (LicenseRef-Public-Domain) -- https://www.nps.gov/glba/learn/nature/soundclips.htm: whale-moan.mp3
+- Humpback whale feeding call, Glacier Bay National Park, National Park Service, C. Gabriele (LicenseRef-Public-Domain) -- https://www.nps.gov/glba/learn/nature/soundclips.htm: whale.mp3
 - Segregation-of-information-about-emotional-arousal-and-valence-in-horse-whinnies-srep09989-s3.oga, Briefer E, Maigrot A, Mandel R, Freymond S, Bachmann I, Hillmann E (CC-BY-4.0) -- https://commons.wikimedia.org/wiki/File:Segregation-of-information-about-emotional-arousal-and-valence-in-horse-whinnies-srep09989-s3.oga: whinny.mp3
 - Birdsong mild sunny day.ogg, stephan (PDSounds) (LicenseRef-Public-Domain) -- https://commons.wikimedia.org/wiki/File:Birdsong_mild_sunny_day.ogg: wood-birds.mp3
 - 20090610 0 ambience.ogg, nille (PDSounds) (LicenseRef-Public-Domain) -- https://commons.wikimedia.org/wiki/File:20090610_0_ambience.ogg: wood-birds.mp3

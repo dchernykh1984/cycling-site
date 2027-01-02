@@ -83,6 +83,17 @@ def nps(file: str, title: str) -> dict:
     }
 
 
+def glacier_bay(path: str, title: str) -> dict:
+    """A hydrophone's clip of Glacier Bay: what lives and blows there, as it is heard under the water."""
+    return {
+        "url": "https://www.nps.gov/" + path,
+        "licence": PD,
+        "author": "National Park Service, C. Gabriele",
+        "page": "https://www.nps.gov/glba/learn/nature/soundclips.htm",
+        "title": title,
+    }
+
+
 SOURCES = {
     "sheep-field": commons("5/51/Corner_of_a_sheep_field_in_summer.ogg", PD, "earthcalling (PDSounds)"),
     "mediterranean": commons("9/96/Walking_in_a_mediterran.ogg", PD, "aldor (PDSounds)"),
@@ -213,6 +224,31 @@ SOURCES = {
     "chapel-bell": commons(
         "f/f5/Totenglocke_aus_der_Friedhofskapelle_am_Friedhof_2016.ogg", BY4, "Thirunavukkarasye-Raveendran"
     ),
+    # the Sea of Monsters (#814): under its water, on its rocks, and what its two monsters are made of
+    "under-water": glacier_bay(
+        "nps-audiovideo/audiovideo/0f9867d8-fcf7-40d1-b846-3f7fb8100eb7.mp3",
+        "Light wind at the sea surface, underwater recording, Glacier Bay National Park",
+    ),
+    "feeding-call": glacier_bay(
+        "nps-audiovideo/audiovideo/cde82ded-68b8-4c67-b6c3-9ab190908357.mp3",
+        "Humpback whale feeding call, Glacier Bay National Park",
+    ),
+    "whale-moo": glacier_bay(
+        "glba/learn/nature/upload/Humpback_whale_moo_etc_25Sep01-0840.mp3",
+        "Humpback whale contact calls, Glacier Bay National Park",
+    ),
+    "killer-whales": nps("nri-KillerWhaleGLBA.mp3", "Killer whales, Glacier Bay National Park"),
+    "alligator": nps("nri-AlligatorEVER1.mp3", "American alligator, Everglades National Park"),
+    "bison": nps("nri-BisonYELL.mp3", "Bison, Yellowstone National Park"),
+    "avalanche": nps("nri-AvalancheDENA.mp3", "Avalanche, Denali National Park"),
+    "spotted-bat": nps("nri-SpottedBatYOSE.mp3", "Spotted bat, Yosemite National Park"),
+    "dolphins": commons(
+        "5/5a/161691_felixblume_dolphin-screaming-underwater-in-caribbean-sea-mexico.wav", CC0, "Felix Blume"
+    ),
+    "goats": commons("b/bc/Herd_of_goats_bleating.ogg", PD, "stephan (PDSounds)"),
+    "sink-bubbles": commons("4/4b/Water_bubbles_chortling.ogg", PD, "stephan (PDSounds)"),
+    "bathtub": commons("8/83/Bathtub_water_splashes.ogg", PD, "gradha (PDSounds)"),
+    "foghorn": commons("1/14/Original_foghorn_at_East_Brother_Island_Lighthouse.ogg", CC0, "Elwood P. Dowd"),
 }
 
 # ---- how each sound is made ----
@@ -220,7 +256,7 @@ SOURCES = {
 #   "tyre" (stereo, a rider's tyre: as loud as it was made -- a bike's rustle to its buzz, one bike to another)
 # parts: [{src, at: seconds into the source (or "loud": its loudest stretch, "steady": its most even), dur, gain: dB,
 #          speed: times as fast (and as high), hp/lp: Hz, place: seconds into the sound, pan: -1..1 for a mono part}]
-# synth: a sound_synth maker's call, for what the site makes itself
+# synth: a sound_synth maker's call, for what the site makes itself -- or for one of its parts, in its "src"'s place
 
 
 def part(src: str, dur: float, at: float | str = "steady", **kw) -> dict:
@@ -475,6 +511,80 @@ SOUNDS: dict[str, dict[str, Any]] = {
     "eagle": {"kind": "call", "parts": [part("eagle-nps", 2.5, 0)]},
     "swallow": {"kind": "call", "parts": [part("swallow", 3, "loud")]},
     "snuffle": {"kind": "call", "parts": [part("hedgehog", 3, "loud")]},
+    # the Sea of Monsters (#814). Under its water: the sea's own hush as a hydrophone hears it, its hiss taken off as
+    # by the water over one's head, and bubbles going up here and there
+    "undersea": {
+        "kind": "bed",
+        "seconds": 30,
+        "parts": [
+            part("under-water", 30, 0.5, hp=60, lp=1300, pan=-0.6),
+            part("under-water", 30, 0.5, hp=60, lp=1300, pan=0.6, rotate=13),
+            part("sink-bubbles", 4, 32, place=3, hp=150, lp=1600, gain=-15, pan=-0.5, rise=0.3, fade=1),
+            part("sink-bubbles", 1.2, 39.3, place=10.5, hp=150, lp=1600, gain=-15, pan=0.2, rise=0.2, fade=0.4),
+            part("sink-bubbles", 3.5, 25, place=17, hp=150, lp=1300, gain=-16, pan=0.6, rise=0.3, fade=1),
+            part("sink-bubbles", 1.3, 7.9, place=24.5, hp=150, lp=1600, gain=-16, pan=-0.2, rise=0.2, fade=0.4),
+        ],
+    },
+    "whale": {"kind": "call", "parts": [part("feeding-call", 5.2, 0.8, hp=420, lp=5000, speed=0.8, fade=1)]},
+    "whale-moan": {"kind": "call", "parts": [part("whale-moo", 2.6, 24.5, hp=45, lp=1200, speed=0.7, fade=0.5)]},
+    "bubbles": {"kind": "call", "parts": [part("sink-bubbles", 3.4, 33, hp=120, lp=3500, fade=1.2)]},
+    "dolphin": {"kind": "call", "parts": [part("dolphins", 2.2, 11.4, hp=900, fade=0.3)]},
+    "goat": {"kind": "call", "parts": [part("goats", 1.5, 13.3, hp=180, fade=0.3)]},
+    # as the app's own draw it: a dolphin falling back into the sea, a whale's breath as its spout rises
+    "splash": {"kind": "call", "parts": [part("bathtub", 1.1, 3.5, speed=0.75, hp=120, fade=0.5)]},
+    "blow": {"kind": "call", "synth": lambda: synth.blow(46)},
+    "bat": {"kind": "call", "parts": [part("spotted-bat", 3, 1.5, hp=5000)]},
+    "foghorn": {"kind": "call", "parts": [part("foghorn", 4.5, 0.35, hp=70, lp=2500, fade=0.6)]},
+    # its monsters, each thirty metres tall: what is heard as the sea one breaks out of the water, calls on its way
+    # over the bridge and falls in again, and as the land one bursts out of the earth, roars and lands; "land-dig" all
+    # the while it tunnels
+    "sea-rise": {
+        "kind": "call",
+        "parts": [
+            {"synth": lambda: synth.splash(41, 4, boom=0.25, swell=0.9)},
+            part("bathtub", 2.6, 6.55, place=0.7, speed=0.5, gain=6, hp=60, fade=1),
+        ],
+    },
+    "sea-fall": {
+        "kind": "call",
+        "parts": [
+            {"synth": lambda: synth.splash(42, 5.5)},
+            part("bathtub", 2.6, 3.5, speed=0.38, gain=8, hp=40, fade=1),
+            part("bathtub", 3.6, 24.9, place=0.5, speed=0.45, gain=4, hp=60, fade=1.5),
+        ],
+    },
+    "sea-cry": {
+        "kind": "call",
+        "parts": [
+            part("killer-whales", 5, 3.6, speed=0.58, gain=14, hp=170, lp=4000, fade=1),
+            part("alligator", 2.9, 8.7, place=0.3, speed=0.85, gain=-2, hp=45, lp=900, fade=0.6),
+        ],
+    },
+    "land-burst": {
+        "kind": "call",
+        "parts": [
+            {"synth": lambda: synth.thud(43, 3, stones=1.0)},
+            part("avalanche", 3.6, 0.55, speed=0.8, gain=-4, hp=40, fade=1.5),
+            part("rockslide", 3.2, "loud", place=0.3, gain=-4, hp=120, fade=1),
+        ],
+    },
+    "land-roar": {
+        "kind": "call",
+        "parts": [
+            part("bison", 2.9, 0.85, speed=0.56, gain=-3, hp=50, lp=5000, fade=0.4),
+            part("alligator", 2.8, 15.2, speed=0.8, gain=4, hp=45, lp=1200, fade=0.5),
+        ],
+    },
+    "land-thud": {"kind": "call", "synth": lambda: synth.thud(44, 1.6, stones=0.35)},
+    "land-dig": {
+        "kind": "loop",
+        "seconds": 12,
+        "parts": [
+            part("avalanche", 6, 0.7, speed=0.75, lp=1400, gain=-4, fade=0.8),
+            part("avalanche", 6.8, 0.9, place=5.2, speed=0.68, lp=1400, gain=-4, rise=0.8),
+            {"synth": lambda: synth.rumble(45, 12), "gain": -3},
+        ],
+    },
     # a ride's moments, the site's own
     "beep": {"kind": "moment", "synth": lambda: synth.moment("beep")},
     "go": {"kind": "moment", "synth": lambda: synth.moment("go")},
@@ -604,6 +714,8 @@ def _rotate(x: np.ndarray, k: int, m: int = int(0.05 * RATE)) -> np.ndarray:
 
 def take_of(cache: Path, p: dict) -> np.ndarray:
     """A part's stretch of its source: as long as it is to sound at its speed, filtered, at its gain, turned round."""
+    if "synth" in p:
+        return np.asarray(p["synth"](), dtype=np.float64)[:, None] * 10 ** (p.get("gain", 0) / 20)
     take = pick(decode(fetch(cache, p["src"])), p["dur"] * p.get("speed", 1), p["at"])
     if p.get("speed", 1) != 1:
         take = soxr.resample(take, RATE * p["speed"], RATE)
@@ -627,7 +739,7 @@ def placed(p: dict, take: np.ndarray, stereo: bool) -> np.ndarray:
 
 
 def mixed(cache: Path, spec: dict) -> np.ndarray:
-    """A sound's parts laid where each goes, the last faded where it asks."""
+    """A sound's parts laid where each goes, each faded in over its "rise" and out over its "fade", where it asks."""
     stereo = spec["kind"] == "bed"
     parts = [(p, placed(p, take_of(cache, p), stereo)) for p in spec["parts"]]
     n = int(spec.get("seconds", 0) * RATE) or max(int(p.get("place", 0) * RATE) + len(t) for p, t in parts)
@@ -635,10 +747,11 @@ def mixed(cache: Path, spec: dict) -> np.ndarray:
     for p, take in parts:
         at = int(p.get("place", 0) * RATE)
         end = min(n, at + len(take))
-        out[at:end] += take[: end - at]
-        if p.get("fade"):
-            k = min(end - at, int(p["fade"] * RATE))
-            out[end - k : end] *= np.linspace(1, 0, k)[:, None] if stereo else np.linspace(1, 0, k)
+        rise, fade = (min(end - at, int(p.get(k, 0) * RATE)) for k in ("rise", "fade"))
+        loud = np.ones(end - at)
+        loud[:rise] *= np.linspace(0, 1, rise)
+        loud[end - at - fade :] *= np.linspace(1, 0, fade)
+        out[at:end] += take[: end - at] * (loud[:, None] if stereo else loud)
     return out
 
 
@@ -742,7 +855,7 @@ def table() -> dict:
 
 def credits_of(name: str) -> list[dict]:
     spec = SOUNDS[name]
-    return [] if "synth" in spec else [SOURCES[k] for k in dict.fromkeys(p["src"] for p in spec["parts"])]
+    return [SOURCES[k] for k in dict.fromkeys(p["src"] for p in spec.get("parts", []) if "src" in p)]
 
 
 def licence_of(name: str) -> str:
@@ -805,7 +918,8 @@ def write_app_credits(sounds: dict) -> None:
         "  scripts/virtual_ride/sounds.py",
         "- The rest made by the site itself (scripts/virtual_ride/sound_synth.py, CC0): wind, leaves, bamboo knocking,",
         "  fizz, drips, chimes, a dragon's wings and fire, a butterfly's wings and a snail's squelch to a thumb, a",
-        "  volcano, a windmill, ice, a ride's moments, a rider's tyres",
+        "  volcano, a windmill, ice, a monster's weight falling on the sea or the ground, a ride's moments, a rider's",
+        "  tyres",
         "- " + LICENCES,
     ]
     for key, files in uses.items():

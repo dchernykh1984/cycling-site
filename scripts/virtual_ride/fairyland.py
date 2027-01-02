@@ -476,6 +476,17 @@ def slug(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", re.sub(r"^the ", "", name.lower())).strip("-")
 
 
+def sign(route: dict, biome: dict, line, origin) -> tuple[float, dict]:
+    """A biome's sign, and how many metres along the route it stands."""
+    at = max(biome["m"] + SIGN_M, 30.0)  # the first past the start line, 20 m in, or it is no point
+    lat, lon = beside(line, origin, at, route["width"] / 2 + 2.5 + SIGN_OFF_M)  # past the shoulder's gravel
+    # told as ahead: it names the land the road goes into, not a thing on the side its post stands on
+    # (the maintainer, 2026-12-13: "on the right: the Dark Forest", the forest ahead)
+    post = {"id": slug(biome["name"]["en"]), "type": "signpost", "told": "ahead", "name": biome["name"]}
+    place = {"lat": round(lat, 6), "lon": round(lon, 6), "r": 3, "routes": [route["id"]]}
+    return at, post | place | {"icon": biome["icon"], "c": biome["sign"]}
+
+
 def main() -> None:
     text = MAP.read_text(encoding="utf-8")
     call = re.fullmatch(r"('use strict';\n(?:/\*.*?\*/\n)?)addMap\((\{.*\})\);\n", text, re.DOTALL)
@@ -483,9 +494,11 @@ def main() -> None:
         raise SystemExit(f"{MAP} is not one addMap() of the map's data")
     head, body = call.groups()
     data = json.loads(body)
-    lines, sights = {}, [s for s in data.get("landmarks", []) if s["type"] != "signpost"]
-    signs, order = [], {route["id"]: i for i, route in enumerate(data["routes"])}
-    for route in data["routes"]:
+    # a route with no shape here is laid by a script of its own, and its signs with it (sea_of_monsters.py)
+    routes = [route for route in data["routes"] if route["id"] in SHAPES]
+    sights = [s for s in data.get("landmarks", []) if s["type"] != "signpost" or s["routes"][0] not in SHAPES]
+    lines, signs, order = {}, [], {route["id"]: i for i, route in enumerate(routes)}
+    for route in routes:
         shape = SHAPES[route["id"]]
         line = loop(shape)
         lines[route["id"]] = (line, shape["origin"])
@@ -504,22 +517,9 @@ def main() -> None:
             [*(round(c, 6) for c in to_map(shape["origin"], cx, cy)), round(h, 1), round(a), round(b), round(bearing)]
             for cx, cy, h, a, b, bearing in hills(route, shape, line, avoid)
         ]
-        right = route["width"] / 2 + 2.5 + SIGN_OFF_M  # past the shoulder's gravel
         for biome in route["biomes"]:
-            at = max(biome["m"] + SIGN_M, 30.0)  # the first past the start line, 20 m in, or it is no point
-            lat, lon = beside(line, shape["origin"], at, right)
-            # told as ahead: it names the land the road goes into, not a thing on the side its post stands on
-            # (the maintainer, 2026-12-13: "on the right: the Dark Forest", the forest ahead)
-            sign = {"id": slug(biome["name"]["en"]), "type": "signpost", "told": "ahead", "name": biome["name"]}
-            sign |= {
-                "lat": round(lat, 6),
-                "lon": round(lon, 6),
-                "r": 3,
-                "routes": [route["id"]],
-                "icon": biome["icon"],
-                "c": biome["sign"],
-            }
-            signs.append(((order[route["id"]], at), sign))
+            at, post = sign(route, biome, line, shape["origin"])
+            signs.append(((order[route["id"]], at), post))
     placed, rest = [], []
     for sight in sights:
         if "at" in sight:
@@ -532,7 +532,7 @@ def main() -> None:
     # each route's sights in the order it passes them, as its menu lists them (js/menu.js): its pond was listed last
     data["landmarks"] = [sight for _, sight in sorted(signs + placed, key=lambda pair: pair[0])] + rest
     MAP.write_text(head + "addMap(" + dump(data) + ");\n", encoding="utf-8")
-    for route in data["routes"]:
+    for route in routes:
         line = lines[route["id"]][0]
         length = sum(math.dist(a, b) for a, b in zip(line, line[1:] + line[:1], strict=True))
         print(route["id"], len(route["pts"]), "points", round(length), "m")

@@ -22,6 +22,8 @@ const ROUTE_SHAPES = {
   "olympus": {"v":8,"fp":"1b43e709de98ce50de2346e96a0751f8c71525ce5accf40ff297e54a4c004ce0"},
   "polis": {"v":5,"fp":"fcdbbc102bf0fd2774abcd12f97ccd8b5ccda5141709c572ec9db65270e1106c"},
   "polis-reverse": {"v":2,"fp":"dfd4347903e792691c46a8ea8076192a0a45ea59baa9a729d07e801e73e9f858"},
+  "sea-of-monsters": {"v":1,"fp":"bc8def52ca053833c707eb5838f77d3234734b777068820ccce7cee85377066e"},
+  "sea-of-monsters-reverse": {"v":1,"fp":"0c230e187b9e1c299723aec88659d4bb08e9f14719a10e83cc3b4614a17299e5"},
   "shirokaya-shchel": {"v":5,"fp":"f53b495a0109ae2a747d729396e1b727d45f4b123080529786ec817ba3b33944"},
   "small-ring": {"v":1,"fp":"8266e944900d539bdd3547e2044f4e28d665e29da55c66cd558f30f9cc050072"},
   "sokol": {"v":3,"fp":"e98c26022a2ab587a7275c26466be3faa18576f2a109b239e6ac302df20cde0c"},

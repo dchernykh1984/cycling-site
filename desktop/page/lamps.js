@@ -23,9 +23,9 @@ const LIT_GROUND = new Set(['land', 'road', 'shoulders', 'fills', 'onward', 'onw
 const POOLS_AHEAD_M = 300;
 // A kids' route's lanterns, each route its own (the maintainer, 2026-12-13: beautiful ones, in the route's style): a
 // candy cane with a sweet for its light, a post with an iron cage and a flame in it by the dragons, a flower's bell
-// on its stem among the cats' flowers, a toadstool whose cap glows in Thumbelina's grass, a lamp post with a globe
-// round the world -- and on a kids' route that names none.
-export const LANTERNS = { 'candy-kingdom': 'candy', 'dragon-volcano': 'torch', 'flower-kitties': 'flower', thumbelina: 'toadstool', 'around-the-world': 'globe' };
+// on its stem among the cats' flowers, a toadstool whose cap glows in Thumbelina's grass, a ship's lantern on a post of
+// driftwood by the Sea of Monsters, a lamp post with a globe round the world -- and on a kids' route that names none.
+export const LANTERNS = { 'candy-kingdom': 'candy', 'dragon-volcano': 'torch', 'flower-kitties': 'flower', thumbelina: 'toadstool', 'sea-of-monsters': 'ship', 'around-the-world': 'globe' };
 export const lanternOf = id => LANTERNS[id] || 'globe';
 // What a lantern is made of, its foot at 0 on the road's level, the road towards +x, metres. Each part
 // [shape, colour, x, y, z, ...] -- 'post' [.., bottom radius, top radius, from, to], 'ball' [.., radius, squash],
@@ -58,6 +58,14 @@ export const LANTERN_LOOKS = {
     body: [['post', 0xf2ead8, 0, 0, 0, 0.2, 0.12, POST_DOWN, 2.32], ['post', 0xfff6e6, 0, 0, 0, 0.3, 0.14, 1.95, 2.05],
       ...Array.from({ length: 7 }, (_, i) => { const a = i * 2.4, r = i ? 0.18 + (i % 3) * 0.12 : 0; return ['ball', 0xffffff, Math.cos(a) * r, 2.3 + Math.sqrt(Math.max(0, 0.56 * 0.56 - r * r)) * 0.72, Math.sin(a) * r, 0.065, 0.6]; })],
     lit: [['ball', 0, 0, 2.3, 0, 0.56, 0.72, 0.5]],
+  },
+  ship: {
+    at: [0.55, 2.55], glow: [0xffcf6a, 0xffdf9c],
+    body: [['post', 0x9a8163, 0, 0, 0, 0.12, 0.08, POST_DOWN, 3.2], ['box', 0x9a8163, 0.3, 3, 0, 0.8, 0.09, 0.09], ['box', 0x86704f, 0.17, 2.82, 0, 0.42, 0.07, 0.07, 0.8],
+      ['post', 0xe8dcc0, 0, 0, 0, 0.11, 0.11, 2.3, 2.42], ['post', 0xe8dcc0, 0.55, 0, 0, 0.012, 0.012, 2.85, 2.97], // ropes: round the post, and the lantern's own
+      ['post', 0xc79a3c, 0.55, 0, 0, 0.15, 0.17, 2.3, 2.38], ['cone', 0xc79a3c, 0.55, 2.79, 0, 0.19, 0.15], ['post', 0xc79a3c, 0.55, 0, 0, 0.165, 0.165, 2.53, 2.56],
+      ...Array.from({ length: 6 }, (_, i) => ['box', 0xc79a3c, 0.55 + Math.cos(i * Math.PI / 3) * 0.155, 2.55, Math.sin(i * Math.PI / 3) * 0.155, 0.02, 0.36, 0.02])],
+    lit: [['ball', 0, 0.55, 2.54, 0, 0.135, 1.2]],
   },
   globe: {
     at: [0, 3.12], glow: [0xf4f1e6, 0xffe6b0],
