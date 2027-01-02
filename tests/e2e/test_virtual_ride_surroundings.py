@@ -1033,6 +1033,11 @@ def test_a_lay_by_lies_level_with_its_road_and_nothing_comes_up_through_it(page:
             const off = (halfAt(T, s) + past) * e.side;
             spots.push({ x: o.x + o.rx * off, z: o.z + o.rz * off, level: o.y + ROAD_LIFT_M, climb, s, top: -1e9 });
           }
+          // the road's own shoulder goes on past it: it ended 8 m off the asphalt, however wide the lay-by (review)
+          if (shoulderAt(T, s, e.side) - wide > .5) {
+            const off = (halfAt(T, s) + wide + .25) * e.side, x = o.x + o.rx * off, z = o.z + o.rz * off;
+            spots.push({ x, z, level: o.y + ROAD_LIFT_M, s, top: -1e9, past: true });
+          }
         }
         const cell = n => Math.floor(n / 4), box = new THREE.Box3();
         for (const q of spots) {
@@ -1063,8 +1068,16 @@ def test_a_lay_by_lies_level_with_its_road_and_nothing_comes_up_through_it(page:
           }
         });
         // level with the road within two metres along it: as far in as a tight bend's middle those come together
-        const bad = spots.filter(q => q.of !== 'grounds' || Math.abs(q.top - q.level) > .05 + q.climb), [q] = bad;
+        const off = q => q.of !== 'grounds' || Math.abs(q.top - q.level) > .05 + q.climb;
+        const bad = spots.filter(q => q.past ? !['shoulders', 'slab'].includes(q.of) : off(q)), [q] = bad;
         if (q) out.push(`${r.id}: ${q.of} ${(q.top - q.level).toFixed(2)} m over it at ${q.s} m, ${bad.length} places`);
+        // and a bush planted by the road stands off from its edge, not from the asphalt's
+        const bushes = [], grow = [['bush', 90, .5, 3]];
+        const plants = bays.map(({ from, to, side }) => ({ from, to, side, grow }));
+        roadPlants(T, { ...r, plants }, () => false, () => 0, bushes);
+        const inside = b => spots.some(q => !q.past && Math.hypot(q.x - b.x, q.z - b.z) < .5);
+        const within = bushes.filter(inside).length;
+        if (within || !bushes.length) out.push(`${r.id}: ${within} of ${bushes.length} bushes stand in a lay-by`);
         """,
     )
     assert not faults, faults
