@@ -127,6 +127,32 @@ def test_a_thing_of_blocks_and_a_ruin_are_built_by_their_data(page: Page, live_s
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_boat_lies_whole_on_its_bed_of_stones(page: Page, live_server):
+    # opposite the wall of icons on Polis's sea road (ticket 812)
+    _sights(page, live_server)
+    got = page.evaluate(
+        """() => {
+          const bed = [10.6, 3.6, .8, ['#8b7d68', '#a3937a'], '#4f4a44'], colours = ['#2f6fae', '#f2f0e8', '#e2b23c'];
+          const boat = sight({ type: 'boat', size: [8, 2.6, 1.2], colours, bed }), c = new THREE.Color();
+          const both = m => m.geometry.attributes.color && m.material.side === THREE.DoubleSide;
+          const [hull] = meshes(boat.G).filter(both);
+          const { position: p, color } = hull.geometry.attributes, wide = [0, 0], tones = new Set();
+          for (let i = 0; i < p.count; i++) {
+            const end = Math.abs(p.getX(i)) > 3.4 ? +(p.getX(i) > 0) : -1;
+            tones.add(c.fromArray(color.array, 3 * i).getHexString());
+            if (end >= 0) wide[end] = Math.max(wide[end], Math.abs(p.getZ(i)));
+          }
+          const low = new THREE.Box3().setFromObject(hull), deck = [-3, -1, 1, 3].map(x => boat.over(x, 0));
+          return { low: low.min.y - boat.G.position.y, bed: boat.over(0, 1.7), deck, wide, tones: [...tones] };
+        }"""
+    )
+    assert got["low"] == pytest.approx(0.8, abs=0.02) and got["bed"] == pytest.approx(0.8, abs=0.1), got
+    assert all(1.8 < y < 4 for y in got["deck"]), got  # no hole in it
+    assert got["wide"][0] > 0.9 > 0.7 > got["wide"][1], got  # its stern broad, its bow sharp
+    assert {"2f6fae", "f2f0e8", "e2b23c"} <= set(got["tones"]), got
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_church_s_yard_lies_over_the_land_of_a_slope(page: Page, live_server):
     # the land's cells are tens of metres across: under a yard laid level on a slope the land came up through its paving
     _sights(

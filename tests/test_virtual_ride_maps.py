@@ -78,6 +78,13 @@ def _along(route: dict, place) -> tuple[float, float]:
 # (left below nought) -- off the street photos and the satellite (ticket 812)
 CYPRUS = {
     "polis": {
+        "the church of Agia Marina": (7_345, 25),
+        "the church of Profitis Elias": (9_240, -99),
+        "the fishing boat on its stones": (12_734, -9),
+        "the awning by the sea": (12_748, -10),
+        "the wall of icons": (12_758, 8),
+        "the drinking water tap": (14_555, -6),
+        "the stone wayside shrine": (18_167, -7),
         "the chapel of Saint George": (19_750, 14),
         "the fountain by the chapel of Saint George": (19_770, -6),
         "the tank-house of Alevga": (23_815, 7),
@@ -536,6 +543,26 @@ class MapsTests(SimpleTestCase):
                     if edge["off"] < 0 or edge.get("past"):  # short of a dual road's other half, or beyond it
                         self.assertTrue(edge["side"] == -1 and "other" in route, (route["id"], edge))
 
+    def test_no_wall_fence_or_post_along_a_line_of_its_own_stands_on_a_route_s_asphalt(self):
+        # the churchyard's wall of Agia Marina began on the road's axis, in the lane of one riding the other way (#812)
+        stood = 0
+        for route in _routes():
+            for edge in route.get("edges", []):
+                if "pts" not in edge or edge["k"] not in ("wall", "fence", "hedge", "posts", "rail"):
+                    continue
+                (lat, lon), stood = edge["pts"][0], stood + 1
+                kx = 111320 * math.cos(math.radians(lat))
+                line, road = ([((p[1] - lon) * kx, (p[0] - lat) * 111195) for p in row["pts"]] for row in (edge, route))
+                reach = sum(math.dist(a, b) for a, b in itertools.pairwise(line)) + 60
+                near = [(k, a, b) for k, (a, b) in enumerate(itertools.pairwise(road)) if math.hypot(*a) < reach]
+                for a, b in itertools.pairwise(line):
+                    n = math.ceil(math.dist(a, b)) or 1
+                    for x, y in ((a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n) for i in range(n + 1)):
+                        off, k = min(((_off((x, y), c, d), k) for k, c, d in near), default=(math.inf, 0))
+                        wide = next((w for r0, r1, w, *_ in route.get("narrow", []) if r0 <= k <= r1), route["width"])
+                        self.assertGreater(off, wide / 2, (route["id"], edge["k"], edge["pts"][0]))
+        self.assertGreater(stood, 100)
+
     def test_an_edge_says_what_its_kind_is_drawn_by(self):
         def named(what: str) -> set[str]:
             body = re.findall(rf"\b{what} = {{\n(.*?)^}};", _roadside(), re.M | re.S)[0]
@@ -913,14 +940,18 @@ class MapsTests(SimpleTestCase):
         self.assertGreater(sum(near(grove["pts"][0]) for grove in route["groves"]), 700)
 
     def test_what_a_rider_passes_on_cyprus_stands_where_its_photos_show_it(self):
-        """The chapel of Polis' first climb stood 6 m too near the road, and nothing stood of the abandoned Alevga."""
+        """The chapel of Polis' first climb stood 6 m too near the road, the wall of icons 5.4 km from its place,
+        and nothing stood of the abandoned Alevga."""
         sights = {sight["name"]["en"]: sight for sight in trainer_page.maps()["cyprus"]["landmarks"]}
         routes = {route["id"]: route for route in _routes() if route["id"] in CYPRUS}
         for name, passed in CYPRUS.items():
             for what, (metre, off) in passed.items():
                 with self.subTest(what):
-                    at, aside = _along(routes[name], (sights[what]["lat"], sights[what]["lon"]))
+                    place = sights[what]["lat"], sights[what]["lon"]
+                    at, aside = _along(routes[name], place)
                     self.assertTrue(abs(at - metre) < 25 and abs(aside - off) < 2.5, (at, aside))
+                    on = [road for road in routes[name]["roads"] if abs(_along(road, place)[1]) < road["w"] / 2]
+                    self.assertFalse(on, "it stands on a road that meets the route")
         ruins = [b["pts"][0] for b in routes["polis"]["buildings"] if b.get("kind") == "ruin"]
         ruins = [_along(routes["polis"], place)[0] for place in ruins]
         self.assertTrue(len(ruins) >= 10 and 23_600 < min(ruins) and max(ruins) < 24_200, ruins)
