@@ -19,7 +19,8 @@ export class Pace {
 
   frame(now, riding) {
     const gap = now - this.#last; this.#last = now;
-    if (!riding) this.#early = EARLY;
+    // another ride, or this one after a pause, is looked at anew; a step not judged yet is taken back
+    if (!riding) { this.#early = EARLY; this.#rest = 0; if (this.#before) { this.step--; this.#before = 0; } }
     // a look begins past a ride's first frames: the world built before them, each thing in it drawn for the first time
     if (!riding || this.#early-- > 0 || now < this.#rest) { this.#since = now; this.#gaps = []; return; }
     this.#gaps.push(gap);

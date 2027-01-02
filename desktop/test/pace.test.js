@@ -49,3 +49,13 @@ test('a step hidden by a dearer place come to meanwhile is tried again a minute 
   dear = 1;
   assert.deepEqual(begun(new Pace(), 120, takes), [0, 1, 0, 1, 2]);
 });
+
+test('a ride is looked at anew, whatever the one before it or a pause left: a step not judged yet, or a minute\'s rest', () => {
+  const pace = new Pace();
+  assert.deepEqual(ridden(pace, 5, () => 60), [0, 1]);
+  pace.frame(5500, false);
+  assert.equal(pace.step, 0);
+  assert.deepEqual(ridden(pace, 12, () => 60, 6000), [0, 1, 0]); // at rest from here
+  pace.frame(18500, false);
+  assert.deepEqual(ridden(pace, 12, step => [90, 40][step], 19000), [0, 1]);
+});
