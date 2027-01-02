@@ -1,6 +1,7 @@
 """A ride's views switched (js/camera.js; the maintainer, 2026-12-06): the camera flies from where it was to where the
 new view keeps it, eased over VIEW_FLY_S, a view from behind trailing its place as it always does -- put at its place
-without its trailing, it fell back after the cut, read as a jerk toward the rider and away again."""
+without its trailing, it fell back after the cut, read as a jerk toward the rider and away again. And what stands nearer
+in any of them hides what is farther, by either way a browser keeps depth."""
 
 import itertools
 
@@ -149,3 +150,39 @@ def test_the_steady_first_person_holds_the_camera_still_at_the_eyes_as_the_swayi
     # swaying: some millimetres off the eyes and a third of a degree of roll at the pedals' beat; steady: none
     assert worst[0] > 0.003 and worst[1] > 0.003 and worst[2] > 0.003, worst
     assert worst[3] < 1e-4 and worst[4] < 1e-3 and worst[5] < 1e-9, worst
+
+
+# two sheets across the view, the second a little farther, drawn into the ride's own picture, either of them first: is
+# the nearer one seen in its middle, 20 m off, 2 km and 40 km
+_SHEETS = """() => {
+  const sheet = (z, colour, order) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(-z, -z), new THREE.MeshBasicMaterial({ color: colour }));
+    m.position.z = z; m.renderOrder = order; return m;
+  };
+  const px = new Uint8Array(4), eye = new THREE.PerspectiveCamera(60, 1, camera.near, camera.far);
+  const seen = [[20, .01], [2000, .1], [40000, 3]].flatMap(([far, gap]) => [[0, 1], [1, 0]].map(([first, second]) => {
+    const two = new THREE.Scene(); two.add(sheet(-far, 0xff0000, first), sheet(-far - gap, 0x00ff00, second));
+    renderer.setRenderTarget(rt); renderer.render(two, eye);
+    renderer.readRenderTargetPixels(rt, rt.width >> 1, rt.height >> 1, 1, 1, px);
+    renderer.setRenderTarget(null); return px[0] > 200 && px[1] < 50;
+  }));
+  const { reversedDepthBuffer: turned, logarithmicDepthBuffer: log } = renderer.capabilities;
+  return { seen, ways: [turned, log], float: rt.depthTexture.type === THREE.FloatType };
+}"""
+
+
+@pytest.mark.parametrize("reversible", [True, False])
+@pytest.mark.django_db(transaction=True)
+def test_what_is_nearer_hides_what_is_farther_by_either_depth_a_browser_has(page: Page, live_server, reversible):
+    # the logarithmic depth is written by each pixel's shader: a card drew all a hill hides, three frames' time for one
+    # (2027-01-02). The reversed one needs EXT_clip_control; a browser without it keeps the logarithmic one
+    if not reversible:
+        page.add_init_script("""const was = WebGL2RenderingContext.prototype.getExtension;
+          WebGL2RenderingContext.prototype.getExtension = function (name) {
+            return name === 'EXT_clip_control' ? null : was.call(this, name);
+          };""")
+    _trainer_in_its_menu(page, live_server)
+    drawn = page.evaluate(_SHEETS)
+    assert drawn["seen"] == [True] * 6, drawn
+    assert sum(drawn["ways"]) == 1 and (reversible or drawn["ways"] == [False, True]), drawn
+    assert drawn["float"], drawn  # the drivers here keep 32 bits whatever is asked, a card with 24 loses the far sheets

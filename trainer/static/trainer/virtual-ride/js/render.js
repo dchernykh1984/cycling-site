@@ -9,7 +9,10 @@ const look = Object.assign({}, LOOKS.bodycam);
 
 function initGL() {
   const canvas = $('#gl');
-  renderer = newRenderer({ canvas, antialias: false, logarithmicDepthBuffer: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+  // the depth reversed, in floating point (rt below), where the browser has EXT_clip_control; the logarithmic one, as fine far
+  // off, where it has not. That one every pixel's shader writes, so the card drew whole what something nearer hides: a frame
+  // of the Cosmostation on a 5K screen took it 91 ms, and takes 28 (M1 Pro, the app on high, 2027-01-02)
+  renderer = newRenderer({ canvas, antialias: false, reversedDepthBuffer: true, logarithmicDepthBuffer: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(90, 1, .15, 120000);
@@ -59,7 +62,9 @@ function onResize() {
   const v = new THREE.Vector2(); renderer.getDrawingBufferSize(v);
   if (rt) rt.dispose();
   const opts = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
-  rt = new THREE.WebGLRenderTarget(v.x, v.y, Object.assign({ samples: 4 }, opts)); // multisampled, as r128's WebGLMultisampleRenderTarget
+  // multisampled, as r128's WebGLMultisampleRenderTarget; its depth is nobody's once the frame is drawn, so it is not kept
+  const depth = { depthTexture: new THREE.DepthTexture(v.x, v.y, THREE.FloatType), resolveDepthBuffer: false, storeMultisampledDepthBuffer: false };
+  rt = new THREE.WebGLRenderTarget(v.x, v.y, Object.assign({ samples: 4 }, depth, opts));
   postMat.uniforms.uRes.value.set(v.x, v.y);
   bars.position.set(0, -.36 - (w < h ? .04 : 0), -.5);
   drawProfileBase();

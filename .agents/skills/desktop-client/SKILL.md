@@ -327,6 +327,13 @@ worked out anew every 40 m.
   triangles (the maintainer, 2026-12-19). And what is drawn as flat squares -- a baked tree on high -- shows its squares
   under a real light, the lamps' or the headlight's beam: it takes the pools' light on its colour instead. A bush or a
   vine, low enough to stand in the beam, keeps the headlight's (`beam`): one at the road's edge stood black on lit ground.
+- The scene's depth is kept reversed, in floating point, where the browser has `EXT_clip_control`, and logarithmic where it
+  has not (`js/render.js`; 2027-01-02): a logarithmic depth is written by each pixel's shader, and the card then draws whole
+  all that something nearer hides -- up to three times a frame's work where the land lies behind itself. So no shader writes
+  `gl_FragDepth`; a target the scene is drawn into takes a `depthTexture` of `FloatType`; a projected point's z runs from 1
+  at the eye to 0 far off, so whether it is behind is asked of the view's z; and a frustum made of the camera's matrices is
+  told `camera.reversedDepth`. What a frame costs the card, `EXT_disjoint_timer_query_webgl2` says in the app: hide one thing
+  after another and time the same frame.
 - The sun's shadows follow the sun a little every frame (`shadows.js` `between`; the maintainer, 2026-12-18): the sky
   sets the sun every two seconds, and the light goes from its last setting to the newest over the time between them,
   one step behind. Set in steps, every shadow jumped each time; held for a degree and let go, a setting sun's shadows
