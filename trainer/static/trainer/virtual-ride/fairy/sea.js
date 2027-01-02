@@ -261,7 +261,7 @@ function seaGlass(fair, grp, p) {
   [[p.from, 1], [p.to, -1]].forEach(([s, way]) => seaPiece(fair, grp, 'glass', 1500, seaKit(k => {
     const o = sampleAt(T, s, {}), ry = Math.atan2(o.tx, o.tz);
     [[6.1, .95, 0x9a9486, 0], [5.5, .55, 0xcfc6b0, way * -.5]].forEach(([R, r, c, d]) => k.torus(R, r, c, o.x + o.tx * d, o.y - .2, o.z + o.tz * d, Math.PI, 0, ry, 0, 16));
-    [-1, 1].forEach(d => { const [x, y, z] = at(s, d * 6.1, -.5); k.cyl(1.25, 1.1, 1.6, 0x857f72, x, y - 1, z, 9); [[.5, 1, 0xff7a8a], [-.6, 1.3, 0xffb02e], [.1, 2.3, 0xd06cf0]].forEach(([e, v, c], i) => { const q = at(s - way * .95, d * (6.1 + e), v); k.ball(.3, c, ...q, 1.2, .9, .8, 6); }); k.glow(() => k.ball(.32, 0xbff6ff, ...at(s - way * .6, d * 6.1, 7.2 - 2.4), 1, 1, 1, 8)); });
+    [-1, 1].forEach(d => { const [x, y, z] = at(s, d * 6.1, -.5); k.cyl(1.25, 1.1, 1.6, 0x857f72, x, y - 1, z, 9); [[.5, 1, 0xff7a8a], [-.6, 1.3, 0xffb02e], [.1, 2.3, 0xd06cf0]].forEach(([e, v, c], i) => { const q = at(s - way * .95, d * (6.1 + e), v); k.ball(.3, c, ...q, 1.2, .9, .8, 6); }); k.glow(() => k.ball(.32, 0xbff6ff, ...at(s, d * 5.6, 4.35), 1, 1, 1, 8)); });
     for (let i = 0; i < 5; i++) { const a = .5 + i * .535, q = at(s - way * 1.05, Math.cos(a) * 6.2, -.2 + Math.sin(a) * 6.2); k.ball(.34, [0xffe0a8, 0xff9ab0, 0xffffff][i % 3], ...q, 1, 1, .6, 7); }
   }, mats)));
   seaUnder(fair, grp, p);
