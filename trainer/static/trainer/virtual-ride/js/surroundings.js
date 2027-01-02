@@ -394,7 +394,11 @@ function levelRoads(T, roads, ground, cuts) {
     }
     l.loose = q.map((p, i) => [[p.x, p.z], edge(i, -1), edge(i, 1)].some(e => onYard(...e)));
     l.loose.forEach((on, i) => { if (on) { held[i] = ground(q[i].x, q[i].z) + lift; l.tilt[i] = 0; } });
-    for (const i of [0, n - 1]) held[i] = held[i] ?? ground(q[i].x, q[i].z) + lift; // an end that meets nothing comes out on its land, not over it
+    // an end that meets nothing comes out on its land, not over it -- but for one cut short just past a road it meets, by a step 3 m high
+    for (const [i, j] of [[0, held.findIndex(y => y != null)], [n - 1, n - 1 - [...held].reverse().findIndex(y => y != null)]]) if (held[i] == null) {
+      const y = ground(q[i].x, q[i].z) + lift, most = DIRT_STEEP * Math.abs(cum[i] - cum[j]);
+      held[i] = held[j] == null ? y : clamp(y, held[j] - most, held[j] + most);
+    }
     // its land's height so far along it, past its ends straight on
     const land = q.map((p, i) => held[i] ?? ground(p.x, p.z)), past = (i, j, d) => { const D = Math.hypot(q[i].x - q[j].x, q[i].z - q[j].z) || 1; return ground(q[i].x + (q[i].x - q[j].x) / D * d, q[i].z + (q[i].z - q[j].z) / D * d); };
     const height = d => {
@@ -411,11 +415,11 @@ function levelRoads(T, roads, ground, cuts) {
     l.ys = held.map((y, i) => y ?? clamp((over[i] + under[i]) / 2, low[i], high[i]));
     q.forEach((p, i) => { if (held[i] == null && !cuts(p.x, p.z)) for (const k of [-1, 0, 1]) l.ys[i] = Math.max(l.ys[i], ground(...edge(i, k)) + lift); });
   }
+  levels.at = (x, z) => laid(x, z, 0); // the height of the levelled road (x, z) lies on, else null
   return levels;
 }
 // The fine land (js/land.js) cut down to the roads levelled into it: where a triangle of it rises over the road or SIDE_CLEAR_M beside,
 // those of its corners that stand higher than the road come down to it, as far as it takes for the triangle to lie under the road's edge --
-  levels.at = (x, z) => laid(x, z, 0); // the height of the levelled road (x, z) lies on, else null
 // all three down as far, as under a road going on past a turn, the road ran on a dam in a ditch of its own. No corner shared with a
 // coarse cell, which would open a slit
 const SIDE_CLEAR_M = .5, SIDE_CUT_M = 2.5;
@@ -436,10 +440,6 @@ function cutToLevels(T, fine, x0, z0, x1, z1) {
       down(x, z, ys[i] + (ys[i + 1] - ys[i]) * f + (tilt[i] + (tilt[i + 1] - tilt[i]) * f) * clamp(2 * off / r.w, -1, 1) - .1);
     }
   }
-  // and to a lay-by: a slope right behind one came up through its outer metres, 1.1 m high by Medeu's 11.13 km (2027-01-02)
-  for (const e of T.route.edges || []) if (e.k === 'layby') for (let s = routeAt(T, e.from); s < routeAt(T, e.to); s++) {
-    const o = sampleAt(T, s, {}), half = halfAt(T, s), wide = laybyAt(T, s, e.side) + SIDE_CLEAR_M, n = Math.ceil(wide);
-    for (let k = 0; k <= n; k++) { const off = (half + wide * k / n) * e.side; down(o.x + o.rx * off, o.z + o.rz * off, o.y - .1); }
   // at the fine land's border, where a corner shared with a coarse cell is not cut, the road lies over what is left
   for (const { r, q, ys, tilt, loose, yard, lift } of T.levels.values()) if (!r.c && !yard) for (let i = 0; i + 1 < q.length; i++) {
     if (loose[i] || loose[i + 1]) continue;
@@ -450,6 +450,10 @@ function cutToLevels(T, fine, x0, z0, x1, z1) {
     }
     ys[i] += up; ys[i + 1] += up;
   }
+  // and to a lay-by: a slope right behind one came up through its outer metres, 1.1 m high by Medeu's 11.13 km (2027-01-02)
+  for (const e of T.route.edges || []) if (e.k === 'layby') for (let s = routeAt(T, e.from); s < routeAt(T, e.to); s++) {
+    const o = sampleAt(T, s, {}), half = halfAt(T, s), wide = laybyAt(T, s, e.side) + SIDE_CLEAR_M, n = Math.ceil(wide);
+    for (let k = 0; k <= n; k++) { const off = (half + wide * k / n) * e.side; down(o.x + o.rx * off, o.z + o.rz * off, o.y - .1); }
   }
 }
 // A dirt road as the pieces of it a road can lie on (DIRT_STEEP, DIRT_TILT), none left shorter than DIRT_LEAST_M; any other road whole
