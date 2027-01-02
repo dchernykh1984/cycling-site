@@ -521,7 +521,8 @@ def test_the_lower_mudflow_dam_lets_a_lane_through_on_either_side_of_its_middle_
 @pytest.mark.django_db(transaction=True)
 def test_a_dam_the_land_s_heights_know_lies_on_them_and_hangs_nowhere(page: Page, live_server):
     """Its faces come down into the land all round. Medeu's stood 150 m over a slope the land's heights had already, and
-    its lower edge hung 80 m in the air over the gorge, black from beneath (the maintainer's ride, #802)."""
+    its lower edge hung 80 m in the air over the gorge, black from beneath (the maintainer's ride, #802). Its stair and
+    terraces lie on them."""
     check = """
     if (!lm.terraces || T.route.id !== 'medeu') return false; // other routes see it past the edge of their land
     G.updateMatrixWorld(true);
@@ -535,6 +536,16 @@ def test_a_dam_the_land_s_heights_know_lies_on_them_and_hangs_nowhere(page: Page
     const { ground } = scenery.children.find(m => m.name === 'land').userData;
     const over = Math.max(...rim.map(i => place(i).y - ground(at.x, at.z)));
     if (over > 1) out.push('its edge hangs ' + over.toFixed(1) + ' m over the land');
+    // its crest's road, stair and terraces lie on it
+    const face = surfaceOf([...Array(q.count).keys()].flatMap(i => place(i).toArray()), I);
+    const stands = G.children.filter(o => o !== sheet).map(o => {
+      const v = o.geometry.attributes.position, rows = [...Array(v.count).keys()];
+      return Math.max(...rows.map(i => {
+        at.fromBufferAttribute(v, i).applyMatrix4(o.matrixWorld);
+        return at.y - Math.max(face(at.x, at.z) ?? -Infinity, ground(at.x, at.z));
+      }));
+    });
+    if (stands.length < 10 || Math.max(...stands) > 4) out.push('over it: ' + stands.map(y => y.toFixed(1)).join(' '));
     """
     _check(page, live_server, "dam", check)
 
