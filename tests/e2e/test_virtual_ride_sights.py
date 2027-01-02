@@ -557,3 +557,30 @@ def test_a_cable_car_s_station_stands_in_the_land_clear_of_the_road_and_takes_it
     if (!seen) out.push('no cabin comes to it');
     """
     _check(page, live_server, "cablecar", check)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_rink_over_medeu_shows_its_front_to_the_riders_coming_up(page: Page, live_server):
+    """A plain grey oval before (#802): its tower bears the rink's name to them, over the wall the panel; a gallery
+    before it, seven masts round it, all clear of the road and down in the land."""
+    check = """
+    if (T.route.id !== 'medeu') return false;
+    const low = lowOver(T, G); if (low) out.push(low);
+    const { ground } = scenery.children.find(m => m.name === 'land').userData, at = new THREE.Vector3();
+    const o = sampleAt(T, 12618, {}), names = G.children.filter(m => m.material?.userData.printed);
+    const seen = names.some(m => {
+      const face = new THREE.Vector3(0, 0, 1).applyQuaternion(m.getWorldQuaternion(new THREE.Quaternion()));
+      m.getWorldPosition(at); const d = Math.hypot(o.x - at.x, o.z - at.z);
+      return at.y > o.y + 30 && (face.x * (o.x - at.x) + face.z * (o.z - at.z)) / d > .8;
+    });
+    if (!seen) out.push('its name is not seen from 12618 m');
+    const front = G.children.find(m => m.name === 'front'), q = front.geometry.attributes.position, by = new Map();
+    for (let i = 0; i < q.count; i++) { // the lowest corner over each place: its foot, or the panel's, on its blocks
+      front.localToWorld(at.fromBufferAttribute(q, i)); const k = at.x.toFixed(1) + ' ' + at.z.toFixed(1);
+      by.set(k, Math.min(by.get(k) ?? Infinity, at.y - ground(at.x, at.z)));
+    }
+    const over = [...by.values()].filter(y => y > -.3 && y < 10);
+    if (over.length) out.push('its front ends ' + Math.max(...over).toFixed(1) + ' m over the land');
+    if (lm.masts.length !== 7) out.push(lm.masts.length + ' masts');
+    """
+    _check(page, live_server, "rink", check)
