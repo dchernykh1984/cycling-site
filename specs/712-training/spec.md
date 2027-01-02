@@ -454,8 +454,8 @@ gone from the ride; the bike's gears stay in its settings.
 - **FR-712-065**: intervals.icu is asked as the ride's reads are now (`trainer.intervals._allowed`): the week's rides at
   most once in 10 minutes for a member, each year of the history at most once an hour from when it was read (so one run
   of the button reads every year, and a second run within the hour reads none twice: a year is told as it was left,
-  nothing new in it); a refused read says the most the wait can be (the
-  window's length) and Training shows what it already has.
+  nothing new in it) and by one request at a time -- another part opened as it is read asks again until it is there --;
+  a refused read says the most the wait can be (the window's length) and Training shows what it already has.
 
 ### Progress
 

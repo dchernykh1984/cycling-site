@@ -149,17 +149,19 @@ class SyncTests(ApiTestMixin, TestCase):
     @mock.patch("trainer.intervals.requests.request")
     def test_a_year_whose_read_fails_is_read_by_who_asks_next_be_it_while_that_read_goes_on(self, request):
         # (review) held for the hour as its read began, the failed year stopped the run; another part of Training opened
-        # meanwhile passed it by, and the history was told as read without it (#834 review)
+        # meanwhile passed it by, and the history was told as read without it; each one opened so held one more of the
+        # site's few threads till intervals.icu answered (#834 review)
         year, meanwhile = self.start.year - 2, []
 
         def times_out(method, url, **kwargs):
             request.side_effect = self.route
-            meanwhile.append(self.post(f"{API}/sync/year/{year}", {}, user=self.member).json())
+            meanwhile.append(self.post(f"{API}/sync/year/{year}", {}, user=self.member).status_code)
             raise requests.ConnectionError("intervals.icu is down")
 
         request.side_effect = times_out
         assert self.post(f"{API}/sync/year/{year}", {}, user=self.member).status_code == 503
-        assert [found["came"] for found in meanwhile] == [1]
+        assert meanwhile == [429] and request.call_count == 1
+        assert self.post(f"{API}/sync/year/{year}", {}, user=self.member).json()["came"] == 1
         request.side_effect = requests.ConnectionError("intervals.icu is down")
         assert self.post(f"{API}/sync/year/{year - 1}", {}, user=self.member).status_code == 503
         request.side_effect = self.route
