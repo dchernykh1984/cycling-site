@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import * as THREE from '../../trainer/static/trainer/vendor/three/0.187.0/three.module.min.js';
-import { buildingsOf, FRONT, HOME_LIT, litHome } from '../page/windows.js';
+import { buildingsOf, FRONT, HOME_LIT, litHome, startWindows } from '../page/windows.js';
 
 // a wall as the page packs it: two points at its foot, its top, its foot again, its top twice
 const wall = (foot, top, x = 0) => [[x, foot, 0], [x + 5, foot, 0], [x + 5, top, 0], [x, foot, 0], [x + 5, top, 0], [x, top, 0]];
@@ -88,4 +88,17 @@ test('at night a light comes into the glass of a third of a village\'s windows, 
   assert.match(shader.fragmentShader, /<emissivemap_fragment>\s+totalEmissiveRadiance \+= [^;]+ \* vLit \* step\(sampledDiffuseColor\.r, \.5\) \* uNight/);
   assert.ok(THREE.ShaderChunk.map_fragment.includes('vec4 sampledDiffuseColor')); // the glass told from its white frame
   assert.ok(HOME_LIT.includes('pane') && !HOME_LIT.includes('door'));
+});
+
+// (review, 2027-01-02: the ribs of a kids' tunnel are of glass by name and of the material half that route is drawn with;
+// without a picture to read, its program broke, and the palms, the lighthouse and the gulls were shadows alone)
+test('a window\'s light goes to the pictures of windows alone, not to all that is of glass by name', () => {
+  const at = (name, material) => Object.assign(new THREE.InstancedMesh(new THREE.BoxGeometry(), material, 1), { name });
+  const pane = new THREE.MeshLambertMaterial({ map: new THREE.Texture() }), ribs = new THREE.MeshLambertMaterial(), scenery = new THREE.Scene().add(at('glass', ribs), at('glass', pane));
+  const globals = { window: { THREE }, quality: () => 'high', buildingMat: new THREE.MeshLambertMaterial(), osmMat: new THREE.MeshLambertMaterial(), appHooks: { frame: [] }, world: {}, scenery };
+  Object.assign(globalThis, globals);
+  startWindows({ light: () => null }); appHooks.frame.forEach(hook => hook());
+  Object.keys(globals).forEach(name => delete globalThis[name]);
+  assert.equal(pane.customProgramCacheKey(), 'home-lit');
+  assert.notEqual(ribs.customProgramCacheKey(), 'home-lit');
 });
