@@ -38,6 +38,7 @@ REACTIONS = {"look", "wave", "flee", "takeoff", "cross"}
 EMPTY_STEPPE = ((45.55, 45.80), (71.28, 71.85))
 COLOUR = r"^#[0-9a-f]{6}$"
 SQUARE = {"tarmac", "lawn", "slabs"}  # what a square or a car park is laid of, the rest a racetrack's
+EITHER = {"gravel"}  # a racetrack's, and a car park's where it has no asphalt
 RIVER_M = 2  # a river, not a stream, by its width
 STREAM_M = 0.6  # a stream's, unless a source tells it wider
 CANAL_M = 3  # the narrowest canal told
@@ -352,7 +353,7 @@ class MapsTests(SimpleTestCase):
         # js/racetrack.js: rings of ground of a kind it draws, and each thing on a spot of its own by the circuit
         looks = _ground_looks() - SQUARE
         self.assertLessEqual({"asphalt", "gravel"}, looks)
-        circuits = [route for route in _routes() if "track" in route or _laid(route) - SQUARE]
+        circuits = [route for route in _routes() if "track" in route or _laid(route) - SQUARE - EITHER]
         self.assertTrue(circuits)
         for route in circuits:
             what, track = route["id"], route.get("track", {})
@@ -385,7 +386,7 @@ class MapsTests(SimpleTestCase):
         self.assertTrue(squares)
         for route in squares:
             what, rings = route["id"], [ground["pts"] for ground in route["grounds"]]
-            self.assertLessEqual(_laid(route), SQUARE, what)
+            self.assertLessEqual(_laid(route), SQUARE | EITHER, what)
             self.assertNotEqual(route["scenery"], "racetrack", what)  # whose land is level already
             self.assertIn("fine", route, what)  # its cells small enough for what is laid on them
             self.assertTrue(all(len(ring) > 2 for ring in rings), what)
@@ -415,8 +416,9 @@ class MapsTests(SimpleTestCase):
             lines = [(item["pts"], item["w"]) for key in ("roads", "over", "under") for item in route.get(key, [])]
             lines += [(item["pts"], item["w"]) for item in route.get("water", []) if "pts" in item]
             lines += [(item["pts"], 1) for item in route.get("lines", [])]
+            alone = [item["pts"] for item in route.get("lines", []) if item["k"] == "power"]  # a tower by itself
             for line, wide in lines:
-                self.assertGreaterEqual(len(line), 2, route["id"])
+                self.assertGreaterEqual(len(line), 1 if line in alone else 2, route["id"])
                 self.assertTrue(0 < wide <= 60, route["id"])
                 for point in line:
                     self.assertLess(_km(near, point), 50, route["id"])
@@ -581,7 +583,7 @@ class MapsTests(SimpleTestCase):
         }
         faces["layby"] = _ground_looks()
         faces["chevrons"] = {"hump"}  # a board before a hump
-        self.assertLessEqual({"stone", "ashlar", "flowers", "tyres", "mural"}, faces["wall"])
+        self.assertLessEqual({"stone", "ashlar", "flowers", "tyres", "mural", "cast"}, faces["wall"])
         self.assertLessEqual({"sheet", "mesh", "bars", "boards"}, faces["fence"])
         for route in _routes():
             for edge in route.get("edges", []):
@@ -872,11 +874,11 @@ class MapsTests(SimpleTestCase):
         # park (13.1 km) and a yard with wooden houses round it (16.4 km) stood a mound 4 m high and a bank of 12
         # (review, 2026-12-27)
         route = next(r for r in _routes() if r["id"] == "kosmostantsiya")
-        grid, pts = route["relief"]["detail"][1], route["pts"]
+        pts, spans = route["pts"], [(grid, span) for grid in route["relief"]["detail"] for span in grid["spans"]]
         kx = 111320 * math.cos(math.radians(pts[0][0]))
         for lat, lon in ((43.10205, 76.94442), (43.0831, 76.9736)):
             over = []
-            for row, column, *steps in grid["spans"]:
+            for grid, (row, column, *steps) in spans:
                 for k, height in enumerate(itertools.accumulate(steps)):
                     at = grid["lat"][0] + row * grid["lat"][1], grid["lon"][0] + (column + k) * grid["lon"][1]
                     if math.hypot((at[1] - lon) * kx, (at[0] - lat) * 111195) < 41:
@@ -897,10 +899,13 @@ class MapsTests(SimpleTestCase):
 
     def test_no_track_the_films_do_not_show_ends_on_the_bank_by_the_mudflow_dam_s_road(self):
         # the way down to the dam's bowl from the road of before the dam ended in the bank by the hairpin at 12.26 km:
-        # the end of its fill stood out of the grass, a brown patch
+        # the end of its fill stood out of the grass, a brown patch. The new dam's own way to its intake alone goes off
+        # there, from the road itself (#802)
         route = next(r for r in _routes() if r["id"] == "kosmostantsiya")
-        bend = {"lat": 43.10115, "lon": 76.93451}
-        self.assertFalse(self._within(30, bend, (p for r in route["roads"] for p in r["pts"])))
+        bend, line = {"lat": 43.10115, "lon": 76.93451}, [p[:2] for p in route["pts"]]
+        ways = [r["pts"] for r in route["roads"] if self._within(30, bend, r["pts"])]
+        self.assertEqual([pts[-1] for pts in ways], [[43.10175, 76.934404]])
+        self.assertLess(min(_off(ways[0][0], a, b) for a, b in itertools.pairwise(line)), 1e-5)
 
     def test_the_cosmostation_s_road_lies_where_the_picture_from_above_has_it(self):
         # 3 to 7 m off there, what the map sets by the road stood apart from it or on it: the viewpoint by the Big
@@ -1011,6 +1016,23 @@ class MapsTests(SimpleTestCase):
         self.assertGreater(sum("roof" in b for b in low), 0.6 * len(low))
         stops = [s for s in trainer_page.maps()["almaty"]["landmarks"] if s["type"] == "busstop"]
         self.assertGreaterEqual(sum(off(p) < 20 for s in stops for p in s["stops"]), 7)
+
+    def test_the_gorge_s_houses_are_low_and_its_yurts_round(self):
+        # the map tells neither floors nor a height for most houses past the lower mudflow dam, and each hut, cafe and
+        # round yurt stood as a block of two storeys; the films show one storey under a pitched roof (issue #802)
+        route = next(r for r in _routes() if r["id"] == "kosmostantsiya")
+        gorge, kx = route["pts"][345:1800:3], 111195 * math.cos(math.radians(route["pts"][345][0]))
+
+        def off(place):
+            return min(math.hypot((p[1] - place[1]) * kx, (p[0] - place[0]) * 111195) for p in gorge)
+
+        near = [b for b in route["buildings"] if b["pts"][0][0] < gorge[0][0] and off(b["pts"][0]) < 80]
+        self.assertGreater(len(near), 120)
+        self.assertGreater(sum(b["h"] <= 4.5 for b in near), 0.95 * len(near))
+        self.assertGreater(sum("roof" in b for b in near), 0.6 * len(near))
+        felt = [b for b in near if b.get("kind") == "hall" and len(b["pts"]) >= 8]
+        self.assertGreaterEqual(len(felt), 15)
+        self.assertEqual({b["h"] < 2.5 and "roof" in b for b in felt}, {True})
 
     def test_a_street_sunk_under_a_route_comes_up_onto_the_streets_it_goes_on_as(self):
         # Rozybakiev Street under Al-Farabi ran on straight in its cutting, the loop it comes up by ending in the grass

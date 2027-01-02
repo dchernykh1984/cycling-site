@@ -69,7 +69,8 @@
 // north] }): the land round its routes from SRTM, drawn in place of a range beyond the scenery's own ground, which
 // rises to it away from the road; relief.detail, grids of the same shape on a finer step, carry a hill the map's own
 // grid smooths away, such as one a sight stands on, or the ground along a road alone ("spans": [[row, column, height,
-// each next one less the last], ...] in place of h).
+// each next one less the last], ...] in place of h). One that is "fine" has the land cut as fine as by the road, as far as
+// it goes: a dam's crest away from the road.
 // A route may carry a relief of its own over its map's, on a finer step -- the mountains it is ridden among --, with
 // details of its own, or ("evened": true) a city's ground with its roofs and trees smoothed out, which its map's coarser
 // details take for the ground; and its land's cells by the road as many metres across as "fine" says, in the land's own colours

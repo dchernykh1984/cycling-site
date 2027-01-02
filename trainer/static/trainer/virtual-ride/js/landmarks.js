@@ -11,12 +11,13 @@
 // big on every wall.
 // The ground slopes under a sight: what box and cyl stand at or below its base (y <= 0) reaches kit.sink further
 // down, so the sight goes into the ground at its lowest, its top where it was; a shape of its own does the same.
-const OBJECTS = {}, PADS = {}, SHAPES = {};
+const OBJECTS = {}, PADS = {};
 // pad(lm, T), for a sight that lies flat on the ground: { ring: [[x, z], ...] on the route's metres, y, margin } --
-// the ground under the ring and margin metres round it is laid at y, under the sight (js/world.js); shape(lm, T), for
-// a sight that is the land itself (a dam the route climbs over): a function of (x, z) giving the land's height there,
-// or null where it leaves the land be -- the land rises to it, never sinks
-function addObject(type, build, pad, shape) { OBJECTS[type] = build; if (pad) PADS[type] = pad; if (shape) SHAPES[type] = shape; }
+// the ground under the ring and margin metres round it is laid at y, under the sight (js/world.js). Or for one that goes
+// into the ground, once for a sight told on both ways (of: lm.of || lm): { of, q, w, bed }, the land cut along q as a
+// river's bed is, w wide, down to bed()'s points (carveRivers; steep: right to the land under the road), and { of, boxes },
+// the land left out whole in each (holesOf); several of them as a list
+function addObject(type, build, pad) { OBJECTS[type] = build; if (pad) PADS[type] = pad; }
 // the lowest ground under a box's floor plan, on a grid of points across it
 function lowestUnder(ground, box) {
   let m = Infinity;
@@ -33,6 +34,9 @@ function sightParts(G, lm, T, land) {
   const mats = fairyMaterials(); mats.lit.shadowSide = THREE.BackSide; // its shapes are solid: a wall the sun just grazes threw ripples of shade on itself in the app
   return {
     at: p => { const q = proj(p[0], p[1], T.origin); return { x: q.x - lm.x, z: q.z - lm.z, y: land(q.x, q.z) }; },
+    // the turn of a front at a place to the road nearest it, and the highest land under a floor w by w metres there
+    facing: p => { const o = sampleAt(T, routeNearest(T, lm.x + p.x, lm.z + p.z).s, {}); return Math.atan2(o.x - lm.x - p.x, o.z - lm.z - p.z); },
+    over: (p, w) => Math.max(...[-.5, 0, .5].flatMap(i => [-.5, 0, .5].map(j => land(lm.x + p.x + i * w, lm.z + p.z + j * w)))),
     part(name, p, turn, build, stands = true) {
       const built = root => { const f = fairyFigure(k => build(k, root), null, mats); f.position.set(p.x, p.y, p.z); f.rotation.y = turn; return f; };
       let root = SIGHT_ROOT_M, f = built(root);

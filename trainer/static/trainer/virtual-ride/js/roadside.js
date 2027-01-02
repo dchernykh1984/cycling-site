@@ -30,8 +30,8 @@ function markedRoad(T, route) {
              lean: so many metres back for one up (CUT_LEAN), an earth bank's more than a rock's
      blocks  concrete blocks end to end: c its colour, or two, a block's middle and its ends, white or yellow and black
      wall    h metres high -- "rim": up to a cutting's --, thick (.3): c; of: "stone" of rough stones, "ashlar" of blocks in
-             rows, "plaster" a village yard's, "tyres" of tyres piled up, "mural" painted all along, c its colours, the ground's first; cap: so many metres of its top standing out a little; taper: rising from nothing over so many metres at its
-             ends; level: its top even, h over the highest ground under it, and its foot deeper, as a spillway's step
+             rows, "plaster" a village yard's, "cast" of concrete in panels, "tyres" of tyres piled up, "mural" painted all along, c its colours, the ground's first; cap: so many metres of its top standing out a little; taper: rising from nothing over so many metres at its
+             ends
      fence   h metres high: c, colours it changes between; of: "sheet" of ribbed steel, "mesh", "bars", "boards";
              bend: its top half metre leaning so many metres in over the road, as a racetrack's
      hedge   h metres high: c; of: "flowers", a low bed of them, c theirs over dark leaves; "blossom", a tall hedge in flower, c its flowers' among green leaves; up: so high over the ground -- in
@@ -146,6 +146,13 @@ function edgeBand(bin, run, prof, c, u = 1, v = 1) {
   });
 }
 const edgeMat = (map, more) => new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, map: map || null, ...more });
+// n soft patches on a picture of concrete, lighter and darker by turns
+function stains(g, r, n, w, h, strong) {
+  for (let i = 0; i < n; i++) {
+    const x = r() * w, y = r() * h, a = h * (.08 + .2 * r()), soft = g.createRadialGradient(x, y, 0, x, y, a), v = i % 2 ? 255 : 0;
+    soft.addColorStop(0, `rgba(${v},${v},${v},${strong})`); soft.addColorStop(1, `rgba(${v},${v},${v},0)`); g.fillStyle = soft; g.fillRect(x - a, y - a, 2 * a, 2 * a);
+  }
+}
 const greys = (w, h, draw) => { const t = canvasTex(w, h, draw); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
 // a sheet's ribs, a mesh's wires, railings' bars, boards laid along: in greys, tinted by the points' colours
 const FENCES = {
@@ -182,8 +189,8 @@ function edgeWall(bins, T, e, runs) {
   }), tile = face ? FACE_M : 1; // a wall's top meets its face at an edge
   if (e.skip) runs = runs.flatMap(run => run.slice(1).flatMap((q, i) => (i % (e.skip + 1) ? [] : [[run[i], q]])));
   const uneven = p => c.copy(colour).multiplyScalar(.9 + .2 * vnoise(p.x * .35, p.z * .35));
-  const rise = (p, run) => e.h === 'rim' ? Math.max(0, (cutGround(T, p.s) ?? p.y) + 1 - p.y) : e.taper ? h * smooth(Math.min(p.s - run[0].s, run[run.length - 1].s - p.s) / e.taper) : e.level ? h + Math.max(...run.map(q => q.y)) - p.y : h;
-  const foot = e.up || (e.level ? -.6 - thick : -.6), top0 = e.up || 0; // a step lies across a slope: its lower side goes down to the ground too
+  const rise = (p, run) => e.h === 'rim' ? Math.max(0, (cutGround(T, p.s) ?? p.y) + 1 - p.y) : e.taper ? h * smooth(Math.min(p.s - run[0].s, run[run.length - 1].s - p.s) / e.taper) : h;
+  const foot = e.up || -.6, top0 = e.up || 0;
   // cap: so many metres of its top stand out from the rest
   const head = top => e.cap ? [[-thick, Math.max(0, top - e.cap)], [-thick - CAP_OUT_M, Math.max(0, top - e.cap)], [-thick - CAP_OUT_M, top]] : [[-thick, top]];
   // closed at each end, its section drawn in to its far side there: past a step down to a lower wall one saw into the taller
@@ -194,10 +201,10 @@ function edgeWall(bins, T, e, runs) {
     edgeBand(bin, [end(line[0], -1), ...line, end(line[line.length - 1], 1)], p => {
       const top = top0 + rise(p.of || p, run), section = [[-thick, foot], ...head(top), [thick, top], [thick, foot]];
       return p.of ? section.map(([, up]) => [thick, up]) : section;
-    }, mural ? colour : uneven, mural ? MURAL_M : tile, mural ? h + .6 : tile);
+    }, mural ? colour : uneven, WHOLE_M[e.of] || tile, WHOLE_M[e.of] ? h + .6 : tile);
   });
 }
-const CAP_OUT_M = .15, MURAL_M = 24; // a painted wall's picture is so long, and as high as the wall
+const CAP_OUT_M = .15, WHOLE_M = { mural: 24, cast: 5 }; // a painted wall's picture and a cast one's are so long, and as high as the wall
 // a wall's face, FACE_M metres of it either way, in greys its colour tints: "stone", rough stones of every shape, or
 // "ashlar", rough-faced blocks in rows; their joints dark
 const FACE_M = 3, WALL_FACES = {
@@ -219,6 +226,16 @@ const FACE_M = 3, WALL_FACES = {
       const rest = w - x, len = rest < 60 ? rest : 26 + r() * 18 | 0, t = 205 + r() * 45 | 0; g.fillStyle = `rgb(${t},${t},${t - 4})`;
       g.fillRect(x + 1, j * h / rows + 1, len - 2, h / rows - 2); x += len;
     }
+  }),
+  // concrete cast in panels 2.5 m long, three lifts of them one on another: a fine joint between them, the formwork's ties in
+  // rows of holes, stains
+  cast: () => greys(512, 256, (g, w, h) => {
+    const r = rng(47);
+    for (const k of [0, 1]) { const v = 240 - 9 * k; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(k * w / 2, 0, w / 2, h); }
+    stains(g, r, 40, w, h, .05);
+    const low = g.createLinearGradient(0, h * .8, 0, h); low.addColorStop(0, 'rgba(60,54,44,0)'); low.addColorStop(1, 'rgba(60,54,44,.35)'); g.fillStyle = low; g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(0,0,0,.4)'; for (const y of [.44, .82]) g.fillRect(0, y * h, w, 2);
+    for (const x of [0, w / 2]) { g.fillRect(x, 0, 2, h); for (const y of [.28, .7]) for (const k of [.17, .5, .83]) g.fillRect(x + k * w / 2 - 2, y * h - 2, 5, 5); }
   }),
   // stacks of tyres, a pile .6 m wide
   tyres: () => greys(256, 256, (g, w, h) => {
@@ -498,18 +515,19 @@ function edgeBlocks(bins, T, e, runs) {
   const c = [].concat(e.c || '#c9c9c4'), bin = edgeBin(bins, 'blocks ' + c.join(), null);
   bin.shape = c; bin.at = (bin.at || []).concat(runs.flatMap(run => run.slice(1).map((q, i) => [run[i], q]))); // the runs' step is a block's
 }
+function edgeMesh(b) {
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(b.C, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(b.U, 2)); g.setIndex(b.I);
+  if (b.N) g.setAttribute('normal', new THREE.Float32BufferAttribute(b.N, 3)); else g.computeVertexNormals();
+  return new THREE.Mesh(g, b.make());
+}
 function addEdges(grp, T, edges, ground, onRoad, turf, shoulderUp = 0) {
   const bins = new Map(), M = new THREE.Matrix4(), box = new THREE.BoxGeometry(1, 1, 1); box.translate(0, .5, 0);
   box.setIndex([...box.index.array].filter((_, i) => i < 18 || i > 23)); // a post without its lower end, in the ground
   const lie = Math.max(PATH_UP_M, shoulderUp + PATH_OVER_M);
   edges.forEach(e => EDGES[e.k](bins, T, { ...e, floor: ground, onRoad, turf, lie }, edgeRuns(T, e, ground, onRoad, e.k === 'blocks' ? BLOCK_M : e.every)));
   bins.forEach((b, name) => {
-    if (b.I.length) {
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(b.C, 3));
-      g.setAttribute('uv', new THREE.Float32BufferAttribute(b.U, 2)); g.setIndex(b.I);
-      if (b.N) g.setAttribute('normal', new THREE.Float32BufferAttribute(b.N, 3)); else g.computeVertexNormals();
-      const m = new THREE.Mesh(g, b.make()); m.name = b.name || name.split(' ')[0]; if (b.rail) Object.assign(m.userData, b.rail, { sky: !!b.N }); if (b.of) m.userData.of = b.of; grp.add(m);
-    }
+    if (b.I.length) { const m = edgeMesh(b); m.name = b.name || name.split(' ')[0]; if (b.rail) Object.assign(m.userData, b.rail, { sky: !!b.N }); if (b.of) m.userData.of = b.of; grp.add(m); }
     if (b.posts) {
       const im = new THREE.InstancedMesh(box, new THREE.MeshLambertMaterial(), b.posts.length);
       b.posts.forEach((p, i) => { const a = p.out || 0; const low = p.up || -.4; im.setMatrixAt(i, M.makeScale(p.w, p.h + (p.up ? 0 : .4), p.w).setPosition(p.x + p.rx * a, p.y + low, p.z + p.rz * a)); im.setColorAt(i, p.c); });

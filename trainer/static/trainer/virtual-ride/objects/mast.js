@@ -3,7 +3,7 @@
    its lines, which stay a pixel wide however far it stands, as the TV tower's do -- its three antennas and a dish
    there over a platform, and at its foot a fenced compound with its equipment cabinets. A television tower stands on a
    wider foot, lm.foot, and from lm.tube.from of its height up is a tube lm.tube.r metres thick in bands of lm.tube.c, from
-   the foot of it up, with none of the rest; lm.c its lattice's colour. A great one seen from far is four-sided, of bars as
+   the foot of it up, with none of the rest; lm.bare: its lattice alone; lm.c the lattice's colour. A great one seen from far is four-sided, of bars as
    thick as life's, lm.wide [at its foot, at its top] metres across and painted in bands of lm.bands, its foot's first: by
    lines a pixel wide it was a thin grey needle. */
 const MAST_FOOT_R = 1.45, MAST_TOP_R = .45, MAST_COMPOUND = 9, MAST_PANEL_M = 3.5, MAST_LEG_M = .36, MAST_BRACE_M = .17;
@@ -32,6 +32,7 @@ addObject('mast', (G, lm, T, { lam, box, cyl, figure, sink }) => {
     lm.tube.c.forEach((c, i) => cyl(lm.tube.r * (i > lm.tube.c.length / 2 ? .6 : 1), lm.tube.r * (i > lm.tube.c.length / 2 ? .6 : 1), each, lam(c), 0, lattice + each * i, 0, 10));
     return;
   }
+  if (lm.bare) return;
   // the antennas round its top, each turned out from the tower; the platform under them; a dish below
   for (let k = 0; k < 3; k++) {
     const a = k * 2 * Math.PI / 3, panel = box(.35, 2.2, .14, 0xeeeeea, Math.sin(a) * (MAST_TOP_R + .5), H - 2.6, Math.cos(a) * (MAST_TOP_R + .5));
