@@ -322,8 +322,8 @@ def test_a_side_road_of_asphalt_is_levelled_into_the_land_and_one_of_dirt_is_no_
     # road; along 20 m no steeper than 12 % or than the land is over 100 m there; never under the land, and a bank
     # wherever its edge stands over it. Dirt: no steeper than 30 % over 20 m along, nor tilted over half, and no piece
     # of a cut one under 30 m. A petrol station's yard, strips of plain grey,
-    # has no road's banks in it. Nothing over the asphalt: not the route's own bank, under which a street along
-    # the Small ring lay for a kilometre (#802 review)
+    # has no road's banks in it. Nothing over the asphalt: not the land, nor the route's own bank, under which a street
+    # along the Small ring lay for a kilometre (#802 review)
     faults = _faults(
         page,
         live_server,
@@ -338,7 +338,7 @@ def test_a_side_road_of_asphalt_is_levelled_into_the_land_and_one_of_dirt_is_no_
         const top = surfaceOf(p.array, roads.geometry.index.array); // the uppermost road there
         const slopes = kids.filter(m => m.isMesh && m.name === 'fills').map(({ geometry: g }) => surfaceOf(
           g.attributes.position.array, g.index ? g.index.array : g.attributes.position.array.map((_, i) => i)));
-        const count = { rows: 0, tilted: 0, steep: 0, under: 0, bare: 0, grassy: 0, covered: 0 };
+        const count = { rows: 0, tilted: 0, steep: 0, under: 0, bare: 0, grassy: 0, covered: 0, through: 0 };
         const worst = {}, told = [];
         const note = (key, by, x, z) => {
           count[key]++;
@@ -380,8 +380,9 @@ def test_a_side_road_of_asphalt_is_levelled_into_the_land_and_one_of_dirt_is_no_
               const spots = [.1, .5, .9].flatMap(u => [.25, .5, .75].map(f => on(u, f)))
                 .filter(([x, , z]) => pastRoad(T, x, z, routeNearest(T, x, z)) > .5);
               const over = f => Math.max(-9, ...spots.map(([x, y, z]) => (f(x, z) ?? -Infinity) - y));
-              const grass = Math.max(-9, ...slopes.map(over));
+              const grass = Math.max(-9, ...slopes.map(over)), soil = over(land);
               if (grass > .15) note('covered', grass, q.x, q.z);
+              if (soil > .1) note('through', soil, q.x, q.z);
             }
             const climb = L < 20 || q.cum + 20 > L ? 0 : Math.abs(pick(q.cum + 20).y - q.y) / 20;
             if (strip.c) {
@@ -413,7 +414,7 @@ def test_a_side_road_of_asphalt_is_levelled_into_the_land_and_one_of_dirt_is_no_
           }
           return false;
         }); }
-        const most = { tilted: .03, steep: .02, under: .01, bare: .01, grassy: 0, covered: .005 };
+        const most = { tilted: .03, steep: .02, under: .01, bare: .01, grassy: 0, covered: .005, through: .003 };
         for (const key in most) if (count[key] > most[key] * count.rows)
           out.push(`${r.id}: ${count[key]} of ${count.rows} rows ${key}, the worst by ${worst[key][1]}`);
         if (told.length) {
