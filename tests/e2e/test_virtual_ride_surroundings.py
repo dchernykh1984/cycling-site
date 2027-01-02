@@ -1552,6 +1552,8 @@ def test_the_pipe_from_the_lake_lies_in_no_land_and_no_road_and_hangs_nowhere(pa
         const ends = q.map((p, i) => [cum[i] - lm.line[i][3] / 2, cum[i] + lm.line[i][3] / 2]); // each block's
         const faults = new Set(), say = (what, s) => faults.add(`${what} ${Math.round(s / 20) * 20} m along it`);
         const ground = kids.find(m => m.name === 'land').userData.ground;
+        const over = kids.filter(m => ['fills', 'shoulders', 'road', 'structures'].includes(m.name));
+        const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), PIT = 5; // m under the tube
         let crossings = 0, under = false;
         q.slice(1).forEach((b, i) => {
           const a = q[i], L = cum[i + 1] - cum[i], dx = (b.x - a.x) / L, dz = (b.z - a.z) / L;
@@ -1561,6 +1563,10 @@ def test_the_pipe_from_the_lake_lies_in_no_land_and_no_road_and_hangs_nowhere(pa
             if (!open && ground(x, z) > y - R * Math.sqrt(1 - k * k) - .1) say('in the land', s);
             if (road.d < W / 2 + .5 && !(open && y + R < road.y - .8)) say('in the road', s); // its deck is .6 m thick
             if (k === 0 && under !== road.d < W / 2) { under = !under; crossings += under; }
+            // by a box's mouths: no bank of the road over the tube, and no pit under it
+            ray.set(new THREE.Vector3(x, y + 60, z), down); const top = open && ray.intersectObjects(over)[0];
+            if (top && top.object.name === 'fills' && top.point.y > y) say('a bank over it', s);
+            if (road.d < W / 2 + 25 && ground(x, z) < y - R - PIT) say('a pit under it', s);
           }
         });
         // where (x, z) is by it: how far along it, how far off its middle, and how high that is there

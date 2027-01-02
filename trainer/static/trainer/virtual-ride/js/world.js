@@ -239,6 +239,7 @@ function sinkUnderPad(pos, x0, z0, x1, z1, nx, nz, pad) {
 // there: lower, it left the road over a hollow its fills then filled. Its profile goes to addWater (T.rivers). Under the route's own
 // bridges it runs down RIVER_UNDER_M as a city's does (riverProfile), the land under the bridge cut with it.
 const RIVER_BED_M = .3, RIVER_BANK_M = 1, RIVER_CUTS = 3; // the river follows the land cut, the land the river: three times over they agree
+const TRENCH_SINK_M = 1; // the land by a trench's bed comes down no further under it than this
 // Under the route's own bridges a river runs RIVER_UNDER_M below the road, and away from there back up to its land no
 // steeper than RIVER_UNDER_GRADE, the land under the bridge cut with it: laid on the land as the route leaves it, 1.2
 // m under the road, a city's river ran level with the road it passes under (the maintainer, 2026-12-21: Granfondo's
@@ -377,8 +378,12 @@ function carveRivers(T, water, pos, x0, z0, x1, z1, nx, nz, wide) {
     T.rivers.forEach((profile, w) => {
       let y = Infinity;
       if (!w.bed) { profile.forEach(p => { y = Math.min(y, p.y, drawn(p.x, p.z) + RIVER_BED_M); p.y = y; }); return; }
-      // a trench's bed stays as given: the cell still over it comes down by as much
-      profile.forEach(p => { const over = drawn(p.x, p.z) + RIVER_BED_M - p.y; if (over > 0) corners(p.x, p.z).forEach(k => { if (!keep.has(k)) pos.setY(k, pos.getY(k) - over); }); });
+      // a trench's bed stays as given: the cell still over it comes down by as much, no lower than TRENCH_SINK_M under it --
+      // beside a corner kept for the road the others went down again at every point, into pits 17 m deep
+      profile.forEach(p => {
+        const over = drawn(p.x, p.z) + RIVER_BED_M - p.y, low = p.y - TRENCH_SINK_M;
+        if (over > 0) corners(p.x, p.z).forEach(k => { const y = pos.getY(k); if (!keep.has(k) && y > low) pos.setY(k, Math.max(low, y - over)); });
+      });
     });
   }
   // the land kept for the road beside its bridge stands over it still: a channel of its own there, as a city's -- the
