@@ -294,8 +294,8 @@ opens on a list of the three and Guest, and each picks their own.
   - "Allow" MUST be seen without scrolling on a laptop, over the list of what the app may do: under it, a member signed
     in on the site never learnt that the app still waited (the maintainer, 2027-01-02).
   - A member whose e-mail is not confirmed MUST be asked to confirm it on this very page, or to change a mistaken one,
-    and the letter MUST bring them back to it. On a phone or a tablet, where the letter may be read, the page says that
-    the app is on the computer, in place of "Allow".
+    and the letter MUST bring them back to it. On a phone or an Android tablet, where the letter may be read, the page
+    says that the app is on the computer, in place of "Allow"; an iPad's Safari calls itself a Mac's and is offered it.
   - In Safari on a Mac the answer MUST come back by the app's own address, `team.universalbicycle.virtualride:/callback`
     (a reversed domain name, RFC 8252 7.1): told to warn before a website over HTTP, Safari stops at the loopback one,
     and the member stayed a Guest in the app (the maintainer, 2027-01-02). The app says it has one (`link=1`; a built
