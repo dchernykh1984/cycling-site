@@ -39,6 +39,14 @@ function crags(fragment, [from, whole, colour, road = from], bare) {
     '    }',
     '  }'].join('\n')).replace(n, `${n}\n  cragTilt = (viewMatrix * vec4(cragTilt, 0.0)).xyz; normal = normalize(normal - cragTilt + normal * dot(normal, cragTilt));`);
 }
+// Woods and scrub seen from afar, where a land says what covers it (js/maps.js "cover"): its dark colours are crowns and the
+// shade between them, a photo's light and dark laid CROWNS metres across, twice and crosswise so that none of it is seen to
+// come again, past CROWNS_FROM_M, where no tree could be told from its neighbour. Smooth, a hill of pines was a green dune
+const CROWNS = [[130, 'xz', 0.6], [310, 'zx', 0.4]], CROWNS_FROM_M = [150, 450], CROWNS_DARK = [0.42, 0.33]; // as light as this none, as dark as that whole
+const crowns = ['    {',
+  `      float wooded = smoothstep(${CROWNS_DARK.join(', ')}, dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))) * smoothstep(${CROWNS_FROM_M.map(v => v.toFixed(1)).join(', ')}, soilFar);`,
+  `      float crown = ${CROWNS.map(([size, way, share]) => `texture2D(soilRock, vSoilAt.${way} / ${size.toFixed(1)}).r * ${share}`).join(' + ')};`,
+  `      grain *= mix(1.0, clamp(1.0 + (crown / ${DETAIL_MEAN.toFixed(3)} - 1.0) * 2.6, 0.35, 2.0), wooded);`, '    }'].join('\n');
 // a shader's source with the ground's grain, or null where three's shader has no place for it: the land then keeps the
 // web's colour rather than the frame failing. rock: a face of rock whichever way it stands
 export function withSoil(vertex, fragment, rock, land) {
@@ -62,6 +70,7 @@ export function withSoil(vertex, fragment, rock, land) {
       '      face += (k == 0 ? 0.5 : 0.5) * (texture2D(soilRock, vSoilAt.zy / size).r * side.x + texture2D(soilRock, vSoilAt.xz / size).r * side.y + texture2D(soilRock, vSoilAt.xy / size).r * side.z);',
       '    }',
       `    float grain = mix(1.0 + (grass / ${DETAIL_MEAN.toFixed(3)} - 1.0) * (1.0 - 0.75 * smoothstep(60.0, 420.0, soilFar)), 1.0 + (face / ${DETAIL_MEAN.toFixed(3)} - 1.0) * (1.25 - 0.7 * smoothstep(120.0, 900.0, soilFar)), rock);`,
+      ...(land && land.cover && !rock ? [crowns] : []),
       '    diffuseColor.rgb *= grain;',
       '  }'].join('\n')),
   };
@@ -93,7 +102,7 @@ export function startSoil() {
       for (const [name, map] of Object.entries(maps)) shader.uniforms[name] = { value: map };
       shader.vertexShader = soil.vertex; shader.fragmentShader = soil.fragment;
     };
-    material.customProgramCacheKey = () => `${key}-soil-${rock}-${land && land.snow ? land.snow.join() : ''}`;
+    material.customProgramCacheKey = () => `${key}-soil-${rock}-${land && land.snow ? land.snow.join() : ''}-${!!(land && land.cover)}`;
     material.needsUpdate = true;
   };
   const given = []; // materials of rocks that stand on the land (trees.js) and of the side roads' banks (sideroads.js), their grain given once the photos have come

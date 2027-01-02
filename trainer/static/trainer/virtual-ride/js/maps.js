@@ -73,7 +73,9 @@
 // details take for the ground; and its land's cells by the road as many metres across as "fine" says, in the land's own colours
 // ("land": { tones: [[metres over the sea, colour], ...], by: [[metres from the start line where a stretch begins, its
 // ground's, its bare rock's and its shoulders' colour], ...], woods: { a kind of its trees' rings: the ground's colour
-// under them, ... }, fields: [[a colour, a ring of ground that has it], ...], snow: [metres over the sea where it begins
+// under them, ... }, fields: [[a colour, a ring of ground that has it], ...], cover: { lat: [north, step, rows], lon: [west, step,
+// columns], c: [colours], runs: ["12a3b..", ...] } -- what covers it away from the road, in cells of some hundred metres, a row of
+// them its runs, so many cells of the colour a letter names, "." of none --, snow: [metres over the sea where it begins
 // in patches, where it lies whole, its colour, where it begins by the road itself if not there too] }) (js/land.js). A land with no tones has colours of its own by the road
 // alone, and its map's past a stretch of "by" that names none ([metres, null]).
 // By a sea such a route's relief goes on under it (relief.py's "coast"), and "sea": { deep, shallow }, its water's colours,
