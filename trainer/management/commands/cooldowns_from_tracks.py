@@ -17,7 +17,7 @@ from django.core.management.base import BaseCommand
 from trainer import cooldown, records, tracks
 from trainer.models import VirtualRide
 
-from .peaks_from_tracks import POWER_W, best_average
+from .peaks_from_tracks import POWER_W, best_average, by_second
 
 # a track's point: ..., metres a second, watts, turns, beats (js/ride.js trackPoint)
 SPEED_MS, HR_BPM = 5, 8
@@ -68,7 +68,10 @@ class Command(BaseCommand):
             if not found["cooldown_m"]:
                 continue
             line = len(points) - len(cooldown.after_line(ride.distance_m, points))
-            whole, after = tops(points, 0), tops(points, line)
+            # a peak the race keeps none of as peaks_from_tracks reads it: whichever runs first fills it in for good
+            watts = by_second(points)
+            peaks = {records.peak_field(seconds): best_average(watts, seconds) for seconds in records.PEAK_SECONDS}
+            whole, after = tops(points, 0) | peaks, tops(points, line)
             for field in whole:
                 kept = getattr(ride, field)
                 top = whole[field] if kept is None else after[field]

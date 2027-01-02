@@ -4,6 +4,7 @@ ride does -- the week, the totals, the statistics, the file Strava and intervals
 import io
 import re
 import tempfile
+from itertools import pairwise
 from pathlib import Path
 
 import pytest
@@ -142,6 +143,22 @@ class CoolDownTests(MemberClientMixin, TestCase):
         self.assertEqual((older.peak_5s_w, older.peak_15m_w, older.max_hr_bpm), (200, 200, 150))
         self.assertEqual(older.peak_20m_w, 175)  # longer than the race: 15 minutes of it and 5 of its cool-down
         self.assertIsNone(older.peak_60m_w)
+
+    def test_a_peak_a_race_saved_before_keeps_none_of_is_the_same_whichever_command_reads_it_first(self):
+        """Each read it in its own way, over a stop or not, and the first run filled it in for good (#827 review)."""
+        stopped = _track(600)
+        for point in stopped[600:]:
+            point[0] += 60
+        none, found = dict.fromkeys(records.PEAK_FIELDS), []
+        for commands in pairwise(("cooldowns_from_tracks", "peaks_from_tracks", "cooldowns_from_tracks")):
+            older = self.save(track=stopped, duration_s=RACE_S + 60)
+            VirtualRide.objects.filter(pk=older.pk).update(cooldown_s=0, cooldown_m=0, **none)
+            for command in commands:
+                call_command(command, stdout=io.StringIO())
+            older.refresh_from_db()
+            found.append({field: getattr(older, field) for field in none})
+        self.assertEqual(found[0], found[1])
+        self.assertEqual(found[0]["peak_15m_w"], 200)
 
     def test_a_browser_that_froze_in_a_race_saved_before_adds_nothing_to_its_peaks(self):
         """Its page counted the frozen seconds as nought, and the track has no points for them: read straight across,
