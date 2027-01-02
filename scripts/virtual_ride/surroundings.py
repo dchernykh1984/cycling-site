@@ -2,7 +2,7 @@
 
 Adds to the route (lat/lon rounded to ~0.1 m):
   buildings  [{h, pts, c?, kind?}] footprints within NEAR[buildings] of the road; h from height, levels, else the kind;
-                                  kind "greenhouse": bays of film, no house
+                                  kind "greenhouse": bays of film, no house; "ruin": walls with no roof
   roads      [{w, pts, lanes?, c?}] drivable ways within NEAR[roads], cut where they run along the route itself; c: an
                                   unpaved one's colour
   over       [{w, pts, foot?}]    bridges over the route: a footbridge or a road, its deck's line where it crosses
@@ -179,6 +179,7 @@ KIND_H = {
     "roof": 4,
     "carport": 3,
     "greenhouse": 4.5,
+    "ruins": 3,
     "industrial": 8,
     "warehouse": 9,
     "hangar": 11,
@@ -278,6 +279,7 @@ def colour(t):
     return KIND_C.get(t.get("building", "yes"))
 
 
+KIND = {"greenhouse": "greenhouse", "ruins": "ruin"}  # drawn by themselves (js/homes.js)
 ON_ROAD_M = 2.5  # half a lane's road and a hand's breadth
 # a water's width where the map gives none: of the 1413 streams round Almaty it gives 34 one, of Cyprus' 8275 none. A
 # stream's is its water's, not its bed's of stones: the satellite shows 0.5 to 0.8 m in the Kokshukyr's bed of ten, and
@@ -285,7 +287,7 @@ ON_ROAD_M = 2.5  # half a lane's road and a hand's breadth
 WATER_M = {"river": 12, "canal": 6, "stream": 0.6}
 for e in ways:
     t = e["tags"]
-    if "building" not in t or not closed(e) or t.get("building") in ("no", "construction", "ruins", "roof"):
+    if "building" not in t or not closed(e) or t.get("building") in ("no", "construction", "roof"):
         continue
     if t.get("layer", "0").lstrip("-").isdigit() and int(t.get("layer", "0")) < 0:
         continue
@@ -304,8 +306,8 @@ for e in ways:
         continue
     b = {"h": height(t), "pts": [ll(p) for p in ring][:40]}
     col = colour(t)
-    if t["building"] == "greenhouse":
-        b["kind"] = "greenhouse"
+    if t["building"] in KIND:
+        b["kind"] = KIND[t["building"]]
     elif col:
         b["c"] = col
     out["buildings"].append(b)

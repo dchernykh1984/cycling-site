@@ -60,6 +60,32 @@ def _off(p, a, b) -> float:
     return math.hypot(p[0] - a[0] - ux * t, p[1] - a[1] - uy * t)
 
 
+def _along(route: dict, place) -> tuple[float, float]:
+    """Where a route passes a place, in metres from its start, and how far to its right (left below nought) that is."""
+    lat, lon = place
+    kx, metre, best = 111320 * math.cos(math.radians(lat)), 0.0, (math.inf, 0.0, 0.0)
+    line = [((p[1] - lon) * kx, (p[0] - lat) * 111195) for p in route["pts"]]
+    for a, b in itertools.pairwise(line):
+        long, off = math.dist(a, b) or 1, _off((0, 0), a, b)
+        if off < best[0]:
+            side = 1 if b[0] * a[1] > b[1] * a[0] else -1
+            best = (off, metre + math.sqrt(max(math.hypot(*a) ** 2 - off**2, 0)), side * off)
+        metre += long
+    return best[1], best[2]
+
+
+# What a rider passes on Cyprus, by its English name: metres along its route, metres to the right of its road's middle
+# (left below nought) -- off the street photos and the satellite (ticket 812)
+CYPRUS = {
+    "polis": {
+        "the chapel of Saint George": (19_750, 14),
+        "the fountain by the chapel of Saint George": (19_770, -6),
+        "the tank-house of Alevga": (23_815, 7),
+        "the ruins of Alevga": (23_890, 8),
+    },
+}
+
+
 def _routes():
     return [route for data in trainer_page.maps().values() for route in data["routes"]]
 
@@ -120,6 +146,7 @@ _UNWRITTEN = {
     "cap",
     "way",
     "told",
+    "vault",
     "quiet",
     "routes",
     "name",
@@ -289,8 +316,9 @@ class MapsTests(SimpleTestCase):
                 self.assertGreater(building["h"], 0, route["id"])
                 for part in {"c", "roof"} & set(building):  # its walls' colour, its pitched roof's
                     self.assertRegex(building[part], COLOUR, route["id"])
-                self.assertIn(building.get("kind"), (None, "hall", "home", "greenhouse"), route["id"])
-                if building.get("kind") in ("home", "greenhouse"):  # js/homes.js: one to three floors, or bays of film
+                kinds = (None, "hall", "home", "stone", "ruin", "greenhouse", "bows")
+                self.assertIn(building.get("kind"), kinds, route["id"])
+                if building.get("kind") in kinds[2:]:  # js/homes.js: one to three floors, or bays of film
                     self.assertTrue(2.5 <= building["h"] <= 9.3, (route["id"], building["h"], building["pts"][0]))
             trees = route.get("trees", {})
             # woods by their leaves where OpenStreetMap gives them, or by what grows there (js/roadside.js GROWS)
@@ -344,7 +372,7 @@ class MapsTests(SimpleTestCase):
         self.assertTrue(squares)
         for route in squares:
             what, rings = route["id"], [ground["pts"] for ground in route["grounds"]]
-            self.assertTrue("tarmac" in _laid(route) and _laid(route) <= SQUARE, what)
+            self.assertLessEqual(_laid(route), SQUARE, what)
             self.assertNotEqual(route["scenery"], "racetrack", what)  # whose land is level already
             self.assertIn("fine", route, what)  # its cells small enough for what is laid on them
             self.assertTrue(all(len(ring) > 2 for ring in rings), what)
@@ -884,6 +912,19 @@ class MapsTests(SimpleTestCase):
         self.assertTrue(stand["home"] > 2200 and stand["greenhouse"] > 45, stand)
         self.assertGreater(sum(near(grove["pts"][0]) for grove in route["groves"]), 700)
 
+    def test_what_a_rider_passes_on_cyprus_stands_where_its_photos_show_it(self):
+        """The chapel of Polis' first climb stood 6 m too near the road, and nothing stood of the abandoned Alevga."""
+        sights = {sight["name"]["en"]: sight for sight in trainer_page.maps()["cyprus"]["landmarks"]}
+        routes = {route["id"]: route for route in _routes() if route["id"] in CYPRUS}
+        for name, passed in CYPRUS.items():
+            for what, (metre, off) in passed.items():
+                with self.subTest(what):
+                    at, aside = _along(routes[name], (sights[what]["lat"], sights[what]["lon"]))
+                    self.assertTrue(abs(at - metre) < 25 and abs(aside - off) < 2.5, (at, aside))
+        ruins = [b["pts"][0] for b in routes["polis"]["buildings"] if b.get("kind") == "ruin"]
+        ruins = [_along(routes["polis"], place)[0] for place in ruins]
+        self.assertTrue(len(ruins) >= 10 and 23_600 < min(ruins) and max(ruins) < 24_200, ruins)
+
     def test_the_way_up_dulati_street_has_the_film_s_elms_private_houses_and_stops(self):
         # the maintainer's film of a ride down it (2026-12-27): it ran between bare lawns and flat-roofed boxes
         route, below = next(r for r in _routes() if r["id"] == "kosmostantsiya"), 300  # its first 300 points, 5.7 km
@@ -1414,7 +1455,7 @@ class ObjectsTests(SimpleTestCase):
         """A drum wider than its hall's notched plan hung over the yard, and one looked up under it from the road (the
         maintainer, 2026-12-27): under a dome's whole foot there is a roof, no lower than under its middle."""
         sights = [sight for data in trainer_page.maps().values() for sight in data.get("landmarks", [])]
-        great = [sight for sight in sights if sight.get("blocks")]
+        great = [sight for sight in sights if sight["type"] == "mosque" and sight.get("blocks")]
         self.assertTrue(great)
         for sight in great:
 

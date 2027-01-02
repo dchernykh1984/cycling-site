@@ -139,14 +139,15 @@ function fairyKit(tint = null) {
   };
   return k;
 }
-// one geometry of a part's shapes, or null when it has none
-function fairyMerge(list) {
+// one geometry of a part's shapes, or null when it has none; tile: with their places in a picture that many metres across
+function fairyMerge(list, tile) {
   if (!list.length) return null;
   let n = 0; list.forEach(g => { n += g.attributes.position.count; });
   const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3);
+  const U = tile && Float32Array.from(list.flatMap(g => Array.from(g.attributes.uv.array)), u => u / tile);
   let o = 0;
   list.forEach(g => { const c = g.attributes.position.count; P.set(g.attributes.position.array, o * 3); N.set(g.attributes.normal.array, o * 3); C.set(g.attributes.color.array, o * 3); o += c; g.dispose(); });
-  const g = new THREE.BufferGeometry();
+  const g = new THREE.BufferGeometry(); if (U) g.setAttribute('uv', new THREE.BufferAttribute(U, 2));
   g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3));
   g.computeBoundingSphere();
   return g;

@@ -3,40 +3,50 @@
    altar at +x, so lm.rot is pi / 2 less the altar's bearing; +z is then on the right as one faces the altar.
      size [long, wide], h     its walls and their eaves' height; up: the ridge's over the eaves (CHURCH_PITCH unless given)
      c, roof, trim, glass, wood   the walls', the tiles', the windows' frames' and columns', the panes' and the door's colours
-     vault                    true: a barrel of the walls' stone in place of a gable of tiles
+     stones [[c, ...], joint] its walls to their eaves of bare stones of these colours, and their joints'
+     vault                    true: a barrel of the walls' stone in place of a gable of tiles; "tiles": that barrel under tiles,
+                              with lm.band, a band of its own colour, round its gables
      nave [wide, h]           a higher nave between low aisles: size and h are then the aisles'
      cross [long, h, out, up, pane]          arms across it, so wide along the nave, reaching out past its walls, a window
                               `pane` metres wide in the end of each (.8 unless given)
      annex long               its west end so long, under tiles where the rest is a vault, a little lower
      dome { r, h, up, sides, c, wall }      a drum of `sides` (round unless given) up to h with a dome over it
      apse [r, h, up, sides]   the altar's half round at the east end under a roof of its own
-     porch [wide, deep, h, up]              arches on columns before the door, under a gable of tiles
+     porch [wide, deep, h, up]              arches on columns before the door, under a gable of tiles; with no `up` three
+                              pointed arches and one at each side under a flat roof, its edge of the band's colour
+     south [[x, y, w, h, c, steps], ...]    what its south wall has, flat-topped: a door with so many steps before it, a
+                              window (c its frame's colour, its panes the glass), a plaque
      canopy deep              a flat roof on thin posts along the south wall
+     front [wide, out, h, up]               the middle of its west end standing out before the rest under a higher gable, two
+                              niches one over the other on either side of it
      bells { w, top, arches, x }            a wall with arches for the bells over the ridge at x (the west end unless given)
      tower { at: [x, z], w, h, tiers, open, cap, c, roof, clock }  a square bell tower, its `open` top tiers arched
                               through, its cap a "dome" or a "pyramid" of its own tiles
-     windows n                arched windows to a side; door "s", "n" or "w": the wall its door is in
+     windows n                arched windows to a side, "pairs": true: two narrow ones in place of each; door "s", "n" or "w": the wall its door is in
      piers n                  flat buttresses to a side
      terrace [out, c]         a floor `out` metres wider than its walls, on the slope it stands on
      yard { pts: [[x, z], ...], c, bands: [pts, ...], ink }  its paved yard, laid level on the slope, and the bands laid in it */
-const CHURCH_PITCH = .5, CHURCH_EAVES_M = .4, CHURCH_TILE_M = .2, CHURCH_TRIM = '#f0ece2', CHURCH_GLASS = '#33292a', CHURCH_YARD_M = .12, CHURCH_YARD_STEP_M = 4, CHURCH_BANK = .4, CHURCH_CANOPY = '#c9c3b4';
+const CHURCH_PITCH = .5, CHURCH_EAVES_M = .4, CHURCH_TILE_M = .2, CHURCH_TRIM = '#f0ece2', CHURCH_GLASS = '#33292a', CHURCH_YARD_M = .12, CHURCH_YARD_STEP_M = 4, CHURCH_BANK = .4, CHURCH_CANOPY = '#c9c3b4', CHURCH_BAND_M = .3, CHURCH_PORCH_M = .38, CHURCH_STEP = [.17, .3]; // a step's height and depth
 // half a turn from the right to the left over (x, y), r across and up high
 const churchArc = (r, up, y, x = 0, n = 6) => Array.from({ length: n + 1 }, (_, i) => [x + r * Math.cos(Math.PI * i / n), y + up * Math.sin(Math.PI * i / n)]);
 // a place of its own frame on the route's metres
 const churchPlace = (lm, x, z) => { const c = Math.cos(lm.rot || 0), s = Math.sin(lm.rot || 0); return [lm.x + x * c + z * s, lm.z - x * s + z * c]; };
-addObject('church', (G, lm, T, { figure, land, sink }) => {
+addObject('church', (G, lm, T, { figure, stone, land, sink }) => {
   const [L, W] = lm.size, H = lm.h, low = -sink - .3, wall = lm.c, tile = lm.roof || wall, trim = lm.trim || CHURCH_TRIM, glass = lm.glass || CHURCH_GLASS, E = CHURCH_EAVES_M, t = CHURCH_TILE_M;
   // the land's cells are tens of metres across: where they come up under its yard for all its pad, all of it stands higher
   if (lm.yard) {
     const edge = along([...lm.yard.pts, lm.yard.pts[0]].map(([x, z]) => ({ x, z })), CHURCH_YARD_STEP_M);
     G.position.y = Math.max(G.position.y, ...[0, .25, .5, .75, 1].flatMap(f => edge.map(p => land(...churchPlace(lm, p.x * f, p.z * f)))));
   }
+  if (lm.stones) stone(L + .04, H + sink, W + .04, ...lm.stones, 0, -sink, 0);
   figure(k => {
     const quarter = Math.PI / 2;
     // walls and their roof over them, drawn out `long`: along z, turned ry
     const body = (x, z, long, w, h, up, ry, vault) => {
       const p = up / (w / 2), e = h - E * p;
       k.slab([[-w / 2, low], [w / 2, low], ...(vault ? churchArc(w / 2, up, h, 0, 8) : [[w / 2, h], [0, h + up], [-w / 2, h]])], long, wall, x, 0, z, ry);
+      const shell = (over, under, deep, c, at) => k.slab([...churchArc(w / 2 + over, up + over, h, 0, 10), ...churchArc(w / 2 - under, up - under, h, 0, 10).reverse()], deep, c, x + Math.sin(ry) * at, 0, z + Math.cos(ry) * at, ry);
+      if (vault === 'tiles') { shell(t, 0, long - .2, tile, 0); [-1, 1].forEach(s => shell(.22, .12, CHURCH_BAND_M, lm.band, s * long / 2)); }
       if (!vault) k.slab([[-w / 2 - E, e], [0, h + up], [w / 2 + E, e], [w / 2 + E, e + t], [0, h + up + t], [-w / 2 - E, e + t]], long + 2 * E, tile, x, 0, z, ry);
     };
     const cross = (x, y, z, s = 1) => { k.box(.12 * s, s, .12 * s, trim, x, y, z); k.box(.12 * s, .12 * s, .62 * s, trim, x, y + .55 * s, z); };
@@ -76,15 +86,35 @@ addObject('church', (G, lm, T, { figure, land, sink }) => {
     for (let i = 0; i < n; i++) for (const s of [-1, 1]) {
       const x = -L / 2 + L * (i + .5) / n, ry = s > 0 ? 0 : Math.PI;
       if (doorAt === s && Math.abs(x) < 1.2) continue;
-      pane(x, H * .36, s * W / 2, .7, Math.min(1.9, H * .42), ry);
+      for (const a of lm.pairs ? [-.45, .45] : [0]) pane(x + a, H * .36, s * W / 2, lm.pairs ? .45 : .7, Math.min(1.9, H * .42), ry);
       if (lm.nave) pane(x, nh - 1.1, s * nw / 2, .45, .8, ry);
     }
     for (let i = 0; i < (lm.piers || 0); i++) [-1, 1].forEach(s => k.box(.9, H - .5 - low, .7, wall, -L / 2 + L * (i + .5) / lm.piers, low, s * W / 2));
     const dw = Math.min(1.5, W * .2), dh = Math.min(2.7, H * .7);
-    if (doorAt) pane(0, .1, doorAt * front, dw, dh, doorAt > 0 ? 0 : Math.PI, lm.wood || glass); else pane(-L / 2, .1, 0, dw, dh, -quarter, lm.wood || glass);
-    pane(-L / 2, nh + up * .1, 0, .6, 1, -quarter);
+    if (lm.front) {
+      const [w, out, h, rise] = lm.front, x = -L / 2 - out;
+      k.slab([[-w / 2, low], [w / 2, low], [w / 2, h], [0, h + rise], [-w / 2, h]], out + .6, wall, x + (out + .6) / 2, 0, 0, -quarter);
+      k.slab([[-w / 2 - .15, h - .1], [0, h + rise], [w / 2 + .15, h - .1], [w / 2 + .15, h + .15], [0, h + rise + .25], [-w / 2 - .15, h + .15]], out + .9, CHURCH_TRIM, x + (out + .6) / 2, 0, 0, -quarter);
+      pane(x, .1, 0, 1.9, 3.3, -quarter, lm.wood || glass); pane(x, 4, 0, .8, 1.5, -quarter); pane(x, h + .2, 0, .5, .5, -quarter);
+      for (const s of [-1, 1]) for (const y of [1, H * .62]) pane(-L / 2, y, s * (W + w) / 4, .6, 1.3, -quarter, wall);
+    } else {
+      if (doorAt) pane(0, .1, doorAt * front, dw, dh, doorAt > 0 ? 0 : Math.PI, lm.wood || glass); else pane(-L / 2, .1, 0, dw, dh, -quarter, lm.wood || glass);
+      if (lm.vault === 'tiles') k.box(.04, .45, .32, glass, -L / 2 - .02, nh + up * .5, 0); else pane(-L / 2, nh + up * .1, 0, .6, 1, -quarter);
+    }
+    (lm.south || []).forEach(([x, y, w, h, c, steps]) => {
+      k.box(w, h, .08, c, x, y, W / 2);
+      if (steps) for (let i = 0; i < steps; i++) k.box(w + .5, y - i * CHURCH_STEP[0] - low, (i + 1) * CHURCH_STEP[1] + .5, CHURCH_CANOPY, x, low, W / 2 + ((i + 1) * CHURCH_STEP[1] + .5) / 2);
+      else if (c === lm.band) for (const [u, v] of [[-1, 0], [-1, 1], [-1, 2], [1, 0], [1, 1], [1, 2]]) k.box(w / 2 - .09, h / 3 - .08, .03, glass, x + u * w / 4, y + .05 + v * (h / 3 - .005), W / 2 + .04);
+    });
     // the porch's arches: three, the middle one wider
-    if (lm.porch) {
+    if (lm.porch && !lm.porch[3]) { // three arches abreast and one to a side, pointed, in walls of its own under a flat roof
+      const [w, deep, h] = lm.porch, x = -L / 2 - deep, T = CHURCH_PORCH_M, top = h - .25;
+      const arched = (wide, n) => { const r = wide / n / 2 - T / 2; return [[-wide / 2, top], [-wide / 2, low], ...Array.from({ length: n }, (_, i) => { const c = -wide / 2 + wide * (i + .5) / n; return [[c - r, low], ...churchArc(r, r * 1.35, top - .3 - r * 1.35, c, 8).reverse(), [c + r, low]]; }).flat(), [wide / 2, low], [wide / 2, top]]; };
+      k.slab(arched(w, 3), T, wall, x + T / 2, 0, 0, -quarter);
+      [-1, 1].forEach(s => k.slab(arched(deep - T, 1), T, wall, x + T + (deep - T) / 2, 0, s * (w / 2 - T / 2)));
+      k.box(deep + .3, .25, w + .36, lm.band, x + deep / 2 - .1, top, 0); k.box(deep, .04, w, CHURCH_CANOPY, x + deep / 2, h, 0);
+      k.box(deep, .1 - low, w, CHURCH_CANOPY, x + deep / 2, low, 0);
+    } else if (lm.porch) {
       const [w, deep, h, rise] = lm.porch, ry = doorAt ? (doorAt > 0 ? 0 : Math.PI) : -quarter, from = doorAt ? front : L / 2, sin = Math.sin(ry), cos = Math.cos(ry);
       const at = (a, d) => [a * cos + d * sin, -a * sin + d * cos], big = w * .21, small = w * .125, foot = h - big - .35;
       const arches = [[-w / 2 + small + .2, small], [0, big], [w / 2 - small - .2, small]], [fx, fz] = at(0, from + deep), [mx, mz] = at(0, from + deep / 2);

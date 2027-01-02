@@ -16,7 +16,8 @@
 // A route may also carry its own buildings ({ h: metres, pts: [[latitude, longitude], ...], c: "#rrggbb" where the
 // colour is known, kind: "hall" a
 // warehouse's or a works' of metal sheets, with no window, "home" a village's house, its windows floor by floor, its door and
-// its porch its own, or "greenhouse", bays of film (js/homes.js) }, drawn as
+// its porch its own, "stone" the same with its walls of blocks, "ruin" what is left of one's walls, "greenhouse", bays of film,
+// or "bows", one without its film (js/homes.js) }, drawn as
 // OpenStreetMap's are), trees ({ rows: [lines], woods: [rings], pts: [places] }, and woods by
 // their leaves where OpenStreetMap gives them: firs, broad, mixed; leaf, broadleaved with no poplar) in place of the
 // scattered ones -- a gorge's only with firs --, traffic lights (signals: [[latitude, longitude], ...] on its road,

@@ -927,18 +927,19 @@ def test_a_village_s_house_has_whole_windows_floor_by_floor_and_a_greenhouse_non
           { h: 6.3, kind: 'home', pts: ring([300, 60], [312, 60], [312, 70], [300, 70]) },
           { h: 3.3, kind: 'home', roof: '#a03020', pts: ring([400, 60], [400, 70], [412, 70], [412, 60]) },
           { h: 4.5, kind: 'greenhouse', pts: ring([500, 60], [540, 60], [540, 84], [500, 84]) },
+          { h: 2.5, kind: 'home', pts: ring([600, 60], [605, 60], [605, 64], [600, 64]) },
         ] })""",
     )
     found = page.evaluate("""() => {
       const ground = named('land')[0].userData.ground, M = new THREE.Matrix4(), box = new THREE.Box3(), out = {};
-      const houses = [[300, 306, 65, 6.3], [400, 406, 65, 3.3]]
-        .map(([x0, x, z, h]) => ({ x0, x, z, top: ground(x, z) + h }));
+      const houses = [[300, 12, 10, 6.3], [400, 12, 10, 3.3], [600, 5, 4, 2.5]]
+        .map(([x0, w, d, h]) => ({ x: x0 + w / 2, z: 60 + d / 2, w, d, top: ground(x0 + w / 2, 60 + d / 2) + h }));
       out.set = ['pane', 'shut', 'glass', 'door'].flatMap(k => named(k).flatMap(m => corners(m).map(([x, , z], i) => {
         m.getMatrixAt(i, M); m.geometry.computeBoundingBox(); box.copy(m.geometry.boundingBox).applyMatrix4(M);
         const at = houses.findIndex(b => Math.abs(b.x - x) < 7), b = houses[at];
         const n = new THREE.Vector3(0, 0, 1).transformDirection(M), { min, max } = box;
         return { k, at, floor: Math.round((min.y - b.top) * 10) / 10, over: max.y - b.top, sunk: min.y - ground(x, z),
-          off: Math.min(...[x - b.x0, b.x0 + 12 - x, z - 60, 70 - z].map(Math.abs)),
+          off: Math.min(Math.abs(Math.abs(x - b.x) - b.w / 2), Math.abs(Math.abs(z - b.z) - b.d / 2)),
           out: n.x * (x - b.x) + n.z * (z - b.z), z };
       })));
       // every face of theirs looks the way its normal says: none is seen through
@@ -964,6 +965,8 @@ def test_a_village_s_house_has_whole_windows_floor_by_floor_and_a_greenhouse_non
         assert len({round((one["floor"] - (one["k"] in ("pane", "shut")) * 0.95) / 3) for one in house}) == floors, (
             house
         )
+    # a shed has a door and a window or two: with the door alone it was a blank box from every other side
+    assert sorted({one["k"] for one in found["set"] if one["at"] == 2}) == ["door", "pane"], found["set"]
     for one in found["set"]:  # on a wall, looking out of it, whole between the ground and the roof
         assert one["off"] < 0.05 and one["out"] > 0 and one["over"] < -0.1 and one["sunk"] > 0, one
     assert len(found["set"]) > 12 and not any(found["inside"]) and found["blocks"] == 0, found
@@ -971,6 +974,73 @@ def test_a_village_s_house_has_whole_windows_floor_by_floor_and_a_greenhouse_non
         [60, 84], abs=0.2
     )
     assert found["film"][2] == pytest.approx(4.5, abs=0.2) and found["tiles"][0] > 390, found
+
+
+@pytest.mark.django_db(transaction=True)
+def test_no_house_s_door_hangs_over_a_slope(page: Page, live_server):
+    # a house up the slope from the road had its door two metres over the ground before it (Platres, 2027-01-02)
+    _road(page, live_server, "() => ({})")
+    found = page.evaluate("""() => [0, .05, .2].map(slope => {
+      const cell = new THREE.Group(), ring = [[300, 60], [300, 70], [312, 70], [312, 60]];
+      const house = { ring, cx: 306, cz: 65, area: 120, h: 6.3, kind: 'home' };
+      addHomes(cell, T, [house], (x, z) => slope * z, homeLooks(), () => true);
+      const set = (...kinds) => cell.children.filter(m => kinds.includes(m.name)).reduce((n, m) => n + m.count, 0);
+      return [set('door'), set('pane', 'shut', 'glass')];
+    })""")
+    assert [door for door, _ in found] == [1, 1, 0] and found[2][1] == found[0][1] + 1, found
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_ruin_has_walls_and_no_roof_a_stone_house_its_blocks_and_bows_no_film(page: Page, live_server):
+    """Polis's first climb passes an abandoned village its map had left out, Olympus's road the stone houses of Kedares
+    (ticket 812). "kind": "ruin", "stone", "bows" (js/maps.js)."""
+    _road(
+        page,
+        live_server,
+        """ring => ({ buildings: [
+          { h: 3, kind: 'ruin', pts: ring([300, 60], [312, 60], [312, 70], [300, 70]) },
+          { h: 3.3, kind: 'stone', roof: '#a03020', pts: ring([400, 60], [416, 60], [416, 70], [400, 70]) },
+          { h: 3.6, kind: 'bows', pts: ring([500, 60], [540, 60], [540, 84], [500, 84]) },
+        ] })""",
+    )
+    found = page.evaluate("""() => {
+      const ground = named('land')[0].userData.ground, ray = new THREE.Raycaster(), all = [];
+      scenery.updateMatrixWorld(true);
+      scenery.traverse(o => { if (o.isMesh && !o.name.startsWith('land')) all.push(o); });
+      const over = (x, z) => {
+        ray.set(new THREE.Vector3(x, 2000, z), new THREE.Vector3(0, -1, 0));
+        const hit = ray.intersectObjects(all)[0]; return hit ? hit.point.y - ground(x, z) : 0;
+      };
+      const walls = named('ruins').flatMap(g => g.children).flatMap(corners), homes = named('homes');
+      const edge = ([x, , z]) => Math.max(Math.abs(x - 306) - 6, Math.abs(z - 65) - 5);
+      const up = walls.map(p => p[1] - ground(p[0], p[2])).filter(y => y > 0), film = named('film').flatMap(corners);
+      const stone = homes.filter(m => m.material.map), uv = stone[0].geometry.attributes.uv;
+      const span = a => [Math.min(...a), Math.max(...a)], stones = corners(stone[0]), at = ground(408, 65);
+      const tiles = Array.from(named('roofs')[0].geometry.attributes.normal.array);
+      return {
+        gable: Math.max(...stones.map(p => p[1])) - at, tiles: Math.min(...tiles.filter((_, i) => i % 3 === 1)),
+        courses: Math.max(...stones.map((p, i) => Math.abs(uv.getY(i) - p[1] / FACE_M))),
+        over: [[306, 65], [303, 62], [406, 65], [521, 72]].map(p => over(...p)), edge: span(walls.map(edge)),
+        up: span(up), broken: new Set(up.map(y => y.toFixed(1))).size,
+        walls: [homes.length, stone.length], blocks: span(Array.from({ length: 24 }, (_, i) => uv.getX(i))),
+        bows: [range(film, 0), range(film, 1)[1] - ground(520, 72), new Set(film.map(p => p[0].toFixed(1))).size],
+        foot: Math.min(...film.map(([x, y, z]) => y - ground(x, z))),
+        shade: new Set([...named('ruins').flatMap(g => g.children), ...homes]
+          .map(m => m.material.customProgramCacheKey())).size,
+        sheets: film.filter((p, i) => i % 3 && Math.abs(film[i - i % 3][0] - p[0]) > 0.1).length,
+      };
+    }""")
+    ruin, its_edge, house, bows = found["over"]
+    assert max(ruin, its_edge, bows) <= 0 and house > 3, found  # the sky over both
+    assert -0.5 < found["edge"][0] < found["edge"][1] < 0.5, found  # its walls stand along its outline
+    assert found["up"][1] < 4.5 and found["broken"] > 9, found
+    assert found["shade"] == 1, found  # lit in its own shade as the houses are: against the sun one stood near black
+    assert found["walls"] == [2, 1] and found["blocks"][1] - found["blocks"][0] >= 5, found  # a picture each 3 m
+    # its gables are of its blocks, in their courses, and not of the roof: in the shade one stood dark over its wall
+    assert found["gable"] > 4.5 and found["courses"] < 0.01 and found["tiles"] > 0.05, found
+    assert found["bows"][0] == pytest.approx([500, 540], abs=0.2), found
+    assert found["bows"][1] == pytest.approx(3.6, abs=0.3) and found["bows"][2] == 17, found  # one each 2.5 m
+    assert found["foot"] < 0 and not found["sheets"], found  # up from the ground: its arcs hung in the air
 
 
 @pytest.mark.django_db(transaction=True)
