@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import * as THREE from '../../trainer/static/trainer/vendor/three/0.187.0/three.module.min.js';
 import { BLOOMS } from '../page/blooms.js';
-import { PROPS, fitOf, shown } from '../page/props.js';
+import { PROPS, TALLER, fitOf, shown } from '../page/props.js';
 
 test('a model stands in the web\'s figure\'s place: as large as its largest measure, its middle over the figure\'s, on its ground', () => {
   // a figure 2 wide, 6 tall, standing on 0.5; a model 1 by 3 by 1 about its own middle
@@ -29,6 +29,7 @@ test('a model\'s linear colour is shown as the page shows its own: lighter, blac
 test('every thing plays a model the creatures pack ships', () => {
   const sources = JSON.parse(readFileSync(new URL('../packs/sources.json', import.meta.url), 'utf8'));
   const models = new Set(sources.packs.creatures.files.map(f => f.name));
+  assert.deepEqual(Object.keys(TALLER).filter(kind => !PROPS[kind] || !(TALLER[kind] > 1)), []); // and one told taller is there
   for (const [kind, specs] of Object.entries(PROPS)) for (const spec of specs) {
     // one made in the app has its maker; every other, its file in the pack
     if (spec.made) assert.equal(typeof BLOOMS[spec.made], 'function', `${kind}: ${spec.made}`);

@@ -30,8 +30,9 @@ const LEGACY_LIGHT = Math.PI;
 // frame(dt): before the riders are moved; placed(): once they and the camera stand where the frame draws them;
 // render(u): the frame drawn in its place; filled(): the setup page's fields filled from the settings anew -- another
 // copy of them, an account's, taking this one's place; detail: the kids' creatures' cut; wide: how many times as far
-// off the road as the web's the scenery stands (desktop/page/scenery.js)
-const appHooks = { frame: [], placed: [], filled: [], render: null, detail: 1, wide: 1 };
+// off the road as the web's the scenery stands (desktop/page/scenery.js); taller: how many times as tall as the web's
+// figure the app's model of what grows there stands, by its kind (desktop/page/props.js)
+const appHooks = { frame: [], placed: [], filled: [], render: null, detail: 1, wide: 1, taller: {} };
 // past the web's band the scenery stands a third as thick as in it: as thick, a kids' jungle drew 36 frames a second
 // for 115 (2026-12-19)
 const OUTER_THICK = 1 / 3;

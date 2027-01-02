@@ -137,7 +137,9 @@ way only is seen from behind there.
 - **A kids' map's butterflies and bees go from flower to flower over what grows there** (the maintainer, issue #845:
   Thumbelina's flew behind grass 4 to 7 m tall two thirds of the time): `js/fairy.js fairyRound` lays each one's way over
   the tops under it, near enough to them to be seen, from one blooming plant to the next. A plant with flowers on it is
-  marked `bloom: true` (`fairy/plants.js`), or nobody sits on it; a new insect that flutters needs nothing more.
+  marked `bloom: true` (`fairy/plants.js`), or nobody sits on it; one whose model in the app stands taller than the web's
+  figure is told in `TALLER` (`desktop/page/props.js`), or they fly inside it there; a new insect that flutters needs
+  nothing more.
 - **Footbridges as the city builds them.** One in a route's `over` is a plain deck; with a `kind` it is the city's
   own by its picture -- truss, arch, bow, cable or hanging (`objects/footbridge.js`).
 - **The real start and finish.** Where the event starts (a race's own track, its regulations), not the

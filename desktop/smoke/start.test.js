@@ -312,12 +312,13 @@ describe('the app with no site', () => {
   test('the app draws on high unless the computer chose otherwise, a choice is kept, and lamps are offered where they are drawn', async () => {
     // shortcut: an Intel Mac starts on low (lib/prefs.js) and fails here and wherever these tests look at what high alone
     // draws; choose high in its new folder before the app starts, once somebody has to run them on one
-    assert.equal(await page.evaluate(() => quality()), 'high');
+    // and the page is told how tall the models of plants stand that high alone draws (desktop/page/props.js)
+    assert.deepEqual(await page.evaluate(() => [quality(), appHooks.taller.jungleleaf > 1]), ['high', true]);
     assert.equal(await page.isVisible('#qualityField'), true);
     for (const chosen of ['low', 'medium']) {
       await Promise.all([page.waitForEvent('load'), page.evaluate(q => window.desktop.setQuality(q), chosen)]);
       await page.waitForFunction(() => typeof phase !== 'undefined' && phase === 'menu' && window.appReady === true);
-      assert.equal(await page.evaluate(() => [quality(), document.querySelector('#quality').value].join()), `${chosen},${chosen}`);
+      assert.equal(await page.evaluate(() => [quality(), document.querySelector('#quality').value, 'jungleleaf' in appHooks.taller].join()), `${chosen},${chosen},false`);
       // no lamp stands along the route on low: nothing to switch there (audit, 2026-12-24)
       assert.equal(await page.isVisible('#lampsField'), chosen !== 'low');
     }
