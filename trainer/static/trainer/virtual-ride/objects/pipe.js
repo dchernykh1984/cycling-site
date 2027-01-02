@@ -29,10 +29,15 @@ addObject('pipe', (G, lm, T, { land }) => {
       }
     }
   }));
-  // its supports: a ring with a leg down either side to a plate on a concrete foot, PIPE_RING_M apart at most between two blocks
+  // its supports: a ring with a leg down either side to a plate on a concrete foot, PIPE_RING_M apart at most between two
+  // blocks; one that would stand in a river the tube goes over stands at its nearer bank
+  const river = roadsNear(T, (T.route.water || []).filter(w => w.pts)), aside = Array.from({ length: 120 }, (_, k) => (k % 2 ? -1 : 1) * Math.ceil(k / 2) * .25);
   const stands = runs.flatMap(({ from, L, v }, i) => {
     const s0 = q[i].long / 2, free = L - s0 - q[i + 1].long / 2, n = Math.ceil(free / PIPE_RING_M);
-    return Array.from({ length: Math.max(0, n) }, (_, j) => { const s = s0 + free * (j + .5) / n; return { v, at: new THREE.Vector3(from.x + v.x * s, from.y + v.y * s, from.z + v.z * s) }; });
+    return Array.from({ length: Math.max(0, n) }, (_, j) => {
+      const even = s0 + free * (j + .5) / n, s = even + (aside.find(d => !river(from.x + v.x * (even + d), from.z + v.z * (even + d), R + PIPE_FOOT_M)) || 0);
+      return { v, at: new THREE.Vector3(from.x + v.x * s, from.y + v.y * s, from.z + v.z * s) };
+    });
   });
   const ring = fairyModel(k => { // lying across the tube: its own length along y, up along z
     k.lathe([[R, -.14], [R + PIPE_RING_OUT_M, -.14], [R + PIPE_RING_OUT_M, .14], [R, .14]], pale, 0, 0, 0, 16);
