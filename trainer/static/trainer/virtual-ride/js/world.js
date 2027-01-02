@@ -504,7 +504,7 @@ function buildWorld(route, seed) {
   if (fine) grp.add(...fineMesh(T, fine, landMesh, own.at, landMesh.material));
   const { follow } = landMesh.material; // a long route's land: the boxes left out of it by the camera (landMaterial)
   if (follow) grp.children.forEach(m => { if (m.material === landMesh.material) m.onBeforeRender = (r, sc, camera) => follow(camera); });
-  if (route.sea) addSea(grp, T, route.sea, pos, nx, nz, fine, ground);
+  if (route.sea) addSea(grp, T, route.sea, pos, nx, nz, fine, ground, seaHollows(T));
   // the lowest ground under a footprint d by w turned by rot: its corners, the middles of its sides and its centre
   const lowest = (x, z, d, w, rot) => {
     const c = Math.cos(rot), sn = Math.sin(rot); let m = Infinity;

@@ -299,9 +299,10 @@ function landColour(T, land) {
 // The sea ("sea", js/maps.js): its surface at nought, which the ground goes under where the coast is
 // (scripts/virtual_ride/relief.py) -- inside the scenery's box on the land's own cells that dip under it, lighter where it
 // is shallow, and past the box out to SEA_REACH_M, falling with the Earth's curve as the far relief does --, and the surf
-// along the line where the ground comes out of it
+// along the line where the ground comes out of it. None in the hollows: outlines, [x, z] each, of what holds the water off
+// where it comes through the surface (fairy/sea.js seaHollows)
 const SEA_REACH_M = 100000, SEA_DEEP_M = 7, SURF_M = 3;
-function addSea(grp, T, sea, pos, nx, nz, fine, ground) {
+function addSea(grp, T, sea, pos, nx, nz, fine, ground, hollows = []) {
   const { x0, z0, x1, z1 } = T.box, cw = (x1 - x0) / nx, ch = (z1 - z0) / nz, w = nx + 1, c = new THREE.Color();
   const deep = new THREE.Color(sea.deep), shallow = new THREE.Color(sea.shallow);
   const cellLow = (ix, iz) => {
@@ -319,13 +320,29 @@ function addSea(grp, T, sea, pos, nx, nz, fine, ground) {
   };
   // inside the box: a corner's colour by how deep the bed lies under it
   const P = [], C = [], I = [], at = new Map();
-  const corner = (ix, iz) => {
-    const k = ix + iz * w; if (at.has(k)) return at.get(k);
-    const x = x0 + ix * cw, z = z0 + iz * ch; c.copy(shallow).lerp(deep, smooth(-ground(x, z) / SEA_DEEP_M)); P.push(x, 0, z); C.push(c.r, c.g, c.b);
-    at.set(k, P.length / 3 - 1); return P.length / 3 - 1;
-  };
+  const lay = (x, z) => { c.copy(shallow).lerp(deep, smooth(-ground(x, z) / SEA_DEEP_M)); P.push(x, 0, z); C.push(c.r, c.g, c.b); return P.length / 3 - 1; };
+  const corner = (ix, iz) => { const k = ix + iz * w; if (!at.has(k)) at.set(k, lay(x0 + ix * cw, z0 + iz * ch)); return at.get(k); };
+  // the block of cells round a hollow, half a cell clear of it at least, is one sheet with a hole in it, every corner of
+  // theirs in it: no seam opens in the water. The cutter leaves out a corner that lies in one line with its neighbours: to it
+  // the block's sides bow in by a hand, and no corner within stands quite in its place.
+  // shortcut: one hollow to a block; two within a cell or two of each other need one block round both
+  const holed = new Set();
+  hollows.forEach(ring => {
+    const span = (k, o, d) => { const v = ring.map(p => (p[k] - o) / d); return [Math.floor(Math.min(...v) - .5), Math.ceil(Math.max(...v) + .5)]; };
+    const [a, b] = span(0, x0, cw), [d, e] = span(1, z0, ch), rim = [], inner = [], bow = (i, lo, hi) => .1 * (i - lo) * (hi - i) / (hi - lo);
+    for (let ix = a; ix < b; ix++) rim.push([ix, d, 0, bow(ix, a, b)]);
+    for (let iz = d; iz < e; iz++) rim.push([b, iz, -bow(iz, d, e), 0]);
+    for (let ix = b; ix > a; ix--) rim.push([ix, e, 0, -bow(ix, a, b)]);
+    for (let iz = e; iz > d; iz--) rim.push([a, iz, bow(iz, d, e), 0]);
+    for (let iz = d; iz < e; iz++) for (let ix = a; ix < b; ix++) {
+      holed.add(ix + nx * iz); const x = x0 + ix * cw, z = z0 + iz * ch;
+      if (ix > a && iz > d && !insideRing(ring, x, z) && ringGap(ring, x, z) > 1) inner.push([ix, iz, .1 * hash2(ix, iz), .1 * hash2(iz, ix)]);
+    }
+    const ids = [...rim.map(([ix, iz]) => corner(ix, iz)), ...ring.map(q => lay(...q)), ...inner.map(([ix, iz]) => corner(ix, iz))], flat = ([ix, iz, dx, dz]) => new THREE.Vector2(x0 + ix * cw + dx, z0 + iz * ch + dz);
+    THREE.ShapeUtils.triangulateShape(rim.map(flat), [ring.map(q => new THREE.Vector2(...q)), ...inner.map(q => [flat(q)])]).forEach(([i, j, k]) => I.push(ids[i], ids[k], ids[j]));
+  });
   for (let iz = 0; iz < nz; iz++) for (let ix = 0; ix < nx; ix++) {
-    if (cellLow(ix, iz) > 0) continue;
+    if (holed.has(ix + nx * iz) || cellLow(ix, iz) > 0) continue;
     const a = corner(ix, iz), b = corner(ix + 1, iz), d = corner(ix, iz + 1), e = corner(ix + 1, iz + 1);
     I.push(a, d, b, d, e, b);
   }
@@ -351,11 +368,9 @@ function addSea(grp, T, sea, pos, nx, nz, fine, ground) {
   const cross = (a, b, d) => {
     const cut = [[a, b], [b, d], [d, a]].filter(([p, q]) => (p[1] > 0) !== (q[1] > 0)).map(([p, q]) => { const f = p[1] / (p[1] - q[1]); return [p[0] + (q[0] - p[0]) * f, p[2] + (q[2] - p[2]) * f]; });
     if (cut.length !== 2) return;
-    const n = S.length / 3;
-    for (const [x, z] of cut) {
-      const [ux, uz] = down(x, z), wide = SURF_M * (.55 + .9 * vnoise(x * .05, z * .05)), lit = .86 + .14 * vnoise(x * .4, z * .4);
-      S.push(x - ux * .4, .05, z - uz * .4, x + ux * wide, .05, z + uz * wide); grey.push(lit, lit, lit, lit, lit, lit);
-    }
+    const n = S.length / 3, band = cut.flatMap(([x, z]) => { const [ux, uz] = down(x, z), wide = SURF_M * (.55 + .9 * vnoise(x * .05, z * .05)); return [[x - ux * .4, z - uz * .4], [x + ux * wide, z + uz * wide]]; });
+    if (hollows.some(ring => band.some(q => insideRing(ring, ...q)))) return;
+    band.forEach(([x, z]) => S.push(x, .05, z)); cut.forEach(([x, z]) => { const lit = .86 + .14 * vnoise(x * .4, z * .4); grey.push(lit, lit, lit, lit, lit, lit); });
     K.push(n, n + 1, n + 2, n + 1, n + 3, n + 2);
   };
   const tris = (a, b, d, e) => { cross(a, b, d); cross(d, b, e); }; // b, d: the split between the cell's two triangles
