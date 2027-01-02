@@ -2783,7 +2783,7 @@ def test_a_river_under_the_route_s_bridge_is_seen_beside_it(page: Page, live_ser
         }));
         const piped = rivers.flat().filter(q => inRoad(T, q.x, q.z) > 0 && !underBridge(T, q.x, q.z));
         water.userData.streams.forEach(({ pts }) => [pts[0], pts[pts.length - 1]].forEach(p => {
-          const short = -inRoad(T, p.x, p.z);
+          const short = T.half ? pastLanes(T, p.x, p.z, () => 0) : -inRoad(T, p.x, p.z); // the asphalt as drawn
           if (short > .7 && piped.some(q => far(p, q) < 8))
             out.push(r.id + ': a stream breaks off ' + short.toFixed(1) + ' m short of the road at ' + km(p));
         }));

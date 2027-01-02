@@ -1469,8 +1469,9 @@ function addWater(G, T, water, ground) {
     }
     // a gorge's river along its profile, running down (carveRivers), else on the ground
     const profile = T.rivers && T.rivers.get(w);
-    // under the route's own bridge it runs on, below the road
-    const piped = p => inRoad(T, p.x, p.z) > -PIPE_FROM_ROAD_M && !underBridge(T, p.x, p.z);
+    // under the route's own bridge it runs on, below the road; by the asphalt as drawn: on a way back inRoad has the route's
+    // own width, 1.3 m off where the road is wider
+    const piped = p => (T.half ? pastLanes(T, p.x, p.z, () => 0) : -inRoad(T, p.x, p.z)) < PIPE_FROM_ROAD_M && !underBridge(T, p.x, p.z);
     const clear = p => !piped(p) && (profile || !overHole(T, p.x, p.z, false)); // a stream on the ground ends at the wall of the channel it runs into
     // a river under the route's road is cut where it passes under it, each run of points on its own, however narrow the
     // road: cut by gaps of 12 m and more alone, streams went on under the Cosmostation's, and the app's stones of their
@@ -1491,9 +1492,13 @@ function addWater(G, T, water, ground) {
           return y - dip;
         };
         // a brook goes over its land's humps up to BROOK_OVER_M, most of them a hand high: a river shows beside one, a brook
-        // was gone whole, and ran down a hillside in dashes
-        const over = (e, y) => { const land = ground(e.x, e.z); return w.w < BROOK_M && land > y && land < y + BROOK_OVER_M && !overHole(T, e.x, e.z, false) ? land : y; };
-        const up = profile ? (e, i) => over(e, Math.min(run[i].y, under(e, i) + RIVER_BED_M)) + .04 : e => ground(e.x, e.z) + .04;
+        // was gone whole, and ran down a hillside in dashes. Down a steep slope over any fold it still comes down to
+        const over = (e, i, y) => {
+          const land = ground(e.x, e.z), above = Math.max((run[i - 1] || run[i]).y, (run[i + 1] || run[i]).y);
+          if (w.w >= BROOK_M || land <= y || overHole(T, e.x, e.z, false)) return y;
+          return land < y + BROOK_OVER_M ? land : Math.max(y, Math.min(under(e, i), above));
+        };
+        const up = profile ? (e, i) => over(e, i, Math.min(run[i].y, under(e, i) + RIVER_BED_M)) + .04 : e => ground(e.x, e.z) + .04;
         band(P, I, run, w.w / 2, up, up); // its middle too: across a slope it lay under the land, drawn straight from edge to edge
         streams.push({ pts: run.map(q => ({ x: q.x, z: q.z, bed: profile && overHole(T, q.x, q.z, false) ? q.y : null })), half: w.w / 2, index: [from, I.length] }); // bed: the water's height in a channel of its own (T.channels), for the app's river
       }
