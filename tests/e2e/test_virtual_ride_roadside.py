@@ -1192,14 +1192,20 @@ def test_a_far_cell_is_drawn_simply_however_far_the_preset_sees(page: Page, live
 def test_an_orchard_is_thinner_behind_its_first_rows_and_a_wood_stands_in_none(page: Page, live_server):
     grove = "pts: ring([x, 12], [x + 200, 12], [x + 200, 200], [x, 200]), rows: 10, each: 10, way: 90"
     both = f"(x => ({{ k: 'olive', {grove} }}))(200), (x => ({{ k: 'pine', wild: true, {grove} }}))(600)"
-    _road(page, live_server, f"ring => ({{ groves: [{both}] }})")
-    olives, pines = page.evaluate("""() => {
-      const M = new THREE.Matrix4(), S = new THREE.Vector3();
-      const of = k => named('grown').filter(m => m.userData.grows === k);
-      return ['olive', 'pine'].map(k => of(k).flatMap(m => corners(m).map(([x, , z], i) => {
-        m.getMatrixAt(i, M); return [routeGap(T, x, z), S.setFromMatrixScale(M).x / GROWS[k].across, x, z];
-      })));
-    }""")
+    vines = "Array.from({ length: 20 }, () => ({ k: 'vine', pts: ring([900, 300], [901, 300], [901, 301]) }))"
+
+    def stand(groves):
+        _road(page, live_server, f"ring => ({{ groves: [{groves}] }})")
+        return page.evaluate("""() => {
+          const M = new THREE.Matrix4(), S = new THREE.Vector3();
+          const of = k => named('grown').filter(m => m.userData.grows === k);
+          return [...['olive', 'pine'].map(k => of(k).flatMap(m => corners(m).map(([x, , z], i) => {
+            m.getMatrixAt(i, M); return [routeGap(T, x, z), S.setFromMatrixScale(M).x / GROWS[k].across, x, z];
+          }))), named('stems').reduce((n, m) => n + m.count, 0)];
+        }""")
+
+    olives, pines, stems = stand(f"{both}, ...{vines}")
+    assert stems == len([gap for gap, *_ in olives + pines if gap <= 150]), stems  # farther off each is one lump
     # one for four past thirty metres from the road, for nine past a hundred, half as big again
     for trees in (olives, pines):
         bands = [[t for t in trees if low <= t[0] < high] for low, high in ((0, 30), (30, 100), (100, 999))]
@@ -1213,6 +1219,9 @@ def test_an_orchard_is_thinner_behind_its_first_rows_and_a_wood_stands_in_none(p
     deep = {round(z) for gap, *_, z in olives if gap >= 100}
     aside = [min(abs(z - row) for row in deep) for gap, *_, z in pines if gap >= 100]
     assert len([d for d in aside if d > 6]) > len(aside) / 3, (sorted(deep), sorted(aside))
+    # a route with a few of them has every tree: by the Cosmostation's road three of four had gone (review, 2027-01-02)
+    for trees in stand(both)[:2]:
+        assert len(trees) == pytest.approx(376, rel=0.1) and max(t[1] for t in trees) < 1.2, len(trees)
 
 
 @pytest.mark.django_db(transaction=True)

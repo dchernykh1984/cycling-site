@@ -844,9 +844,10 @@ function offShoulders(T, trees, ground, noTree) {
    they do, by a sight and on its paving too: a sight's own room kept 22 of Medeu's by the rink undrawn (2026-12-28); on a
    street, in a house or in the water none. ground: its ground's colour (js/land.js groundPatches). Behind its first rows one tree stands for four,
    farther off for nine (GROVE_DEEP: from how many metres off the road, which row and which tree in it), GROVE_DEEP_SIZE times as big:
-   a plain of orchards has a hundred thousand */
-const GROVE_REACH_M = 700, GROVE_MOST = 900, GROVE_DEEP = [[100, 3], [30, 2], [0, 1]], GROVE_DEEP_SIZE = 1.5;
+   a plain of orchards has a hundred thousand. A route of GROVES_FEW or fewer has every tree of them */
+const GROVE_REACH_M = 700, GROVE_MOST = 900, GROVE_DEEP = [[100, 3], [30, 2], [0, 1]], GROVE_DEEP_SIZE = 1.5, GROVES_FEW = 20;
 function plantGroves(T, route, tooClose, barred, ground, trees) {
+  const few = (route.groves || []).length <= GROVES_FEW;
   (route.lone || []).forEach(([lat, lon, k, s = 1, c]) => {
     const q = proj(lat, lon, T.origin); if (inRoad(T, q.x, q.z) < -.5 && !barred(q.x, q.z)) trees.push({ x: q.x, z: q.z, y: ground(q.x, q.z) - ROOT_M, k, s, c });
   });
@@ -855,7 +856,7 @@ function plantGroves(T, route, tooClose, barred, ground, trees) {
     const along = ring.map(p => p[0] * ux + p[1] * uz), across = ring.map(p => p[0] * -uz + p[1] * ux), rows = v.rows || 6, each = v.k === 'vine' ? VINE_M : v.each || 6, at = [];
     for (let r = Math.min(...across) + rows / 2, i = 0; r < Math.max(...across); r += rows, i++) for (let s = Math.min(...along) + each / 2, j = 0; s < Math.max(...along); s += each, j++) {
       const x = s * ux - r * uz, z = s * uz + r * ux; if (!insideRing(ring, x, z)) continue;
-      const d = routeGap(T, x, z), n = v.k === 'vine' ? 1 : GROVE_DEEP.find(([m]) => d >= m)[1]; if (d >= GROVE_REACH_M || i % n || j % n) continue;
+      const d = routeGap(T, x, z), n = few || v.k === 'vine' ? 1 : GROVE_DEEP.find(([m]) => d >= m)[1]; if (d >= GROVE_REACH_M || i % n || j % n) continue;
       // a wood's out of its row by up to half of the way to the next one standing
       const off = v.wild ? each * n * (hash2(s, r) - .5) : 0, aside = v.wild ? rows * n * (hash2(r, s) - .5) : 0;
       at.push([d, x + off * ux - aside * uz, z + off * uz + aside * ux, n > 1 ? GROVE_DEEP_SIZE : 1]);
