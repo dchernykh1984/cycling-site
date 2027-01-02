@@ -1543,7 +1543,7 @@ def test_the_pipe_from_the_lake_lies_in_no_land_and_no_road_and_hangs_nowhere(pa
     # the pipe from the Big Almaty Lake lay on the land and waved as it does, went up, and came through the road's edge
     # (issue #806). It runs straight from block to block: in a trench where the land is higher, in a box under the road
     # at its five crossings, on rings with feet everywhere, whatever its thickness in the map's data
-    faults, crossings, rings = _cosmostation(
+    faults, crossings, rings, spans = _cosmostation(
         page,
         live_server,
         """
@@ -1583,10 +1583,18 @@ def test_the_pipe_from_the_lake_lies_in_no_land_and_no_road_and_hangs_nowhere(pa
           const n = by(v); rings.push([n.s, n.s]);
           if (n.d > .05 || Math.abs(n.y - v.y) > .05) say('a ring off it', n.s);
         });
+        // a support every 9 m, and over the river from bank to bank, none in its water
+        const river = roadsNear(T, r.water.filter(w => w.pts)), inRiver = s => {
+          const i = Math.max(1, cum.findIndex(c => c > s)), f = (s - cum[i - 1]) / (cum[i] - cum[i - 1]);
+          return river(q[i - 1].x + (q[i].x - q[i - 1].x) * f, q[i - 1].z + (q[i].z - q[i - 1].z) * f, 0);
+        };
+        let spans = 0;
         ends.concat(rings).sort((a, b) => a[0] - b[0]).reduce((last, [from, to]) => {
-          if (from - last > 9.1) say('on no support', from); return to;
+          const over = from - last > 9.1 && inRiver(last + 3) && inRiver(from - 3); spans += over;
+          if (from - last > 9.1 && !over) say('on no support', from); return to;
         }, 0);
         each('penstock feet', -1, v => {
+          if (river(v.x, v.z, 0)) say('a foot in the river', by(v).s);
           if (!overHole(T, v.x, v.z) && v.y > ground(v.x, v.z)) say('a foot in the air', by(v).s);
         });
         for (const name of ['trunks', 'grown', 'edgePosts']) each(name, 0, v => {
@@ -1598,12 +1606,13 @@ def test_the_pipe_from_the_lake_lies_in_no_land_and_no_road_and_hangs_nowhere(pa
           const v = { x: walls.getX(k), z: walls.getZ(k) }, n = by(v);
           if (n.d < R + 1.5 && walls.getY(k) > routeNearest(T, v.x, v.z).y + .6) say('a wall over the kerb', n.s);
         }
-        return [[...faults], crossings, rings.length];
+        return [[...faults], crossings, rings.length, spans];
         """,
     )
     assert not faults, faults
     assert crossings == 5, crossings
     assert rings > 300, rings
+    assert spans == 1, spans
 
 
 @pytest.mark.django_db(transaction=True)
