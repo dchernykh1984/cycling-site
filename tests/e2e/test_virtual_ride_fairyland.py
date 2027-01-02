@@ -405,6 +405,31 @@ def test_an_animal_is_there_one_ride_and_not_another_and_moves_its_way(page: Pag
 
 
 @pytest.mark.django_db(transaction=True)
+def test_by_the_sea_no_bank_of_the_road_runs_down_a_cliff(page: Page, live_server):
+    """One row of the road's bank out of a notch in the land ran as a strip 20 m down the serpentine's cliff, where its
+    neighbours ended by the verge; what hangs under the verge there is closed down to the land (#814)."""
+    _page(page, live_server)
+    seen = page.evaluate(
+        """() => ROUTES.filter(r => r.sea).map(r => {
+          const { T } = buildWorld(r, 5), P = scenery.getObjectByName('fills').geometry.attributes.position;
+          const lands = [], ray = new THREE.Raycaster(); scenery.updateMatrixWorld(true);
+          scenery.traverse(o => { if (o.isMesh && ['land', 'land near'].includes(o.name)) lands.push(o); });
+          const at = i => new THREE.Vector3().fromBufferAttribute(P, i), down = new THREE.Vector3(0, -1, 0);
+          const far = [], open = [];
+          for (let i = 0; i < P.count; i += 3) { // each row: the road's edge, the verge's, the bank's foot
+            const verge = at(i + 1), foot = at(i + 2), s = Math.round(routeNearest(T, verge.x, verge.z).s);
+            if (Math.hypot(verge.x - foot.x, verge.z - foot.z) > 1) far.push(s);
+            if (verge.y - foot.y < 2) continue;
+            ray.set(foot.clone().setY(foot.y + 100), down);
+            if (!ray.intersectObjects(lands).some(h => Math.abs(h.point.y - foot.y) < .1)) open.push(s);
+          }
+          return [r.id, far.slice(0, 5), open.slice(0, 5)];
+        })"""
+    )
+    assert seen == [["sea-of-monsters", [], []], ["sea-of-monsters-reverse", [], []]], seen
+
+
+@pytest.mark.django_db(transaction=True)
 def test_one_on_its_feet_stands_on_the_land_and_off_the_road(page: Page, live_server):
     """By the Sea of Monsters goats stood on the next leg of the serpentine's road, and gulls and ravens up to two
     metres over the sand, the walking ones at their flight's 6.5 m/s (#814)."""
