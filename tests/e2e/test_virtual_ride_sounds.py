@@ -528,10 +528,10 @@ _KITTY_TOWN = """async () => {
 _CATS_CALLS = """seconds => Sound.sources.map(s => {
     const calls = [], from = siteAt / 1000;
     for (let t = from; t < from + seconds; t += .5) {
-        const { k, at, name } = soundTurn(s, t);
-        if (!(calls.length && calls.at(-1).k === k)) calls.push({ k, at, name });
+        const call = soundTurn(s, t);
+        if (!(calls.length && calls.at(-1).k === call.k)) calls.push(call);
     }
-    return calls.slice(1).map(({ at, name }) => [Math.round(at * 1000), name]); // the first was under way
+    return calls.slice(1).map(c => [Math.round(c.at * 1000), c.name, c.loud, c.pace]); // the first was under way
 })"""
 
 
@@ -568,10 +568,10 @@ def test_the_cats_of_kitty_town_call_themselves_each_in_its_own_time_and_alike_o
     calls = page.evaluate(_CATS_CALLS, 600)
     least, most = page.evaluate("SOUND_TABLE.animals.cat.every.map(s => s * 1000)")
     for cat in calls:  # none falls silent, none calls sooner than a cat does, and in no set order
-        assert all(least - 1 <= b - a <= most + 1 for (a, _), (b, _) in itertools.pairwise(cat)), cat
-        assert {name for _, name in cat} == {"meow", "purr", "chirrup"}, cat
-    assert len({tuple(name for _, name in cat[:12]) for cat in calls}) == len(calls)
-    begun = sorted(at for cat in calls for at, _ in cat)
+        assert all(least - 1 <= b - a <= most + 1 for (a, *_), (b, *_) in itertools.pairwise(cat)), cat
+        assert {name for _, name, *_ in cat} == {"meow", "purr", "chirrup"}, cat
+    assert len({tuple(name for _, name, *_ in cat) for cat in calls}) == len(calls)
+    begun = sorted(at for cat in calls for at, *_ in cat)
     together = sum(b - a < 50 for a, b in itertools.pairwise(begun)) / len(begun)
     assert together < 0.3, together  # forty cats, each in its own time
     other = context.new_page()
