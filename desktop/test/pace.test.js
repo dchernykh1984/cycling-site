@@ -27,8 +27,7 @@ test('a frame\'s time is the usual one, whatever a few pieces of road took to bu
 });
 
 test('a card that keeps up is left its whole picture, however long the world before the ride took', () => {
-  assert.deepEqual(begun(new Pace(), 60, () => 17), [0]);
-  assert.deepEqual(begun(new Pace(), 60, () => 33), [0]); // a screen of 30 pictures a second
+  for (const ms of [17, 33]) assert.deepEqual(begun(new Pace(), 60, () => ms), [0], `${ms} ms`);
 });
 
 test('a picture too dear for its card is made cheaper till the ride runs, and no further', () => {
@@ -38,16 +37,21 @@ test('a picture too dear for its card is made cheaper till the ride runs, and no
   assert.equal(STEPS.length, 5);
 });
 
-test('a step that has not helped is taken back: it is not the card that holds the ride up', () => {
-  assert.deepEqual(begun(new Pace(), 50, () => 60), [0, 1, 0]);
+test('a card that smooths for next to nothing is given a smaller picture all the same', () => {
+  const costs = [60, 57, 37, 31, 24];
+  assert.deepEqual(begun(new Pace(), 200, step => costs[step]), [0, 1, 2]);
 });
 
-test('a step hidden by a dearer place come to meanwhile is tried again a minute on, and stays', () => {
+test('steps that have not helped are taken back: it is not the card that holds the ride up', () => {
+  assert.deepEqual(begun(new Pace(), 60, () => 60), [0, 1, 2, 0]);
+});
+
+test('steps hidden by a dearer place come to meanwhile are tried again a minute on, and stay', () => {
   let dear = 1;
-  const takes = step => { if (step) dear = 2; return [60, 30, 20, 13, 8][step] * dear; };
-  assert.deepEqual(begun(new Pace(), 60, takes), [0, 1, 0]);
+  const takes = step => { if (step) dear = 4; return [60, 30, 20, 13, 8][step] * dear; };
+  assert.deepEqual(begun(new Pace(), 60, takes), [0, 1, 2, 0]);
   dear = 1;
-  assert.deepEqual(begun(new Pace(), 120, takes), [0, 1, 0, 1, 2]);
+  assert.deepEqual(begun(new Pace(), 120, takes), [0, 1, 2, 0, 1, 2, 3, 4]);
 });
 
 test('a ride is looked at anew, whatever the one before it or a pause left: a step not judged yet, or a minute\'s rest', () => {
@@ -55,7 +59,7 @@ test('a ride is looked at anew, whatever the one before it or a pause left: a st
   assert.deepEqual(ridden(pace, 5, () => 60), [0, 1]);
   pace.frame(5500, false);
   assert.equal(pace.step, 0);
-  assert.deepEqual(ridden(pace, 12, () => 60, 6000), [0, 1, 0]); // at rest from here
+  assert.deepEqual(ridden(pace, 12, () => 60, 6000), [0, 1, 2, 0]); // at rest from here
   pace.frame(18500, false);
   assert.deepEqual(ridden(pace, 12, step => [90, 40][step], 19000), [0, 1]);
 });
