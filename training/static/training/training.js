@@ -1151,6 +1151,7 @@
     function read() {
       var newest = new Date().getFullYear(), year = newest, came = 0, already = 0, before = failure();
       line.style.minHeight = line.offsetHeight + 'px';
+      sessionStorage.setItem(left, '1');
       return (function next() {
         return api('/sync/year/' + year, { method: 'POST', read: true }).then(function (found) {
           came += found.came;
@@ -1158,17 +1159,20 @@
           line.textContent = [found.older ? '' : say('history_done'), found.older || came + already ? say('history_year', { year: year < newest ? year + ' \u2013 ' + newest : year, came: came, already: already }) : ''].join(' ').trim();
           year -= 1;
           if (found.older) return next();
+          sessionStorage.removeItem(left);
           unsay(before);
           // the numbers it was read for, unless something is being filled in among them
           if (redraw && !filled()) return redraw();
         });
-      }()).catch(failed);
+      }()).catch(function (error) {
+        // no answer at all: no connection, or another part opened, which breaks the year's request off -- Safari before it
+        // tells the page it is left (review). The run goes on by itself in the next part with its button
+        if (error.status) sessionStorage.removeItem(left);
+        failed(error);
+      });
     }
     go.addEventListener('click', function () { waits(go, read()); });
-    // another part opened meanwhile breaks the year's request off: it goes on there
-    window.addEventListener('pagehide', function () { if (go.disabled) sessionStorage.setItem(left, '1'); });
-    if (sessionStorage.getItem(left) && !past.hidden) go.click();
-    sessionStorage.removeItem(left);
+    if (sessionStorage.getItem(left)) go.click();
   }());
 
   // -------------------------------------------------------------- Records

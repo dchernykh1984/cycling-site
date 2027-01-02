@@ -865,6 +865,9 @@ def test_the_history_is_fetched_over_the_parts_goes_on_in_another_and_its_number
     expect(line).to_have_text(f"The whole history is here. {this_year - 1} \u2013 {this_year}: 5 new, 3 already here")
     expect(go).to_be_enabled()
     assert len(drawn) == 2
+    page.get_by_role("link", name="Plan").click()
+    page.wait_for_url("**/training/")
+    expect(go).to_be_enabled()  # over: nothing goes on
 
 
 @pytest.mark.django_db(transaction=True)
