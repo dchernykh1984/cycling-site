@@ -1074,6 +1074,32 @@ def test_a_rainbow_stands_high_over_the_rider_on_a_slope_too(page: Page, live_se
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_rainbow_by_the_sea_stands_over_the_open_road_on_any_day(page: Page, live_server):
+    """On no day on the bridge, in a tunnel or close by either's ends, whichever way the route is ridden: on one day in
+    five it stood in a tunnel through the rock, its bands out of the roof over the road (review, 2027-01-03)."""
+    _page(page, live_server)
+    amiss = page.evaluate(
+        """() => ['sea-of-monsters', 'sea-of-monsters-reverse'].flatMap(id => {
+          const { fair, T, route } = buildWorld(ROUTES.find(r => r.id === id), 1), amiss = [], o = {};
+          for (let day = 1; day <= 200; day++) {
+            const bows = [];
+            const other = { ...fair, rnd: rng(day), rainbows: bows, stars: null };
+            fairyFun(other, new THREE.Group(), route.width, fair.stand);
+            if (bows.length !== route.fun.rainbows) amiss.push([id, day, bows.length]);
+            bows.forEach(({ s }) => {
+              sampleAt(T, s, o);
+              const past = Math.min(...route.through.map(p => Math.max(p.from - s, s - p.to)));
+              const dry = [12, -12].every(d => fair.stand(o.x + o.rx * d, o.z + o.rz * d) > 0);
+              if (past < 25 || !dry) amiss.push([id, day, Math.round(s)]);
+            });
+          }
+          return amiss;
+        })"""
+    )
+    assert not amiss, (len(amiss), amiss[:8])
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_little_elf_is_shorter_than_its_mushroom_house_s_door(page: Page, live_server):
     # Thumbelina's "little elves" stood 4-5 m tall, three times their doors (review, 2026-12-06): every elf shorter
     # than the door of the smallest of their houses
