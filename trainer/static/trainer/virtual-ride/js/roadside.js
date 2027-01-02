@@ -816,11 +816,12 @@ function roadPlants(T, route, tooClose, ground, trees, room) {
 // out, and one whose leaves hang low over any other stretch near it, a serpentine's next leg above it or below
 function offShoulders(T, trees, ground, noTree) {
   const O = otherOf(T), sides = shouldersOf(T), ridden = medianOf(T);
-  // the road's side at sample i a tree stands on, d off its middle: its asphalt's edge and its shoulder; null on a median
+  // the road's side at sample i a tree stands on, d off its middle: its asphalt's edge as drawn, on a road ridden again
+  // as the first way drew it, and its shoulder; null on a median
   const sideOf = (t, i, d) => {
     const k = (t.x - T.X[i]) * -T.TZ[i] + (t.z - T.Z[i]) * T.TX[i] >= 0 ? 1 : 0;
     if (!k && ridden && ridden[i]) return null;
-    if (k || !O || !(O.w[i] > 0)) return { edge: edgeOn(T, k, i), by: sides[k][i] };
+    if (k || !O || !(O.w[i] > 0)) { const { lo, hi } = roadSpan(T, T.D[i]); return { edge: k ? hi : -lo, by: sides[k][i] }; }
     return d < edgeOn(T, 0, i) + O.gap[i] ? null : { edge: wholeEdge(T, 0, i), by: O.by[i] };
   };
   const clear = (t, i, edge) => edge + leavesTo(t.k, t.s, HEAD_ROOM_M + T.Y[i] - t.y); // so far off, none hangs low there
