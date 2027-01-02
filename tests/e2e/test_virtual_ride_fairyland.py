@@ -280,6 +280,19 @@ def test_the_sea_s_giant_goes_by_the_tunnel_over_its_rift_not_through_the_glass_
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_plate_that_tells_of_the_bridge_ahead_stands_before_it_either_way_round(page: Page, live_server):
+    """Ridden the other way round, the Sea of Monsters had it by the finish, the bridge two kilometres behind (#814)."""
+    _page(page, live_server)
+    ahead = page.evaluate(
+        """() => ROUTES.filter(r => r.biomes && r.sea).map(r => {
+          const { plates } = buildWorld(r, 5).fair, bridge = r.through.find(e => e.k === 'bridge');
+          return plates.filter(p => p.name.startsWith('The bridge is ahead')).map(p => bridge.from - p.s);
+        })"""
+    )
+    assert len(ahead) == 2 and all(len(told) == 1 and 200 < told[0] < 500 for told in ahead), ahead
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_plant_of_many_colours_has_its_part_that_takes_them(page: Page, live_server):
     # a lollipop with its sweet commented out took none of its colours: a white stick (review, 2026-12-06)
     _page(page, live_server)

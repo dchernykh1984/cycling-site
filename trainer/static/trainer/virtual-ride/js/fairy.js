@@ -1059,8 +1059,8 @@ function fairyInRiver(b, s, lateral, spare) {
   return Math.abs(lateral - off) < R.w / 2 + spare || (Math.abs(s - at) < R.w / 2 + spare && Math.abs(lateral) < Math.abs(R.off) + R.w / 2 + spare);
 }
 // Each biome's river, from 30 m into its stretch to 30 m before its end, on the land; and its plates: little signs by
-// the road (b.plates: { m: metres into the biome, side: 1 right or -1 left, text: { ru, kk, en }, c: colour }), each
-// turned to the riders coming to it
+// the road (b.plates: { m: metres into the biome, side: 1 right or -1 left, text: { ru, kk, en }, c: colour, way: 1 for the
+// ring's first way round alone, -1 for the other, as one that tells what is ahead }), each turned to the riders coming to it
 function fairyWater(fair, grp, W, stand) {
   const { T, route, mats } = fair, B = route.biomes, o = {};
   B.forEach((b, k) => {
@@ -1090,7 +1090,7 @@ function fairyWater(fair, grp, W, stand) {
       const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); m.name = 'river'; grp.add(m);
     }
 
-    (b.plates || []).forEach(p => {
+    (b.plates || []).filter(p => !p.way || p.way === (fair.route.of ? -1 : 1)).forEach(p => {
       // a board a metre high just past the shoulder, its words on two lines where they are long: 0.55 m high, a 9-year-old
       // riding by read a white strip (review, 2026-12-06)
       const s = s0 + p.m, side = p.side || 1, lines = fairyLines(L(p.text), FAIRY_PLATE_CHARS), w = clamp(Math.max(...lines.map(l => l.length)) * .2 + .5, 1.6, 3.6), h = lines.length > 1 ? 1.2 : .8;
