@@ -3,10 +3,27 @@
    its lines, which stay a pixel wide however far it stands, as the TV tower's do -- its three antennas and a dish
    there over a platform, and at its foot a fenced compound with its equipment cabinets. A television tower stands on a
    wider foot, lm.foot, and from lm.tube.from of its height up is a tube lm.tube.r metres thick in bands of lm.tube.c, from
-   the foot of it up, with none of the rest; lm.c its lattice's colour. */
-const MAST_FOOT_R = 1.45, MAST_TOP_R = .45, MAST_COMPOUND = 9;
-addObject('mast', (G, lm, T, { lam, box, cyl, sink }) => {
-  const H = lm.h || 30, steel = new THREE.MeshLambertMaterial({ color: lm.c || 0x5f666c, wireframe: true }); // dark against the sky
+   the foot of it up, with none of the rest; lm.c its lattice's colour. A great one seen from far is four-sided, of bars as
+   thick as life's, lm.wide [at its foot, at its top] metres across and painted in bands of lm.bands, its foot's first: by
+   lines a pixel wide it was a thin grey needle. */
+const MAST_FOOT_R = 1.45, MAST_TOP_R = .45, MAST_COMPOUND = 9, MAST_PANEL_M = 3.5, MAST_LEG_M = .36, MAST_BRACE_M = .17;
+addObject('mast', (G, lm, T, { lam, box, cyl, figure, sink }) => {
+  const H = lm.h || 30;
+  if (lm.bands) {
+    const [foot, top] = lm.wide, n = Math.round(H / MAST_PANEL_M), half = y => (foot + (top - foot) * y / H) / 2;
+    figure(k => {
+      for (let i = 0; i < n; i++) {
+        const low = i ? H * i / n : -sink, high = H * (i + 1) / n, a = half(low), b = half(high), c = lm.bands[Math.floor(i * lm.bands.length / n)];
+        // a corner and the next one round
+        for (const [x, z, u, v] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]) {
+          k.bar([x * a, low, z * a], [x * b, high, z * b], MAST_LEG_M, MAST_LEG_M, c);
+          for (const [from, to] of [[[x * a, low, z * a], [u * b, high, v * b]], [[u * a, low, v * a], [x * b, high, z * b]], [[x * b, high, z * b], [u * b, high, v * b]]]) k.bar(from, to, MAST_BRACE_M, MAST_BRACE_M, c);
+        }
+      }
+    });
+    return;
+  }
+  const steel = new THREE.MeshLambertMaterial({ color: lm.c || 0x5f666c, wireframe: true }); // dark against the sky
   const lattice = lm.tube ? H * lm.tube.from : H;
   const tower = new THREE.Mesh(new THREE.CylinderGeometry(lm.tube ? lm.tube.r * 1.5 : MAST_TOP_R, lm.foot || MAST_FOOT_R, lattice + sink, lm.tube ? 4 : 3, Math.round(lattice / 2), true), steel);
   tower.position.y = (lattice - sink) / 2; G.add(tower);
