@@ -1010,10 +1010,11 @@
     main.appendChild(data);
     put(shown);
     // as the history is here: the old numbers wait greyed, nothing typed into what goes, and ``go``, its button, stays where
-    // it is in sight under them (review)
+    // it is in sight under them -- not yet there, before the first numbers, it took the page to its foot (review)
     redraw = function (go) {
+      var there = go.offsetParent;
       data.inert = true;
-      return renew(function () { return go.getBoundingClientRect().top < window.innerHeight && go; });
+      return renew(function () { return there && go.getBoundingClientRect().top < window.innerHeight && go; });
     };
     return renew;
   }
