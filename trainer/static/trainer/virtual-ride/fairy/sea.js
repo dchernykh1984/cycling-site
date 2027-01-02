@@ -260,22 +260,23 @@ function seaGlass(fair, grp, p) {
     [-1, 1].forEach(d => { const [x, y, z] = at(s, d * 6.1, -.5); k.cyl(1.25, 1.1, 1.6, 0x857f72, x, y - 1, z, 9); [[.5, 1, 0xff7a8a], [-.6, 1.3, 0xffb02e], [.1, 2.3, 0xd06cf0]].forEach(([e, v, c], i) => { const q = at(s - way * .95, d * (6.1 + e), v); k.ball(.3, c, ...q, 1.2, .9, .8, 6); }); k.glow(() => k.ball(.32, 0xbff6ff, ...at(s - way * .6, d * 6.1, 7.2 - 2.4), 1, 1, 1, 8)); });
     for (let i = 0; i < 5; i++) { const a = .5 + i * .535, q = at(s - way * 1.05, Math.cos(a) * 6.2, -.2 + Math.sin(a) * 6.2); k.ball(.34, [0xffe0a8, 0xff9ab0, 0xffffff][i % 3], ...q, 1, 1, .6, 7); }
   }, mats)));
-  seaLids(fair, grp, p);
   seaUnder(fair, grp, p);
 }
-// Where the tunnel comes out of the sea no water lies in it: lids no one sees, in its width at the water's level, a hand over
-// and a hand under the surface, drawn after the rest and before the water, which is hidden by them and by nothing else there
-function seaLids(fair, grp, p) {
-  const T = fair.T, at = seaAt(T), lid = seaShape(); let run = null;
-  for (let s = p.from; s <= p.to; s += 3) {
-    const y = at(s, 0, 0)[1], w = y < .9 ? glassHalf(-y) : 0;
-    const row = w ? [-w, w].map(u => at(s, u, 0)) : null;
-    if (row && run) [.07, -.07].forEach(h => lid.quad(...[run[0], run[1], row[1], row[0]].map(([x, , z]) => [x, h, z]), [0, 0, 0]));
-    run = row;
-  }
-  const g = lid.geometry(); if (!g) return;
-  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide, vertexColors: true })); m.renderOrder = 1; m.name = 'lid'; grp.add(m);
-  grp.children.forEach(w => { if (w.name === 'water' || w.name === 'surf') w.renderOrder = 2; });
+// Where the tunnel comes out of the sea no water lies in it: its outline there at the water's level, [x, z] each, for the
+// water to be laid round it (js/land.js addSea). Hidden by lids no one sees, a hand over and a hand under the surface, it
+// stood across the whole view as the rider's eyes came to its level: the camera cut the lid next to them off (review)
+function seaHollows(T) {
+  const at = seaAt(T), runs = [];
+  (T.route.through || []).filter(p => p.k === 'glass').forEach(p => {
+    const half = s => { const y = at(s, 0, 0)[1]; return y < .9 ? glassHalf(-y) : 0; }, mid = s => { const [x, , z] = at(s, 0, 0); return [x, z]; };
+    for (let s = p.from, run = null; s <= p.to; s += 3) {
+      const w = half(s); if (!w) { run = null; continue; }
+      if (!run) { runs.push(run = [[], []]); if (half(s - 3) === 0 && at(s, 0, 0)[1] < -2) run[0].push(mid(s - 3)); } // its crown's tip
+      [-w, w].forEach((u, i) => { const [x, , z] = at(s, u, 0); run[i].push([x, z]); });
+      if (half(s + 3) === 0) run[0].push(mid(s + 3));
+    }
+  });
+  return runs.map(([left, right]) => [...left, ...right.reverse()]);
 }
 // shafts of light down through the water by the tunnel, and columns of bubbles up from the floor
 function seaRays(fair, a, b) {

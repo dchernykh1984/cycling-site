@@ -688,6 +688,57 @@ def test_the_water_s_fog_and_light_end_with_the_sea(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
+def test_no_water_stands_in_the_glass_tunnel_where_it_comes_out_of_the_sea(page: Page, live_server):
+    """Where the Sea of Monsters' tunnel goes through the water's surface its water is laid round it, both ways of the
+    route: hidden there by lids no one sees, it stood across the whole view as the rider's eyes came to its level. No
+    seam opens in the sheet round the hole (review, 2027-01-02)."""
+    _trainer_in_its_menu(page, live_server)
+    _riding(page, "sea-of-monsters")
+    for reverse in ("", "-reverse"):
+        found = page.evaluate(
+            """id => {
+              const { T, route } = buildWorld(ROUTES.find(r => r.id === id), 11), at = seaAt(T), holes = seaHollows(T);
+              const named = name => scenery.children.filter(m => m.name === name);
+              const near = named('water').find(m => m.userData.sea === 'near').geometry;
+              const out = { roof: named('seaRoof')[0].geometry === near, rows: 0, within: 0, beside: 0 };
+              const p = route.through.find(q => q.k === 'glass');
+              const by = m => ([x, z]) => holes.some(h => Math.hypot(h[0][0] - x, h[0][1] - z) < m);
+              // a sheet's triangles by the two holes, [x, z] a corner
+              const sheet = g => {
+                const q = g.attributes.position, ix = g.index, all = [];
+                for (let i = 0; i < ix.count; i += 3) {
+                  const t = [0, 1, 2].map(k => ix.getX(i + k)).map(k => [q.getX(k), q.getZ(k)]);
+                  if (t.every(by(400))) all.push(t);
+                }
+                return all;
+              };
+              const water = sheet(near), surf = sheet(named('surf')[0].geometry);
+              const over = (all, [x, , z]) => all.filter(t => insideRing(t, x, z)).length;
+              for (let s = p.from + 9; s < p.to; s += 9) {
+                const y = at(s, 0, 0)[1], w = y < .8 ? glassHalf(-y) : 0; if (w < .5) continue;
+                out.rows++;
+                [-.9, 0, .9].forEach(f => { out.within += over(water.concat(surf), at(s, w * f, 0)); });
+                [-w - 1, w + 1].forEach(u => { out.beside += over(water, at(s, u, 0)) === 1; });
+              }
+              // an edge that one triangle alone has lies on a hole's outline or is a cell's side by the shore, 40 m: a
+              // longer one is a seam, with its other side's corners between its ends
+              const edges = new Map(), key = q => q.map(n => n.toFixed(2)).join(), rim = new Set(holes.flat().map(key));
+              water.forEach(t => t.forEach((a, k) => {
+                const e = [a, t[(k + 1) % 3]], name = e.map(key).sort().join('|');
+                edges.set(name, edges.has(name) ? null : e);
+              }));
+              const long = ([a, b]) => Math.hypot(a[0] - b[0], a[1] - b[1]) > 42, whole = e => e.every(by(300));
+              const alone = [...edges.values()].filter(e => e && whole(e) && long(e));
+              out.torn = alone.filter(e => !e.every(q => rim.has(key(q)))).length;
+              return out;
+            }""",
+            f"sea-of-monsters{reverse}",
+        )
+        assert found["roof"] and found["rows"] > 30 and found["within"] == 0, found
+        assert found["beside"] == 2 * found["rows"] and found["torn"] == 0, found
+
+
+@pytest.mark.django_db(transaction=True)
 def test_the_animals_stand_on_the_land_and_the_volcano_smokes_as_the_frames_go(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
     _riding(page, "dragon-volcano")
