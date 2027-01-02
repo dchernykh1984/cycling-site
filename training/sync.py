@@ -25,6 +25,7 @@ from .models import ServiceRide, Workout
 WEEK_DAYS = 7
 #: the week's rides at most once in 10 minutes, each year of the history at most once an hour (FR-712-065)
 WEEK_WINDOW_S, YEAR_WINDOW_S = 10 * 60, 60 * 60
+YEAR_READ_S = 60  # a year's read is over by then: three calls of intervals.icu's, 10 s each at most
 FIRST_YEAR = 1990  # of the history: what is dated before it was dated by a clock never set
 _STRAVA = "STRAVA"  # intervals.icu's source of a ride it got from Strava: not read (FR-712-063)
 _SHARES_FTP = 100  # a .zwo in shares read against 100 W: its watts are its shares in per cent
@@ -156,6 +157,16 @@ def week(user) -> dict:
 
 
 @sensitive_variables("key")
+def _year(user, which: int) -> dict:
+    found = _read(user, datetime.date(which, 1, 1), datetime.date(which, 12, 31))
+    connection, key = found.pop("connection"), found.pop("key")
+    _estimate_after(user, found.pop("new"))
+    params = {"oldest": "1970-01-01", "newest": f"{which - 1}-12-31", "limit": 1}
+    before = f"/athlete/{connection.athlete_id}/activities"
+    older = which > FIRST_YEAR and intervals._body(intervals._get(connection, key, before, params=params), list)
+    return {**found, "older": bool(older)}
+
+
 def year(user, which: int) -> dict:
     """One calendar year's rides read, and whether intervals.icu has any activity before it (the button goes on).
     Within the hour after, intervals.icu is not asked for it again: it is told as it was left, nothing new in it."""
@@ -164,16 +175,15 @@ def year(user, which: int) -> dict:
     slot = f"training-year-{which}:{user.pk}:{athlete}"
     found = cache.get(slot)
     if found is None:
-        found = _read(user, datetime.date(which, 1, 1), datetime.date(which, 12, 31))
-        connection, key = found.pop("connection"), found.pop("key")
-        _estimate_after(user, found.pop("new"))
-        params = {"oldest": "1970-01-01", "newest": f"{which - 1}-12-31", "limit": 1}
-        before = f"/athlete/{connection.athlete_id}/activities"
-        found["older"] = which > FIRST_YEAR and bool(
-            intervals._body(intervals._get(connection, key, before, params=params), list)
-        )
-        # kept once it is read, not as its read begins: one read for a part since left, then failing, was lost (review)
-        cache.set(slot, {**found, "came": 0, "already": found["came"] + found["already"]}, YEAR_WINDOW_S)
+        # one read of it at a time: each part opened as it went on held one more of the site's few threads (review)
+        if not cache.add(f"{slot}:read", True, YEAR_READ_S):
+            raise WaitError("intervals.icu is being asked for this year", wait_s=YEAR_READ_S)
+        try:
+            found = _year(user, which)
+            # kept once it is read, not as its read begins: one for a part since left, then failing, was lost (review)
+            cache.set(slot, {**found, "came": 0, "already": found["came"] + found["already"]}, YEAR_WINDOW_S)
+        finally:
+            cache.delete(f"{slot}:read")
     if not found["older"]:
         # unless intervals.icu is taken off by now, or another athlete's (review)
         mine.filter(athlete_id=athlete).update(history_read_at=timezone.now())
