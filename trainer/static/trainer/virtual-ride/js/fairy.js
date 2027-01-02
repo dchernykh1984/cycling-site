@@ -14,7 +14,8 @@ const FAIRY_PLANTS = {}, FAIRY_ANIMALS = {}, FAIRY_MOVES = {};
 // addTrees), so that the scene's checks of trees hold for it; lean radians it may lean; sink metres into the ground;
 // room the metres it spreads round its foot, kept off the road's shoulder by as much; face, a house's: its front (+z)
 // to the road -- turned any way, many showed the road a blank back wall (review, 2026-12-06); float, a low cloud's:
-// metres its foot hangs over the highest ground under it, times its size.
+// metres its foot hangs over the highest ground under it, times its size; bloom: butterflies and bees stop at it
+// (fairyRound).
 function addPlant(kind, def) { FAIRY_PLANTS[kind] = def; }
 // An animal's model (fairy/animals.js): build(k) lays its shapes, the moving parts as k.part(name, x, y, z) -- wings,
 // legs, a tail, a head, an arm, by the start of their names --; colours the colour an animal takes, one at random;
@@ -305,7 +306,7 @@ function fairyPlants(fair, grp, W, tooClose, stand, trees) {
           // past the band in chunks of their own, a side's apart: with the band's, they took a chunk's sphere out over
           // kilometres, and the band's plants were drawn from as far whatever the view (review, 2026-12-19)
           const key = kind + ':' + Math.floor(s / FAIRY_CHUNK_M) + (outer ? ':' + side : '');
-          if (!chunks.has(key)) chunks.set(key, { kind, list: [] });
+          if (!chunks.has(key)) chunks.set(key, { kind, list: [], outer });
           chunks.get(key).list.push({ x, y, z, sc, rot, lean, pick });
         }
       };
@@ -317,7 +318,8 @@ function fairyPlants(fair, grp, W, tooClose, stand, trees) {
       }
     });
   });
-  chunks.forEach(({ kind, list }) => {
+  fair.grown = []; // for the insects to fly over (fairyRound)
+  chunks.forEach(({ kind, list, outer }) => {
     const def = FAIRY_PLANTS[kind];
     const parts = models[kind] || (models[kind] = fairyModel(def.build)[0]);
     let cx = 0, cz = 0; list.forEach(p => { cx += p.x; cz += p.z; }); cx /= list.length; cz /= list.length;
@@ -336,6 +338,7 @@ function fairyPlants(fair, grp, W, tooClose, stand, trees) {
     // a fixed 10 m round and 16 m up left a pyramid 34 m past it, gone at the screen's edge while in view (review,
     // 2026-12-06)
     const b = bounds[kind] || (bounds[kind] = fairyBounds(parts)), tilt = (def.lean || 0) / 2;
+    if (!def.trunk) fair.grown.push({ x: cx, z: cz, r, list, outer, hi: b.hi, reach: b.reach, bloom: def.bloom }); // among the trees, not over them
     let y0 = Infinity, y1 = -Infinity, sc = 0; list.forEach(p => { y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); sc = Math.max(sc, p.sc); });
     const lo = y0 + (b.lo - tilt * b.reach) * sc, hi = y1 + (b.hi + tilt * b.reach) * sc, wide = r + (b.reach + tilt * Math.max(b.hi, -b.lo)) * sc;
     // its kind kept with it: the app swaps a fire field's meshes for its own (desktop/page/volcano.js), its sounds read it
@@ -393,6 +396,7 @@ function fairyAnimals(fair, grp, W, lms) {
           // the volcano (review, 2026-12-06)
           if (e.leader) { a.h = (home.h || 300) + 140 + rnd() * 30; a.swing = 20; a.r = (home.r || 600) * (.5 + rnd() * .15); a.speed = 7; a.leader = true; }
         } else if (def.fly) { a.h = def.fly[0] + rnd() * (def.fly[1] - def.fly[0]); a.r = def.loop ? def.loop[0] + rnd() * (def.loop[1] - def.loop[0]) : 30 + rnd() * 60; }
+        else if (move === 'flutter') { if (!fairyRound(a, fair, W)) continue; }
         else if (!pond) fairyKeepOff(a, T, W);
         a.g = fairyFigure(def.build, colour, mats); a.g.scale.setScalar(sc); a.g.name = 'animal'; a.g.userData.kind = e.k;
         if (e.fire) a.fire = fairyFire(a.g);
@@ -401,7 +405,65 @@ function fairyAnimals(fair, grp, W, lms) {
       }
     });
   });
+  fair.grown = null;
 }
+
+// The round of a butterfly or a bee (issue 845: "they fly lower than the grass stands; they should fly over it, not too
+// high, so as to be seen, from flower to flower"): it stops at up to FAIRY_ROUND_STOPS plants that bloom round its place
+// -- within the first of FAIRY_ROUND_M that holds two: a field of lavender grows in clumps 30 m apart --, at any plant
+// where nothing blooms (the jungle, the candy lands), and on its way keeps just over the tops of what grows there, no
+// higher: about one spot a metre up, Thumbelina's flew two thirds of the time behind grass 4 to 7 m tall. Laid once,
+// closed, a point every FAIRY_ROUND_S seconds, by a stream of its own: the same on every page at the same moment, the
+// plants past the web's band (outer) only flown over. False where it has nowhere to go: no insect there.
+const FAIRY_ROUND_M = [16, 32, 64], FAIRY_ROUND_STOPS = 5, FAIRY_ROUND_S = .25, FAIRY_ROUND_EASE = 2;
+function fairyRound(a, fair, W) {
+  const T = fair.T, r = rng((a.ph * 1e6) >>> 0), clearOf = (x, z) => routeGap(T, x, z) > W / 2 + .5 + .35 * a.sc; // its wings off the road
+  const way = (p, q) => {
+    const len = Math.hypot(q.x - p.x, q.z - p.z), n = Math.ceil(len / 2);
+    return len > a.sc && Array.from({ length: n }, (_, k) => k / n).every(f => clearOf(p.x + (q.x - p.x) * f, p.z + (q.z - p.z) * f));
+  };
+  let near, stops;
+  const top = (x, z, all) => near.reduce((h, p) => (all || !p.outer) && p.top > h && Math.hypot(p.x - x, p.z - z) < p.wide ? p.top : h, -Infinity);
+  const found = (reach, any) => {
+    near = []; stops = [];
+    fair.grown.forEach(c => {
+      if (Math.hypot(c.x - a.x, c.z - a.z) > c.r + reach + 2 * c.reach) return;
+      c.list.forEach(p => {
+        const d = Math.hypot(p.x - a.x, p.z - a.z), wide = .6 * c.reach * p.sc + .1 * a.sc;
+        if (d < reach + wide) near.push({ x: p.x, z: p.z, top: p.y + c.hi * p.sc, wide, sits: !c.outer && d < reach && (any || c.bloom), outer: c.outer });
+      });
+    });
+    // the plants it may sit on: each the tallest where it stands, so that what sits there is seen
+    const from = near.filter(p => p.sits && p.top >= top(p.x, p.z) && clearOf(p.x, p.z));
+    for (let k = 0; k < 40 && from.length > 1 && stops.length < FAIRY_ROUND_STOPS; k++) {
+      const p = from[Math.floor(r() * from.length)];
+      if (!stops.length || way(stops[stops.length - 1], p)) stops.push(p);
+    }
+    while (stops.length > 2 && !way(stops[stops.length - 1], stops[0])) stops.pop();
+    return stops.length > 1;
+  };
+  if (![false, true].some(any => FAIRY_ROUND_M.some(reach => found(reach, any)))) return false;
+  const pts = [], clear = .15 + .12 * a.sc, v = 1.4 * Math.sqrt(a.sc);
+  const headTo = (p, q) => Math.atan2(q.x - p.x, q.z - p.z), sit = p => Math.max(p.top, top(p.x, p.z, true)) + .1 * a.sc;
+  stops.forEach((p, i) => {
+    const q = stops[(i + 1) % stops.length], came = headTo(stops[(i || stops.length) - 1], p), goes = headTo(p, q);
+    const stay = Math.round((2.5 + r() * 2.5) / FAIRY_ROUND_S), go = Math.round(Math.hypot(q.x - p.x, q.z - p.z) / v / FAIRY_ROUND_S);
+    for (let k = 0; k < stay; k++) pts.push({ x: p.x, y: sit(p), z: p.z, head: fairyTurn(came, goes, smooth(k / stay)) });
+    for (let k = 1; k < go; k++) { // weaving as it goes
+      const f = smooth(k / go), aside = Math.sin(f * Math.PI * 4) * .1 * a.sc, x = p.x + (q.x - p.x) * f + Math.cos(goes) * aside, z = p.z + (q.z - p.z) * f - Math.sin(goes) * aside;
+      pts.push({ x, y: Math.max(sit(p) + (sit(q) - sit(p)) * f, top(x, z, true) + clear), z, head: goes });
+    }
+  });
+  // up before what it is to fly over and down after it: the highest of the points round each, then their mean
+  [w => Math.max(...w), w => w.reduce((x, y) => x + y) / w.length].forEach(f => {
+    const y = pts.map((_, k) => f(Array.from({ length: 2 * FAIRY_ROUND_EASE + 1 }, (_, j) => pts[(k + j - FAIRY_ROUND_EASE + pts.length) % pts.length].y)));
+    pts.forEach((p, k) => { p.y = y[k]; });
+  });
+  a.round = pts; a.y = 0;
+  return true;
+}
+// the heading f of the way from one to another, the shorter way round
+const fairyTurn = (from, to, f) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * f;
 
 // A dragon's fire (fire: an entry's; the maintainer's daughter, 2026-12-06): flames out of its mouth, forward, a burst
 // of FAIRY_FIRE_ON_S every FAIRY_FIRE_S seconds, flickering, its head bowed as it breathes
@@ -481,11 +543,10 @@ Object.assign(FAIRY_MOVES, {
     const v = a.speed || a.def.speed || 8, ang = a.ph + t * v / a.r, r = a.r * (1 + .3 * Math.sin(ang * 2 + a.ph));
     return { x: a.x + Math.sin(ang) * r, z: a.z + Math.cos(ang) * r, up: a.h + Math.sin(t * .5 + a.ph) * (a.swing != null ? a.swing : a.h * .15), head: ang + Math.PI / 2, gait: 1, bank: -.35 };
   },
-  // fluttering about one place (butterflies)
+  // on its round of the flowers (fairyRound)
   flutter: (a, t) => {
-    const p = a.ph, x = a.x + Math.sin(t * .7 + p) * 3 + Math.sin(t * 1.9 + p) * 1.2, z = a.z + Math.cos(t * .5 + p) * 3 + Math.cos(t * 1.3) * 1;
-    const dx = Math.cos(t * .7 + p) * 2.1 + Math.cos(t * 1.9 + p) * 2.3, dz = -Math.sin(t * .5 + p) * 1.5 - Math.sin(t * 1.3) * 1.3;
-    return { x, z, up: 1.1 + Math.sin(t * 2.3 + p) * .5, head: Math.atan2(dx, dz), gait: 1 };
+    const n = a.round.length, u = (((t + a.ph) / FAIRY_ROUND_S) % n + n) % n, k = Math.floor(u), f = u - k, p = a.round[k], q = a.round[(k + 1) % n];
+    return { x: p.x + (q.x - p.x) * f, z: p.z + (q.z - p.z) * f, up: p.y + (q.y - p.y) * f, head: fairyTurn(p.head, q.head, f), gait: 1 };
   }
 });
 // along its line of a.len metres and back at v m/s, hopping `hop` metres high, a pause to turn at each end

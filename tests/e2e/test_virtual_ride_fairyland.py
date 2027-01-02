@@ -280,7 +280,8 @@ def test_an_animal_is_there_one_ride_and_not_another_and_moves_its_way(page: Pag
             // away from where it was at some time in three seconds: a bunny on a line of 8.7 m hopped to its end and
             // back to 5 cm of its start by the third
             const away = t => { const p = FAIRY_MOVES[a.move](a, t); return Math.hypot(p.x - p0.x, p.z - p0.z); };
-            const moved = [.5, 1, 1.5, 2, 2.5, 3].some(t => away(t) > .05);
+            // a butterfly sits on a flower up to five
+            const moved = [.5, 1, 1.5, 2, 2.5, 3, ...(a.move === 'flutter' ? [5.5] : [])].some(t => away(t) > .05);
             if (!still.includes(a.move) && !moved) faults.push(what + a.move + ' stood');
             if (a.move === 'fly' && p0.up < 5) faults.push(what + 'flew ' + p0.up.toFixed(1) + ' m up');
             if (a.move === 'swim' && a.y == null) faults.push(what + 'swam off its pond');
@@ -293,6 +294,65 @@ def test_an_animal_is_there_one_ride_and_not_another_and_moves_its_way(page: Pag
         }"""
     )
     assert seen == {"differ": True, "faults": []}, seen
+
+
+@pytest.mark.django_db(transaction=True)
+def test_butterflies_and_bees_go_from_flower_to_flower_over_the_grass(page: Page, live_server):
+    """Issue 845: about one spot a metre up, Thumbelina's flew behind grass 4 to 7 m tall two thirds of the time. Now
+    each keeps over the tops of what grows under it, yet near enough to them to be seen, sits down on what blooms where
+    anything does, stays off the road and goes without a jump; the desktop app's wider lands leave its way as it is."""
+    _page(page, live_server)
+    seen = page.evaluate(
+        """() => {
+          const faults = [], M = new THREE.Matrix4();
+          const insects = w => w.fair.animals.filter(a => a.move === 'flutter');
+          const place = p => p.x.toFixed(2) + ' ' + p.z.toFixed(2);
+          const ways = w => insects(w).map(a => a.round.map(place).join()).join('|');
+          const high = list => list.reduce((h, t) => Math.max(h, t.top), -Infinity);
+          let count = 0;
+          for (const r of ROUTES.filter(r => r.biomes && !r.of)) {
+            const w = buildWorld(r, 3), plants = [];
+            w.fair.chunks.forEach(c => {
+              const def = FAIRY_PLANTS[c.kind], b = fairyBounds(fairyModel(def.build)[0]), im = c.meshes[0];
+              if (def.trunk) return; // a tree: it flies among them
+              for (let i = 0; i < im.count; i++) {
+                im.getMatrixAt(i, M);
+                const [x, y, z] = [12, 13, 14].map(k => M.elements[k]), sc = Math.hypot(...M.elements.slice(0, 3));
+                plants.push({ x, z, top: y + b.hi * sc, wide: .4 * b.reach * sc, bloom: def.bloom });
+              }
+            });
+            insects(w).forEach(a => {
+              const near = plants.filter(t => Math.hypot(t.x - a.x, t.z - a.z) < 80), most = {}, sat = new Set();
+              let passed = -Infinity, flew = -Infinity;
+              const at = k => FAIRY_MOVES.flutter(a, k * FAIRY_ROUND_S - a.ph);
+              const worst = (what, by) => { most[what] = Math.max(most[what] || 0, by); };
+              count++;
+              for (let k = 0; k < a.round.length; k++) {
+                const p = at(k), q = at(k + 1), y = a.y + p.up, off = t => Math.hypot(t.x - p.x, t.z - p.z);
+                worst('in the grass', high(near.filter(t => off(t) < t.wide)) - y);
+                passed = Math.max(passed, high(near.filter(t => off(t) < 4))); flew = Math.max(flew, y);
+                worst('over the road', r.width / 2 - routeGap(w.T, p.x, p.z));
+                worst('with a jump', Math.hypot(q.x - p.x, q.up - p.up, q.z - p.z) - 3);
+                if (off(q) === 0) sat.add(near.find(t => off(t) < .01));
+              }
+              worst('too high', flew - passed - .6 - .15 * a.sc);
+              const blooms = r.biomes[fairyBiome(r, w.T.L, a.s)].plants.some(t => FAIRY_PLANTS[t[0]].bloom);
+              if (sat.size < 2 || sat.has(undefined)) most['from nowhere to nowhere'] = 1;
+              if (blooms && [...sat].some(t => t && !t.bloom)) most['past the flowers'] = 1;
+              for (const what in most) {
+                const of = [r.id, Math.round(a.s), a.kind, what, most[what].toFixed(1)];
+                if (most[what] > .01) faults.push(of.join(' '));
+              }
+            });
+            const web = ways(w);
+            appHooks.wide = 3;
+            if (ways(buildWorld(r, 3)) !== web) faults.push(r.id + ": other ways in the app's wider lands");
+            appHooks.wide = 1;
+          }
+          return { some: count > 100, faults: faults.slice(0, 12) };
+        }"""
+    )
+    assert seen == {"some": True, "faults": []}, seen
 
 
 @pytest.mark.django_db(transaction=True)
