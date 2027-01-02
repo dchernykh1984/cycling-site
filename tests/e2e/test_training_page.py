@@ -883,6 +883,17 @@ def test_the_history_is_fetched_over_the_parts_goes_on_in_another_and_its_number
     page.get_by_role("link", name="Plan").click()
     page.wait_for_url("**/training/")
     expect(go).to_be_enabled()  # over: nothing goes on
+    # Safari breaks a year's request off before it leaves a page it keeps: come back to, the run goes on (review)
+    years = "**/api/v1/training/sync/year/*"
+    page.unroute(years)
+    page.route(years, lambda route: route.abort())
+    go.click()
+    expect(page.locator(".alert-danger")).to_have_count(1)
+    page.unroute(years)
+    page.route(years, lambda route: held.append(route))
+    page.evaluate("dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))")
+    expect(go).to_be_disabled()
+    expect(page.locator(".alert-danger")).to_have_count(0)
 
 
 @pytest.mark.django_db(transaction=True)

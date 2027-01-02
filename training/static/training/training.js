@@ -1186,6 +1186,12 @@
     }
     go.addEventListener('click', function () { waits(go, read()); });
     if (sessionStorage.getItem(left)) go.click();
+    // a page kept and come back to: the run Safari broke off as it was left goes on (review)
+    window.addEventListener('pageshow', function (event) {
+      if (!event.persisted || go.disabled || !sessionStorage.getItem(left)) return;
+      unsay(failure());
+      go.click();
+    });
   }());
 
   // -------------------------------------------------------------- Records
