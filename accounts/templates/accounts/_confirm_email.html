@@ -5,7 +5,7 @@ profile has that button beside the address). Its numbers are accounts.access.con
 {% if not address_to_confirm %}
 <a href="{% url 'account_email' %}{% if back %}?next={{ back|urlencode }}{% endif %}" class="btn btn-sm btn-danger">{% trans "Add email" %}</a>
 {% else %}
-<form method="post" action="{% url 'account_resend_confirmation' %}" class="d-flex flex-wrap gap-2">
+<form method="post" action="{% url 'account_resend_confirmation' %}" class="d-flex flex-wrap align-items-center column-gap-3 row-gap-1">
     {% csrf_token %}
     {% if back %}<input type="hidden" name="next" value="{{ back }}">{% endif %}
     <button
@@ -17,7 +17,7 @@ profile has that button beside the address). Its numbers are accounts.access.con
         data-label="{% trans 'Resend confirmation email' %}">
         {% trans "Resend confirmation email" %}
     </button>
-    {% if back %}<a href="{% url 'account_email' %}?next={{ back|urlencode }}" class="btn btn-sm btn-outline-secondary">{% trans "Change email" %}</a>{% endif %}
+    {% if back %}<a href="{% url 'account_email' %}?next={{ back|urlencode }}" class="alert-link py-2">{% trans "Change email" %}</a>{% endif %}
 </form>
 <script>
 (function () {
