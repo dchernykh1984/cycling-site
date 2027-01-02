@@ -55,6 +55,23 @@ test('a tower is of glass unless the route tells a wall for it, redder than blue
   assert.equal(of('b4b6c5', 1, 40), 0);
 });
 
+// (issue #802: the gorge's cafes and sheds, 3 m high, had slits for windows, cut by the cap)
+test('a house of any height has its windows whole between its plinth and its cap', () => {
+  const rule = /float slack = .*?fl = fract\(y0 \/ fh\);/.exec(FRONT)[0].replaceAll('float ', 'let ');
+  const at = new Function('vBuild', 'vWP', `const { min, max, floor } = Math, bKnown = 1, fract = v => v - floor(v);
+    const step = (a, b) => +(b >= a), clamp = (v, a, b) => min(b, max(a, v)), mix = (a, b, k) => a + (b - a) * k;
+    let fl; ${rule} return { inWindow: fl >= .2 && fl <= .7 && !cap && !plinth, whole: .5 * fh };`);
+  for (let high = 2.5; high < 30; high += 0.1) { // over the land; the page sinks its foot 1.5 m into it
+    const windows = []; let begun = null;
+    for (let y = 0; y <= high + 0.01; y += 0.01) {
+      const { inWindow, whole } = at({ x: -1.5, y: high }, { y });
+      if (inWindow && begun == null) begun = y;
+      if (!inWindow && begun != null) { windows.push((y - begun) / whole); begun = null; }
+    }
+    assert.ok(windows.length && windows.every(part => part > 0.95), `${high.toFixed(1)} m: ${windows}`);
+  }
+});
+
 test('points that are no building of the page\'s are left unknown', () => {
   // a slanted face: its normal neither level nor up
   const position = [0, 0, 0, 1, 0, 0, 1, 1, 1], normal = [0, 0.3, 0.9, 0, 0.3, 0.9, 0, 0.3, 0.9];
