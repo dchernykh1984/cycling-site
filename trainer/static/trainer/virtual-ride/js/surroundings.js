@@ -1393,11 +1393,12 @@ function addLines(G, T, lines, ground, houses) {
       }
       return;
     }
-    const power = l.k === 'power', h = power ? 26 : 9, arm = power ? [-4.2, 0, 4.2] : [-.6, .6];
+    const power = l.k === 'power', h = power ? 19 : 9, arm = power ? [[-4.4, 0], [4.4, 0], [0, 8]] : [[-.6, 0], [.6, 0]]; // each wire so far out of the middle and over the longest arm
     const stands = q.filter(p => { const d = routeGap(T, p.x, p.z); return d < LINE_REACH && (power ? d > T.route.width / 2 + TOWER_OFF_M : poleStands(T, p.x, p.z, d)); }).map(p => ({ x: p.x, z: p.z, y: ground(p.x, p.z) }));
     stands.forEach((p, i) => {
       const nb = stands[Math.min(stands.length - 1, i + 1)], pb = stands[Math.max(0, i - 1)];
-      p.rot = Math.atan2(nb.x - pb.x, nb.z - pb.z);
+      const way = stands.length > 1 ? { tx: nb.x - pb.x, tz: nb.z - pb.z } : sampleAt(T, routeNearest(T, p.x, p.z).s, {}); // one whose line nobody knows stands along the road
+      p.rot = Math.atan2(way.tx, way.tz);
       p.c = l.c; (power ? towers : poles).push(p);
     });
     // a span over the route's road keeps its wires LINE_CLEAR_M over it: the stands either side rise as it asks --
@@ -1420,10 +1421,10 @@ function addLines(G, T, lines, ground, houses) {
       const a = stands[i], b = stands[i + 1], span = Math.hypot(b.x - a.x, b.z - a.z);
       if (span > 600) continue; // a line that leaves the scenery and comes back is not one wire
       const sag = sagOf(span);
-      for (const off of arm) {
+      for (const [off, up] of arm) {
         const ax = a.x + Math.cos(a.rot) * off, az = a.z - Math.sin(a.rot) * off, bx = b.x + Math.cos(b.rot) * off, bz = b.z - Math.sin(b.rot) * off;
         for (let k = 0; k < 8; k++) {
-          const f0 = k / 8, f1 = (k + 1) / 8, y = f => wireY(a, b, f, sag);
+          const f0 = k / 8, f1 = (k + 1) / 8, y = f => wireY(a, b, f, sag) + up;
           wires.push(ax + (bx - ax) * f0, y(f0), az + (bz - az) * f0, ax + (bx - ax) * f1, y(f1), az + (bz - az) * f1);
         }
       }
@@ -1443,11 +1444,13 @@ function addLines(G, T, lines, ground, houses) {
     list.forEach((p, i) => { Q.setFromAxisAngle(up, p.rot); V.set(p.x, p.y - ROOT_M + (sy === 1 ? p.lift || 0 : 0), p.z); S.set(sx, sy === 1 ? 1 : sy + (p.lift || 0), sx); M.compose(V, Q, S); im.setMatrixAt(i, M); if (own) im.setColorAt(i, tone.set(p.c || colour)); });
     im.name = name; G.add(im);
   };
-  // a lattice tower as a slim four-sided spire with its cross-arm; a pole as a post with its own
-  const tower = new THREE.CylinderGeometry(.25, 2, 1, 4, 7, true); tower.translate(0, .5, 0);
-  const armG = new THREE.BoxGeometry(9.4, .5, .5); armG.translate(0, 25, 0);
+  // a lattice tower's four legs come together under its three arms, the longest lowest, as the Cosmostation's gorge has them (issue #802); a pole is a post
+  const turned = line => new THREE.LatheGeometry(line.map(([r, y]) => new THREE.Vector2(r, y)), 4);
+  const tower = turned([[2.7, 0], [2.2, .1], [1.75, .2], [1.35, .31], [1, .43], [.75, .55], [.65, .66], [.55, .78], [.42, .9], [.05, 1]]).rotateY(Math.PI / 4);
+  const armG = new THREE.BufferGeometry(), spars = [[18, 4.6], [21.5, 3.7], [25, 2.8]].flatMap(([y, out]) => [...turned([[.03, -out], [.45, -.6], [.45, .6], [.03, out]]).rotateZ(Math.PI / 2).translate(0, y + ROOT_M, 0).toNonIndexed().attributes.position.array]);
+  armG.setAttribute('position', new THREE.Float32BufferAttribute(spars, 3)); armG.computeVertexNormals();
   const pole = new THREE.CylinderGeometry(.12, .18, 1, 6); pole.translate(0, .5, 0);
-  stand(towers, tower, 1, 27, 0x8a8f94, 'towers', true); stand(towers, armG, 1, 1, 0x8a8f94, 'arms'); stand(poles, pole, 1, 9.3, 0x9a948a, 'poles');
+  stand(towers, tower, 1, 27, 0x8a8f94, 'towers', true); stand(towers, armG, 1, 1, 0x8a8f94, 'arms', true); stand(poles, pole, 1, 9.3, 0x9a948a, 'poles');
 }
 
 // --- water: rivers and canals as bands at the ground, lakes and ponds flat at the lowest ground round them
