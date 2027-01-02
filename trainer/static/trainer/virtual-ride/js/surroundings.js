@@ -415,6 +415,7 @@ function levelRoads(T, roads, ground, cuts) {
 }
 // The fine land (js/land.js) cut down to the roads levelled into it: where a triangle of it rises over the road or SIDE_CLEAR_M beside,
 // those of its corners that stand higher than the road come down to it, as far as it takes for the triangle to lie under the road's edge --
+  levels.at = (x, z) => laid(x, z, 0); // the height of the levelled road (x, z) lies on, else null
 // all three down as far, as under a road going on past a turn, the road ran on a dam in a ditch of its own. No corner shared with a
 // coarse cell, which would open a slit
 const SIDE_CLEAR_M = .5, SIDE_CUT_M = 2.5;
