@@ -1016,6 +1016,9 @@ function mouthsOf(T, roads) {
 }
 function addFills(grp, T, W, ground, kept, onOnward, scenery) {
   const { edge: edgeAt, shelf, lift, room, palette, onward, circles, side: sideWide, mouths, parts } = scenery;
+  // by the sea the land itself comes up to the road's edge (js/land.js cutLand): only a notch between its cells is left
+  // under the shelf, closed straight down -- a bank out of one ran as a lone strip 20 m down the serpentine's cliff (review)
+  const reach = T.route.sea ? .5 : FILL_MAX_M;
   const P = [], I = [], C = [], o = {}, bridges = (T.route.bridges || []).map(([a, b]) => [T.ptS[a] - BRIDGE_END_M, T.ptS[b] + BRIDGE_END_M]).concat(T.hump ? T.hump.spans : [], T.trenches.length ? overCuts(T) : [], T.route.hung || []);
   // on a road going on past a turn, as its band lies: across from its line, never round its first point -- taken as a
   // disc there, the road going on from Granfondo's far U-turn took the bank under the median island's tip behind it
@@ -1096,7 +1099,7 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
           const clear = d => { while (d > from && (onRoadOf(T, at(d).x, at(d).z) || walled(at(d)))) d -= .1; return Math.max(d, from); };
           // out to the land; past the middle to another stretch, down to its bank -- a road ridden out and back is its
           // own neighbour, which roomBeside counts: not here
-          for (let d = from + .5; d <= from + FILL_MAX_M && !end; d += d < from + 4 ? .5 : 1) {
+          for (let d = from + .5; d <= from + reach && !end; d += d < from + 4 ? .5 : 1) {
             const q = at(d), y = top - (d - from) / FILL_SLOPE, g = ground(q.x, q.z), gap = routeGap(T, q.x, q.z);
             // down to a road going on that lies lower beside it, not over it: half a metre deep on the ring road's edge lane by
             // Granfondo's big lap (review, 2026-12-28)
@@ -1123,7 +1126,7 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
                 else last = { x: q.x, y, z: q.z, theirs };
               }
             }
-            if (!end && d + 1 > from + FILL_MAX_M) end = { x: q.x, y: g, z: q.z };
+            if (!end && d + 1 > from + reach) end = { x: q.x, y: g, z: q.z };
             step = { x: q.x, y, z: q.z };
           }
           if (end) fill = [r.x, top, r.z, a.x, top, a.z, end.x, end.y, end.z];
