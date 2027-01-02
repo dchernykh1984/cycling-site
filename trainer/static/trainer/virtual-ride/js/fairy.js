@@ -413,8 +413,9 @@ function fairyAnimals(fair, grp, W, lms) {
 // -- within the first of FAIRY_ROUND_M that holds two: a field of lavender grows in clumps 30 m apart --, at any plant
 // where nothing blooms (the jungle, the candy lands), and on its way keeps just over the tops of what grows there, no
 // higher: about one spot a metre up, Thumbelina's flew two thirds of the time lower than the grass round it, 4 to 7 m tall. Laid once,
-// closed, a point every FAIRY_ROUND_S seconds, by a stream of its own: the same on every page at the same moment, the
-// plants past the web's band (outer) only flown over. False where it has nowhere to go: no insect there.
+// closed, a point every FAIRY_ROUND_S seconds, by a stream of its own: the same on every page at the same moment -- but
+// for one now and then in the app on High, whose taller plants (appHooks.taller) give it another stop --, the plants
+// past the web's band (outer) only flown over. False where it has nowhere to go: no insect there.
 const FAIRY_ROUND_M = [16, 32, 64], FAIRY_ROUND_STOPS = 5, FAIRY_ROUND_S = .25, FAIRY_ROUND_EASE = 2;
 function fairyRound(a, fair, W) {
   const T = fair.T, r = rng((a.ph * 1e6) >>> 0), clearOf = (x, z) => routeGap(T, x, z) > W / 2 + .5 + .35 * a.sc; // its wings off the road
