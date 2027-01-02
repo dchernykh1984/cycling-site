@@ -176,8 +176,9 @@ function surfaceOf(P, I) {
 // tens of metres apart, the ground is a plane, and one leaning on a gorge's wall rose over the road (Medeu's, by up to
 // 4 m). Where it does, its three vertices go down together as far as it rose; a tunnel's cutting is left as it is.
 // the land under a road going on past a turn, and its shoulders, sunk as under the route's own (sinkUnderRoad)
-// a metre at a step from a to b, and b itself: on a road 7.5 m wide the steps ended half a metre short of its right side
-const across = (a, b) => [...Array.from({ length: Math.ceil(b - a) }, (_, k) => a + k), b];
+// half a metre at a step from a to b, and b itself: on a road 7.5 m wide the steps ended half a metre short of its right side; a
+// metre at a step, the land came up between them where the Cosmostation's 7 m road is 8 m wide (2027-01-02)
+const across = (a, b) => [...Array.from({ length: Math.ceil(2 * (b - a)) }, (_, k) => a + k / 2), b];
 function sinkUnderOnward(lines, pos, x0, z0, x1, z1, nx, nz, side) {
   const w = nx + 1, drawn = groundOf(pos, x0, z0, x1, z1, nx, nz);
   for (const l of lines) l.q.forEach((p, i) => {
