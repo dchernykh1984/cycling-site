@@ -975,21 +975,23 @@ class MapsTests(SimpleTestCase):
     def test_no_village_house_of_cyprus_stands_in_a_ruin_or_on_a_side_road(self):
         # six whole houses stood in Alevga's ruins, and side roads ran through 110 of both routes' (review, 2027-01-02)
         def cell(place):
-            return [round(5000 * k) for k in place]
+            return [round(place[k] / 20) for k in (0, 1)]
 
         for route in (r for r in _routes() if r["id"] in CYPRUS):
-            passed = {}  # the places a metre apart at the most along every side road, by the cell they lie in
+            # a place a metre along every side road, with half its width, by the cell it lies in
+            kx, passed = 111320 * math.cos(math.radians(route["pts"][0][0])), {}
             for road in route["roads"]:
-                for a, b in itertools.pairwise(road["pts"]):
-                    n = math.ceil(math.dist(a[:2], b[:2]) * 111320) or 1
+                for a, b in itertools.pairwise([(p[0] * 111320, p[1] * kx) for p in road["pts"]]):
+                    n = math.ceil(math.dist(a, b)) or 1
                     for i in range(n + 1):
-                        place = [p + (q - p) * i / n for p, q in zip(a[:2], b[:2], strict=True)]
-                        passed.setdefault(tuple(cell(place)), []).append(place)
-            ruins = [b["pts"] for b in route["buildings"] if b.get("kind") == "ruin"]
-            for house in (b["pts"] for b in route["buildings"] if b.get("kind") not in (None, "ruin")):
+                        place = [p + (q - p) * i / n for p, q in zip(a, b, strict=True)]
+                        passed.setdefault(tuple(cell(place)), []).append((*place, road["w"] / 2))
+            rings = [(b.get("kind"), [(p[0] * 111320, p[1] * kx) for p in b["pts"]]) for b in route["buildings"]]
+            ruins = [ring for kind, ring in rings if kind == "ruin"]
+            for house in (ring for kind, ring in rings if kind not in (None, "ruin")):
                 low, high = (cell([f(p[k] for p in house) for k in (0, 1)]) for f in (min, max))
-                near = itertools.product(range(low[0], high[0] + 1), range(low[1], high[1] + 1))
-                self.assertFalse([p for at in near for p in passed.get(at, ()) if _within(p, house)], route["id"])
+                near = itertools.product(range(low[0] - 1, high[0] + 2), range(low[1] - 1, high[1] + 2))
+                self.assertFalse([p for at in near for p in passed.get(at, ()) if _reaches(house, *p)], route["id"])
                 middle = [sum(p[k] for p in house) / len(house) for k in (0, 1)]
                 self.assertFalse([ruin for ruin in ruins if _within(middle, ruin)], route["id"])
 
@@ -1808,6 +1810,14 @@ class KidsMapTests(SimpleTestCase):
             self.assertEqual([point["id"] for point in route["points"]], [sign["id"] for sign in signs])
             # a sign names the land the road goes into: told as ahead, not on the side its post stands on
             self.assertEqual({sign.get("told") for sign in signs}, {"ahead"})
+
+
+def _reaches(house, y, x, half) -> bool:
+    """Whether a house's walls come more than 20 cm over the edge of a road, half so wide, where it passes (y, x)."""
+    if any(k < min(p[i] for p in house) - half or k > max(p[i] for p in house) + half for i, k in enumerate((y, x))):
+        return False
+    walls = itertools.pairwise([*house, house[0]])
+    return _within((y, x), house) or min(_off((y, x), a, b) for a, b in walls) < half - 0.2
 
 
 def _within(p, ring) -> bool:
