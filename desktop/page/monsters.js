@@ -32,14 +32,16 @@ export function startMonsters() {
   const model = kind => (models[kind] ||= import('./vendor/three-addons/0.187.0/loaders/GLTFLoader.js')
     .then(({ GLTFLoader }) => new GLTFLoader().loadAsync(new URL(`./models/${MODELS[kind].file}`, import.meta.url).href))
     .then(gltf => gltf.scene).catch(e => { console.warn(`the ${kind} monster's model:`, e); return null; }));
-  // the bridge's flags are lit by the sky, their normals up, and shaded themselves in teeth, as a rail's beam did (rails.js)
-  const behind = new THREE.MeshDepthMaterial({ polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 4 });
+  // the bridge's flags are lit by the sky, their normals up, and shaded themselves in teeth, as a rail's beam did
+  // (rails.js); so did the serpentine's cliffs where the sun only skims them, the wider the soft edge of a shadow (review)
+  const behind = f => new THREE.MeshDepthMaterial({ polygonOffset: true, polygonOffsetFactor: f, polygonOffsetUnits: 4 });
+  const cast = { bridge: behind(1), land: behind(4), 'land near': behind(4) };
   let built = null;
   appHooks.frame.push(() => {
     if (built === world) return;
     const here = built = world;
-    if (!here || !here.fair) return;
-    scenery.traverse(o => { if (o.isMesh && o.name === 'bridge') o.customDepthMaterial = behind; });
+    if (!here || !here.fair || !here.fair.monsters) return;
+    scenery.traverse(o => { if (o.isMesh && cast[o.name]) o.customDepthMaterial = cast[o.name]; });
     for (const kind of Object.keys(MODELS)) {
       const figure = scenery.getObjectByName(`${kind} monster`);
       if (figure) model(kind).then(scene => { if (scene && built === here) dressed(THREE, figure, scene, MODELS[kind]); });
