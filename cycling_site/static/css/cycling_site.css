@@ -1198,8 +1198,7 @@ main .article-body h3 {
 }
 /* The eye at the end of a password field (_password_eye.html), a tap across 44 px on it; Edge's own would stand beside it */
 .password-field {
-    position: relative;
-    display: block;
+    display: flex;
 }
 /* its room, whatever padding a page or a skin gives the field */
 .password-field > input {
@@ -1208,11 +1207,12 @@ main .article-body h3 {
 .password-field > input::-ms-reveal {
     display: none;
 }
+/* over the field's own end: a skin makes the field narrower than its place */
 .password-eye {
-    position: absolute;
-    inset-block: 0;
-    inset-inline-end: 0;
+    position: relative;
+    flex: none;
     width: 2.75rem;
+    margin-inline-start: -2.75rem;
     display: flex;
     align-items: center;
     justify-content: center;
