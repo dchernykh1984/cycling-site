@@ -10,7 +10,7 @@ function prepOSM(arr, colours, roofs, kinds) {
     if (ring.length < 3) return;
     let cx = 0, cz = 0; ring.forEach(p => { cx += p[0]; cz += p[1]; }); cx /= ring.length; cz /= ring.length;
     let r = 0; ring.forEach(p => { r = Math.max(r, Math.hypot(p[0] - cx, p[1] - cz)); });
-    const b = { ring, h: clamp(h, 2.5, 320), cx, cz, r, c: colours && colours[ai] ? parseInt(colours[ai].slice(1), 16) : null, roof: roofs && roofs[ai] || null, kind: kinds && kinds[ai] || null }; list.push(b);
+    const b = { ring, h: clamp(h, 1.5, 320), cx, cz, r, c: colours && colours[ai] ? parseInt(colours[ai].slice(1), 16) : null, roof: roofs && roofs[ai] || null, kind: kinds && kinds[ai] || null }; list.push(b);
     for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const k = cellKey(Math.floor(cx / cell) + i, Math.floor(cz / cell) + j); (g.get(k) || g.set(k, []).get(k)).push(b); } // by every cell it is looked for from
   });
   const over = (b, x, z, m) => Math.hypot(b.cx - x, b.cz - z) < b.r + m && (insideRing(b.ring, x, z) || ringGap(b.ring, x, z) < m);
@@ -59,7 +59,20 @@ function boxRound(ring) {
   });
   return best;
 }
+// a round house -- a yurt, a dome, a hut of eight corners -- has a cone for its roof: four slopes over a ring of walls came out in lobes
+const ROUND_BY = .82; // its nearest corner so far from its middle, of its farthest
+function coneRoof(ring, top, push) {
+  const n = ring.length, cx = ring.reduce((a, p) => a + p[0], 0) / n, cz = ring.reduce((a, p) => a + p[1], 0) / n, far = ring.map(p => Math.hypot(p[0] - cx, p[1] - cz)), r = Math.max(...far);
+  if (n < 6 || Math.min(...far) < ROUND_BY * r) return false;
+  const wide = (r + ROOF_EAVES_M) / r, rise = Math.min(r * ROOF_PITCH, ROOF_RISE_M), l = Math.hypot(rise, r), low = top + ROOF_LIFT_M - rise * (wide - 1), eaves = ring.map(p => [cx + (p[0] - cx) * wide, low, cz + (p[1] - cz) * wide]);
+  eaves.forEach((a, i) => {
+    const b = eaves[(i + 1) % n], up = (b[2] - a[2]) * (cx - a[0]) - (b[0] - a[0]) * (cz - a[2]) > 0;
+    [[cx, top + ROOF_LIFT_M + rise, cz], ...(up ? [a, b] : [b, a])].forEach(p => push(p, [((a[0] + b[0]) / 2 - cx) / (r * wide) * rise / l, r / l, ((a[2] + b[2]) / 2 - cz) / (r * wide) * rise / l]));
+  });
+  return true;
+}
 function pitchedRoof(ring, area, top, push) {
+  if (coneRoof(ring, top, push)) return true;
   const r = boxRound(ring); if (!r || area < ROOF_FILL * r.area) return false;
   // u along the longer side, v across it, from the middle
   const long = r.a1 - r.a0 >= r.b1 - r.b0, hu = (long ? r.a1 - r.a0 : r.b1 - r.b0) / 2 + ROOF_EAVES_M, hv = (long ? r.b1 - r.b0 : r.a1 - r.a0) / 2 + ROOF_EAVES_M;
@@ -98,7 +111,7 @@ function pitchedRoof(ring, area, top, push) {
 const gableWall = n => Math.abs(n[1]) < .05;
 // a hall's walls: HALL_PIECE_M of them on the picture, a joint between two sheets at every metre, and a plinth darker than they
 // are for the lower half of HALL_FOOT_M over the ground, one row of the picture up from there
-const HALL_PIECE_M = 4, HALL_FOOT_M = 1.4;
+const HALL_PIECE_M = 4, HALL_FOOT_M = 1.4, SHED_M2 = 15; // the last: a shed or a kiosk smaller than that on the ground has no windows either
 function hallSheets() {
   const t = canvasTex(128, 32, (g, w, h) => {
     g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
@@ -158,7 +171,7 @@ function addOSMBuildings(grp, T, lms, osmB, ground) {
     const mid = ground ? ground(b.cx, b.cz) : terrainH(T, b.cx, b.cz), top = mid + b.h;
     const base = Math.min(mid, ground ? footOf(b.ring, ground) : mid) - 1.5; // where the drawn land dips under it
     // by its place, not its number in the list: one house looks the same on every route that passes it (the maintainer, 2026-12-26)
-    hall = b.kind === 'hall'; if (b.c != null && !hall) told.add(P.length / 3);
+    hall = b.kind === 'hall' || Math.abs(area) / 2 < SHED_M2; if (b.c != null && !hall) told.add(P.length / 3);
     c.setHex(b.c != null ? b.c : b.h > 45 ? glass : pal[Math.floor(hash2(Math.round(b.cx), Math.round(b.cz)) * pal.length)]);
     for (let i = 0; i < R.length; i++) {
       const p = R[i], q = R[(i + 1) % R.length], ex = q[0] - p[0], ez = q[1] - p[1], L = Math.hypot(ex, ez) || 1, nx = -ez / L, nz = ex / L;
