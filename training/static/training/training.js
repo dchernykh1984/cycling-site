@@ -1009,7 +1009,13 @@
     main.appendChild(line);
     main.appendChild(data);
     put(shown);
-    return redraw = renew;
+    // as the history is here: the old numbers wait greyed, nothing typed into what goes, and ``go``, its button, stays where
+    // it is in sight under them (review)
+    redraw = function (go) {
+      data.inert = true;
+      return renew(function () { return go.getBoundingClientRect().top < window.innerHeight && go; });
+    };
+    return renew;
   }
 
   // ------------------------------------------------------------- Progress
@@ -1162,7 +1168,7 @@
           sessionStorage.removeItem(left);
           unsay(before);
           // the numbers it was read for, unless something is being filled in among them
-          if (redraw && !filled()) return redraw();
+          if (redraw && !filled()) return redraw(go);
         });
       }()).catch(function (error) {
         // no answer at all: no connection, or another part opened, which breaks the year's request off -- Safari before it
