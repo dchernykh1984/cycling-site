@@ -440,6 +440,16 @@ function cutToLevels(T, fine, x0, z0, x1, z1) {
   for (const e of T.route.edges || []) if (e.k === 'layby') for (let s = routeAt(T, e.from); s < routeAt(T, e.to); s++) {
     const o = sampleAt(T, s, {}), half = halfAt(T, s), wide = laybyAt(T, s, e.side) + SIDE_CLEAR_M, n = Math.ceil(wide);
     for (let k = 0; k <= n; k++) { const off = (half + wide * k / n) * e.side; down(o.x + o.rx * off, o.z + o.rz * off, o.y - .1); }
+  // at the fine land's border, where a corner shared with a coarse cell is not cut, the road lies over what is left
+  for (const { r, q, ys, tilt, loose, yard, lift } of T.levels.values()) if (!r.c && !yard) for (let i = 0; i + 1 < q.length; i++) {
+    if (loose[i] || loose[i + 1]) continue;
+    const a = q[i], b = q[i + 1], L = Math.hypot(b.x - a.x, b.z - a.z) || 1; let up = 0;
+    for (const f of [0, .25, .5, .75, 1]) for (const k of [-1, 0, 1]) {
+      const off = k * r.w / 2, x = a.x + (b.x - a.x) * f - (b.z - a.z) / L * off, z = a.z + (b.z - a.z) * f + (b.x - a.x) / L * off;
+      up = Math.max(up, fine.ground(x, z) + lift - ys[i] - (ys[i + 1] - ys[i]) * f - (tilt[i] + (tilt[i + 1] - tilt[i]) * f) * k);
+    }
+    ys[i] += up; ys[i + 1] += up;
+  }
   }
 }
 // A dirt road as the pieces of it a road can lie on (DIRT_STEEP, DIRT_TILT), none left shorter than DIRT_LEAST_M; any other road whole
