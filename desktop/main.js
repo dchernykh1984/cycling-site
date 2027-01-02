@@ -829,9 +829,9 @@ else {
     rides = new Rides(app.getPath('userData'), SITE);
     copies = new Copies(app.getPath('userData'), SITE);
     dropLeft();
-    // after the third failure the processor draws till the app is started anew: on the next way to a Mac's card then
-    let failures = 0;
-    app.on('child-process-gone', (_event, { type, reason }) => { if (type === 'GPU' && reason !== 'clean-exit' && ++failures === 3 && cardWay < LAST_WAY) keepNextWay(); });
+    // a card's process failing on and on, the engine has the processor draw till the app is started anew, which then asks for a Mac's
+    // card the other way. That way is kept whatever fails on it: where it was needed, the engine's own has no card to give
+    app.on('child-process-gone', (_event, { type }) => { if (type === 'GPU' && !cardWay && app.getGPUFeatureStatus().gpu_compositing !== 'enabled') keepNextWay(); });
     pickAtStart(add => {
       setMenu();
       const rider = open(accounts.current);
