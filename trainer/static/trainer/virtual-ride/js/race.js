@@ -77,7 +77,7 @@ function setPlayerChar(id) {
   if (playerAvatar) { scene.remove(playerAvatar.g); freeRiderModel(playerAvatar); }
   playerAvatar = makeRider(ownRider(settings.char)); playerAvatar.g.visible = false; scene.add(playerAvatar.g);
   bars.getObjectByName('hand').material.color.set(playerAvatar.ch.glove || BARS_GLOVE); // the hands before the eyes in the same gloves
-  if (me) me.color = ownColour();
+  if (me) { me.color = ownColour(); setBib(playerAvatar, me.bib); } // the number of the race under way, on the new figure
 }
 /* превью персонажа в меню */
 let prev = null;

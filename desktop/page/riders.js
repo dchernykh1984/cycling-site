@@ -405,7 +405,8 @@ export function startRiders() {
   // the model's own sheet
   const hang = R => {
     R.real.far.add(R.bibPlate);
-    R.real.number.material = R.bibPlate.material; R.real.number.visible = true;
+    R.real.number.material = R.bibPlate.userData.own || R.bibPlate.material; R.real.number.visible = true;
+    delete R.real.number.userData.own; // of one gone grey: the last number, which came back with the rider's colours
   };
   window.setBib = function (model, bib) {
     const m = model && model.real;
