@@ -12,6 +12,7 @@ const FINE_REACH_M = 110, FINE_FULL_M = 55;
 // teeth, which cut into the shoulder where it began at its edge
 const SIDE_LOOK_M = 8, SIDE_FROM = .05; // a side road's land looked at every so many metres: on one flatter than this it is raised by what it tilts, not cut in
 const MEET_M = [90, 320], BENCH_UNDER_M = .25, CUT_SLOPE = 2.4;
+const UNSEEN_M = 15; // a floor so deep under the sea is not seen from over it
 const SHORE_LEAST_M = .3, SHORE_FALL = .7; // a sea road's ground: no lower than this over the sea; down to the sea steeper than a bank, by a wall or rocks
 // how far the bench reaches on the side of the road (x, z) is on, s along it: past the shoulder there, or a path, a fence or a
 // rock face's foot beside it -- on the saw's teeth past the bench a fence of boards 5 m off went up and down by a metre (review, 2026-12-26)
@@ -25,10 +26,13 @@ function besideAt(T, x, z, s, fences) {
 // of two lists by sample, the road's left's and its right's, the one's of the side (x, z) is on
 function onItsSide(T, lists, x, z, s) { const i = sampleOf(T, s); return lists[(x - T.X[i]) * -T.TZ[i] + (z - T.Z[i]) * T.TX[i] >= 0 ? 1 : 0][i]; }
 const smooth = k => { const c = clamp(k, 0, 1); return c * c * (3 - 2 * c); };
+// whether the road hangs there over land of its own ("hung", js/maps.js): the land under it is its relief's, no bench
+const hungAt = (T, s) => (T.route.hung || []).some(([a, b]) => s > a && s < b);
 // how far the road runs over its relief at each of the track's coarse points, evened out over five of them
 function roadOverRelief(T) {
   // -- the ground's there, not the road's down a cutting or up on a flyover
   const C = T.C, n = C.x.length, own = T.route.tunnels || T.route.flyovers, off = Float32Array.from(C.x, (x, i) => {
+    if (hungAt(T, C.d[i])) return 0;
     const h = reliefAt(T, x, C.z[i]), s = own && h != null ? nearest(T, x, C.z[i]).s : null, line = own && h != null ? cutGround(T, s) ?? flyGround(T, s) : null;
     return h == null ? 0 : (line ?? C.y[i]) - h;
   });
@@ -39,6 +43,7 @@ function roadOverRelief(T) {
 // roof lying on it -- lifted to a road's bench it stood a metre over them
 function cutLand(T, x, z, n, under, cover) {
   const real = reliefAt(T, x, z), square = real != null && onSquare(T, x, z, 1.5 * T.route.fine);
+  if (real != null && hungAt(T, n.s)) return real;
   const e = n.d - benchEdge(T, x, z, n.s), level = under + (1.2 - BENCH_UNDER_M) * (1 - cover);
   if ((e <= 0 && !square) || real == null) return level;
   const dry = T.route.sea ? clamp(real / 4, 0, 1) : 1; // by the sea the coast stays where it is: the road's height moves the land behind it
@@ -73,6 +78,7 @@ function fineGrid(T, pos, x0, z0, x1, z1, nx, nz, shape) {
     if (v > 0) { const q = proj(la + Math.floor(i / nc) * dla, lo + i % nc * dlo, T.origin); cut(Math.floor((q.x - x0) / cw), Math.floor((q.z - z0) / ch)); }
   }));
   for (let i = 0; i < T.N; i += 4) {
+    if (T.Y[i] > 0 && hungAt(T, T.D[i]) && reliefAt(T, T.X[i], T.Z[i]) < -UNSEEN_M) continue; // a bridge over deep water
     const x = T.X[i] - x0, z = T.Z[i] - z0, R = FINE_REACH_M + 10; // the road's points 16 m apart
     for (let ix = Math.max(0, Math.floor((x - R) / cw)); ix <= Math.min(nx - 1, Math.floor((x + R) / cw)); ix++)
       for (let iz = Math.max(0, Math.floor((z - R) / ch)); iz <= Math.min(nz - 1, Math.floor((z + R) / ch)); iz++) {

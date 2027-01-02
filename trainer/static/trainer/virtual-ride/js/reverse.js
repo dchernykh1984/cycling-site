@@ -65,6 +65,10 @@ const landSignM = land => Math.max(land.m + LAND_SIGN.in, LAND_SIGN.first);
 function layReversed(r, L) {
   const R = ROUTES.find(x => x.id === r.of), ring = turnedMetres(L);
   if (R.land && R.land.by) r.land = { ...R.land, by: ring.steps(R.land.by) };
+  if (R.hung) r.hung = R.hung.flatMap(([a, b]) => ring.stretch(a, b));
+  if (R.monsters) r.monsters = R.monsters.flatMap(m => ring.stretch(m.from, m.to).map(([from, to]) => ({ ...m, from, to })));
+  if (R.through) r.through = R.through.flatMap(e => ring.stretch(e.from, e.to).map(([from, to]) => ({ ...e, from, to,
+    ...(e.towers && { towers: e.towers.map(m => to - from - m) }), ...(e.tube && { tube: ring.stretch(...e.tube)[0] }) })));
   if (R.lit) {
     let from = 0;
     const metres = to => (to == null ? L : typeof to === 'number' ? to : R.points.find(p => p.id === to).m);

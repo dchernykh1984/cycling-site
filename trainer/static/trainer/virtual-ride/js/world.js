@@ -1014,7 +1014,7 @@ function mouthsOf(T, roads) {
 }
 function addFills(grp, T, W, ground, kept, onOnward, scenery) {
   const { edge: edgeAt, shelf, lift, room, palette, onward, circles, side: sideWide, mouths, parts } = scenery;
-  const P = [], I = [], C = [], o = {}, bridges = (T.route.bridges || []).map(([a, b]) => [T.ptS[a] - BRIDGE_END_M, T.ptS[b] + BRIDGE_END_M]).concat(T.hump ? T.hump.spans : [], T.trenches.length ? overCuts(T) : []);
+  const P = [], I = [], C = [], o = {}, bridges = (T.route.bridges || []).map(([a, b]) => [T.ptS[a] - BRIDGE_END_M, T.ptS[b] + BRIDGE_END_M]).concat(T.hump ? T.hump.spans : [], T.trenches.length ? overCuts(T) : [], T.route.hung || []);
   // on a road going on past a turn, as its band lies: across from its line, never round its first point -- taken as a
   // disc there, the road going on from Granfondo's far U-turn took the bank under the median island's tip behind it
   const onwardNear = (x, z, more = 0) => (T.onwardLines || []).some(({ r, q, box }) => { // more: metres past its edge
