@@ -752,8 +752,9 @@ function fairyFun(fair, grp, W, stand) {
   for (let i = 0; i < (fun.rainbows || 0); i++) {
     let s = (i + .2 + rnd() * .6) * T.L / fun.rainbows; sampleAt(T, s, o);
     // by a sea its feet stand on dry land, and it over the open road, no nearer than FAIRY_BOW_M to a bridge or a tunnel:
-    // on one day in five it stood in a tunnel through the rock, whose land is dry, its bands out of the roof over the rider
-    const amiss = () => (route.through || []).some(p => s > p.from - FAIRY_BOW_M && s < p.to + FAIRY_BOW_M)
+    // on one day in five it stood in a tunnel through the rock, whose land is dry, its bands out of the roof over the rider --
+    // nor before the start's arch, whose words it hid every other day
+    const amiss = () => Math.min(s, T.L - s) < 3 * FAIRY_BOW_M || (route.through || []).some(p => s > p.from - FAIRY_BOW_M && s < p.to + FAIRY_BOW_M)
       || Math.min(stand(o.x + o.rx * 12, o.z + o.rz * 12), stand(o.x - o.rx * 12, o.z - o.rz * 12)) < FAIRY_DRY_M;
     for (let n = T.L / 90; n > 0 && route.sea && amiss(); n--) { s = (s + 90) % T.L; sampleAt(T, s, o); }
     const R = W / 2 + 7, at = d => stand(o.x + o.rx * d, o.z + o.rz * d);

@@ -1076,7 +1076,8 @@ def test_a_rainbow_stands_high_over_the_rider_on_a_slope_too(page: Page, live_se
 @pytest.mark.django_db(transaction=True)
 def test_a_rainbow_by_the_sea_stands_over_the_open_road_on_any_day(page: Page, live_server):
     """On no day on the bridge, in a tunnel or close by either's ends, whichever way the route is ridden: on one day in
-    five it stood in a tunnel through the rock, its bands out of the roof over the road (review, 2027-01-03)."""
+    five it stood in a tunnel through the rock, its bands out of the roof over the road; nor by the start's arch, whose
+    words it hid every other day (review, 2027-01-03)."""
     _page(page, live_server)
     amiss = page.evaluate(
         """() => ['sea-of-monsters', 'sea-of-monsters-reverse'].flatMap(id => {
@@ -1090,7 +1091,7 @@ def test_a_rainbow_by_the_sea_stands_over_the_open_road_on_any_day(page: Page, l
               sampleAt(T, s, o);
               const past = Math.min(...route.through.map(p => Math.max(p.from - s, s - p.to)));
               const dry = [12, -12].every(d => fair.stand(o.x + o.rx * d, o.z + o.rz * d) > 0);
-              if (past < 25 || !dry) amiss.push([id, day, Math.round(s)]);
+              if (past < 25 || !dry || Math.min(s, T.L - s) < 80) amiss.push([id, day, Math.round(s)]);
             });
           }
           return amiss;
