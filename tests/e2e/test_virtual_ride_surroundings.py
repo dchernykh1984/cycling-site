@@ -954,6 +954,26 @@ def test_a_guardrail_stands_on_a_post_every_4_m(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
+def test_no_mesh_holds_a_broken_number(page: Page, live_server):
+    # a rail told between two points that come to one place has no length, and its four corners were no numbers: nothing
+    # was seen of it, but every ray sent at the rails met them, whatever way it went (issue #809)
+    faults = _faults(
+        page,
+        live_server,
+        """
+        out.push('seen:' + r.id);
+        scenery.traverse(m => {
+          const g = m.geometry; if (!g) return;
+          const broken = [g.attributes.position, m.isInstancedMesh && m.instanceMatrix]
+            .some(a => a && a.array.some(v => !Number.isFinite(v)));
+          if (broken) out.push(r.id + ': ' + (m.name || g.type));
+        });
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
 def test_rails_that_meet_come_to_one_line_and_a_lay_by_has_one_round_it(page: Page, live_server):
     # each told as far off the asphalt as it stands, two rails met a step apart, a gap between them, by thirty places on
     # the way to the Cosmostation; at its two viewpoints they ended in the air or crossed the gravel (issue #809)
@@ -971,7 +991,7 @@ def test_rails_that_meet_come_to_one_line_and_a_lay_by_has_one_round_it(page: Pa
               if (!p || !q) return;
               met++;
               const step = Math.abs((p.x - q.x) * q.rx + (p.z - q.z) * q.rz);
-              if (step > .05) faults.push(`${r.id}: rails ${step.toFixed(2)} m apart at ${Math.round(p.s)} m`);
+              if (!(step <= .05)) faults.push(`${r.id}: rails ${step.toFixed(2)} m apart at ${Math.round(p.s)} m`);
             }));
             for (const e of (r.edges || []).filter(e => e.k === 'layby')) {
               bays++;
