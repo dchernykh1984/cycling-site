@@ -343,6 +343,8 @@ function levelRoads(T, roads, ground, cuts) {
     for (const l of T.onwardLines || []) {
       if (x < l.box[0] || x > l.box[1] || z < l.box[2] || z > l.box[3]) continue;
       const k = nearestOn(l.q, x, z); if (k && !l.cut[k.j] && k.d < l.r.w / 2 + m) return l.ys[k.j] + (l.ys[k.j + 1] - l.ys[k.j]) * k.f - .05;
+      // just past its far end too: a street it runs into, its last point there, dipped 1.1 m in its last 5 m (Polis, 2027-01-03)
+      const n = l.q.length - 1, end = l.q[n]; if (!k && !l.cut[n - 1] && Math.hypot(end.x - x, end.z - z) < l.r.w / 2 + m) return l.ys[n] - .05;
     }
     return null;
   };
@@ -569,7 +571,8 @@ function addRoads(G, T, W, roads, ground, decks = [], paint = null) {
       const y = heightBy(p, i), l = onto[0] && cum[i] < 30 ? onto[0] : cum[cum.length - 1] - cum[i] < 30 ? onto[1] : null, n = l && nearestOn(l.q, p.x, p.z);
       if (!n || by(onRoute, i)) return y; // under the route's own road where it lies on that
       const top = l.ys[n.j] + (l.ys[n.j + 1] - l.ys[n.j]) * n.f, past = n.d - l.r.w / 2;
-      return past < .3 || by(onIt, i) ? top - .05 : Math.max(top + (y - top) * clamp(past / 22, 0, 1), past > ROAD_JOIN_M ? y : -Infinity);
+      if (past < .3 || by(onIt, i)) return top - .05;
+      return flat && !up && !level.loose[i] ? y : Math.max(top + (y - top) * clamp(past / 22, 0, 1), past > ROAD_JOIN_M ? y : -Infinity); // levelled from that road's height on
     };
     const heightBy = (p, i) => {
       const n = routeNearest(T, p.x, p.z), loose = level.loose[i], lies = !loose ? level.ys[i] + level.tilt[i] * acrossAt(p, i) : level.rise ? level.rise[i] : -Infinity, land = loose || r.c ? Math.max(onLand(p, i) + lift, lies) : lies, g = Math.max(land, up ? up[i] : -Infinity), past = pastRoad(T, p.x, p.z, n);
