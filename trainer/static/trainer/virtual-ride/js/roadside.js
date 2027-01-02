@@ -104,7 +104,7 @@ function edgeRuns(T, e, ground, onRoad, step = EDGE_STEP_M) {
 // the farther of the two comes in to the nearer's line over its last metres -- at a bridge they met a step apart, a gap
 // between them, by thirty places on the way to the Cosmostation (the maintainer, 2027-01-01). Not one RAIL_STEP_M off or
 // more: a path comes in between the two
-const RAIL_MEET_M = .6, RAIL_EASE_M = 8, RAIL_STEP_M = 1;
+const RAIL_MEET_M = .6, RAIL_EASE_M = 8, RAIL_STEP_M = 1.5;
 const railsMeet = (T, a, b) => a !== b && b.k === 'rail' && a.side === b.side && !a.past === !b.past && Math.abs(a.off - b.off) < RAIL_STEP_M && Math.abs(routeAt(T, a.to) - routeAt(T, b.from)) < RAIL_MEET_M;
 function railAway(T, e, s0, s1) {
   const step = meets => { const o = T.route.edges.find(meets); return o ? Math.min(0, o.off - e.off) : 0; };
@@ -751,7 +751,7 @@ function roadPlants(T, route, tooClose, ground, trees, room) {
       const want = Math.max(1, Math.round((s1 - s0) / 100 * n));
       for (let i = 0; i < want; i++) {
         const s = s0 + (s1 - s0) * (row ? (i + .5) / want : rr()); sampleAt(T, s, o);
-        const half = halfAt(T, s), j = side < 0 ? sampleOf(T, s) : -1, gap = p.median ? median(j) : 0, out = p.median ? gap / 2 : j < 0 || !O ? 0 : otherOut(T, j);
+        const half = halfAt(T, s) + (p.median ? 0 : laybyAt(T, s, side)), j = side < 0 ? sampleOf(T, s) : -1, gap = p.median ? median(j) : 0, out = p.median ? gap / 2 : j < 0 || !O ? 0 : otherOut(T, j);
         const stands = Math.min(near + rr() * (far - near), p.median ? gap / 2 - MEDIAN_ROOM_M : Infinity), any = size * (row ? .92 + rr() * .16 : .75 + rr() * .5);
         const reach = !p.median && GROWS[k] && !GROWS[k].trunk ? GROWS[k].across * any : 0; // a bush's leaves end where the asphalt does, however near its middle may stand
         const off = (half + out + clearOf(s, side, Math.max(stands, reach), reach)) * side, x = o.x + o.rx * off, z = o.z + o.rz * off;

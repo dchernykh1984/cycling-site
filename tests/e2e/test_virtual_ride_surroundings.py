@@ -1008,9 +1008,10 @@ def test_a_lay_by_lies_level_with_its_road_and_nothing_comes_up_through_it(page:
         out.push('seen:' + r.id);
         for (const e of bays) for (let s = Math.ceil(routeAt(T, e.from)) + 1; s < routeAt(T, e.to) - 1; s++) {
           const o = sampleAt(T, s, {}), wide = laybyAt(T, s, e.side);
+          const climb = Math.abs(sampleAt(T, s + 1, {}).y - sampleAt(T, s - 1, {}).y);
           for (let past = .3; past < wide - .2; past += .5) {
             const off = (halfAt(T, s) + past) * e.side;
-            spots.push({ x: o.x + o.rx * off, z: o.z + o.rz * off, level: o.y + ROAD_LIFT_M, s, top: -1e9 });
+            spots.push({ x: o.x + o.rx * off, z: o.z + o.rz * off, level: o.y + ROAD_LIFT_M, climb, s, top: -1e9 });
           }
         }
         const cell = n => Math.floor(n / 4), box = new THREE.Box3();
@@ -1041,8 +1042,8 @@ def test_a_lay_by_lies_level_with_its_road_and_nothing_comes_up_through_it(page:
             }
           }
         });
-        // inside a tight bend it falls as its road does, in pieces two metres long
-        const bad = spots.filter(q => q.of !== 'grounds' || Math.abs(q.top - q.level) > .12), [q] = bad;
+        // level with the road within two metres along it: as far in as a tight bend's middle those come together
+        const bad = spots.filter(q => q.of !== 'grounds' || Math.abs(q.top - q.level) > .05 + q.climb), [q] = bad;
         if (q) out.push(`${r.id}: ${q.of} ${(q.top - q.level).toFixed(2)} m over it at ${q.s} m, ${bad.length} places`);
         """,
     )
