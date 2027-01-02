@@ -68,7 +68,7 @@ function layReversed(r, L) {
   if (R.hung) r.hung = R.hung.flatMap(([a, b]) => ring.stretch(a, b));
   if (R.monsters) r.monsters = R.monsters.flatMap(m => ring.stretch(m.from, m.to).map(([from, to]) => ({ ...m, from, to })));
   if (R.through) r.through = R.through.flatMap(e => ring.stretch(e.from, e.to).map(([from, to]) => ({ ...e, from, to,
-    ...(e.towers && { towers: e.towers.map(m => to - from - m) }), ...(e.tube && { tube: ring.stretch(...e.tube)[0] }) })));
+    ...(e.towers && { towers: e.towers.map(m => to - from - m).reverse() }), ...(e.tube && { tube: ring.stretch(...e.tube)[0] }) })));
   if (R.lit) {
     let from = 0;
     const metres = to => (to == null ? L : typeof to === 'number' ? to : R.points.find(p => p.id === to).m);

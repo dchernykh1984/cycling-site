@@ -48,8 +48,8 @@ _COMPARED = """() => ROUTES.filter(r => r.of).map(back => {
              line: Math.hypot(o.x - q.x, o.z - q.z), wrong: wrong.slice(0, 5) };
 })"""
 
-# A kids' map's lands ridden the other way: the ground each lies over, its ponds, bridges and river where they were, and
-# its sign's place
+# A kids' map's lands ridden the other way: the ground each lies over, its ponds, bridges, towers and river where they
+# were, and its sign's place
 _LANDS = """() => ROUTES.filter(r => r.of && r.biomes).map(back => {
     const own = ROUTES.find(r => r.id === back.of), A = buildTrack(own), B = buildTrack(back), wrong = [];
     const place = (T, s, off = 0) => {
@@ -68,6 +68,10 @@ _LANDS = """() => ROUTES.filter(r => r.of && r.biomes).map(back => {
         if (river.cross != null) same('river', place(A, was.m + river.cross), place(B, b.m + b.river.cross));
         else if (river.off !== -b.river.off) wrong.push(['river', b.name.en]);
     });
+    // a bridge's towers, told from its near end on, whichever that is: its cables are hung from the one to the next
+    const towers = r => (r.through || []).flatMap(e => (e.towers || []).map(m => e.from + m));
+    const were = towers(own).reverse();
+    towers(back).forEach((m, i) => same('tower', place(A, were[i]), place(B, m)));
     const signs = nearLandmarks(B).filter(l => l.type === 'signpost').sort((a, b) => a.s - b.s);
     return { id: back.id, wrong, lands: back.biomes.map(b => [b.name.en, b.m]),
              signs: signs.map(l => [l.names.en, l.s, l.side]), points: routePoints(back).map(p => [p.names.en, p.m]) };
@@ -91,7 +95,8 @@ def test_the_way_back_is_the_same_road_with_the_same_things_on_its_other_side(pa
 @pytest.mark.django_db(transaction=True)
 def test_a_kids_map_s_lands_lie_where_they_lay_with_their_signs_at_their_new_beginnings(page: Page, live_server):
     """Each land over the same ground, its ponds, bridges and river where they were; its sign where the rider comes into
-    it, on their right."""
+    it, on their right. The towers of the bridge over the sea were told from its far end on, and its cables hung between
+    them went 30 m under the water (#814)."""
     _trainer_in_its_menu(page, live_server)
     maps = page.evaluate(_LANDS)
     assert len(maps) == 6, maps
