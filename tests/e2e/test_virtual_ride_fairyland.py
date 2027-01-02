@@ -430,6 +430,32 @@ def test_by_the_sea_no_bank_of_the_road_runs_down_a_cliff(page: Page, live_serve
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_rock_over_a_tunnel_stands_in_the_land(page: Page, live_server):
+    """Its wall went 11 m down from the road and no further: by the serpentine's cliff it hung up to 7 m over the land,
+    a dark slab over the riders a leg below (#814)."""
+    _page(page, live_server)
+    seen = page.evaluate(
+        """() => ROUTES.filter(r => r.sea).map(r => {
+          const { T, fair } = buildWorld(r, 5), v = new THREE.Vector3(), hung = new Set();
+          const inRock = s => r.through.some(p => p.k === 'rock' && s >= p.from && s <= p.to);
+          let feet = 0;
+          scenery.traverse(o => {
+            const P = o.isMesh && o.name === 'rockTunnel' && o.geometry.attributes.position;
+            for (let i = 0; P && i < P.count; i++) {
+              v.fromBufferAttribute(P, i);
+              const n = routeNearest(T, v.x, v.z);
+              if (v.y > n.y - 10.9 || !inRock(n.s)) continue;
+              feet++;
+              if (v.y > fair.stand(v.x, v.z)) hung.add(Math.round(n.s));
+            }
+          });
+          return [r.id, feet > 200, [...hung].slice(0, 5)];
+        })"""
+    )
+    assert seen == [["sea-of-monsters", True, []], ["sea-of-monsters-reverse", True, []]], seen
+
+
+@pytest.mark.django_db(transaction=True)
 def test_one_on_its_feet_stands_on_the_land_and_off_the_road(page: Page, live_server):
     """By the Sea of Monsters goats stood on the next leg of the serpentine's road, and gulls and ravens up to two
     metres over the sand, the walking ones at their flight's 6.5 m/s (#814)."""
