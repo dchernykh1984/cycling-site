@@ -899,6 +899,8 @@ def test_as_the_history_comes_its_button_at_the_foot_of_progress_stays_and_nothi
     while len(years) < 2:
         page.wait_for_timeout(20)
     go.scroll_into_view_if_needed()
+    volume = data.locator("[data-fold=volume] > summary")
+    volume.evaluate("el => el.focus({ preventScroll: true })")
     top = "el => Math.round(el.getBoundingClientRect().top)"
     was, foot = go.evaluate(top), page.evaluate("document.documentElement.scrollHeight")
     years[1].fulfill(json={"came": 3, "already": 0, "failed": [], "older": False})
@@ -912,6 +914,7 @@ def test_as_the_history_comes_its_button_at_the_foot_of_progress_stays_and_nothi
     expect(data).not_to_have_attribute("inert", "")
     assert page.evaluate("document.documentElement.scrollHeight") > foot
     assert go.evaluate(top) == was
+    expect(volume).to_be_focused()  # the keyboard was sent to the button
 
 
 @pytest.mark.django_db(transaction=True)

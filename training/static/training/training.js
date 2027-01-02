@@ -1009,12 +1009,14 @@
     main.appendChild(line);
     main.appendChild(data);
     put(shown);
-    // as the history is here: the old numbers wait greyed, nothing typed into what goes, and ``go``, its button, stays where
-    // it is in sight under them -- not yet there, before the first numbers, it took the page to its foot (review)
+    // as the history is here: the old numbers wait greyed, nothing typed into what goes, ``go``, its button, stays where it is
+    // in sight under them -- not yet there, before the first numbers, it took the page to its foot --, and the keyboard in
+    // the section it was in (review)
     redraw = function (go) {
-      var there = go.offsetParent;
+      var there = go.offsetParent, at = document.activeElement, inside = data.contains(at) && at.closest('[data-fold]');
       data.inert = true;
-      return renew(function () { return there && go.getBoundingClientRect().top < window.innerHeight && go; });
+      return renew(function () { return there && go.getBoundingClientRect().top < window.innerHeight && go; },
+        inside && function () { return data.querySelector('[data-fold="' + inside.dataset.fold + '"] > summary'); });
     };
     return renew;
   }
