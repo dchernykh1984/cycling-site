@@ -119,12 +119,16 @@ def test_the_way_round_just_chosen_stays_where_it_was_pressed(page: Page, live_s
     assert len(moved) >= 14 and all(abs(by) <= 1 for _, by in moved), moved
 
 
+# each window tall enough for the page's top and the mode's buttons at once; the second is as wide as the site's frame
+# in a browser under 1200 px, where the sight to finish at takes a line of its own
 @pytest.mark.django_db(transaction=True)
-def test_changing_the_mode_slides_no_page_on_a_computer(page: Page, live_server):
-    """From a workout back to a free ride the page slid down a row, its header hidden (the maintainer, 2027-01-02): the
+@pytest.mark.parametrize(("size", "finish"), [((1440, 1800), "end"), ((936, 2400), "point")], ids=["app", "frame"])
+def test_changing_the_mode_slides_no_page(page: Page, live_server, size: tuple[int, int], finish: str):
+    """From a workout back to a free ride the page slid down a row, its top hidden (the maintainer, 2027-01-02): the
     finish, gone in a workout, came back over the mode's buttons, and the one pressed keeps its place."""
-    page.set_viewport_size({"width": 1440, "height": 1800})  # the header and the mode's buttons in one window
+    page.set_viewport_size({"width": size[0], "height": size[1]})
     _trainer_in_its_menu(page, live_server)
+    page.select_option("#finishAt", finish)
     at = "mode => [$('.setup').scrollTop, $(`#modeSeg [data-mode=${mode}]`).getBoundingClientRect().top]"
     for mode in ("plan", "free", "race", "plan", "race", "free"):
         before = page.evaluate(at, mode)

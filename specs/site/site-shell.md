@@ -1146,8 +1146,8 @@ route has none of offers no point, and a select's line names the point in full. 
 its laps' last pass of it -- one at the start's own place, within 30 m either way, a whole lap under the one arch of
 both -- under the finish's arch moved there, the start keeping an arch of its own; a kilometre past the lap is its
 line, the line under it saying so; a free ride
-rides on past its finish's arch, which only its rider sees; a workout has none, its choice standing shut as "None" --
-its row gone, the page slid as the mode changed and hid its header (the maintainer, 2027-01-02). Under the
+rides on past its finish's arch, which only its rider sees; a workout has none, what was chosen standing shut in its
+place -- its rows gone, the page slid as the mode changed and hid its top (the maintainer, 2027-01-02). Under the
 mode "Race" (a race together is hosted from it) the mode's section (#786; the route's until 2027-01-02) ticks up to ten
 of the route's points as checkpoints, in two columns on a computer, a line saying ten is the most where more are
 offered (`tests/e2e/test_virtual_ride_setup_places.py`) -- a free ride, a ride together and a workout time nobody and offer none (the maintainer,

@@ -294,17 +294,18 @@ def test_a_workout_has_no_finish(page: Page, live_server):
     _trainer_in_its_menu(page, live_server, lang="ru")
     _choose(page, "center", at="km", km="2.5")
     page.evaluate("() => { settings.mode = 'plan'; renderStartSum(); }")
-    # its choice stands, shut, for the page not to slide as the mode changes (the maintainer, 2027-01-02)
-    chosen = page.locator("#finishAt")
-    expect(chosen).to_be_disabled()
-    assert chosen.evaluate("s => s.selectedOptions[0].textContent") == page.evaluate("t('finish.none')")
-    expect(page.locator("#finishKm")).to_be_hidden()
+    # what was chosen stands shut in its place, the page not sliding with the mode (the maintainer, 2027-01-02)
+    fields = page.locator("#finishAt"), page.locator("#finishKm")
+    for field, value in zip(fields, ("km", "2.5"), strict=True):
+        expect(field).to_be_visible()
+        expect(field).to_be_disabled()
+        expect(field).to_have_value(value)
     expect(page.locator("#finishHint")).to_have_text(page.evaluate("t('finish.plan')"))
     # the finish chosen is the other modes' as it was
     page.evaluate("() => { settings.mode = 'race'; renderStartSum(); }")
-    expect(chosen).to_be_enabled()
-    expect(chosen).to_have_value("km")
-    expect(page.locator("#finishKm")).to_have_value("2.5")
+    for field, value in zip(fields, ("km", "2.5"), strict=True):
+        expect(field).to_be_enabled()
+        expect(field).to_have_value(value)
 
 
 # a ride or race together gathered on the page, its start a moment away, its host's finish and checkpoints

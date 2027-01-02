@@ -66,7 +66,8 @@ One page for every device, no separate version for phones or tablets.
    - Example: the calendar, the list and the map include one partial for each shared control
      (`_page_heading.html`, `_view_switcher.html`, `_period_nav.html`, `_filter_toggle.html`,
      `_filter_chips.html`); a phone's address bar sliding away fires a resize, and the view the
-     reader chose stays.
+     reader chose stays. A setting of no use in the mode chosen stands shut in its place, as it was set: its row
+     gone, the page slid under the mode's buttons (the maintainer, 2027-01-02).
    - Check: `test_switching_tabs_moves_none_of_the_controls`,
      `test_the_active_tab_keeps_the_border_of_the_others`.
 
