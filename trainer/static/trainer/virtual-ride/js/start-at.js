@@ -174,14 +174,16 @@ function renderFinishAt(r, room) {
   // shown at the route's end where no point is left past the start, or none was once the start passed them all
   const at = c.at === FINISH_AT.POINT && (!points || c.point === FINISH_AT.END) ? FINISH_AT.END : c.at;
   $('#finishAt').querySelector('option[value="point"]').hidden = !points;
-  // a workout's choice stands shut, none: with the row gone, the page slid under the section as the mode changed, its
-  // header hidden (the maintainer, 2027-01-02)
-  $('#finishAt').value = plan ? 'none' : at;
+  $('#finishAt').value = at;
   if (document.activeElement !== $('#finishKm')) $('#finishKm').value = c.km || '';
   $('#finishKm').max = kmWords(startSpan(r).L).replace(',', '.');
-  $('#finishKmField').classList.toggle('hidden', c.at !== FINISH_AT.KM || plan);
-  $('#finishPointField').classList.toggle('hidden', at !== FINISH_AT.POINT || plan);
+  $('#finishKmField').classList.toggle('hidden', c.at !== FINISH_AT.KM);
+  $('#finishPointField').classList.toggle('hidden', at !== FINISH_AT.POINT);
   fillPoints($('#finishPoint'), offered, c.point);
+  // a workout has none: what was chosen stands shut in its place -- its rows gone, the page slid under the section as the
+  // mode changed, its top out of sight (the maintainer, 2027-01-02)
+  // shortcut: a sight's line below is longer in a free ride, and on a page narrower than a computer's the mode still
+  // moves the page by its one to three lines; hold the longest's room when somebody minds
   $('#finishAt').disabled = $('#finishKm').disabled = $('#finishPoint').disabled = !!room || plan;
   const hint = $('#finishHint'), span = startSpan(r);
   if (room) {

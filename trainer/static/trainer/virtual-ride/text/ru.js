@@ -690,7 +690,6 @@ const TEXT_RU = {
     "finish.end": "В конце трассы",
     "finish.km": "На километре…",
     "finish.point": "У ориентира…",
-    "finish.none": "Нет",
     "finish.kmLabel": "Километр финиша",
     "finish.pointLabel": "Место финиша",
     "finish.at": "Финиш на {km} км: заезд {ride} км.",
