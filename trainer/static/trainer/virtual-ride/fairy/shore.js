@@ -240,7 +240,7 @@ addAnimal('kite', { colours: SH_BRIGHT, size: [1, 1.5], far: 560, build: k => {
   for (let i = 0; i < 6; i++) { k.part(i < 3 ? 'tail0' : 'tail1', 0, i < 3 ? 14.4 : 12.6, i < 3 ? 8.6 : 9); k.slab([[-.28, .16], [.28, -.16], [.28, .16], [-.28, -.16]], 0, i % 2 ? 0xffffff : 0xffc928, Math.sin(i) * .25, 14.1 - i * .6, 8.7 + i * .15); } k.part('');
 } });
 addAnimal('puffin', { flock: true, colours: [0x23262b], size: [1.6, 2.3], far: 170, flap: 12, build: k => {
-  k.ball(.19, null, 0, .32, 0, 1, 1.35, .95); k.ball(.165, 0xffffff, 0, .29, .06, .95, 1.3, .9); [-1, 1].forEach(s => k.box(.08, .03, .14, 0xff7a1f, s * .07, 0, .05));
+  k.ball(.19, null, 0, .32, 0, 1, 1.35, .95); k.ball(.165, 0xffffff, 0, .29, .06, .95, 1.3, .9); [-1, 1].forEach(s => { k.box(.08, .03, .14, 0xff7a1f, s * .07, 0, .05); k.cyl(.025, .025, .12, 0xff7a1f, s * .07, 0, .02, 4); });
   k.part('head', 0, .55, .02); k.ball(.145, null, 0, .64, .03); k.ball(.125, 0xfafafa, 0, .63, .07, .98, .8, .8); k.cone(.07, .17, 0xff6a2a, 0, .61, .15, 6, Math.PI / 2); k.cone(.073, .06, 0x4a6a9a, 0, .61, .14, 6, Math.PI / 2); [-1, 1].forEach(s => k.ball(.02, AN_DARK, s * .09, .67, .14)); k.part('');
   [['wingL', 1], ['wingR', -1]].forEach(([n, s]) => { k.part(n, s * .17, .42, 0); k.leaf(.12, .3, null, s * .17, .42, 0, -1.4, s * Math.PI * .9); });
 } });
