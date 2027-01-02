@@ -338,6 +338,8 @@ def test_a_side_road_of_asphalt_is_levelled_into_the_land_and_one_of_dirt_is_no_
         const top = surfaceOf(p.array, roads.geometry.index.array); // the uppermost road there
         const slopes = kids.filter(m => m.isMesh && m.name === 'fills').map(({ geometry: g }) => surfaceOf(
           g.attributes.position.array, g.index ? g.index.array : g.attributes.position.array.map((_, i) => i)));
+        const walks = kids.filter(m => m.isMesh && m.name === 'shoulders')
+          .map(({ geometry: g }) => surfaceOf(g.attributes.position.array, g.index.array));
         const count = { rows: 0, tilted: 0, steep: 0, under: 0, bare: 0, grassy: 0, covered: 0, through: 0 };
         const worst = {}, told = [];
         const note = (key, by, x, z) => {
@@ -378,7 +380,8 @@ def test_a_side_road_of_asphalt_is_levelled_into_the_land_and_one_of_dirt_is_no_
               const c = rows[i + 1], on = (u, f) => [0, 1, 2].map(k => (q.a[k] * (1 - u) + q.b[k] * u) * (1 - f)
                 + (c.a[k] * (1 - u) + c.b[k] * u) * f);
               const spots = [.1, .5, .9].flatMap(u => [.25, .5, .75].map(f => on(u, f)))
-                .filter(([x, , z]) => pastRoad(T, x, z, routeNearest(T, x, z)) > .5);
+                .filter(([x, , z]) => pastRoad(T, x, z, routeNearest(T, x, z)) > .5)
+                .filter(([x, , z]) => !walks.some(f => f(x, z) != null)); // under the route's pavement, on its shelf
               const over = f => Math.max(-9, ...spots.map(([x, y, z]) => (f(x, z) ?? -Infinity) - y));
               const grass = Math.max(-9, ...slopes.map(over)), soil = over(land);
               if (grass > .15) note('covered', grass, q.x, q.z);
