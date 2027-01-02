@@ -1923,7 +1923,8 @@ def test_no_crown_hangs_in_the_rider_s_lane(page: Page, live_server):
         const hangs = t => nearSamples(T, t.x, t.z).find(i => {
           const right = (t.x - T.X[i]) * -T.TZ[i] + (t.z - T.Z[i]) * T.TX[i] >= 0 ? 1 : 0;
           const leaves = leavesTo(t.k, t.s, HEAD_ROOM_M + T.Y[i] - t.y), d = Math.hypot(T.X[i] - t.x, T.Z[i] - t.z);
-          return !(O && O.w[i] > 0) && d < edgeOn(T, right, i) + leaves - .5;
+          const { lo, hi } = roadSpan(T, T.D[i]); // as drawn: a way back's the first way's
+          return !(O && O.w[i] > 0) && d < (right ? hi : -lo) + leaves - .5;
         });
         const low = high.map(hangs).filter(i => i != null).map(i => Math.round(T.D[i]));
         if (!high.length || low.length) out.push(r.id + ': of ' + high.length + ' trees hang low ' + low.join(', '));

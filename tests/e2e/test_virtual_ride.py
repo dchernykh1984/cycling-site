@@ -814,7 +814,8 @@ def test_no_tree_stands_on_a_road_or_its_shoulder(page: Page, live_server):
               }
               gap = Math.sqrt(gap);
               // off its shoulders, as wide as it says they are; a dual road's off both halves, or on the median between
-              const k = (p.x - T.X[j]) * -T.TZ[j] + (p.z - T.Z[j]) * T.TX[j] >= 0 ? 1 : 0, own = edgeOn(T, k, j);
+              const k = (p.x - T.X[j]) * -T.TZ[j] + (p.z - T.Z[j]) * T.TX[j] >= 0 ? 1 : 0;
+              const { lo, hi } = roadSpan(T, T.D[j]), own = k ? hi : -lo; // as drawn: a way back's the first way's
               const dual = !k && O && O.w[j], between = !k && ridden && ridden[j];
               const median = (dual || between) && gap > own + .4 && (between || gap < own + O.gap[j] - .4);
               const least = dual ? wholeEdge(T, 0, j) + O.by[j] : wide ? own + wide[k][j] : r.width / 2 + 2.5;

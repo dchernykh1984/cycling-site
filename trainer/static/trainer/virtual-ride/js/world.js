@@ -828,13 +828,14 @@ function buildWorld(route, seed) {
   const steep = (x, z, y, k) => Math.hypot(rise(x, z, y, 1, 0), rise(x, z, y, 0, 1)) > (k === 'rock' ? .5 : 1);
   const overLand = (x, z) => Math.max(...[bankTop, rock, lawn].map(top => top(x, z) ?? -Infinity)), fourWays = [[1, 0], [-1, 0], [0, 1], [0, -1]];
   trees.forEach(t => {
-    const y = overLand(t.x, t.z);
+    // where it is drawn: a mesh's numbers have 32 bits, 2 mm apart 17 km off -- a spruce on a bank's very edge was .65 m deep in it
+    const x = Math.fround(t.x), z = Math.fround(t.z), y = overLand(x, z);
     if (t.k === 'stone') { // on any slope, its foot in the ground on its lower side too: a bank's stones, by the maintainer's film (2026-12-28)
       const r = t.s / 2, low = Math.min(...fourWays.map(([i, j]) => { const x = t.x + i * r, z = t.z + j * r; return Math.max(ground(x, z), overLand(x, z)); }));
       t.y = Math.min(Math.max(y, ground(t.x, t.z)), low + t.s / 4); return;
     }
     if (y - ROOT_M <= t.y) return;
-    if (y === rock(t.x, t.z) && steep(t.x, t.z, y, t.k)) bare.add(t); else t.y = y - ROOT_M;
+    if (y === rock(x, z) && steep(x, z, y, t.k)) bare.add(t); else t.y = y - ROOT_M;
   });
   // a route's own leaves ("leaves", js/maps.js): each tree with no colour of its own in one of its kind's, by its place
   if (route.leaves) trees.forEach(t => { const of = !t.c && route.leaves[t.k]; if (of) t.c = of[Math.floor(hash2(t.x, t.z) * of.length)]; });
@@ -1218,7 +1219,7 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
   const m = meshOf(grp, P, I, litFromAbove(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })), 'fills');
   if (m) m.geometry.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
   if (m && snowed) m.geometry.setAttribute('snowed', new THREE.Float32BufferAttribute(snowed, 2));
-  return m ? surfaceOf(P, I) : () => null; // the banks' top, for what stands on them
+  return m ? surfaceOf(m.geometry.attributes.position.array, I) : () => null; // the banks' top as drawn, for what stands on them
 }
 // A mountain road's guardrail from rails.from to rails.to (each [latitude, longitude], on the route's first pass), on
 // a side whose land falls away RAIL_DROP_M within RAIL_LOOK_M of its edge -- past the shelf the road lies on, about 10 m
