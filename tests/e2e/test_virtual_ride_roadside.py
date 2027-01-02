@@ -1072,6 +1072,20 @@ def test_a_village_s_wires_hang_on_their_poles_by_a_street_narrower_than_the_rou
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_house_s_porch_keeps_off_the_lane_before_it(page: Page, live_server):
+    # 174 pieces of porches and balconies lay on the side roads of the two Cyprus routes (review, 2027-01-02)
+    _road(page, live_server, "() => ({})")
+    pieces = page.evaluate("""() => [40, 57, 58].map(edge => {
+      const cell = new THREE.Group(), ring = x => [[x, 60], [x, 70], [x + 12, 70], [x + 12, 60]];
+      const house = x => ({ ring: ring(x), cx: x + 6, cz: 65, area: 120, h: 6.3, kind: 'home' });
+      const list = [300, 340, 380, 420, 460, 500].map(house), lane = (x, z, m) => z < edge + m; // a porch is 2 m deep
+      addHomes(cell, T, list, () => 0, homeLooks(), () => false, lane);
+      return cell.children.filter(m => m.name === 'boxes').reduce((n, m) => n + m.count, 0);
+    })""")
+    assert pieces[0] > 0 and pieces == [pieces[0], pieces[0], 0], pieces
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_ruin_has_walls_and_no_roof_a_stone_house_its_blocks_and_bows_no_film(page: Page, live_server):
     """Polis's first climb passes an abandoned village its map had left out, Olympus's road the stone houses of Kedares
     (ticket 812). "kind": "ruin", "stone", "bows" (js/maps.js)."""

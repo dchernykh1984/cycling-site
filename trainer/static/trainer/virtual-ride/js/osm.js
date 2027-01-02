@@ -172,7 +172,7 @@ function addOSMBuildings(grp, T, lms, osmB, ground) {
       [a, b2, d].forEach(k => push(R[k][0], top, R[k][1], 0, 1, 0));
     });
   });
-  if (homes.length) { const looks = homeLooks(); inCells(grp, homes, (cell, list) => addHomes(cell, T, list, ground, looks, onPaved)); }
+  if (homes.length) { const looks = homeLooks(), onLane = roadsNear(T, T.route.roads); inCells(grp, homes, (cell, list) => addHomes(cell, T, list, ground, looks, onPaved, onLane)); }
   if (P.length) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
