@@ -420,7 +420,7 @@ def test_a_side_road_of_asphalt_is_levelled_into_the_land_and_one_of_dirt_is_no_
           }
           return false;
         }); }
-        const most = { tilted: .03, steep: .02, under: .01, bare: .01, grassy: 0, covered: .005, through: .003 };
+        const most = { tilted: .03, steep: .02, under: .01, bare: .01, grassy: 0, covered: .002, through: .0015 };
         for (const key in most) if (count[key] > most[key] * count.rows)
           out.push(`${r.id}: ${count[key]} of ${count.rows} rows ${key}, the worst by ${worst[key][1]}`);
         if (told.length) {

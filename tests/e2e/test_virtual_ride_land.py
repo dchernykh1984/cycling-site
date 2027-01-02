@@ -155,7 +155,8 @@ def test_the_strips_of_a_car_park_that_only_touch_lie_at_one_level_by_the_road(p
 def test_a_side_road_between_two_at_heights_of_their_own_is_a_ramp(page: Page, live_server):
     # held to the one it met and a step further to the other, it stood in a cliff: 2.8 m by 8.42 km of the big Granfondo
     # ring, between the two ways of the route, 1.5 m by the start of the Central loop (#802); and no cliff where its end
-    # lies just past the road it meets: 1.1 m beside Medeu's road by 8.46 km (#802 review)
+    # lies just past the road it meets: 1.1 m beside Medeu's road by 8.46 km (#802 review). A ramp of 41 % between two
+    # roads stays there by 15.84 km
     _page(page, live_server)
     cliffs = page.evaluate("""async () => {
       if (!scene) {
