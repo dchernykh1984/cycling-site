@@ -145,7 +145,8 @@ export function startWindows(sky) {
     // the world's own origin: a sight that is a building (objects/building.js) stands on its land under a group of its
     // own, its points' heights not the world's, and is left unknown, drawn as before (its windows were all lost)
     if (scenery) scenery.traverse(o => {
-      if (HOME_LIT.includes(o.name) && o.isInstancedMesh && !o.material.userData.lit) { o.material.userData.lit = true; litHome(o.material, night); return; }
+      // by its picture too: the ribs of a kids' tunnel of glass have the name alone, and the material of half their route
+      if (HOME_LIT.includes(o.name) && o.isInstancedMesh && o.material.map && !o.material.userData.lit) { o.material.userData.lit = true; litHome(o.material, night); return; }
       if (!o.isMesh || o.isInstancedMesh || o.material !== osmMat || o.geometry.attributes.aBuild || o.geometry.index) return;
       o.updateWorldMatrix(true, false);
       if (!o.matrixWorld.equals(ORIGIN)) return;
