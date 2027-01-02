@@ -685,8 +685,8 @@ class PoweredRideOut(RideKey):
     day: datetime.date  # its rider's own
     finished_at: datetime.datetime
     name: str  # its route's; none for a ride read from a service
-    kind: str
-    duration_s: int
+    kind: str = Field(..., description="A word in the language asked for; none for a ride read from a service")
+    duration_s: int  # this, the next three and the peaks: the whole ride's, a race's cool-down in them
     distance_m: int
     climb_m: int
     avg_power_w: int | None

@@ -151,6 +151,7 @@ def test_progress_and_records_are_read_through_the_api(client):
     WeightEntry.objects.create(user=member, day=MONDAY, kg="70.0", where="training")
     ended = datetime.datetime(2026, 12, 21, 13, 32, tzinfo=datetime.UTC)
     ride = _ride(member, MONDAY, finished_at=ended, work_kj=700, peak_5s_w=800, avg_power_w=200, cooldown_m=500)
+    VirtualRide.objects.filter(pk=ride.pk).update(cooldown_s=400)  # 700 kJ over 4000 s: 175 W, its race's alone 200
     IntervalsUpload.objects.create(ride=ride, activity_id="i77", status=IntervalsUpload.Status.DONE)
     headers = {"HTTP_AUTHORIZATION": f"Bearer {member.api_token}"}
     read = client.get("/api/v1/training/progress", **headers).json()
@@ -163,7 +164,7 @@ def test_progress_and_records_are_read_through_the_api(client):
     assert records["rides"] == [
         {
             **key, "day": "2026-12-21", "finished_at": "2026-12-21T13:32:00Z", "name": ride.route_name or "center",
-            "kind": ride.kind_label, "duration_s": 3600, "distance_m": 30500, "climb_m": 200, "avg_power_w": 200,
+            "kind": ride.kind_label, "duration_s": 4000, "distance_m": 30500, "climb_m": 200, "avg_power_w": 175,
             "measured": True, "peaks": [{"seconds": 5, "watts": 800}], "power_counts": True, "strava_url": "",
             "intervals_url": "https://intervals.icu/activities/i77",
         }
