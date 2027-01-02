@@ -1055,6 +1055,23 @@ def test_no_house_s_door_hangs_over_a_slope(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_village_s_wires_hang_on_their_poles_by_a_street_narrower_than_the_route(page: Page, live_server):
+    # Kedares' street is 5 m wide: poles less than 7 m from its middle, all of its, were left out with their wires and
+    # lamps (review, 2027-01-02)
+    _road(
+        page,
+        live_server,
+        """line => {
+          const at = (k, off) => [60 * k, 30 * Math.sin(k / 4) + off];
+          const poles = [[3, 5], [6, 4], [8, 4], [10, 4], [15, 4]];
+          return { narrow: [[5, 12, 4, 1]], lines: [{ k: 'minor', pts: line(...poles.map(p => at(...p))) }] };
+        }""",
+    )
+    stand = page.evaluate("() => named('poles').flatMap(corners).map(([x]) => Math.round(x / 60))")
+    assert stand == [3, 6, 8, 10], stand  # the last one stands on the asphalt, which is 7 m wide there
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_ruin_has_walls_and_no_roof_a_stone_house_its_blocks_and_bows_no_film(page: Page, live_server):
     """Polis's first climb passes an abandoned village its map had left out, Olympus's road the stone houses of Kedares
     (ticket 812). "kind": "ruin", "stone", "bows" (js/maps.js)."""

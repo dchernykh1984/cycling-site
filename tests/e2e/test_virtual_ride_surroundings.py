@@ -1345,7 +1345,9 @@ def test_power_lines_stand_off_the_road_and_hang_high_over_it(page: Page, live_s
           const im = kids.find(o => o.name === name);
           for (let i = 0; i < (im ? im.count : 0); i++) {
             im.getMatrixAt(i, m); v.setFromMatrixPosition(m);
-            if (routeGap(T, v.x, v.z) < W / 2 + 3) {
+            // a pole by the asphalt as it is drawn there, a village's street being narrow
+            const half = name === 'towers' ? W / 2 + 3 : halfAt(T, routeNearest(T, v.x, v.z).s) + 1;
+            if (routeGap(T, v.x, v.z) < half) {
               out.push(r.id + ': a ' + name.slice(0, -1) + ' on the road'); return;
             }
           }

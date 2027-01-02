@@ -1376,7 +1376,9 @@ function addChannels(G, T, ground) {
 
 // --- lines seen from the road: power lines on towers or poles, their wires sagging; railways on their ballast
 const LINE_REACH = 1500; // as far as the scenery's ground: further out they would hang over the plain
-const LINE_CLEAR_M = 6;
+const LINE_CLEAR_M = 6, POLE_OFF_M = 1, TOWER_OFF_M = 3;
+// whether a line's pole at (x, z), d from the route, is off its asphalt as it is drawn there: a village's street is narrower than its route
+const poleStands = (T, x, z, d = routeGap(T, x, z)) => d > halfAt(T, routeNearest(T, x, z).s) + POLE_OFF_M;
 function addLines(G, T, lines, ground) {
   const towers = [], poles = [], wires = [], P = [], I = [], rails = [];
   lines.forEach(l => {
@@ -1392,7 +1394,7 @@ function addLines(G, T, lines, ground) {
       return;
     }
     const power = l.k === 'power', h = power ? 26 : 9, arm = power ? [-4.2, 0, 4.2] : [-.6, .6];
-    const stands = q.filter(p => routeGap(T, p.x, p.z) < LINE_REACH && routeGap(T, p.x, p.z) > T.route.width / 2 + 3).map(p => ({ x: p.x, z: p.z, y: ground(p.x, p.z) }));
+    const stands = q.filter(p => { const d = routeGap(T, p.x, p.z); return d < LINE_REACH && (power ? d > T.route.width / 2 + TOWER_OFF_M : poleStands(T, p.x, p.z, d)); }).map(p => ({ x: p.x, z: p.z, y: ground(p.x, p.z) }));
     stands.forEach((p, i) => {
       const nb = stands[Math.min(stands.length - 1, i + 1)], pb = stands[Math.max(0, i - 1)];
       p.rot = Math.atan2(nb.x - pb.x, nb.z - pb.z);

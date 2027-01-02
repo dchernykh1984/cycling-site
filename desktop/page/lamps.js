@@ -105,7 +105,7 @@ export function litAlong(route, length) {
 // (how far past the road's edge it had to stand, where not at it), tall (its head over the road, where higher than a
 // street lamp's: on a cutting's wall) } -- a kids' route's lanterns; a lit route's lamps (its "lit") at its road's
 // edge; else the map's own lamps beside the ridden route (the page's sampleAt, sampleOf, edgeOn, nearest, onRoadOf,
-// roadsNear, inRoad, cutGround, terrainH, mapOf, proj; of a dual road's onOther, of a flyover's flyGround, of a cutting's walls
+// roadsNear, inRoad, cutGround, terrainH, mapOf, proj, poleStands; of a dual road's onOther, of a flyover's flyGround, of a cutting's walls
 // tunnelZones and wallAt; of a road going on past a turn alongRoadOn; of a square's asphalt onSquare)
 export function lampPlaces(w) {
   const T = w.T, o = {}, out = [];
@@ -160,7 +160,7 @@ export function lampPlaces(w) {
     }
     // and on the poles of a village's wires ("lines" with "lamp": true, js/surroundings.js addLines), on each that stands there
     for (const l of T.route.lines || []) if (l.lamp) for (const [lat, lon] of l.pts) {
-      const { x, z } = proj(lat, lon, T.origin), n = nearest(T, x, z); if (n.d > LAMP.past || n.d <= T.route.width / 2 + 3) continue;
+      const { x, z } = proj(lat, lon, T.origin), n = nearest(T, x, z); if (n.d > LAMP.past || !poleStands(T, x, z)) continue;
       sampleAt(T, n.s, o); const d = Math.hypot(o.x - x, o.z - z) || 1, base = terrainH(T, x, z);
       out.push({ x, z, y: o.y, base, tx: (o.x - x) / d, tz: (o.z - z) / d, kid: false, post: l.c });
     }

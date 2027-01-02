@@ -1280,7 +1280,8 @@ of film, an abandoned village by the walls left of it (`js/homes.js`,
 `test_a_village_s_house_has_whole_windows_floor_by_floor_and_a_greenhouse_none`,
 `test_a_ruin_has_walls_and_no_roof_a_stone_house_its_blocks_and_bows_no_film`), orchards in rows, the farther the fewer and
 larger their trees (`test_an_orchard_is_thinner_behind_its_first_rows_and_a_wood_stands_in_none`), nothing growing in the sea;
-its wires on wooden poles, a village's lamps hung on them in the desktop app (`desktop/test/lamps.test.js`); a promenade's
+its wires on wooden poles by its street, however narrow (`test_a_village_s_wires_hang_on_their_poles_by_a_street_narrower_than_the_route`),
+a village's lamps hung on them in the desktop app (`desktop/test/lamps.test.js`); a promenade's
 kerb of black and white and its red posts, a hump's teeth and its yellow boards, each to its own riders
 (`tests/e2e/test_virtual_ride_roadside.py`); its churches, springs and walls where they stand
 (`test_what_a_rider_passes_on_cyprus_stands_where_its_photos_show_it`); and away from the road the land in the colour of what
