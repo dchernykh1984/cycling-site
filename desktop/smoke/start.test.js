@@ -658,7 +658,9 @@ describe('a ride with the headlight', () => {
       const up = shot(0);
       return { drawn: apart(up, turned(up)), off: apart(up, turned(shot(Math.PI))) };
     });
-    assert.ok(seen.drawn > 3 && seen.off < 0.3, JSON.stringify(seen)); // of 255: a cloud is not the same upside down
+    // against its own picture, which is not the same upside down: the day's sky picks the cloud, and by night most are too
+    // dim for a measure of their own (CI, 2027-01-02)
+    assert.ok(seen.off < seen.drawn / 100, JSON.stringify(seen));
   });
 
   test('the kids\' deep space and glowing portal draw, and a real map\'s arches are left as they were', async () => {
