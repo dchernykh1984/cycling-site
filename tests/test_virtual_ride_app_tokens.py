@@ -230,11 +230,39 @@ class AllowPageTests(TestCase):
         self.assertEqual(leads_to, here)
         self.assertContains(self.client.post(link, {"next": here}, follow=True), 'name="allow"')
 
+    def test_an_address_mistyped_at_the_sign_up_is_changed_from_here_and_its_letter_leads_back(self):
+        """The letter went to the mistyped one alone, over and over; the profile had the button (#861 review)."""
+        member = _member("typo", role=User.Role.GUEST)
+        EmailAddress.objects.create(user=member, email=member.email, primary=True)
+        self.client.force_login(member)
+        here = f"{self.url}?{urlencode(_asked(self.challenge))}"
+        change = f"{reverse('account_email')}?{urlencode({'next': here}, safe='/')}"
+        self.assertContains(self.client.get(here), f'href="{change}"')
+        self.client.get(change)
+        self.client.post(reverse("account_email"), {"email": "right@example.com", "action_add": ""})
+        self.assertEqual(mail.outbox[-1].to, ["right@example.com"])
+        self.assertEqual(self._letter_leads_to()[1], here)
+
+    def test_a_look_at_it_does_not_take_the_page_a_sign_up_was_begun_from(self):
+        """A letter asked for days later in the profile led to an app that waited no more (#861 review)."""
+        member = _member("racer", role=User.Role.GUEST)
+        EmailAddress.objects.create(user=member, email=member.email, primary=True)
+        self.client.force_login(member)
+        race, again = reverse("calendar_list"), reverse("account_resend_confirmation")
+        self.client.post(again, {"next": race})
+        self.client.get(self.url, _asked(self.challenge))
+        User.objects.filter(pk=member.pk).update(last_mail_action_at=None)  # the minute between two letters is over
+        self.client.post(again)
+        self.assertEqual(len(mail.outbox), 2)
+        self.assertEqual(self._letter_leads_to()[1], race)
+
     def test_a_member_without_an_address_adds_one_and_its_letter_leads_back(self):
         member = User.objects.create_user(username="strava", email="", role=User.Role.GUEST)
         self.client.force_login(member)
         here = f"{self.url}?{urlencode(_asked(self.challenge))}"
-        self.assertContains(self.client.get(here), f'href="{reverse("account_email")}"')
+        add = f"{reverse('account_email')}?{urlencode({'next': here}, safe='/')}"
+        self.assertContains(self.client.get(here), f'href="{add}"')
+        self.client.get(add)
         self.client.post(reverse("account_email"), {"email": "later@example.com", "action_add": ""})
         self.assertEqual(self._letter_leads_to()[1], here)
 

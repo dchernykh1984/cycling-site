@@ -293,8 +293,8 @@ opens on a list of the three and Guest, and each picks their own.
   and hand the app a token for the virtual ride's API only, without copying.
   - "Allow" MUST be seen without scrolling on a laptop, over the list of what the app may do: under it, a member signed
     in on the site never learnt that the app still waited (the maintainer, 2027-01-02).
-  - A member whose e-mail is not confirmed MUST be asked to confirm it on this very page, and the letter MUST bring them
-    back to it. On a phone, where the letter may be read, the page says that the app is on the computer, in place of
+  - A member whose e-mail is not confirmed MUST be asked to confirm it on this very page, or to change a mistaken one,
+    and the letter MUST bring them back to it. On a phone, where the letter may be read, the page says that the app is on the computer, in place of
     "Allow".
   - In Safari on a Mac the answer MUST come back by the app's own address, `team.universalbicycle.virtualride:/callback`
     (a reversed domain name, RFC 8252 7.1): told to warn before a website over HTTP, Safari stops at the loopback one,

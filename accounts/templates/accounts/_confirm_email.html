@@ -1,10 +1,11 @@
 {% load i18n %}
 {% comment %}The button for another confirmation letter, on the profile and on a page that waits for the address, which
-names itself in `back`: the letter and the button both lead there. Its numbers are accounts.access.confirm_email_context's.{% endcomment %}
+names itself in `back`: the letter and the button both lead there, and a mistaken address is changed from there (the
+profile has that button beside the address). Its numbers are accounts.access.confirm_email_context's.{% endcomment %}
 {% if not address_to_confirm %}
-<a href="{% url 'account_email' %}" class="btn btn-sm btn-danger">{% trans "Add email" %}</a>
+<a href="{% url 'account_email' %}{% if back %}?next={{ back|urlencode }}{% endif %}" class="btn btn-sm btn-danger">{% trans "Add email" %}</a>
 {% else %}
-<form method="post" action="{% url 'account_resend_confirmation' %}">
+<form method="post" action="{% url 'account_resend_confirmation' %}" class="d-flex flex-wrap gap-2">
     {% csrf_token %}
     {% if back %}<input type="hidden" name="next" value="{{ back }}">{% endif %}
     <button
@@ -16,6 +17,7 @@ names itself in `back`: the letter and the button both lead there. Its numbers a
         data-label="{% trans 'Resend confirmation email' %}">
         {% trans "Resend confirmation email" %}
     </button>
+    {% if back %}<a href="{% url 'account_email' %}?next={{ back|urlencode }}" class="btn btn-sm btn-outline-secondary">{% trans "Change email" %}</a>{% endif %}
 </form>
 <script>
 (function () {

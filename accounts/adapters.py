@@ -125,6 +125,8 @@ class AccountAdapter(DefaultAccountAdapter):
         back = get_next_redirect_url(request) or request.session.get(SIGNED_UP_FROM)
         if not back:
             return url
+        # shortcut: kept as long as the session, the app's allow page too, whose app waits an hour; a time of its own
+        # once a letter asked for days later leads somebody there
         request.session[SIGNED_UP_FROM] = back
         return f"{url}?{urlencode({REDIRECT_FIELD_NAME: back})}"
 

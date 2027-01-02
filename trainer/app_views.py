@@ -23,7 +23,6 @@ from accounts.access import (
     needs_email_confirmation,
     redirect_to_profile_for_email_confirmation,
 )
-from accounts.adapters import SIGNED_UP_FROM
 from accounts.cabinet import Section
 from stats.robots import is_phone
 from trainer import app_tokens
@@ -88,7 +87,6 @@ def app_allow(request):
         if EmailAddress.objects.filter(user=request.user, verified=True).exists():
             return redirect_to_profile_for_email_confirmation(request)  # a guest whose address is not what is missing
         # asked for here: in the profile nothing spoke of the app, and the way back to it was lost
-        request.session[SIGNED_UP_FROM] = here  # an address added on its own page has its letter lead here too
         page |= confirm_email_context(request.user) | {"confirm": True, "back": here}
         return render(request, "trainer/app_allow.html", page)
     if request.method == "POST":  # the site's CSRF middleware has checked the form
