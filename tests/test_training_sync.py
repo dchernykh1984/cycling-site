@@ -160,7 +160,7 @@ class SyncTests(ApiTestMixin, TestCase):
 
         request.side_effect = times_out
         assert self.post(f"{API}/sync/year/{year}", {}, user=self.member).status_code == 503
-        assert meanwhile == [429] and request.call_count == 1
+        assert meanwhile == [423] and request.call_count == 1
         assert self.post(f"{API}/sync/year/{year}", {}, user=self.member).json()["came"] == 1
         request.side_effect = requests.ConnectionError("intervals.icu is down")
         assert self.post(f"{API}/sync/year/{year - 1}", {}, user=self.member).status_code == 503

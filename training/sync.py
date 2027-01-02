@@ -31,6 +31,10 @@ _STRAVA = "STRAVA"  # intervals.icu's source of a ride it got from Strava: not r
 _SHARES_FTP = 100  # a .zwo in shares read against 100 W: its watts are its shares in per cent
 
 
+class BeingReadError(intervals.IntervalsError):
+    """Another request reads it: asked for again in a moment, it is told."""
+
+
 class WaitError(intervals.IntervalsError):
     """Asked again within the window: ``wait_s`` is the most the wait can be."""
 
@@ -177,7 +181,7 @@ def year(user, which: int) -> dict:
     if found is None:
         # one read of it at a time: each part opened as it went on held one more of the site's few threads (review)
         if not cache.add(f"{slot}:read", True, YEAR_READ_S):
-            raise WaitError("intervals.icu is being asked for this year", wait_s=YEAR_READ_S)
+            raise BeingReadError("intervals.icu is being asked for this year")
         try:
             found = _year(user, which)
             # kept once it is read, not as its read begins: one for a part since left, then failing, was lost (review)

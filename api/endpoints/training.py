@@ -538,6 +538,8 @@ def _intervals(call, *args):
     """A call through the member's own intervals.icu connection, its refusals as the API's answers."""
     try:
         return call(*args)
+    except sync.BeingReadError as exc:
+        raise HttpError(HTTPStatus.LOCKED, str(exc)) from None
     except sync.WaitError as exc:
         raise HttpError(HTTPStatus.TOO_MANY_REQUESTS, f"{exc} -- wait at most {exc.wait_s} s") from None
     except intervals.TooManyTriesError as exc:
