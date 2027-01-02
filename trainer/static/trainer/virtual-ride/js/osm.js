@@ -13,11 +13,13 @@ function prepOSM(arr, colours, roofs, kinds) {
     const b = { ring, h: clamp(h, 2.5, 320), cx, cz, r, c: colours && colours[ai] ? parseInt(colours[ai].slice(1), 16) : null, roof: roofs && roofs[ai] || null, kind: kinds && kinds[ai] || null }; list.push(b);
     for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const k = cellKey(Math.floor(cx / cell) + i, Math.floor(cz / cell) + j); (g.get(k) || g.set(k, []).get(k)).push(b); } // by every cell it is looked for from
   });
+  const over = (b, x, z, m) => Math.hypot(b.cx - x, b.cz - z) < b.r + m && (insideRing(b.ring, x, z) || ringGap(b.ring, x, z) < m);
   return {
     list,
     // inside a footprint or within m metres of its walls: hit() takes a building for the circle round it, which for a
     // grandstand 376 m long covers the road beside it
-    near(x, z, m) { return list.some(b => Math.hypot(b.cx - x, b.cz - z) < b.r + m && (insideRing(b.ring, x, z) || ringGap(b.ring, x, z) < m)); },
+    near(x, z, m) { return list.some(b => over(b, x, z, m)); },
+    at(x, z, m) { return (g.get(cellKey(Math.floor(x / cell), Math.floor(z / cell))) || []).filter(b => over(b, x, z, m)); }, // those of them, of a village's size
     hit(x, z) { const L = g.get(cellKey(Math.floor(x / cell), Math.floor(z / cell))); return !!L && L.some(b => Math.hypot(b.cx - x, b.cz - z) < b.r + 1.5); }
   };
 }

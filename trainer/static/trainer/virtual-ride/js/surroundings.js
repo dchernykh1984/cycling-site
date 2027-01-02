@@ -1376,10 +1376,10 @@ function addChannels(G, T, ground) {
 
 // --- lines seen from the road: power lines on towers or poles, their wires sagging; railways on their ballast
 const LINE_REACH = 1500; // as far as the scenery's ground: further out they would hang over the plain
-const LINE_CLEAR_M = 6, POLE_OFF_M = 1, TOWER_OFF_M = 3;
+const LINE_CLEAR_M = 6, HOUSE_CLEAR_M = 4, POLE_OFF_M = 1, TOWER_OFF_M = 3; // HOUSE_CLEAR_M: over its walls, a pitched roof's ridge and a flat one's tank below it
 // whether a line's pole at (x, z), d from the route, is off its asphalt as it is drawn there: a village's street is narrower than its route
 const poleStands = (T, x, z, d = routeGap(T, x, z)) => d > halfAt(T, routeNearest(T, x, z).s) + POLE_OFF_M;
-function addLines(G, T, lines, ground) {
+function addLines(G, T, lines, ground, houses) {
   const towers = [], poles = [], wires = [], P = [], I = [], rails = [];
   lines.forEach(l => {
     const q = l.pts.map(p => xzOf(T, p));
@@ -1401,7 +1401,8 @@ function addLines(G, T, lines, ground) {
       p.c = l.c; (power ? towers : poles).push(p);
     });
     // a span over the route's road keeps its wires LINE_CLEAR_M over it: the stands either side rise as it asks --
-    // a gorge's line from the valley's floor up across a road on its side hung 4.7 m over it
+    // a gorge's line from the valley's floor up across a road on its side hung 4.7 m over it --, and a village's its own
+    // HOUSE_CLEAR_M over the houses under them: ten of Cyprus's spans went in at one wall and out at the other (#812 review)
     const sagOf = span => Math.min(power ? 6 : 1.5, span * span / 30000);
     const wireY = (a, b, f, sag) => a.y + (a.lift || 0) + h - 1 + (b.y + (b.lift || 0) - a.y - (a.lift || 0)) * f - sag * 4 * f * (1 - f);
     for (let i = 0; i + 1 < stands.length; i++) {
@@ -1411,6 +1412,7 @@ function addLines(G, T, lines, ground) {
       for (let k = 0; k <= 32; k++) {
         const f = k / 32, x = a.x + (b.x - a.x) * f, z = a.z + (b.z - a.z) * f, n = routeNearest(T, x, z);
         if (n.d < T.route.width / 2 + 1) need = Math.max(need, LINE_CLEAR_M - (wireY(a, b, f, sagOf(span)) - n.y));
+        if (!power && houses) houses.at(x, z, 1).forEach(h => { need = Math.max(need, ground(h.cx, h.cz) + h.h + HOUSE_CLEAR_M - wireY(a, b, f, sagOf(span))); });
       }
       if (need > 0) { a.lift = Math.max(a.lift || 0, need); b.lift = Math.max(b.lift || 0, need); }
     }

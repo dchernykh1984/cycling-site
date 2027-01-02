@@ -724,12 +724,12 @@ function buildWorld(route, seed) {
   if (cityBridges.length) addFootbridges(grp, T, W, cityBridges, ground); // footbridges of the city's kinds
   if (T.underCuts.length) addUnderpasses(grp, T, T.underCuts, ground, crossings);
   if (route.bridges || route.tunnels || dual || (T.onwardLines && T.onwardLines.length) || T.underCuts.length) addRouteStructures(grp, T, W, ground, onRoad);
-  if (route.lines) addLines(grp, T, route.lines, ground);
+  const osmB = route.buildings ? routeBuildings(route, T) : null;
+  if (route.lines) addLines(grp, T, route.lines, ground, osmB);
   if (water) { addWater(grp, T, water, ground); addChannels(grp, T, ground); }
 
   // --- здания ---
   const bl = [];
-  const osmB = route.buildings ? routeBuildings(route, T) : null;
   // no tree under a road's bridge over the route: its crown came out of the deck (review, 2026-12-26)
   const underDeck = roadsNear(T, decks.filter(({ b }) => !b.foot && !b.kind).map(({ b, q }) => ({ w: b.w, q })));
   const platforms = lms.flatMap(l => l.stops ? busstopPlaces(T, l) : []);
