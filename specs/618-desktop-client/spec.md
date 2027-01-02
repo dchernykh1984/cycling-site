@@ -606,9 +606,10 @@ opens on a list of the three and Guest, and each picks their own.
     and the app's next start takes the next way.
 - **FR-DSK-083**: On low, in the app alone, a ride drawn at under 25 frames a second MUST be made cheaper a step at a time:
   its edges no longer smoothed, then the picture smaller, to half its width and height at the least, and stretched to
-  the window (issue #864). A step that makes the frames no shorter by a tenth is taken back, and no other tried in that
-  ride: it is not the card that holds that computer up. What was reached holds till the app is started anew. Medium and
-  high draw as chosen, and the web as it did.
+  the window (issue #864). A ride's first frames do not count: its world was built before them, and each thing in it is
+  drawn for the first time. A step that makes the frames no shorter by a tenth is taken back, and no other tried in
+  that ride: it is not the card that holds that computer up. What was reached holds till the app is started anew.
+  Medium and high draw as chosen, and the web as it did.
 - **FR-DSK-079**: The app's menu -- the accounts, the language, the view, an update put off -- MUST be in sight on every
   system, but in a full screen: on Windows and Linux it was behind Alt, and nothing said so (the maintainer,
   2026-12-26).

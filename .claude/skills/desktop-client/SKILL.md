@@ -127,7 +127,7 @@ worked out anew every 40 m.
   and a freeze of up to ten at each new thing on the road. To see the app find the card, have Electron 32 refuse it:
   `--gpu-blocklist-test-group=2`. GitHub's `macos-15-intel` has no card at all, only the processor.
 - Low on a weak card is made cheaper by itself in a ride (`desktop/page/pace.js`): a picture measured or compared on low
-  may be smaller than the window and not smoothed -- `window.appPace.step()` says how far it went.
+  may be smaller than the window and not smoothed -- `window.appPace.step` says how far it went.
 - The app updates itself (the maintainer, 2026-12-26; FR-DSK-061): the rules in `lib/updates.js`, the order in `main.js`
   (`update`, `handOver`, `finishUpdate`), the window `update.html`. The zip is unpacked into `.virtual-ride-*` beside the
   app; the new version, started from there, waits for the old one to go and takes its place. What the two say to each
