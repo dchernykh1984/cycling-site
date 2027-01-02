@@ -266,6 +266,11 @@ function seaGlass(fair, grp, p) {
   }, mats)));
   seaUnder(fair, grp, p);
 }
+// how high the crown of the tunnel at s is over its road, 0 in the open
+function seaCrown(T, s) {
+  const m = ((s % T.L) + T.L) % T.L, p = T.route.through.find(q => q.k !== 'bridge' && m > q.from - 1 && m < q.to + 1);
+  return p ? (p.k === 'rock' ? ROCK_ARCH : GLASS_ARCH)[5][1] : 0;
+}
 // Where the tunnel comes out of the sea no water lies in it: its outline there at the water's level, [x, z] each, for the
 // water to be laid round it (js/land.js addSea). Hidden by lids no one sees, a hand over and a hand under the surface, it
 // stood across the whole view as the rider's eyes came to its level: the camera cut the lid next to them off (review)
