@@ -60,10 +60,10 @@ function boxRound(ring) {
   return best;
 }
 // a round house -- a yurt, a dome, a hut of eight corners -- has a cone for its roof: four slopes over a ring of walls came out in lobes
-const ROUND_BY = .82; // its nearest corner so far from its middle, of its farthest
+const ROUND_BY = .82; // its nearest corner so far from its middle, of its farthest, and so wide the box round it is of its length: a hall of eight corners is twice as long as wide
 function coneRoof(ring, top, push) {
-  const n = ring.length, cx = ring.reduce((a, p) => a + p[0], 0) / n, cz = ring.reduce((a, p) => a + p[1], 0) / n, far = ring.map(p => Math.hypot(p[0] - cx, p[1] - cz)), r = Math.max(...far);
-  if (n < 6 || Math.min(...far) < ROUND_BY * r) return false;
+  const n = ring.length, cx = ring.reduce((a, p) => a + p[0], 0) / n, cz = ring.reduce((a, p) => a + p[1], 0) / n, far = ring.map(p => Math.hypot(p[0] - cx, p[1] - cz)), r = Math.max(...far), b = n < 6 ? null : boxRound(ring);
+  if (!b || Math.min(...far) < ROUND_BY * r || Math.min((b.a1 - b.a0) / (b.b1 - b.b0), (b.b1 - b.b0) / (b.a1 - b.a0)) < ROUND_BY) return false;
   const wide = (r + ROOF_EAVES_M) / r, rise = Math.min(r * ROOF_PITCH, ROOF_RISE_M), l = Math.hypot(rise, r), low = top + ROOF_LIFT_M - rise * (wide - 1), eaves = ring.map(p => [cx + (p[0] - cx) * wide, low, cz + (p[1] - cz) * wide]);
   eaves.forEach((a, i) => {
     const b = eaves[(i + 1) % n], up = (b[2] - a[2]) * (cx - a[0]) - (b[0] - a[0]) * (cz - a[2]) > 0;
