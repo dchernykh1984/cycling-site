@@ -506,3 +506,24 @@ def test_the_lower_mudflow_dam_lets_a_lane_through_on_either_side_of_its_middle_
     if (box.max.y - o.y < 13) out.push('its crest ' + (box.max.y - o.y).toFixed(1) + ' m over the road');
     """
     _check(page, live_server, "checkdam", check)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_dam_the_land_s_heights_know_lies_on_them_and_hangs_nowhere(page: Page, live_server):
+    """Its faces come down into the land all round. Medeu's stood 150 m over a slope the land's heights had already, and
+    its lower edge hung 80 m in the air over the gorge, black from beneath (the maintainer's ride, #802)."""
+    check = """
+    if (!lm.terraces || T.route.id !== 'medeu') return false; // other routes see it past the edge of their land
+    G.updateMatrixWorld(true);
+    const sheet = G.children.find(o => o.isMesh && o.geometry.index && o.geometry.type === 'BufferGeometry');
+    const q = sheet.geometry.attributes.position, sides = new Map(), at = new THREE.Vector3();
+    const I = sheet.geometry.index.array;
+    const edge = (a, b) => { const k = Math.min(a, b) + ' ' + Math.max(a, b); sides.set(k, (sides.get(k) || 0) + 1); };
+    for (let i = 0; i < I.length; i += 3) { edge(I[i], I[i + 1]); edge(I[i + 1], I[i + 2]); edge(I[i + 2], I[i]); }
+    const rim = [...sides].filter(([, n]) => n === 1).flatMap(([k]) => k.split(' ').map(Number));
+    const place = i => at.fromBufferAttribute(q, i).applyMatrix4(sheet.matrixWorld);
+    const { ground } = scenery.children.find(m => m.name === 'land').userData;
+    const over = Math.max(...rim.map(i => place(i).y - ground(at.x, at.z)));
+    if (over > 1) out.push('its edge hangs ' + over.toFixed(1) + ' m over the land');
+    """
+    _check(page, live_server, "dam", check)
