@@ -172,8 +172,10 @@ function edgeFence(bins, T, e, runs) {
     if (e.bend) posts.forEach(p => edgeBand(edgeBin(bins, 'posts', () => edgeMat()), [p, { ...p, y: p.y - .07 }], [[0, h - .5], [-e.bend, h]], colours[0]));
   });
 }
+const LEAVES_LIT = 1.5; // the picture of a hedge's leaves is two thirds as light as white: its colour is the hedge's own over all of it
 function edgeWall(bins, T, e, runs) {
   const hedge = e.k === 'hedge', mural = e.of === 'mural', thick = (e.thick || (hedge ? 1 : .3)) / 2, h = e.h || 1, colour = new THREE.Color(mural ? 0xffffff : e.c), c = new THREE.Color();
+  if (hedge && !e.of) colour.multiplyScalar(LEAVES_LIT);
   // a hedge's top is uneven, a wall's level; either a little lighter and darker along it
   const face = WALL_FACES[e.of || (hedge ? 'leaves' : '')], bin = edgeBin(bins, (hedge ? 'hedge' : 'wall') + (face && e.of ? ' ' + e.of : '') + (mural ? ' ' + e.c.join() : ''), () => {
     const mat = edgeMat(face ? face(e.c) : null, { flatShading: !hedge }); return e.of === 'plaster' ? bounced(mat, HOME_BOUNCE) : mat;
