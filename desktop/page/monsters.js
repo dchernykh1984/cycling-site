@@ -32,11 +32,14 @@ export function startMonsters() {
   const model = kind => (models[kind] ||= import('./vendor/three-addons/0.187.0/loaders/GLTFLoader.js')
     .then(({ GLTFLoader }) => new GLTFLoader().loadAsync(new URL(`./models/${MODELS[kind].file}`, import.meta.url).href))
     .then(gltf => gltf.scene).catch(e => { console.warn(`the ${kind} monster's model:`, e); return null; }));
+  // the bridge's flags are lit by the sky, their normals up, and shaded themselves in teeth, as a rail's beam did (rails.js)
+  const behind = new THREE.MeshDepthMaterial({ polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 4 });
   let built = null;
   appHooks.frame.push(() => {
     if (built === world) return;
     const here = built = world;
     if (!here || !here.fair) return;
+    scenery.traverse(o => { if (o.isMesh && o.name === 'bridge') o.customDepthMaterial = behind; });
     for (const kind of Object.keys(MODELS)) {
       const figure = scenery.getObjectByName(`${kind} monster`);
       if (figure) model(kind).then(scene => { if (scene && built === here) dressed(THREE, figure, scene, MODELS[kind]); });

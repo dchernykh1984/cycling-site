@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 
 import * as THREE from '../../trainer/static/trainer/vendor/three/0.187.0/three.module.min.js';
-import { dressed, MODELS } from '../page/monsters.js';
+import { dressed, MODELS, startMonsters } from '../page/monsters.js';
 
 // the page's own files, read as the page reads them (js/page.js, which needs a page, gives two helpers)
 const page = ['js/helpers.js', 'js/fairy.js', 'fairy/monsters.js', 'fairy/sea.js'].map(f => readFileSync(new URL(`../../trainer/static/trainer/virtual-ride/${f}`, import.meta.url), 'utf8').replace("'use strict';", '')).join('\n');
@@ -310,4 +310,12 @@ test('a flock is drawn in one call a shape: each bird in sight where its figure 
   assert.ok(birds.every(a => a.g.children.every(m => !m.visible)) && lone.g.children.every(m => m.visible));
   birds.forEach(a => { a.g.visible = false; }); fairyFlocksDraw(fair);
   assert.ok(grp.children.every(b => !b.visible), 'a flock far from the rider costs nothing');
+});
+
+test('the bridge casts its shadow from a little behind its sheets: its flags, lit as by the sky, shaded themselves in teeth', () => {
+  const scenery = new THREE.Group(), [bridge, land] = ['bridge', 'land'].map(name => { const m = new THREE.Mesh(); m.name = name; scenery.add(m); return m; });
+  Object.assign(globalThis, { quality: () => 'high', appHooks: { frame: [] }, scenery, window: { THREE }, world: { fair: {} } });
+  startMonsters(); appHooks.frame.forEach(f => f());
+  assert.deepEqual([bridge, land].map(m => m.customDepthMaterial?.polygonOffset || false), [true, false]);
+  ['quality', 'appHooks', 'scenery', 'window', 'world'].forEach(k => delete globalThis[k]);
 });
