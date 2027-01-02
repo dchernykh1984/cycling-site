@@ -406,6 +406,29 @@ def test_a_side_road_of_asphalt_is_levelled_into_the_land_and_one_of_dirt_is_no_
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_side_road_goes_round_its_turn_not_about_one_point(page: Page, live_server):
+    # the map makes some 2100 turns of over 45 degrees in one point: the gravel of a track's one leg lay across the
+    # other's (#802). Round an arc now, but where a road comes back on itself
+    faults = _faults(
+        page,
+        live_server,
+        """
+        if (!T.levels) return;
+        out.push('seen:' + r.id);
+        for (const l of T.levels.values()) {
+          const way = l.q.slice(1).map((p, i) => Math.atan2(p.z - l.q[i].z, p.x - l.q[i].x));
+          const turns = way.slice(1).map((a, i) => Math.abs(Math.atan2(Math.sin(a - way[i]), Math.cos(a - way[i]))));
+          const i = turns.findIndex(a => a > .6 && a < 3);
+          if (i < 0) continue;
+          const u = unproj(l.q[i + 1].x, l.q[i + 1].z, T.origin), by = (turns[i] * 57.3).toFixed(0);
+          out.push(`${r.id}: a side road turns by ${by} in one point at ${u.lat.toFixed(5)}, ${u.lon.toFixed(5)}`);
+        }
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_bridge_over_the_route_clears_its_road_and_stands_beside_it(page: Page, live_server):
     faults = _faults(
         page,
