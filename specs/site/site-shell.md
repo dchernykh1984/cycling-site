@@ -226,6 +226,8 @@ Bluefy brings one of its own. In a browser without it the setup page opens with 
 links: the page the ride stands in, opened in Bluefy (`bluefy://open?url=`), and Bluefy in the App Store; the demo rides
 there as anywhere (riders' letters, 2026-12-26: Chrome found no trainer, and the page said why at its devices alone, a
 dozen screens down; `js/start.js`, `tests/e2e/test_virtual_ride_iphone.py`).
+Any other browser without it says to use Chrome or Edge, or on Linux the desktop app: Chrome itself has it there behind
+a flag alone (2027-01-02).
 Bluefy's Bluetooth is not Chrome's, and the page goes by what riders and other sites' makers met on real iPhones and
 iPads (2026-12-26). Services and their points are asked for by their names in full: a number was refused with a bare
 `2`, no list opened and nothing could be connected. A refusal without a word -- that browser's only one, for a list
