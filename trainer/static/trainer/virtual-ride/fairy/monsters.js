@@ -227,8 +227,9 @@ function monsterFigure(kind, mats) {
 // next leap. The way is its belly's line; all its parts follow one another along it. A place to go round in:
 // { seed, from, to: its leaps' stretch of the bridge or the road, metres along it; line(m): that place of it, { x, z, rx, rz },
 // rx and rz to its right, as js/track.js sampleAt; top(m): how high the belly passes over it; ground(x, z): the land's
-// height, or the water's; tube: the sea one's, { side: the bridge's the glass tunnel lies on, 1 its right, off: metres from
-// the one to the other, h: its road over the water }; rider(): the page's own rider, where it is theirs alone to see it near,
+// height, or the water's; tube: the sea one's, { side: the bridge's the glass tunnel lies on, 1 its right, by(m): the place by
+// the tunnel deep enough to pass it at, the nearest to m along the line, { m, off: metres from the line, h: its road over the
+// water } }; rider(): the page's own rider, where it is theirs alone to see it near,
 // { m, v }, metres along the line and metres a second, or null; air: the scene's fog }.
 const MN_G = 9.81, MN_STEP_S = .1, MN_KEPT = 4;
 const MN_ROUNDS = {
@@ -242,7 +243,8 @@ const MN_ROUNDS = {
     way(P, A, B, b0, b1) {
       const a = A.m, b = B.m, mid = (P.from + P.to) / 2, [over, under] = [Math.max(a, b) + 200, Math.min(a, b) - 200];
       const back = Math.abs(a - b) >= 400 ? (a + b) / 2 : Math.abs(over - mid) < Math.abs(under - mid) ? over : under;
-      return [[a, b0 + 95, -62, 0, 1, 24], [(a + back) / 2, P.tube.off - 60, P.tube.h - 25, Math.sign(back - a), 0, 14], [back, 0, -19, 0, -1, 15],
+      const tube = P.tube.by((a + back) / 2);
+      return [[a, b0 + 95, -62, 0, 1, 24], [tube.m, tube.off - 60, tube.h - 25, Math.sign(back - tube.m), 0, 14], [back, 0, -19, 0, -1, 15],
         [(b + back) / 2, -330, -45, Math.sign(b - back), 0, 14], [b, -b1 - 95, -70, 0, 1, 24]];
     },
     // it beats its tail from side to side under water, its legs trailing; out of it both are still
