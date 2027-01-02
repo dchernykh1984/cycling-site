@@ -8396,6 +8396,10 @@ msgstr "%(year)s: новых %(came)s, уже были %(already)s"
 msgid "The whole history is here."
 msgstr "Вся история загружена."
 
+#: training/words.py
+msgid "Read less than an hour ago: press again later for newer rides."
+msgstr "Прочитано меньше часа назад: за новыми заездами нажмите позже."
+
 #: training/words.py:127
 #, python-format
 msgid "From intervals.icu: %(came)s new rides."

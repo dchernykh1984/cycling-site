@@ -361,7 +361,7 @@ and protocols with the event's upload token. The API has no language prefix.
    (`GET /training/intervals/workouts`, one of them with its steps `GET /training/intervals/workouts/{event}`,
    `POST /training/intervals/fetch/{event}`) -- sending one there,
    `POST /training/workouts/{id}/intervals`, is the member's alone, a mentor's 403 --, reads rides from there (`POST /training/sync/week`: 429
-   within its window; `.../sync/year/{y}`: within the hour told as it was left, 423 while another request reads it), takes a ready workout (`POST /training/ready/{id}/take`), reads and accepts the FTP
+   within its window; `.../sync/year/{y}`: within the hour told as it was left, `kept`, 423 while another request reads it), takes a ready workout (`POST /training/ready/{id}/take`), reads and accepts the FTP
    proposed (`/training/ftp`), reads the threshold heart rate, reads and writes the weight log
    (`/training/weight`: a mentor's weight for a member goes into the member's log), reads progress and
    records (`/training/progress`, `/training/records`), of the days from `since` to `until` where they are given -- each

@@ -811,7 +811,8 @@ def test_the_history_goes_on_past_the_years_just_read_and_says_what_came_in_one_
             return route.fulfill(status=429, json={"detail": "Too many requests: wait a few minutes"})
         came = int(year not in asked)  # within the hour it is told as it was left
         asked.append(year)
-        route.fulfill(json={"came": came, "already": 1 - came, "failed": [], "older": year > this_year - 2})
+        told = {"came": came, "already": 1 - came, "failed": [], "older": year > this_year - 2, "kept": not came}
+        route.fulfill(json=told)
 
     page.route("**/api/v1/training/sync/week", lambda r: r.fulfill(json={"came": 0, "already": 0, "failed": []}))
     page.route("**/api/v1/training/sync/year/*", read)
@@ -831,7 +832,8 @@ def test_the_history_goes_on_past_the_years_just_read_and_says_what_came_in_one_
     expect(page.locator(".alert-danger")).to_have_count(0)
     expect(go).to_be_focused()  # greyed, it drops the focus
     go.press("Enter")
-    expect(line).to_have_text(f"{years}: 0 new, 3 already here")
+    # nothing was asked of intervals.icu: a ride put there since is not here, and the line said the history was (review)
+    expect(line).to_have_text("Read less than an hour ago: press again later for newer rides.")
     assert asked[-3:] == [this_year, this_year - 1, this_year - 2] and len(asked) == 7
     page.evaluate("scrollTo(0, 0)")
     assert abs(parts.evaluate(top) - at) < 0.1

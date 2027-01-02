@@ -120,7 +120,7 @@ class SyncTests(ApiTestMixin, TestCase):
         request.side_effect = self.route
         read = self.post(f"{API}/sync/week?member={self.member.pk}", {}, user=self.coach)
         assert read.status_code == 200, read.content
-        assert read.json() == {"came": 1, "already": 0, "failed": [], "older": None}
+        assert read.json() == {"came": 1, "already": 0, "failed": [], "older": None, "kept": False}
         (ride,) = ServiceRide.objects.filter(user=self.member)
         assert (ride.external_id, ride.work_kj, ride.peak_5s_w, ride.peak_20m_w) == ("i1", 720.0, 900, 270)
         assert ride.ridden_on == self.start.date() and ride.measured_power is True
@@ -135,12 +135,13 @@ class SyncTests(ApiTestMixin, TestCase):
         again = self.post(f"{API}/sync/week", {}, user=self.member)
         assert again.status_code == 429 and "600 s" in again.json()["detail"]
         year = self.start.year - 1
-        found = {"came": 1, "already": 0, "failed": [], "older": True}
+        found = {"came": 1, "already": 0, "failed": [], "older": True, "kept": False}
         self.activities = [_activity("i9", self.start - datetime.timedelta(days=365))]
         assert self.post(f"{API}/sync/year/{year}", {}, user=self.member).json() == found
         asked = request.call_count
         # as it was left, nothing new in it: a run begun again goes past it, and knows where to end (#834 review)
-        assert self.post(f"{API}/sync/year/{year}", {}, user=self.member).json() == {**found, "came": 0, "already": 1}
+        left = {**found, "came": 0, "already": 1, "kept": True}
+        assert self.post(f"{API}/sync/year/{year}", {}, user=self.member).json() == left
         assert request.call_count == asked
         assert self.post(f"{API}/sync/year/{year - 1}", {}, user=self.member).status_code == 200  # another year
         assert request.call_count > asked
