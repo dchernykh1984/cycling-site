@@ -938,6 +938,7 @@ def test_as_the_history_comes_its_button_at_the_foot_of_progress_stays_and_nothi
     was, foot = go.evaluate(top), page.evaluate("document.documentElement.scrollHeight")
     years[1].fulfill(json={"came": 3, "already": 0, "failed": [], "older": False})
     expect(data).to_have_attribute("inert", "")
+    _until(page, lambda: numbers)
     found = numbers[0].fetch().json()
     found["weight"] = [{"day": "2026-11-01", "value": 70}, {"day": "2026-12-01", "value": 71}]
     week = {"rides": 2, "hours": 3, "km": 60, "climb_m": 500, "kcal": 900, "estimate": False}
