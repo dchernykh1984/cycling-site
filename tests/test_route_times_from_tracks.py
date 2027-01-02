@@ -47,6 +47,12 @@ class TimeOverTests(TestCase):
         self.assertIsNone(time_over([], 1004))
 
 
+def _up_and_back(far_m: float, seconds: int, speed: float = 8.0) -> list:
+    """A point a second up a road for ``far_m`` metres, back down to its foot, and up again."""
+    up = [far_m - abs(i * speed % (2 * far_m) - far_m) for i in range(seconds + 1)]
+    return [[float(i), 43.24 + m / 111_320, 76.92, 800.0, i * speed, speed, 200, 85, 140] for i, m in enumerate(up)]
+
+
 def _laps(speeds: list[float], lap_m: float = 1010, lead_m: float = 0, lead_speed: float = 5.0) -> list:
     """A point a second: ``lead_m`` metres at ``lead_speed`` to the route's line, then a lap at each of ``speeds``."""
     legs = ([(lead_m, lead_speed)] if lead_m else []) + [(lap_m, speed) for speed in speeds] + [(30, speeds[-1])]
@@ -98,6 +104,13 @@ class BestLapTests(TestCase):
         # a lap after it ridden without a break is one
         two = [[p[0] + (300 if i >= 50 else 0), *p[1:]] for i, p in enumerate(_laps([8, 10]))]
         self.assertAlmostEqual(best_lap(two, 1004, 1010), 100.4, delta=0.15)
+
+    def test_metres_ridden_by_one_who_turned_round_on_the_road_are_no_lap(self):
+        """A rider may turn round where the route rides a road both ways (issue #816, js/turn-round.js)."""
+        # a route 505 m up a road and back down: each lap ends at the road's foot, where it began
+        self.assertEqual(len(lap_times(_up_and_back(505, 300), 1004, 1010)), 2)
+        # turned round 200 m up, twice and more: 1004 m on, the rider is up the road again
+        self.assertEqual(lap_times(_up_and_back(200, 300), 1004, 1010), [])
 
     def test_a_break_across_a_lap_s_line_breaks_the_lap_and_one_wholly_outside_it_does_not(self):
         laps = _laps([8, 8, 8])  # lines at 1010 and 2020 m; lap 1 is 1010 to 2014 m

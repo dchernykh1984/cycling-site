@@ -2,8 +2,9 @@
 from the route's own start line to where a race on it finishes -- wherever the ride itself began, and whatever it was:
 a free ride, a workout, a ride together, a race (the maintainer, 2026-12-13: every ride counts for a route's best
 time; 2026-12-14: every whole lap of it, not its first pass alone, and a ride begun further on too -- every lap
-really ridden, a race's cool-down's as well). Only a lap its track shows ridden without a break counts; a ride that
-has a time keeps it unless such a lap was faster by more than two seconds. With the time, the laps of a ride that
+really ridden, a race's cool-down's as well). Only a lap its track shows ridden without a break, and back where it
+began -- a rider may turn round on the road --, counts; a ride that has a time keeps it unless such a lap was faster
+by more than two seconds. With the time, the laps of a ride that
 names none: how many such laps its track holds, when more than one -- a route's attempts are its passes, not its rides
 (the maintainer, 2026-12-14); a ride whose page counted its laps keeps that count, and so does one counted here
 before: a count this command wrote wrongly -- the lengths wrong -- is set back to 0 by hand before another run. A ride
@@ -19,6 +20,7 @@ does not build the routes itself.
 """
 
 import json
+from math import cos, hypot, radians
 from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
@@ -28,7 +30,7 @@ from trainer.models import VirtualRide
 from trainer.tracks import PAUSE_FROM_S
 
 # a track's point: seconds from the ride's start, pauses kept (js/ride.js trackPoint) ... metres ridden
-T_S, DISTANCE_M = 0, 4
+T_S, LAT, LON, DISTANCE_M = 0, 1, 2, 4
 SAME_LAP_S = 2.0
 # a track whose first point is within this of its ride's start begins there: the page writes it a second in, a few
 # metres on
@@ -45,6 +47,10 @@ LINE_WITHIN_S = 2.0
 # a track begins where its ride did: one whose first point is further on than this was begun elsewhere -- another
 # browser's ride come back to -- and has no start to count from, as on the page (js/ride.js, noRoute)
 STARTS_WITHIN_M = 100.0
+# a lap comes back to where it began, or as far short of it as its finish line lies: a rider who turned round on the
+# road (js/turn-round.js) has covered its metres elsewhere
+ROUND_WITHIN_M = 100.0
+DEGREE_M = 111_320.0
 
 
 def _ridden_at(points: list, metres: float) -> float | None:
@@ -93,6 +99,13 @@ def _broken(points: list, from_m: float, to_m: float) -> bool:
     return False
 
 
+def _came_round(points: list, from_m: float, to_m: float, short_m: float) -> bool:
+    """Whether the ride was, ``to_m`` metres in, back where it was at ``from_m``, or within ``short_m`` of it."""
+    began, ended = (next((p for p in points if p[DISTANCE_M] >= m), points[-1]) for m in (from_m, to_m))
+    east = (ended[LON] - began[LON]) * cos(radians(began[LAT]))
+    return hypot(ended[LAT] - began[LAT], east) * DEGREE_M <= short_m + ROUND_WITHIN_M
+
+
 def _to_the_line(points: list, metres: float) -> float | None:
     """When a race whose track ends just before its line at ``metres`` passed it: the track's last second ridden on
     at its pace. None for a track that ends further back than LINE_WITHIN_S of that pace, or on a pause."""
@@ -133,7 +146,8 @@ def lap_times(
             begun = _ridden_at(points, start)
         else:
             begun = 0.0 if points[0][DISTANCE_M] <= BEGINS_WITHIN_M else None
-        if begun is not None and not _broken(points, start, start + once_m):
+        lap = (start, start + once_m)
+        if begun is not None and not _broken(points, *lap) and _came_round(points, *lap, lap_m - once_m):
             times.append(round(end - begun, 1))
         k += 1
 
