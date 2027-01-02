@@ -141,7 +141,7 @@ function addOSMBuildings(grp, T, lms, osmB, ground) {
   const P = [], N = [], C = [], c = new THREE.Color(), roofs = laidBin(), told = new Set(); let kept = 0; // told: the first points of the houses with a colour of their own (desktop/page/windows.js)
   // a warehouse's or a works' hall ("kind": "hall", js/maps.js) stands in a mesh of its own, its walls of sheets, with no window
   // in them: an industrial zone's stood as blocks of flats, balconies and all (Industrialka, 2026-12-27)
-  const halls = laidBin(), homes = []; let hall = false; // homes: a village's houses and greenhouses (js/homes.js)
+  const halls = laidBin(), homes = []; let hall = false; // homes: a village's houses, greenhouses and ruins (js/homes.js)
   const push = (x, y, z, nx, ny, nz, u = 0, up = 1) => {
     if (hall) { halls.P.push(x, y, z); halls.N.push(nx, ny, nz); halls.C.push(c.r, c.g, c.b); halls.U.push(u / HALL_PIECE_M, up); return; }
     P.push(x, y, z); N.push(nx, ny, nz); C.push(c.r, c.g, c.b);
@@ -152,7 +152,7 @@ function addOSMBuildings(grp, T, lms, osmB, ground) {
     let area = 0; const R0 = b.ring; for (let i = 0; i < R0.length; i++) { const p = R0[i], q = R0[(i + 1) % R0.length]; area += p[0] * q[1] - q[0] * p[1]; }
     const R = area > 0 ? R0.slice().reverse() : R0; // обход, при котором нормали стен смотрят наружу
     kept++;
-    if (b.kind === 'home' || b.kind === 'greenhouse') { homes.push({ ...b, ring: R, area: Math.abs(area) / 2, x: b.cx, z: b.cz }); return; }
+    if (['home', 'stone', 'greenhouse', 'bows', 'ruin'].includes(b.kind)) { homes.push({ ...b, ring: R, area: Math.abs(area) / 2, x: b.cx, z: b.cz }); return; }
     const mid = ground ? ground(b.cx, b.cz) : terrainH(T, b.cx, b.cz), top = mid + b.h;
     const base = Math.min(mid, ground ? footOf(b.ring, ground) : mid) - 1.5; // where the drawn land dips under it
     // by its place, not its number in the list: one house looks the same on every route that passes it (the maintainer, 2026-12-26)

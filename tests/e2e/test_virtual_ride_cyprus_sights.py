@@ -73,6 +73,60 @@ def test_a_church_is_built_by_its_data(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_chapel_has_its_barrel_of_tiles_its_flat_porch_and_what_its_south_wall_has(page: Page, live_server):
+    """The chapel by the first climb of Polis was drawn as the village churches: a gable, a belfry and a gabled porch it
+    does not have (ticket 812)."""
+    _sights(page, live_server)
+    got = page.evaluate(
+        """() => {
+          const bare = { type: 'church', size: [10, 6], h: 4, up: 2, c: '#dddddd', roof: '#aa4433' };
+          const south = [[-2, .6, 1, 2, '#654321', 3]], more = { band: '#886655', south };
+          const chapel = sight({ ...bare, ...more, vault: 'tiles', porch: [5, 2, 3] });
+          const fronted = sight({ ...bare, front: [3, .5, 6, 1] }), step = [1, 2, 3].map(i => 3 + .5 + i * .3 - .1);
+          return {
+            roof: [0, 2.9].map(z => chapel.over(0, z)), porch: [0, 2].map(z => chapel.over(-6, z)),
+            // into the porch by its middle arch and by a side one, its piers beside them
+            arches: [0, .84].map(z => chapel.free([-9, 1.5, z], [-5.3, 1.5, z])),
+            side: [-6, -5.1].map(x => chapel.free([x, 1.5, 6], [x, 1.5, 0])), steps: step.map(z => chapel.over(-2, z)),
+            front: [fronted.over(-5.45, 0), fronted.over(-5.45, 2), fronted.over(-4, 0), fronted.over(0, 0)],
+          };
+        }"""
+    )
+    assert got["roof"][0] == pytest.approx(6.2, abs=0.05) and 4 < got["roof"][1] < 5.2, got  # fuller than a gable
+    assert got["porch"] == [pytest.approx(3.04, abs=0.03)] * 2, got  # flat
+    assert got["arches"] == got["side"] == [True, False], got
+    assert got["steps"] == sorted(got["steps"], reverse=True) and got["steps"][0] == pytest.approx(0.6, abs=0.02), got
+    assert got["front"][0] == pytest.approx(7.25, abs=0.05) and got["front"][1] is None, got
+    assert got["front"][2] == pytest.approx(6.2, abs=0.05) and got["front"][3] < 6.3, got
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_thing_of_blocks_and_a_ruin_are_built_by_their_data(page: Page, live_server):
+    _sights(page, live_server)
+    got = page.evaluate(
+        """() => {
+          const blocks = [[2, 1, 1, 0, 0, 0, '#cccccc'], [1, .5, .5, 0, 2, 0, ['#998877', '#887766', '#554433']]];
+          const rounds = [[.4, .3, 1.2, 3, 0, 0, '#aa6644']], gable = [[-1, 0], [1, 0], [0, 1]];
+          const thing = sight({ type: 'blocks', blocks, rounds, slabs: [[.4, -3, 2, 0, '#dddddd', gable]] });
+          const wall = { pts: [[-4, 0], [4, 0]], tops: [2, 3, 1], gaps: [[4, 1, 1, 1]] };
+          const white = { ...wall, pts: [[-4, 0], [-4, 6]], c: '#eeeeee' };
+          const ruin = sight({ type: 'ruin', up: .5, walls: [wall, white] });
+          const low = new THREE.Box3().setFromObject(thing.G).min.y - thing.G.position.y;
+          return {
+            thing: [thing.over(0, 0), thing.over(.9, 0), thing.over(3, 0), thing.over(-3, 0), thing.over(-2.2, 0)], low,
+            under: [1.5, .5].map(y => thing.free([0, y, 3], [0, y, -3])),
+            ruin: [ruin.over(0, 0), ruin.over(3.9, 0), ruin.over(0, 3)],
+            gap: [0, 2].map(x => ruin.free([x, 2, 2], [x, 2, -2])),
+          };
+        }"""
+    )
+    assert got["thing"] == pytest.approx([2.5, 1, 1.2, 3, 2.2], abs=0.05) and got["low"] < 0, got
+    assert got["under"] == [True, False], got  # the air under the one that stands higher
+    assert 3.1 < got["ruin"][0] < 3.9 and 1.2 < got["ruin"][1] < 2 and got["ruin"][2] is None, got
+    assert got["gap"] == [True, False], got  # through its window
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_church_s_yard_lies_over_the_land_of_a_slope(page: Page, live_server):
     # the land's cells are tens of metres across: under a yard laid level on a slope the land came up through its paving
     _sights(
