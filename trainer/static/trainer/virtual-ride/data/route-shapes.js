@@ -15,7 +15,7 @@ const ROUTE_SHAPES = {
   "granfondo-big": {"v":1,"fp":"421e662539d77be6bc9044cc2a086745dcbdf45aa63da8887f4cb4f3a17a6e0c"},
   "industrialka": {"v":5,"fp":"27face6bc20db2187458a8b754cb5320a520b8ef6d217f076b131729bf0e45fb"},
   "institute": {"v":1,"fp":"4483eea69e225205f58bb18ce46d54366ced35e97e417aaf57985bcd302873d7"},
-  "kosmostantsiya": {"v":1,"fp":"6342a7200a9f5d9e696357c56dced5bad0f471666796c523b9276fa114c655e7"},
+  "kosmostantsiya": {"v":2,"fp":"e8534a861f41606a04760ef6f78bd1977d59cbc30b39fc245990b735c9b89aa2"},
   "kyrbaltabay-tuganbay": {"v":1,"fp":"a6b14cee51a5efb694c3849b69d53ecfc52409d9bbf9d2daf5a44b2008f5bd3d"},
   "medeu": {"v":3,"fp":"09ad2eafa5ccc0e7d740795d5f12a32d2be6ae86c9ab07d505b94c7a1498cddc"},
   "oldtown": {"v":2,"fp":"2d92b5cd9176796c80584f05386dd52667bcc945c1928004f87d46a433eaf73e"},
