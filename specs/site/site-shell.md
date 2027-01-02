@@ -505,7 +505,8 @@ kids' map's biome by its name, a real map's land by its scenery (a city's town -
 park's birds there were heard as a jungle, the maintainer, 2026-12-21 --, a gorge's mountain, the steppe), a
 town's sounds rising as the buildings within 150 m of the road do -- with its beds, real stereo, looped (each round
 overlapping the next by 3 s, faded at equal power, so that no seam is heard), faded into the next zone's over 150 m
-either side of where it begins, the one falling as the other rises, and its calls now and then, left or right. What is
+either side of where it begins, the one falling as the other rises, and its calls now and then, left or right -- Kitty
+Town's are its cats', meowing, purring and chirruping (the maintainer, issue #845). What is
 heard where is `audio/zones.js`'s, apart from the drawing: a sound and a map's look are changed apart. Nothing is made
 for a member whose volume is 0 -- not even the page's sound context -- and the world falls quiet as a ride ends. The
 web plays a zone's day; the desktop app adds its night by the sky's clock and each thing's sound where it stands

@@ -133,6 +133,7 @@ Sounds (the page's and the sounds pack's: public domain, CC0 or CC BY; tmp/tasks
 - Yellowstone sound library - Red-Winged Blackbird - 001.mp3, NPS & MSU Acoustic Atlas, Yellowstone sound library (LicenseRef-Public-Domain) -- https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Red-Winged_Blackbird_-_001.mp3: blackbird.mp3
 - Herd of Ortalis ruficauda Guacharacas in Henri Pittier national park Venezuela.ogg, Bobjgalindo (CC-BY-4.0) -- https://commons.wikimedia.org/wiki/File:Herd_of_Ortalis_ruficauda_Guacharacas_in_Henri_Pittier_national_park_Venezuela.ogg: chachalaca.mp3, jungle.mp3
 - Fringilla coelebs song.ogg, Amada44 (CC-BY-3.0) -- https://commons.wikimedia.org/wiki/File:Fringilla_coelebs_song.ogg: chaffinch.mp3
+- Gurren einer Katze.ogg, Mattes (LicenseRef-Public-Domain) -- https://commons.wikimedia.org/wiki/File:Gurren_einer_Katze.ogg: chirrup.mp3
 - Yellowstone sound library - Artist Paint Pots - 001.mp3, NPS & MSU Acoustic Atlas, Yellowstone sound library (LicenseRef-Public-Domain) -- https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Artist_Paint_Pots_-_001.mp3: chocolate.mp3, lava.mp3
 - Totenglocke aus der Friedhofskapelle am Friedhof 2016.ogg, Thirunavukkarasye-Raveendran (CC-BY-4.0) -- https://commons.wikimedia.org/wiki/File:Totenglocke_aus_der_Friedhofskapelle_am_Friedhof_2016.ogg: church-bell.mp3
 - Walking in a mediterran.ogg, aldor (PDSounds) (LicenseRef-Public-Domain) -- https://commons.wikimedia.org/wiki/File:Walking_in_a_mediterran.ogg: cicadas.mp3

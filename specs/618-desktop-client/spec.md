@@ -680,7 +680,8 @@ opens on a list of the three and Guest, and each picks their own.
   breathes it, the fire at its gain eight times as far as the dragon's wings and roar and heard within three times
   their range, softer toward that edge -- on the volcano's side of the loop, not over all of it --, lowered by its
   size half as much -- the volcano's leader's, 0.7 to 1.7 km from the road, was not heard or not told for a flame (the
-  maintainer, 2026-12-19); an elephant's trumpet; a cat's meow; a sleeper silent), a geyser as it bursts, a windmill's
+  maintainer, 2026-12-19); an elephant's trumpet; a cat's meow, purr or chirrup, heard from the road it is ridden past on
+  more often than not (the maintainer, issue #845); a sleeper silent), a geyser as it bursts, a windmill's
   sails as each sweeps past the bottom of its own turn and its wood once a turn, a lava pool, a fumarole, a pond
   (lemonade fizzing where it is lemonade), a river of water or of chocolate, the volcano's rumble, a real map's rivers
   along their ways, each heard once, its ways joined where they meet --; and the trees' rustle as loud as the wind and
