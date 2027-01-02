@@ -163,6 +163,25 @@ way only is seen from behind there.
 - Prefer, in order: the maintainer's own tracks (GPX, FIT) and photos; OpenStreetMap; SRTM through
   OpenTopoData; public articles and photos for heights and looks; satellite imagery only to check
   where things are.
+- **A route without a film: street photos on Mapillary** (#812: 535 of them drew the 200 km of Cyprus's two routes). Its API
+  gives, by a place and a radius, each photo's spot, angle and year. The photos are CC BY-SA 4.0: look at them and build our
+  own simple things -- no photo goes into the repository, nor the objects Mapillary itself picks out of them --, and name
+  "Mapillary contributors, CC BY-SA 4.0" with a link where the page names its sources. People, plates and names on them are
+  never described or written down.
+  - *Ask by the route's own line*: every 400-500 m within 40-60 m, in a village every 100-150 m within 30 m, four photos each; for
+    one object its own spot within 7-9 m. A question brings 100 at the most, and one photo with no picture stops the whole of
+    it: ask place by place.
+  - *Which way a photo looks* is its angle less the line's bearing: about 0 the rider's view, 180 back (left and right change
+    places), 90 a side window. Exactly 0 or 90 is often not measured, and a phone's compass is up to 50 degrees out: check on a
+    mast or a church whose place is known.
+  - *The newest for the road* -- lines, rails, posts --, any year for houses and rocks, the year written beside each fact. A
+    panorama is best for which side a rail is on: cut a view to either side out of it.
+  - *What it does not show*: what stands 50 m off behind trees, a size, a house's far side. The satellite gives the plan,
+    OpenStreetMap the names, open footprints the houses (below), the photos the look; one picture's own coordinates had put
+    Polis's wall of icons 5.4 km from its place.
+- **Houses OpenStreetMap lacks**: Microsoft's open footprints (GlobalMLBuildingFootprints, ODbL, credited like the map's).
+  Polis's plain had 552 houses on the map and 3144 with them. They give an outline and no height, and a greenhouse or a shed as a
+  house: lay them over the satellite. Keep every house the map has, add an outline that overlaps none.
 - Tools that answered: `api.openstreetmap.org/api/0.6/map.json?bbox=...` when Overpass is at
   capacity; `api.opentopodata.org/v1/srtm30m` takes 100 points a request, one request a second, 1000 a
   day; `fitdecode` reads a FIT file (positions are semicircles: times 180 / 2^31).
@@ -793,6 +812,32 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
     `land.fields`, `[colour, ring]`: written flat, colour and points in one row, none was drawn and nothing said so. Run
     `tests/test_virtual_ride_maps.py` after the first build, before looking.
   - *Leave the race out.* Its fences, banners, marshals and parked cars are the day's, not the place's.
+
+- **A coast and its villages, two long routes without a film** (Polis and Olympus, 2027-01-02, #812; the maintainer: "a great many
+  villages and houses, farms and gardens, and yours has none"):
+  - *An empty plain is a gap in the map, not the place.* Count the houses on the satellite against the map's, village by village,
+    before a route is called done; then its orchards, greenhouses, yards, poles and lone trees.
+  - *A village house* is `"kind": "home"`: a plain box of one to three floors, its roof flat or tiled; `"stone"` is one of blocks,
+    `"ruin"` its walls alone (`building=ruins` was left out, and a whole abandoned village with it), `"greenhouse"` bays of film,
+    `"bows"` one without its film (`js/homes.js`).
+  - *An orchard stands in rows across its strip.* Drawn tree by tree, a plain of them nearly doubled a frame's time: past 30 m
+    from the road one tree stands for four, past 100 m for nine, half as big again, and none is drawn past 1.5 km.
+  - *The land far off has the colour of what covers it*: `land.cover`, a coarse raster of it by classes -- a wood, scrub, an
+    orchard, dry grass, bare rock. Colours by stretches of the road alone made a desert of the hills over it.
+  - *A rail, a cut, a fall change sides at each hairpin.* One side told for a whole climb stood the rail against the bank: where the
+    land falls 5 m within 30 on one side is where it stands, checked on photos.
+  - *Wires hang on wooden poles, and a village's lamps on them* (`lines` of the kind `minor`, `"lamp": true`), no city's posts;
+    a pole stands out of houses, walks and side roads.
+  - *A hump's teeth, its board, a kerb of two colours, flexible posts* are `paint` from a width to a point, `chevrons` of
+    `hump`, a path's `kerb` and `posts` with `bands`. A pair stands for its two ways: turn each to its own riders.
+  - *A church is not any church*: a barrel under tiles, a flat porch, a door to the south, its own place -- OpenStreetMap had
+    drawn the chapel's outline off a shifted picture, 6 m too near the road.
+  - *Nothing grows in the sea*, no house stands in it: by a coast a tree's ground is its shore's height at least.
+  - *A bush is soft lumps*, not a ball with faces, which reads as a boulder; it stands clear of walls, hedges and walks.
+  - *What is read off the satellite is set by the road's own metre and how far off it*, not by its coordinates: our line lies up to
+    3 m beside the real road, and a churchyard's wall laid by them began on its axis, in the lane of those riding the other way.
+    Look at each sight from both ways.
+  - *Measure a frame by turns*, the tree before and the one after, at the heaviest place of each kind: a village, an orchard.
 
 - **A circuit** (Sokol, 2026-12-27, 2026-12-28) is a place of its own, not a road with a fence on either side: `"scenery": "racetrack"`
   levels the land round its road, `grounds` is what is laid on it and `track` what stands by it (`js/racetrack.js`).
