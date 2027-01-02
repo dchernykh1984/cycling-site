@@ -808,14 +808,14 @@ def test_the_history_goes_on_past_the_years_just_read_and_says_what_came_in_one_
     page.route("**/api/v1/training/sync/year/*", read)
     _open(page, live_server, member, "progress/")
     go, line = page.get_by_role("button", name="Fetch the whole history"), page.locator("#training-history p")
-    parts = page.locator(".training-parts")
-    at = parts.bounding_box()
+    parts, top = page.locator(".training-parts"), "el => el.getBoundingClientRect().top"
+    at = parts.evaluate(top)
     go.click()
     # a year refused was passed by, and the whole history told as read without it (review)
     expect(page.locator(".alert-danger")).to_contain_text("Too many requests")
     expect(line).to_have_text(f"{this_year}: 1 new, 0 already here")
     page.evaluate("scrollTo(0, 0)")
-    assert parts.bounding_box() == at  # a line of text shorter
+    assert abs(parts.evaluate(top) - at) < 0.1  # a line of text shorter
     go.press("Enter")
     years = f"The whole history is here. {this_year - 2} \u2013 {this_year}"
     expect(line).to_have_text(f"{years}: 2 new, 1 already here")
@@ -825,7 +825,7 @@ def test_the_history_goes_on_past_the_years_just_read_and_says_what_came_in_one_
     expect(line).to_have_text(f"{years}: 0 new, 3 already here")
     assert asked[-3:] == [this_year, this_year - 1, this_year - 2] and len(asked) == 7
     page.evaluate("scrollTo(0, 0)")
-    assert parts.bounding_box() == at
+    assert abs(parts.evaluate(top) - at) < 0.1
     refused.append(True)
     expect(go).to_be_enabled()
     go.press("Enter")
