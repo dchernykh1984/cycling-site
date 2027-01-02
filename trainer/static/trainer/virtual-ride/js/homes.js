@@ -52,8 +52,8 @@ function laid(bin, mat, name) {
   return m;
 }
 // homes: js/osm.js's, each with its ring so turned that its walls' ways out are wallsOut(ring, -1); onPaved(x, z, m): within m
-// metres of the road or its pavement
-function addHomes(cell, T, homes, ground, looks, onPaved) {
+// metres of the road or its pavement; onLane(x, z, m): of a road round it
+function addHomes(cell, T, homes, ground, looks, onPaved, onLane) {
   const walls = laidBin(), stones = laidBin(), film = laidBin(), tiles = laidBin(), things = { heaters: [], boxes: [], ...Object.fromEntries(Object.keys(HOME_OPENINGS).map(k => [k, []])) }, c = new THREE.Color(), o = {};
   const tri = (bin, n, colour, ...pts) => { c.set(colour); pts.forEach(p => { bin.P.push(...p); bin.N.push(...n); bin.C.push(c.r, c.g, c.b); }); };
   const quad = (bin, n, colour, a, b, d, e) => tri(bin, n, colour, a, b, d, a, d, e); // round its face, seen from n
@@ -104,7 +104,7 @@ function addHomes(cell, T, homes, ground, looks, onPaved) {
     if (shed || way.d > HOME_PORCH_M || L < 6 || own(5) < .3) return;
     const [nx, nz] = out[front], p = R[front], q = next(front), turn = Math.atan2(nx, nz), side = (w / 2 + .3) / L, f = clamp((doorAt + .5) / bays(front), side, 1 - side);
     const at = (u, v) => [p[0] + (q[0] - p[0]) * f + Math.cos(turn) * u + nx * v, p[1] + (q[1] - p[1]) * f - Math.sin(turn) * u + nz * v], [ox, oz] = at(0, deep), low = ground(ox, oz);
-    if (onPaved(ox, oz, 1 + w / 2) || low > floor + .1 || low < floor - 1.6) return;
+    if (onPaved(ox, oz, 1 + w / 2) || [-w / 2, 0, w / 2].some(u => onLane(...at(u, deep), .3)) || low > floor + .1 || low < floor - 1.6) return;
     const put = (u, v, y, sx, sy, sz, colour) => { const [x, z] = at(u, v); things.boxes.push([x, y, z, turn, sx, sy, sz, colour]); };
     const roof = floor + (floors > 1 ? HOME_FLOOR_M : Math.min(2.7, b.h - HOME_UP_M - .3)) - .2;
     put(0, deep / 2, low - .5, w, floor - low + .47, deep, HOME_PLINTH); put(0, deep / 2, roof, w + .2, .2, deep + .2, HOME_WHITE);
