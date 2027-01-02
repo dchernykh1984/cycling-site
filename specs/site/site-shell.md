@@ -1077,7 +1077,8 @@ and small houses --; rocks, down which a serpentine goes through four tunnels, t
 stones where it has a drop beside it; and the sea's floor, 3.3 km in a tunnel of clear glass, a tube with the road in it
 where that crosses the rift. Where the road hangs -- the bridge, the tube -- the land under it keeps its own height
 (`hung`). Under the water the air is the sea's: its colour, closer fog, light from above, and the surface seen from
-below; out of the tunnel the ride's own light is back at once (`fairy/sea.js`). Gulls fly round the bridge, dolphins,
+below; out of the tunnel the ride's own light is back at once (`fairy/sea.js`). In a tunnel, of glass or of rock, no arch
+has room: the words of a start or a finish there hang on a board under its crown. Gulls fly round the bridge, dolphins,
 flying fish and whales come up by it, puffins, goats and bats live in the rocks, and shoals, rays, sharks, jellyfish and
 deep whales swim round the glass, never through it; on no day does one of them go through the giant, a rock, a tower or
 another that stands still.

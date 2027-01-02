@@ -150,6 +150,8 @@ function addLandmark(grp, lm, T, ground, land) {
 }
 // an arch over the road at s: its posts `size.h` metres tall, its banner `size.band` deep -- a checkpoint's smaller
 const ARCH = { h: 6.5, band: 1.6 }, CONTROL_ARCH = { h: 4.4, band: 1.1 };
+// in a tunnel no arch fits: its words on a board under the crown, as wide as an arch over a road `w` wide (review, 2027-01-03)
+const HUNG = { w: 1, band: .8, under: .9 };
 // Where an arch at s stands, the way it faces and how wide a road it spans: across the route's road at its line -- and
 // where the route turns round on a road going on past the turn (its roads marked "onward") and leaves that road's
 // middle for the turn's line, across that road at its middle, facing the way the route runs: a ride started at
@@ -203,11 +205,13 @@ function archAt(T, s) {
 const archFont = px => '700 ' + px + 'px ' + getComputedStyle(document.documentElement).getPropertyValue('--display');
 if (document.fonts) document.fonts.load(archFont(76), t('arch.both') + t('arch.control')).catch(() => {});
 function archParts(g, w) {
-  const { text, size } = g.userData;
+  const { text, roof } = g.userData, size = roof ? { h: roof - HUNG.under, band: HUNG.band } : g.userData.size;
   g.children.slice().forEach(c => { g.remove(c); c.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.material) [].concat(m.material).forEach(x => { if (x.map) x.map.dispose(); x.dispose(); }); }); });
-  if (g.userData.portal) { portalParts(g, w); g.userData.w = w; return; }
+  if (roof) w = HUNG.w;
+  else if (g.userData.portal) return portalParts(g, w);
   const red = new THREE.MeshLambertMaterial({ color: 0xC3323B });
-  [-1, 1].forEach(k => { const p = new THREE.Mesh(new THREE.BoxGeometry(.8, size.h, .8), red); p.position.set(k * (w / 2 + ARCH_POST_M), size.h / 2, 0); g.add(p); });
+  if (roof) [-1, 1].forEach(k => { const p = new THREE.Mesh(new THREE.BoxGeometry(.06, HUNG.under, .06), red); p.position.set(k, size.h + HUNG.under / 2, 0); g.add(p); });
+  else [-1, 1].forEach(k => { const p = new THREE.Mesh(new THREE.BoxGeometry(.8, size.h, .8), red); p.position.set(k * (w / 2 + ARCH_POST_M), size.h / 2, 0); g.add(p); });
   // the canvas as long for its height as the banner, 128 px high -- lower where that would be over 2048 px long, a wide
   // road's checkpoint arch: held at 2048 its words were drawn a fifth wider (review, 2026-12-04)
   const aspect = (w + 3) / size.band, high = Math.round(Math.min(128, 2048 / aspect)), px = 76 * high / 128;
@@ -215,12 +219,11 @@ function archParts(g, w) {
     c.fillStyle = '#C3323B'; c.fillRect(0, 0, cw, ch); c.fillStyle = '#fff';
     c.font = archFont(px);
     // within the posts' inner faces, w + 1.2 m of the banner's w + 3: on a lane's arch its words ran on behind them
-    const fit = Math.min(1, cw * (w + 1.2) / (w + 3) / c.measureText(text).width);
+    const fit = Math.min(1, cw * (w + (roof ? 2.6 : 1.2)) / (w + 3) / c.measureText(text).width);
     c.font = archFont(Math.floor(px * fit)); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, cw / 2, ch / 2 + 4 * high / 128);
   });
   const ban = new THREE.Mesh(new THREE.BoxGeometry(w + 3, size.band, .5), [red, red, red, red, printed(new THREE.MeshBasicMaterial({ map: tex })), printed(new THREE.MeshBasicMaterial({ map: tex }))]);
   ban.position.y = size.h - .3; g.add(ban);
-  g.userData.w = w;
 }
 // A kids' map's start and finish (the maintainer's daughter, 2026-12-06): an old abandoned portal -- two pillars of worn
 // stone blocks, mossy and askew, a cracked lintel with vines, stones fallen at its feet -- its words carved in runes on
@@ -310,8 +313,8 @@ function portalRunes(text, m, h) {
 }
 // an arch at s, as wide as the road it spans there (archAt)
 function putArch(g, T, s) {
-  const o = archAt(T, s);
-  if (g.userData.w !== o.w) archParts(g, o.w);
+  const o = archAt(T, s), roof = T.route.through ? seaCrown(T, s) : 0;
+  if (g.userData.w !== o.w || g.userData.roof !== roof) { Object.assign(g.userData, { w: o.w, roof }); archParts(g, o.w); }
   g.position.set(o.x, o.y, o.z); g.rotation.y = Math.atan2(o.tx, o.tz);
 }
 function addArch(grp, T, s, text, size = ARCH) {

@@ -266,6 +266,48 @@ def test_a_ride_started_at_the_u_turn_has_its_arch_across_the_road_at_its_middle
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_start_or_a_finish_in_a_tunnel_is_a_board_under_its_crown(page: Page, live_server):
+    """The kids' portal is higher than the Sea of Monsters' tunnels: in the glass its pillars stood through the panes
+    with the words out in the sea, in the rock nobody could read them (review, 2027-01-03)."""
+    _trainer_in_its_menu(page, live_server)
+    _choose(page, "sea-of-monsters", "km", "11.5")
+    _ride_from(page)
+    found = page.evaluate(
+        """() => {
+          const T = world.T, out = [], [glass, rock] = [GLASS_ARCH, ROCK_ARCH];
+          const look = (g, where, room) => {
+            g.updateWorldMatrix(true, true);
+            const p = new THREE.Vector3(), b = new THREE.Box3(), back = g.matrixWorld.clone().invert();
+            let past = 0;
+            g.traverse(o => {
+              const at = o.geometry && o.visible && o.geometry.attributes.position;
+              for (let i = 0; at && i < at.count; i++) {
+                p.fromBufferAttribute(at, i).applyMatrix4(o.matrixWorld).applyMatrix4(back);
+                b.expandByPoint(p);
+                // the two rods it hangs by run up into the crown
+                if (room && !insideRing(room, p.x, Math.min(p.y, room[5][1] - .7))) past++;
+              }
+            });
+            out.push([where, g.visible, past, b.min.y, b.max.y]);
+          };
+          look(world.arches.both, 'glass', glass);
+          for (const [start, finish] of [[8350, 9100], [500, 11500]]) {
+            [world.S0, world.finishM] = [world.S00 + start, finish];
+            placeArches(world);
+            look(world.arches.start, start, start > 8000 && rock);
+            look(world.arches.finish, finish, finish < 10000 ? rock : glass);
+          }
+          return out;
+        }"""
+    )
+    tunnels, opened = [f for f in found if f[0] != 500], [f for f in found if f[0] == 500]
+    # a whole rider and the camera behind them go under it
+    assert all(shown and not past and low > 3.4 and high < 6.2 for _, shown, past, low, high in tunnels), found
+    # in the open the portal as ever, on its two pillars
+    assert opened[0][1] and opened[0][3] < 0.1 and opened[0][4] > 7, found
+
+
+@pytest.mark.django_db(transaction=True)
 def test_an_arch_inside_a_turn_on_the_road_stands_at_the_middle_of_the_road_as_drawn(page: Page, live_server):
     # the road going on past Kyrbaltabay's start runs straight under its turn, 3 m off its OpenStreetMap way, and an
     # arch inside the turn, at the way's middle, stood a post in the rider's lane (review, 2026-12-04). Every 2 m of
