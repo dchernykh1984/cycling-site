@@ -871,6 +871,50 @@ def test_the_history_is_fetched_over_the_parts_goes_on_in_another_and_its_number
 
 
 @pytest.mark.django_db(transaction=True)
+def test_as_the_history_comes_its_button_at_the_foot_of_progress_stays_and_nothing_typed_is_lost(
+    page: Page, live_server, member
+):
+    """(#834 review) The charts that came threw the button a screen down, and a weight typed as they came was gone."""
+    from tests.test_virtual_ride_intervals import _connected
+
+    connection = _connected(member)
+    connection.history_read_at = timezone.now()
+    connection.save()
+    years, numbers = list[Route](), list[Route]()
+    page.route("**/api/v1/training/sync/week", lambda r: r.fulfill(json={"came": 0, "already": 0, "failed": []}))
+    page.route("**/api/v1/training/sync/year/*", lambda route: years.append(route))
+    _open(page, live_server, member, "progress/")
+    go, data = page.get_by_role("button", name="Fetch the whole history"), page.locator(".training-data")
+    page.route("**/api/v1/training/progress*", lambda route: numbers.append(route))
+    go.click()
+    while not years:
+        page.wait_for_timeout(20)
+    page.get_by_role("link", name="Plan").click()  # no button there: it goes on once back at it
+    page.wait_for_url("**/training/")
+    page.unroute("**/api/v1/training/progress*")
+    page.get_by_role("link", name="Progress").click()
+    expect(go).to_be_disabled()
+    expect(data.locator("form input[type=number]")).to_be_visible()
+    page.route("**/api/v1/training/progress*", lambda route: numbers.append(route))
+    while len(years) < 2:
+        page.wait_for_timeout(20)
+    go.scroll_into_view_if_needed()
+    top = "el => Math.round(el.getBoundingClientRect().top)"
+    was, foot = go.evaluate(top), page.evaluate("document.documentElement.scrollHeight")
+    years[1].fulfill(json={"came": 3, "already": 0, "failed": [], "older": False})
+    expect(data).to_have_attribute("inert", "")
+    found = numbers[0].fetch().json()
+    found["weight"] = [{"day": "2026-11-01", "value": 70}, {"day": "2026-12-01", "value": 71}]
+    week = {"rides": 2, "hours": 3, "km": 60, "climb_m": 500, "kcal": 900, "estimate": False}
+    found["weeks"] = [{"week": f"2026-{month:02d}-02", **week} for month in range(2, 12)]
+    numbers[0].fulfill(json=found)
+    expect(go).to_be_enabled()
+    expect(data).not_to_have_attribute("inert", "")
+    assert page.evaluate("document.documentElement.scrollHeight") > foot
+    assert go.evaluate(top) == was
+
+
+@pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("late", ["what was made", "the plan with it"])
 def test_what_is_typed_in_the_editor_stays_as_an_earlier_press_is_answered(page: Page, live_server, member, late):
     """(review, 2026-12-29) "Take", then a new workout begun: the plan was drawn over the editor as the answer came."""
