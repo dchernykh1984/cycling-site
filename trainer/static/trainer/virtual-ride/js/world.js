@@ -335,7 +335,7 @@ function channelsOf(T, w, profile, drawn, gorge = false) {
           if (landOver(profile[i], i, profile) > profile[i].y + CHANNEL_ON_M) { from = Math.min(from, i - 1); to = Math.max(to, i + 1); }
         run = profile.slice(Math.max(0, from), to + 1);
       }
-      T.channels.push({ pts: run, half, brook: w.w < BROOK_M, land: run.map(landOver) });
+      T.channels.push({ pts: run, half, brook: w.w < BROOK_M || !!w.bed, land: run.map(landOver) });
     } else if (bridge || !gorge) run.forEach(p => { p.y = drawn(p.x, p.z); }); // away from its bridges a gorge's river lies as carved
     run = [];
   };
@@ -359,22 +359,27 @@ function carveRivers(T, water, pos, x0, z0, x1, z1, nx, nz, wide) {
   }
   T.rivers = new Map();
   water.forEach(w => {
-    if (w.area || !w.pts) return;
-    const profile = riverProfile(T, w, drawn);
+    if (!w.bed && (w.area || !w.pts)) return;
+    const profile = w.bed ? w.bed() : riverProfile(T, w, drawn);
     if (profile) T.rivers.set(w, profile);
   });
   // each corner of the land under a river down to its bed where the river comes nearest to it
   for (let pass = 0; pass < RIVER_CUTS; pass++) {
-    const beds = new Map();
+    const beds = [new Map(), new Map()]; // the rivers', and apart the trenches': by the nearest of both, a trench's higher bed left the land over the river beside it
     T.rivers.forEach((profile, w) => profile.forEach((p, i) => {
-      const q = profile[Math.min(i + 1, profile.length - 1)], r = profile[Math.max(i - 1, 0)], dx = q.x - r.x, dz = q.z - r.z, l = Math.hypot(dx, dz) || 1;
+      const near = beds[w.bed ? 1 : 0], q = profile[Math.min(i + 1, profile.length - 1)], r = profile[Math.max(i - 1, 0)], dx = q.x - r.x, dz = q.z - r.z, l = Math.hypot(dx, dz) || 1;
       for (let off = -w.w / 2 - RIVER_BANK_M; off <= w.w / 2 + RIVER_BANK_M + 1e-6; off += 1) corners(p.x - dz / l * off, p.z + dx / l * off).forEach(k => {
         const d = Math.hypot(pos.getX(k) - p.x, pos.getZ(k) - p.z);
-        if (!beds.has(k) || d < beds.get(k).d) beds.set(k, { d, y: p.y - RIVER_BED_M });
+        if (!near.has(k) || d < near.get(k).d) near.set(k, { d, y: p.y - RIVER_BED_M });
       });
     }));
-    beds.forEach(({ y }, k) => { const bed = keep.has(k) ? Math.max(y, keep.get(k)) : y; if (pos.getY(k) > bed) pos.setY(k, bed); });
-    T.rivers.forEach(profile => { let y = Infinity; profile.forEach(p => { y = Math.min(y, p.y, drawn(p.x, p.z) + RIVER_BED_M); p.y = y; }); });
+    beds.forEach(near => near.forEach(({ y }, k) => { const bed = keep.has(k) ? Math.max(y, keep.get(k)) : y; if (pos.getY(k) > bed) pos.setY(k, bed); }));
+    T.rivers.forEach((profile, w) => {
+      let y = Infinity;
+      if (!w.bed) { profile.forEach(p => { y = Math.min(y, p.y, drawn(p.x, p.z) + RIVER_BED_M); p.y = y; }); return; }
+      // a trench's bed stays as given: the cell still over it comes down by as much
+      profile.forEach(p => { const over = drawn(p.x, p.z) + RIVER_BED_M - p.y; if (over > 0) corners(p.x, p.z).forEach(k => { if (!keep.has(k)) pos.setY(k, pos.getY(k) - over); }); });
+    });
   }
   // the land kept for the road beside its bridge stands over it still: a channel of its own there, as a city's -- the
   // Cosmostation's and the Medeu road's rivers went under a meadow at their bridges (audit, 2026-12-24)
@@ -450,14 +455,16 @@ function buildWorld(route, seed) {
     else tmp.copy(cGrass).lerp(cDust, clamp(1 - (n.d - W) / 60, 0, 1) * .7 + nz2 * .3);
     cols[i * 3] = tmp.r; cols[i * 3 + 1] = tmp.g; cols[i * 3 + 2] = tmp.b;
   }
-  const water = route.water && wholeRivers(route.water), pads = lms.map(lm => PADS[lm.type] && PADS[lm.type](lm, T)).filter(Boolean);
+  const water = route.water && wholeRivers(route.water), sunk = lms.map(lm => PADS[lm.type] && PADS[lm.type](lm, T)).filter(Boolean), pads = sunk.filter(p => !p.bed);
+  // what lies in a trench of its own, cut as a river's bed is (objects/pipe.js): a sight told on both ways once
+  T.trenches = sunk.filter((p, i) => p.bed && sunk.findIndex(o => o.of === p.of) === i);
   // the land under the road, the sights and the water let down: the grid's, then a fine land's by the road (js/land.js)
   const settle = (at, mx, mz) => {
     sinkUnderRoad(T, at, x0, z0, x1, z1, mx, mz, gorge || steppe ? 2.5 : 5); // and under a dual one's other half
     sinkUnderOnward(T.onwardLines, at, x0, z0, x1, z1, mx, mz, gorge || steppe ? 2.5 : 5);
     pads.forEach(pad => sinkUnderPad(at, x0, z0, x1, z1, mx, mz, pad));
     turningCircles(T, route).forEach(c => sinkUnderPad(at, x0, z0, x1, z1, mx, mz, { ring: c.ring, margin: 1, y: c.y - .1 }));
-    if (gorge && water) carveRivers(T, water, at, x0, z0, x1, z1, mx, mz, W + 2 * 2.5);
+    if (gorge && water) carveRivers(T, water.concat(T.trenches), at, x0, z0, x1, z1, mx, mz, W + 2 * 2.5);
   };
   settle(pos, nx, nz);
   const fine = route.fine ? fineGrid(T, pos, x0, z0, x1, z1, nx, nz, shape) : null;
@@ -871,10 +878,10 @@ function buildWorld(route, seed) {
 // fine land TREES_A_M to a metre of it, up to LONG_TREES --, those within NEAR_TREES_M of the route first, up to
 // NEAR_SHARE of them.
 const FIRS_FROM_M = 1500, TREES_TO_M = 2700, OWN_TREES = 25000, LONG_TREES = 40000, TREES_A_M = .9, NEAR_TREES_M = 150, NEAR_SHARE = .6;
-// In a river, 2 m either side of it, or in a lake: no tree or house stands there -- a wood drawn round a valley takes
+// In a river or a pipe's trench, 2 m either side of it, or in a lake: no tree or house stands there -- a wood drawn round a valley takes
 // in its river (the Cosmostation's spruces up to the Alpen Rose), and Medeu's spruces at random stood in its river
 function wetAt(T) {
-  const water = T.route.water || [], rivers = roadsNear(T, water.filter(w => w.pts));
+  const water = T.route.water || [], rivers = roadsNear(T, water.filter(w => w.pts).concat(T.trenches || []));
   const lakes = water.filter(w => w.area).map(w => w.area.map(p => proj(p[0], p[1], T.origin)).map(q => [q.x, q.z]));
   return (x, z) => rivers(x, z, 2) || lakes.some(ring => insideRing(ring, x, z));
 }
@@ -990,7 +997,7 @@ function mouthsOf(T, roads) {
 }
 function addFills(grp, T, W, ground, kept, onOnward, scenery) {
   const { edge: edgeAt, shelf, lift, room, palette, onward, circles, side: sideWide, mouths, parts } = scenery;
-  const P = [], I = [], C = [], o = {}, bridges = (T.route.bridges || []).map(([a, b]) => [T.ptS[a] - BRIDGE_END_M, T.ptS[b] + BRIDGE_END_M]).concat(T.hump ? T.hump.spans : []);
+  const P = [], I = [], C = [], o = {}, bridges = (T.route.bridges || []).map(([a, b]) => [T.ptS[a] - BRIDGE_END_M, T.ptS[b] + BRIDGE_END_M]).concat(T.hump ? T.hump.spans : [], T.trenches.length ? overCuts(T) : []);
   // on a road going on past a turn, as its band lies: across from its line, never round its first point -- taken as a
   // disc there, the road going on from Granfondo's far U-turn took the bank under the median island's tip behind it
   const onwardNear = (x, z, more = 0) => (T.onwardLines || []).some(({ r, q, box }) => { // more: metres past its edge
