@@ -1051,6 +1051,57 @@ def test_a_lay_by_lies_level_with_its_road_and_nothing_comes_up_through_it(page:
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_viewpoint_over_the_lake_lies_level_with_its_road_and_clear_of_it(page: Page, live_server):
+    # the viewpoint over the Big Almaty Lake stood crooked on its bank (issue #809): its slab is level with the road
+    # where the path down begins, the floors of what stands there lie over the land under them, none of it on the road
+    faults, parts = _cosmostation(
+        page,
+        live_server,
+        """
+        const lm = world.lms.find(l => l.type === 'viewpoint'), faults = [], parts = {}, v = new THREE.Vector3();
+        const G = kids.find(o => o.isGroup && o.position.x === lm.x && o.position.z === lm.z);
+        const ground = kids.find(m => m.name === 'land').userData.ground;
+        const say = (...words) => faults.push(words.join(' '));
+        // how far past the asphalt and its lay-by
+        const past = (x, z) => {
+          const s = T.D[firstPassAt(T, x, z)]; return routeGap(T, x, z) - halfAt(T, s) - laybyAt(T, s, -1);
+        };
+        scenery.updateMatrixWorld(true);
+        const corners = (m, fn) => {
+          const at = m.geometry.attributes.position;
+          for (let k = 0; k < at.count; k++) fn(v.fromBufferAttribute(at, k).applyMatrix4(m.matrixWorld));
+        };
+        for (const m of G.children) {
+          const name = m.name || 'nameless'; parts[name] = (parts[name] || 0) + 1;
+          if (name === 'slab') {
+            const box = new THREE.Box3().setFromObject(m);
+            corners(m, ({ x, y, z }) => {
+              if (past(x, z) < -.1) say('the slab on the road by', -past(x, z));
+              const over = y - routeAcross(T, x, z).y - ROAD_LIFT_M;
+              if (y > box.max.y - .5 && Math.abs(over) > .1) say('the slab off its level by', over);
+            });
+          } else if (name === 'grounds') {
+            corners(m, ({ x, y, z }) => {
+              if (y < ground(x, z)) say('the path in the land by', ground(x, z) - y);
+              if (past(x, z) < 0) say('the path on the road by', -past(x, z));
+            });
+          } else if (m.userData.stands) {
+            const box = new THREE.Box3().setFromObject(m), w = box.max.x - box.min.x, d = box.max.z - box.min.z;
+            for (let i = .1; i < 1; i += .2) for (let j = .1; j < 1; j += .2) {
+              const x = box.min.x + w * i, z = box.min.z + d * j, deep = ground(x, z) - m.position.y;
+              if (past(x, z) < .1) say(name, 'on the road by', -past(x, z));
+              if (deep > .15) say(name, 'in the land by', deep);
+            }
+          }
+        }
+        return [faults, parts];
+        """,
+    )
+    assert not faults, faults
+    assert parts == {"slab": 1, "grounds": 1, "handrail": 1, "gazebo": 3, "footing": 1, "bin": 3}, parts
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_mountain_road_s_boards_are_red_and_its_beams_are_left_to_its_edges(page: Page, live_server):
     # above Big Almaty Lake the barrier stands where the maintainer's film has it, not wherever the land falls away; the
     # chevrons are white on red, black on yellow though that film shows them (the maintainer, 2026-12-28)
