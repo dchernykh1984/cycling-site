@@ -924,6 +924,8 @@ class MapsTests(SimpleTestCase):
         # what turned off it there still does: a track was left 7 m short of the asphalt, its end a raw block (review)
         turnings = [(43.124327, 76.907764), (43.118349, 76.911247), (43.11654, 76.91243), (43.11516, 76.913332)]
         turnings += [(43.114646, 76.913709), (43.083192, 76.974253), (43.056586, 76.979187), (43.0562, 76.966882)]
+        # and three that ended 10 to 13 m beside the asphalt they join (#802)
+        turnings += [(43.084766, 76.971778), (43.094709, 76.953432), (43.141009, 76.902403)]
         ends = [p for road in route["roads"] for p in (road["pts"][0], road["pts"][-1])]
         for lat, lon in turnings:
             with self.subTest(turning=(lat, lon)):
