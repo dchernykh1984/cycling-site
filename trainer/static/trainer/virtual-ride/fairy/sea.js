@@ -174,22 +174,23 @@ function seaRock(fair, grp, p) {
     // the road and its shoulders darker in there, as its walls are
     const floor = seaRange(ss[a], ss[b], ROCK_STEP_M).map(s => [-4.9, -2, 2, 4.9].map(u => at(s, u, ROAD_LIFT_M + .03))), us = [-4.9, -2, 2, 4.9], sf = seaRange(ss[a], ss[b], ROCK_STEP_M);
     dark.skin(floor, (i, j) => rockLight(p, sf[i], us[j], 0, windows).map(l => Math.min(1, .3 + l * .8)));
+    const stones = fairyKit(); // the lamps' light painted on them, as on its walls: as lights (seaKit's glow) they burnt by night in the app (review)
     const things = seaKit(k => {
       // a frame of hewn stones round each window
-      windows.filter((w, n) => n % 2 === 0 && w.i >= a && w.i < b).forEach(({ i, j }) => k.glow(() => {
-        const edge = (i0, j0, i1, j1, c) => k.bar(inner[i0][j0], inner[i1][j1], .5, .42, c);
+      windows.filter((w, n) => n % 2 === 0 && w.i >= a && w.i < b).forEach(({ i, j }) => {
+        const edge = (i0, j0, i1, j1, c) => stones.bar(inner[i0][j0], inner[i1][j1], .5, .42, c);
         [j, j + 1].forEach(n => [0, 1].forEach(d => edge(i + d, n, i + d + 1, n, d === n % 2 ? 0xa3957f : 0x8f826e))); [0, 2].forEach(d => edge(i + d, j, i + d, j + 1, 0x978a75));
-      }));
+      });
       for (const s of rockLamps(p)) if (s >= ss[a] && s < ss[b]) { const [x, y, z] = at(s, 0, 5.15); k.glow(() => { k.ball(.24, 0xffe7ac, x, y, z, 1, 1.25, 1, 7); k.cone(.34, .22, 0x4a3b2c, x, y + .28, z, 7); k.bar([x, y + .4, z], [x, y + 1, z], .05, .05, 0x3a3029); }); }
       for (let i = a + 1; i < b; i++) {
         const q = rough(i, 7, 5), side = rough(i, 8, 5) < .5 ? -1 : 1, s = ss[i] + q;
         if (i % 3 === 0 && !windows.some(w => w.side === side && Math.abs(w.s - s) < 5)) { const c = [0x7cf0ff, 0xc08aff, 0x9affb0, 0xff9ae0][Math.floor(q * 4)], o = sampleAt(T, s, {}); k.glow(() => [[0, 1.3, .2, 0], [.35, .8, .15, .5], [-.3, .9, .15, -.45]].forEach(([d, h, r, l]) => k.cone(r, h, c, o.x + o.rx * side * 4.72 + o.tx * d, o.y - .05, o.z + o.rz * side * 4.72 + o.tz * d, 5, l, side * .25))); }
         k.glow(() => { for (let n = 0; n < 4; n++) { const j = 3 + Math.floor(rough(i, n, 6) * 5), f = rough(i, n, 7), A = inner[i][j], B = inner[i + 1][Math.min(J - 1, j + 1)]; k.ball(.05, n % 2 ? 0xb8ff9a : 0x8affe8, A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f - .08, A[2] + (B[2] - A[2]) * f, 1, 1, 1, 3); } }); // glow-worms
-        if (q > .45) { const j = 4 + Math.floor(q * 3), [x, y, z] = inner[i][j], l = rockLight(p, ss[i], ROCK_ARCH[j][0], 4.6, windows), c = new THREE.Color().setRGB(...shade(tone(i, 2), l)).getHex(); k.glow(() => k.cone(.18 + q * .12, .5 + q * .9, c, x, y + .1, z, 5, Math.PI)); }
+        if (q > .45) { const j = 4 + Math.floor(q * 3), [x, y, z] = inner[i][j], l = rockLight(p, ss[i], ROCK_ARCH[j][0], 4.6, windows), c = new THREE.Color().setRGB(...shade(tone(i, 2), l)).getHex(); stones.cone(.18 + q * .12, .5 + q * .9, c, x, y + .1, z, 5, Math.PI); }
       }
     }, mats);
     seaPiece(fair, grp, 'rockTunnel', 2200, [[rock.geometry(), mats.lit]]);
-    seaPiece(fair, grp, 'rockInside', 400, [[lit.geometry(), mats.glow], ...things, [dark.geometry(), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.MultiplyBlending, premultipliedAlpha: true, fog: false })]]);
+    seaPiece(fair, grp, 'rockInside', 400, [[fairyMerge([lit.geometry(), ...stones.parts[''].lit]), mats.glow], ...things, [dark.geometry(), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.MultiplyBlending, premultipliedAlpha: true, fog: false })]]);
   }
   // the mouths: a ring of hewn stones round each, a timber frame within, a lantern at either side
   [[p.from, 1], [p.to, -1]].forEach(([s, way]) => seaPiece(fair, grp, 'rockTunnel', 900, seaKit(k => {

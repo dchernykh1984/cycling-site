@@ -456,6 +456,25 @@ def test_the_rock_over_a_tunnel_stands_in_the_land(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_stones_painted_in_the_rock_s_tunnels_are_no_lights(page: Page, live_server):
+    """Its windows' frames and its stalactites were laid among its lights, the lamps' light being painted on them: by
+    night the app drew them white, brighter than the lamps (#814)."""
+    _page(page, live_server)
+    lights, stone = page.evaluate("""() => {
+      const { mats } = buildWorld(ROUTES.find(x => x.id === 'sea-of-monsters'), 5).fair, seen = [new Set(), new Set()];
+      scenery.traverse(o => {
+        if (o.name !== 'rockInside' || ![mats.light, mats.glow].includes(o.material)) return;
+        const C = o.geometry.attributes.color;
+        for (let i = 0; i < C.count; i++) {
+          seen[o.material === mats.light ? 0 : 1].add(new THREE.Color().fromBufferAttribute(C, i).getHex());
+        }
+      });
+      return seen.map(c => [c.size, c.has(0x978a75)]);
+    }""")
+    assert 3 < lights[0] < 12 and not lights[1] and stone[1], [lights, stone]  # lamps, crystals and glow-worms
+
+
+@pytest.mark.django_db(transaction=True)
 def test_one_on_its_feet_stands_on_the_land_and_off_the_road(page: Page, live_server):
     """By the Sea of Monsters goats stood on the next leg of the serpentine's road, and gulls and ravens up to two
     metres over the sand, the walking ones at their flight's 6.5 m/s (#814)."""
