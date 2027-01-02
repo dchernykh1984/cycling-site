@@ -30,7 +30,7 @@ function markedRoad(T, route) {
              lean: so many metres back for one up (CUT_LEAN), an earth bank's more than a rock's
      blocks  concrete blocks end to end: c its colour, or two, a block's middle and its ends, white or yellow and black
      wall    h metres high -- "rim": up to a cutting's --, thick (.3): c; of: "stone" of rough stones, "ashlar" of blocks in
-             rows, "tyres" of tyres piled up, "mural" painted all along, c its colours, the ground's first; cap: so many metres of its top standing out a little; taper: rising from nothing over so many metres at its
+             rows, "plaster" a village yard's, "tyres" of tyres piled up, "mural" painted all along, c its colours, the ground's first; cap: so many metres of its top standing out a little; taper: rising from nothing over so many metres at its
              ends; level: its top even, h over the highest ground under it, and its foot deeper, as a spillway's step
      fence   h metres high: c, colours it changes between; of: "sheet" of ribbed steel, "mesh", "bars", "boards";
              bend: its top half metre leaning so many metres in over the road, as a racetrack's
@@ -175,7 +175,9 @@ function edgeFence(bins, T, e, runs) {
 function edgeWall(bins, T, e, runs) {
   const hedge = e.k === 'hedge', mural = e.of === 'mural', thick = (e.thick || (hedge ? 1 : .3)) / 2, h = e.h || 1, colour = new THREE.Color(mural ? 0xffffff : e.c), c = new THREE.Color();
   // a hedge's top is uneven, a wall's level; either a little lighter and darker along it
-  const face = WALL_FACES[e.of], bin = edgeBin(bins, (hedge ? 'hedge' : 'wall') + (face ? ' ' + e.of : '') + (mural ? ' ' + e.c.join() : ''), () => edgeMat(face ? face(e.c) : null, { flatShading: !hedge })), tile = face ? FACE_M : 1; // a wall's top meets its face at an edge
+  const face = WALL_FACES[e.of || (hedge ? 'leaves' : '')], bin = edgeBin(bins, (hedge ? 'hedge' : 'wall') + (face && e.of ? ' ' + e.of : '') + (mural ? ' ' + e.c.join() : ''), () => {
+    const mat = edgeMat(face ? face(e.c) : null, { flatShading: !hedge }); return e.of === 'plaster' ? bounced(mat, HOME_BOUNCE) : mat;
+  }), tile = face ? FACE_M : 1; // a wall's top meets its face at an edge
   if (e.skip) runs = runs.flatMap(run => run.slice(1).flatMap((q, i) => (i % (e.skip + 1) ? [] : [[run[i], q]])));
   const uneven = p => c.copy(colour).multiplyScalar(.9 + .2 * vnoise(p.x * .35, p.z * .35));
   const rise = (p, run) => e.h === 'rim' ? Math.max(0, (cutGround(T, p.s) ?? p.y) + 1 - p.y) : e.taper ? h * smooth(Math.min(p.s - run[0].s, run[run.length - 1].s - p.s) / e.taper) : e.level ? h + Math.max(...run.map(q => q.y)) - p.y : h;
@@ -231,6 +233,12 @@ const FACE_M = 3, WALL_FACES = {
     g.globalAlpha = 1;
   }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; },
   // smooth and of one colour a bed read as a yellow pipe along Dulati Street (review, 2026-12-27)
+  plaster: () => null, // smooth and pale, lit in its own shade by the bright ground as a village's houses are (js/homes.js)
+  // a hedge's, clipped: the lighter leaves over the darker
+  leaves: () => greys(256, 256, (g, w, h) => {
+    const r = rng(59); g.fillStyle = '#6a6a6a'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 7000; i++) { const v = 100 + i / 7000 * 130 + r() * 25 | 0, q = 2 + r() * 4; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(r() * (w - q), r() * (h - q), q, q * .7); }
+  }),
   flowers: () => greys(256, 256, (g, w, h) => {
     const r = rng(41); g.fillStyle = '#5c7a44'; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 1500; i++) { const v = 175 + r() * 80 | 0, q = 3 + r() * 4; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(r() * (w - q), r() * (h - q), q, q * .8); }
@@ -702,6 +710,8 @@ function farShape(g) {
   s.scale(1, .588 * (1 + foot), 1); s.translate(0, .5 - foot / 2, 0); return s; // its corners stand .85 of its radius up
 }
 let growMat = null;
+const growShapes = {}; // each made once, for every cell and every world
+const growShape = (k, far) => growShapes[far ? k + ' far' : k] ||= far ? farShape(GROWS[k]) : GROW_SHAPES[GROWS[k].shape]();
 // the trees of these kinds in a list of { x, y, z, k, s, c: a colour of its own, rot }: a mesh a kind, and their trunks
 function addGrown(grp, list) {
   const kinds = new Map(), M = new THREE.Matrix4(), P = new THREE.Vector3(), S = new THREE.Vector3(), Q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
@@ -710,18 +720,18 @@ function addGrown(grp, list) {
   growMat = growMat || new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
   const place = (im, all, name) => { im.name = name; im.computeBoundingSphere(); grp.add(im); return im; };
   kinds.forEach(all => {
-    const k = all[0].k, g = GROWS[k], im = new THREE.InstancedMesh(bare(all[0]) ? farShape(g) : GROW_SHAPES[g.shape](), growMat, all.length);
+    const k = all[0].k, g = GROWS[k], far = !!bare(all[0]), im = new THREE.InstancedMesh(growShape(k, far), growMat, all.length);
     all.forEach((t, i) => {
       im.setMatrixAt(i, M.compose(P.set(t.x, t.y + g.foot * t.s, t.z), Q.setFromAxisAngle(up, t.rot ?? hash2(t.x, t.z) * 6.283), S.set(g.across * t.s, g.up * t.s, g.across * t.s)));
       im.setColorAt(i, c.set(t.c || g.c).multiplyScalar(.86 + .28 * hash2(t.z, t.x)));
     });
-    place(im, all, 'grown').userData.grows = k;
+    Object.assign(place(im, all, 'grown').userData, { grows: k, far });
   });
   const stems = list.filter(t => GROWS[t.k] && GROWS[t.k].trunk && !t.far); if (!stems.length) return;
   const stem = new THREE.CylinderGeometry(.14, .22, 1, 5, 1, true); stem.translate(0, .5, 0);
   const im = new THREE.InstancedMesh(stem, new THREE.MeshLambertMaterial({ color: 0x6b5b4a }), stems.length);
   stems.forEach((t, i) => im.setMatrixAt(i, M.makeScale(t.s, GROWS[t.k].trunk * t.s, t.s).setPosition(t.x, t.y, t.z)));
-  place(im, stems, 'stems');
+  place(im, stems, 'stems').userData.small = true;
 }
 /* "plants": [{ from, to, side, grow: [[kind, how many to 100 m of a side, nearest and farthest metres off the road's edge, times
    its size, in a row, its colour], ...] }, ...]: what stands along a stretch of the road, on one side of it or (no side) on
@@ -806,11 +816,12 @@ function offShoulders(T, trees, ground, noTree) {
   }));
   for (let j = trees.length; j--;) if (gone.has(trees[j])) trees.splice(j, 1);
 }
-/* "groves": [{ k, pts, rows, each, way, c, s }, ...]: an orchard or a vineyard planted in rows: its ring, metres between its rows and
-   between two trees of one, its rows' bearing; "lone": [[lat, lon, kind, size, colour], ...]: trees and rocks standing alone where
+/* "groves": [{ k, pts, rows, each, way, c, s, ground, wild }, ...]: an orchard or a vineyard planted in rows: its ring, metres between its rows and
+   between two trees of one, its rows' bearing; "wild": true: a wood or a scrub, as thick and in no rows; "lone": [[lat, lon, kind, size, colour], ...]: trees and rocks standing alone where
    they do, by a sight and on its paving too: a sight's own room kept 22 of Medeu's by the rink undrawn (2026-12-28); on a
-   street, in a house or in the water none */
-const GROVE_REACH_M = 700, GROVE_MOST = 900;
+   street, in a house or in the water none. ground: its ground's colour (js/land.js groundPatches). Past GROVE_DEEP_M from the road, behind
+   its first rows, one tree stands for four and is GROVE_DEEP_SIZE times as big: a plain of orchards has a hundred thousand */
+const GROVE_REACH_M = 700, GROVE_MOST = 900, GROVE_DEEP_M = 60, GROVE_DEEP_SIZE = 1.5;
 function plantGroves(T, route, tooClose, barred, ground, trees) {
   (route.lone || []).forEach(([lat, lon, k, s = 1, c]) => {
     const q = proj(lat, lon, T.origin); if (inRoad(T, q.x, q.z) < -.5 && !barred(q.x, q.z)) trees.push({ x: q.x, z: q.z, y: ground(q.x, q.z) - ROOT_M, k, s, c });
@@ -818,12 +829,13 @@ function plantGroves(T, route, tooClose, barred, ground, trees) {
   (route.groves || []).forEach(v => {
     const ring = v.pts.map(p => { const q = proj(p[0], p[1], T.origin); return [q.x, q.z]; }), a = (v.way || 0) * Math.PI / 180, ux = Math.sin(a), uz = -Math.cos(a);
     const along = ring.map(p => p[0] * ux + p[1] * uz), across = ring.map(p => p[0] * -uz + p[1] * ux), rows = v.rows || 6, each = v.k === 'vine' ? VINE_M : v.each || 6, at = [];
-    for (let r = Math.min(...across) + rows / 2; r < Math.max(...across); r += rows) for (let s = Math.min(...along) + each / 2; s < Math.max(...along); s += each) {
-      const x = s * ux - r * uz, z = s * uz + r * ux;
-      if (insideRing(ring, x, z)) { const d = routeGap(T, x, z); if (d < GROVE_REACH_M) at.push([d, x, z]); }
+    for (let r = Math.min(...across) + rows / 2, i = 0; r < Math.max(...across); r += rows, i++) for (let s = Math.min(...along) + each / 2, j = 0; s < Math.max(...along); s += each, j++) {
+      const off = v.wild ? each * (hash2(s, r) - .5) : 0, aside = v.wild ? rows * (hash2(r, s) - .5) : 0;
+      const x = (s + off) * ux - (r + aside) * uz, z = (s + off) * uz + (r + aside) * ux;
+      if (insideRing(ring, x, z)) { const d = routeGap(T, x, z), deep = v.k !== 'vine' && d > GROVE_DEEP_M; if (d < GROVE_REACH_M && !(deep && (i % 2 || j % 2))) at.push([d, x, z, deep ? GROVE_DEEP_SIZE : 1]); }
     }
-    at.sort((p, q) => p[0] - q[0]).slice(0, GROVE_MOST).forEach(([, x, z]) => {
-      if (!tooClose(x, z, T.route.width / 2 + 3)) trees.push({ x, z, y: ground(x, z) - (v.k === 'vine' ? .1 : ROOT_M), k: v.k, s: (v.s || 1) * (.88 + .24 * hash2(x, z)), c: v.c, rot: v.k === 'vine' ? Math.atan2(ux, uz) : undefined });
+    at.sort((p, q) => p[0] - q[0]).slice(0, GROVE_MOST).forEach(([d, x, z, big]) => {
+      if (!tooClose(x, z, T.route.width / 2 + 3)) trees.push({ x, z, y: ground(x, z) - (v.k === 'vine' ? .1 : ROOT_M), k: v.k, s: (v.s || 1) * big * (.88 + .24 * hash2(x, z)), c: v.c, rot: v.k === 'vine' ? Math.atan2(ux, uz) : undefined, far: d > FAR_TREE_M });
     });
   });
 }
@@ -835,9 +847,11 @@ const lies = (t, ground) => t.k !== 'rock' || Math.hypot(ground(t.x + 1, t.z) - 
 
 /* ---------------- A long route's scenery in cells ---------------- */
 // A route of 87 km has its trees in cells CELL_M across, each drawn only while it is in view and within CELL_SEEN_M of the
-// camera: all of them in one mesh were drawn wherever the rider looked. What has no trunk -- a bush, a vine, a rock -- is
-// lost to the eye sooner, LOW_SEEN_M off
-const CELL_M = 1500, CELL_SEEN_M = 4500, LOW_SEEN_M = 900, CELL_EVERY_MS = 500;
+// camera: all of them in one mesh were drawn wherever the rider looked. What has no trunk -- a bush, a vine, a rock -- is lost to
+// the eye sooner, LOW_SEEN_M off, and whatever preset draws it ("wide", the desktop app's) so are a trunk and what is small on a
+// village's houses (js/homes.js): from there on a tree is one lump, as those far from the road are; and an orchard's, lower than
+// LOW_TREE_M, is not seen past CELL_SEEN_M
+const CELL_M = 1500, CELL_SEEN_M = 4500, LOW_SEEN_M = 900, LOW_TREE_M = 5, CELL_EVERY_MS = 500;
 function inCells(grp, list, add) {
   const cells = new Map();
   list.forEach(t => { const k = Math.floor(t.x / CELL_M) + ',' + Math.floor(t.z / CELL_M); (cells.get(k) || cells.set(k, []).get(k)).push(t); });
@@ -856,6 +870,11 @@ function showCells(now) {
     if (o.name !== 'cell') return;
     const d = Math.hypot(o.userData.at[0] - p.x, o.userData.at[1] - p.z) - CELL_M * .7;
     o.visible = d < CELL_SEEN_M * wide;
-    if (o.visible) o.children.forEach(m => { const g = GROWS[m.userData.grows]; if (g && !g.trunk) m.visible = d < LOW_SEEN_M * wide; });
+    if (o.visible) o.children.forEach(m => {
+      const g = GROWS[m.userData.grows], near = d < LOW_SEEN_M;
+      if (!g) { if (m.userData.small) m.visible = near; return; }
+      if (!g.trunk) m.visible = d < LOW_SEEN_M * wide;
+      else { m.geometry = growShape(m.userData.grows, m.userData.far || !near); m.visible = g.foot + g.up > LOW_TREE_M || d < CELL_SEEN_M; }
+    });
   });
 }

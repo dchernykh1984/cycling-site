@@ -10,7 +10,7 @@ function prepOSM(arr, colours, roofs, kinds) {
     if (ring.length < 3) return;
     let cx = 0, cz = 0; ring.forEach(p => { cx += p[0]; cz += p[1]; }); cx /= ring.length; cz /= ring.length;
     let r = 0; ring.forEach(p => { r = Math.max(r, Math.hypot(p[0] - cx, p[1] - cz)); });
-    const b = { ring, h: clamp(h, 2.5, 320), cx, cz, r, c: colours && colours[ai] ? parseInt(colours[ai].slice(1), 16) : null, roof: roofs && roofs[ai] || null, hall: !!kinds && kinds[ai] === 'hall' }; list.push(b);
+    const b = { ring, h: clamp(h, 2.5, 320), cx, cz, r, c: colours && colours[ai] ? parseInt(colours[ai].slice(1), 16) : null, roof: roofs && roofs[ai] || null, kind: kinds && kinds[ai] || null }; list.push(b);
     const k = Math.floor(cx / cell) + ',' + Math.floor(cz / cell); (g.get(k) || g.set(k, []).get(k)).push(b);
   });
   return {
@@ -44,6 +44,9 @@ function routeBuildings(route, T) {
 // It rises ROOF_RISE_M at the most, a wide shed's the flatter: as steep as a house's, one 40 m across stood by the
 // Eastern Bypass as a grey pyramid over its 3 m walls (2026-12-26). b.h is the walls' height
 const ROOF_RISE_M = 3.5, ROOF_PITCH = .48, ROOF_LIFT_M = .03, ROOF_EAVES_M = .45, ROOF_FILL = .72, HIP_UNDER = 1.35;
+// each wall's way out of a ring of corners, way 1 or -1 by the way round they are told, and the ring m metres out over them
+const wallsOut = (ring, way) => ring.map((p, i) => { const q = ring[(i + 1) % ring.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [(q[1] - p[1]) / L * way, (p[0] - q[0]) / L * way]; });
+const grownBy = (ring, out, m) => ring.map((p, i) => { const a = out[(i || ring.length) - 1], b = out[i], f = m / Math.max(.3, 1 + a[0] * b[0] + a[1] * b[1]); return [p[0] + (a[0] + b[0]) * f, p[1] + (a[1] + b[1]) * f]; });
 function boxRound(ring) {
   let best = null;
   ring.forEach((p, i) => {
@@ -68,8 +71,7 @@ function pitchedRoof(ring, area, top, push) {
   const between = (p, q, f) => [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f], cross = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
   const foot = ring.map(p => [(p[0] - cx) * U[0] + (p[1] - cz) * U[1], (p[0] - cx) * V[0] + (p[1] - cz) * V[1]]).filter((p, i, a) => { const q = a[(i + 1) % a.length]; return Math.hypot(q[0] - p[0], q[1] - p[1]) > .05; });
   const next = (a, i) => a[(i + 1) % a.length], way = foot.reduce((a, p, i) => a + p[0] * next(foot, i)[1] - next(foot, i)[0] * p[1], 0) > 0 ? 1 : -1;
-  const out = foot.map((p, i) => { const q = next(foot, i), L = Math.hypot(q[0] - p[0], q[1] - p[1]); return [(q[1] - p[1]) / L * way, (p[0] - q[0]) / L * way]; }); // each wall's way out
-  const eaves = foot.map((p, i) => { const a = out[(i || foot.length) - 1], b = out[i], f = ROOF_EAVES_M / Math.max(.3, 1 + a[0] * b[0] + a[1] * b[1]); return [p[0] + (a[0] + b[0]) * f, p[1] + (a[1] + b[1]) * f]; });
+  const out = wallsOut(foot, way), eaves = grownBy(foot, out, ROOF_EAVES_M);
   slopes.forEach(f => { // the part of the eaves' outline where this slope is the lowest
     const part = slopes.reduce((ps, g) => g === f ? ps : ps.flatMap((p, i) => {
       const q = next(ps, i), a = on(g, p) - on(f, p), b = on(g, q) - on(f, q);
@@ -136,10 +138,10 @@ function addOSMBuildings(grp, T, lms, osmB, ground) {
     return Array.from({ length: n }, (_, k) => at(k)).some(([x, z], k) => onPaved(x, z) && !(k && roofed(x, z)));
   });
   const pal = [0xd8cfbf, 0xc9c2b5, 0xe2dccd, 0xb9b5ad, 0xd6c4a8, 0xc7cdd1, 0xe8e3d8, 0xb7a993, 0xcfc1a9], glass = 0x7f97ab;
-  const P = [], N = [], C = [], c = new THREE.Color(), roofs = { P: [], N: [], C: [] }, told = new Set(); let kept = 0; // told: the first points of the houses with a colour of their own (desktop/page/windows.js)
+  const P = [], N = [], C = [], c = new THREE.Color(), roofs = laidBin(), told = new Set(); let kept = 0; // told: the first points of the houses with a colour of their own (desktop/page/windows.js)
   // a warehouse's or a works' hall ("kind": "hall", js/maps.js) stands in a mesh of its own, its walls of sheets, with no window
   // in them: an industrial zone's stood as blocks of flats, balconies and all (Industrialka, 2026-12-27)
-  const halls = { P: [], N: [], C: [], U: [] }; let hall = false;
+  const halls = laidBin(), homes = []; let hall = false; // homes: a village's houses and greenhouses (js/homes.js)
   const push = (x, y, z, nx, ny, nz, u = 0, up = 1) => {
     if (hall) { halls.P.push(x, y, z); halls.N.push(nx, ny, nz); halls.C.push(c.r, c.g, c.b); halls.U.push(u / HALL_PIECE_M, up); return; }
     P.push(x, y, z); N.push(nx, ny, nz); C.push(c.r, c.g, c.b);
@@ -147,12 +149,14 @@ function addOSMBuildings(grp, T, lms, osmB, ground) {
   osmB.list.forEach(b => {
     if (lms.some(l => !HOUSES_STAY.includes(l.type) && Math.hypot(l.x - b.cx, l.z - b.cz) < l.r + b.r * .5)) return;   // на месте наших достопримечательностей
     if (onWay(b)) return; // ничего на проезжей части и тротуаре
-    const mid = ground ? ground(b.cx, b.cz) : terrainH(T, b.cx, b.cz), top = mid + b.h;
-    const base = Math.min(mid, ground ? footOf(b.ring, ground) : mid) - 1.5; // where the drawn land dips under it
     let area = 0; const R0 = b.ring; for (let i = 0; i < R0.length; i++) { const p = R0[i], q = R0[(i + 1) % R0.length]; area += p[0] * q[1] - q[0] * p[1]; }
     const R = area > 0 ? R0.slice().reverse() : R0; // обход, при котором нормали стен смотрят наружу
+    kept++;
+    if (b.kind === 'home' || b.kind === 'greenhouse') { homes.push({ ...b, ring: R, area: Math.abs(area) / 2, x: b.cx, z: b.cz }); return; }
+    const mid = ground ? ground(b.cx, b.cz) : terrainH(T, b.cx, b.cz), top = mid + b.h;
+    const base = Math.min(mid, ground ? footOf(b.ring, ground) : mid) - 1.5; // where the drawn land dips under it
     // by its place, not its number in the list: one house looks the same on every route that passes it (the maintainer, 2026-12-26)
-    hall = b.hall; if (b.c != null && !hall) told.add(P.length / 3);
+    hall = b.kind === 'hall'; if (b.c != null && !hall) told.add(P.length / 3);
     c.setHex(b.c != null ? b.c : b.h > 45 ? glass : pal[Math.floor(hash2(Math.round(b.cx), Math.round(b.cz)) * pal.length)]);
     for (let i = 0; i < R.length; i++) {
       const p = R[i], q = R[(i + 1) % R.length], ex = q[0] - p[0], ez = q[1] - p[1], L = Math.hypot(ex, ez) || 1, nx = -ez / L, nz = ex / L;
@@ -167,20 +171,14 @@ function addOSMBuildings(grp, T, lms, osmB, ground) {
       if ((B[1] - A[1]) * (D[0] - A[0]) - (B[0] - A[0]) * (D[1] - A[1]) < 0) { const tmp = b2; b2 = d; d = tmp; }
       [a, b2, d].forEach(k => push(R[k][0], top, R[k][1], 0, 1, 0));
     });
-    kept++;
   });
+  if (homes.length) { const looks = homeLooks(); inCells(grp, homes, (cell, list) => addHomes(cell, T, list, ground, looks, onPaved)); }
   if (P.length) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
     g.computeBoundingSphere(); const houses = new THREE.Mesh(g, osmMat); houses.userData.told = told; grp.add(houses);
   }
-  if (halls.P.length) {
-    const hg = new THREE.BufferGeometry(); [['position', 'P', 3], ['normal', 'N', 3], ['color', 'C', 3], ['uv', 'U', 2]].forEach(([k, of, n]) => hg.setAttribute(k, new THREE.Float32BufferAttribute(halls[of], n)));
-    const m = new THREE.Mesh(hg, new THREE.MeshLambertMaterial({ vertexColors: true, map: hallSheets() })); m.name = 'halls'; grp.add(m);
-  }
-  if (roofs.P.length) {
-    const rg2 = new THREE.BufferGeometry(); ['position', 'normal', 'color'].forEach((k, i) => rg2.setAttribute(k, new THREE.Float32BufferAttribute([roofs.P, roofs.N, roofs.C][i], 3)));
-    const m = new THREE.Mesh(rg2, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); m.name = 'roofs'; grp.add(m);
-  }
+  if (halls.P.length) grp.add(laid(halls, new THREE.MeshLambertMaterial({ vertexColors: true, map: hallSheets() }), 'halls'));
+  if (roofs.P.length) grp.add(laid(roofs, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'roofs'));
   return kept;
 }

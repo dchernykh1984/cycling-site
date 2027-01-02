@@ -15,7 +15,8 @@
 // "oneway": true, its lanes parted by dashes alone.
 // A route may also carry its own buildings ({ h: metres, pts: [[latitude, longitude], ...], c: "#rrggbb" where the
 // colour is known, kind: "hall" a
-// warehouse's or a works' of metal sheets, with no window }, drawn as
+// warehouse's or a works' of metal sheets, with no window, "home" a village's house, its windows floor by floor, its door and
+// its porch its own, or "greenhouse", bays of film (js/homes.js) }, drawn as
 // OpenStreetMap's are), trees ({ rows: [lines], woods: [rings], pts: [places] }, and woods by
 // their leaves where OpenStreetMap gives them: firs, broad, mixed; leaf, broadleaved with no poplar) in place of the
 // scattered ones -- a gorge's only with firs --, traffic lights (signals: [[latitude, longitude], ...] on its road,
@@ -102,7 +103,8 @@
 //   leaves  { a tree's kind: [colours], ... }   the colours of its trees that carry none of their own: an autumn's
 //   broad   the kind its mapped broadleaved trees are in place of "d": a city's old streets and parks are tall dark elms;
 //           a quarter of them are poplars, none with "poplars": false
-//   groves  [{ k, pts, rows, each, way }]  an orchard or a vineyard in rows; lone [[lat, lon, kind, size, colour], ...] trees
+//   groves  [{ k, pts, rows, each, way, ground, wild }]  an orchard or a vineyard in rows, "wild": true: a wood in none; ground:
+//           the colour of the earth under it; lone [[lat, lon, kind, size, colour], ...] trees
 //           each in its own place. Kinds: "p" a poplar, "d" a broadleaf, "s" a spruce and roadside.js's GROWS; its woods'
 //           rings (trees) go by GROWS's names too
 // and a house of its own may have a pitched roof's colour ("roof", js/osm.js), h then its walls' height.

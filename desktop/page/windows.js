@@ -95,6 +95,21 @@ const ROOF = `
   diffuseColor.rgb = mix(diffuseColor.rgb * .7, mix(vec3(.37, .36, .36), vec3(.46, .28, .23), step(.6, rh)), step(1.0, vBuild.z) * .8) * (1.0 - .22 * seams * step(.6, rh));
 `.replace(/\n\s*\/\/[^\n]*/g, '').replace(/\s+/g, ' ');
 
+// A village's house has windows of its own, each a picture set on its wall (js/homes.js): at night a light in the glass of as
+// many of them, which ones by their places
+export const HOME_LIT = ['pane', 'glass'];
+export function litHome(material, night) {
+  const page = material.onBeforeCompile;
+  material.onBeforeCompile = (shader, renderer) => {
+    page(shader, renderer);
+    shader.uniforms.uNight = night;
+    shader.vertexShader = shader.vertexShader.replace('void main() {', `varying float vLit;\nvoid main() {\n vLit = step(${(1 - SHARE_LIT).toFixed(2)}, fract(sin(dot(instanceMatrix[3].xyz, vec3(12.9898, 39.346, 78.233))) * 43758.5453));`);
+    shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'uniform float uNight; varying float vLit;\nvoid main() {')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += ${WARM} * vLit * step(sampledDiffuseColor.r, .5) * uNight * ${GLOW.toFixed(2)};`); // its frame is white
+  };
+  material.customProgramCacheKey = () => 'home-lit'; material.needsUpdate = true;
+}
+
 export function startWindows(sky) {
   const THREE = window.THREE;
   if (quality() === 'low') return { on: () => false };
@@ -128,6 +143,7 @@ export function startWindows(sky) {
     // the world's own origin: a sight that is a building (objects/building.js) stands on its land under a group of its
     // own, its points' heights not the world's, and is left unknown, drawn as before (its windows were all lost)
     if (scenery) scenery.traverse(o => {
+      if (HOME_LIT.includes(o.name) && o.isInstancedMesh && !o.material.userData.lit) { o.material.userData.lit = true; litHome(o.material, night); return; }
       if (!o.isMesh || o.isInstancedMesh || o.material !== osmMat || o.geometry.attributes.aBuild || o.geometry.index) return;
       o.updateWorldMatrix(true, false);
       if (!o.matrixWorld.equals(ORIGIN)) return;

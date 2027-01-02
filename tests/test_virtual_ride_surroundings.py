@@ -45,6 +45,12 @@ class SurroundingsTests(SimpleTestCase):
         self.assertEqual(len(near), 2, near)
         self.assertAlmostEqual(near[0], 3.5, delta=0.6)
 
+    def test_a_greenhouse_is_told_as_one_and_not_as_a_house(self):
+        # one stood by the sea road of Polis as a long grey house with rows of windows (the maintainer's ticket 812)
+        corners = [(100, 12), (160, 12), (160, 30), (100, 30), (100, 12)]
+        made = _made([({"building": "greenhouse", "colour": "white"}, corners), _house(200, 12)])["buildings"]
+        self.assertEqual([(b.get("kind"), b["h"], b.get("c")) for b in made], [("greenhouse", 4.5, None), (None, 6, None)])
+
     def test_a_street_mapped_with_too_many_lanes_on_one_piece_is_as_wide_there_as_before_and_after_it(self):
         # Seifullin's two underpasses, seven lanes on the map between pieces of two: their walls stood on the road
         # beside them
