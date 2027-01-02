@@ -107,6 +107,32 @@ def test_a_press_on_the_eye_leaves_the_caret_where_it_was(page: Page, live_serve
     _eye(field).click()
     page.keyboard.type(" after")
     expect(field).to_have_value("before and after")
+    field.select_text()  # as Tab comes into a filled field: what is typed takes its place, not one before it (review)
+    _eye(field).click()
+    page.keyboard.type("anew")
+    expect(field).to_have_value("anew")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_password_shown_is_no_text_to_a_keyboard_or_a_spelling_check(page: Page, live_server):
+    """(review) A phone put a capital first, and a browser's spelling check read it."""
+    for field in _open(page, live_server, "account_signup").all():
+        for name, value in (("spellcheck", "false"), ("autocapitalize", "none"), ("autocorrect", "off")):
+            expect(field).to_have_attribute(name, value)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_password_being_typed_as_the_page_still_loads_keeps_its_caret(page: Page, live_server):
+    """(review) The eye comes with the page's last script: the field it was put beside dropped the focus."""
+    page.add_init_script(
+        """new MutationObserver((_, seen) => {
+            const field = document.querySelector('input[type="password"]');
+            if (field) { field.focus(); seen.disconnect(); }
+        }).observe(document, { childList: true, subtree: true });"""
+    )
+    field = _open(page, live_server, "account_login").first
+    expect(_eye(field)).to_be_visible()
+    expect(field).to_be_focused()
 
 
 @pytest.mark.django_db(transaction=True)

@@ -632,8 +632,9 @@ an account of their own, or to another mentor, staying without one (8 and 9 belo
     kind of data kept of a member goes with the account, or the policy says that it stays -- a test fails until then.
 - **FR-ACC-024**: Every password field of the site -- signing in and up, a password changed, set or reset, an account
   deleted -- ends in an eye (`_password_eye.html`, issue #838): a press shows what is typed there, the next hides it, the
-  caret staying where it was. Shown, it is hidden again as the form is sent or the page left: a browser keeps what is
-  sent from a field of text among the words typed there. Without scripts the fields have no eye. The key of
+  caret staying where it was. Shown, it is no text to a phone's keyboard or a browser's spelling check, and is hidden
+  again as the form is sent or the page left: a browser keeps what is sent from a field of text among the words typed
+  there. Without scripts the fields have no eye. The key of
   intervals.icu is no password and is shown as typed.
 
 ## Key Entities
