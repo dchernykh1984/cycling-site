@@ -340,7 +340,7 @@ function fairyPlants(fair, grp, W, tooClose, stand, trees) {
           if (def.float) foot = fairyFoot(stand, x, z, def.room * sc, Math.max) + def.float * sc;
           const y = foot - (def.sink != null ? def.sink : .05);
           if (def.trunk) trees.push({ x, z, y: y + .05 - ROOT_M, k: 'fairy', s: sc, trunk: def.trunk[0] * sc, tw: def.trunk[1] * sc });
-          if (big && !outer) fair.bigs.push({ x, z, r: (def.room || 0) * sc }); // no animal stands in it
+          if (big && !outer) fair.bigs.push({ x, z, r: (def.room || 0) * sc, top: fairyTop(def, y, sc) }); // no animal stands in it
           // past the band in chunks of their own, a side's apart: with the band's, they took a chunk's sphere out over
           // kilometres, and the band's plants were drawn from as far whatever the view (review, 2026-12-19)
           const key = kind + ':' + Math.floor(s / FAIRY_CHUNK_M) + (outer ? ':' + side : '');
@@ -584,43 +584,62 @@ function fairyLives(def, stand, x, z, sc) {
   if (def.lives) return def.lives === 'sea' ? y < -2 : y < -1 - (def.tall || 1) * sc && y > -FAIRY_DEEP_M;
   return y > FAIRY_DRY_M && fairyFoot(stand, x, z, .5, Math.max) - fairyFoot(stand, x, z, .5) < FAIRY_LEVEL;
 }
-// An animal's place on a route with a sea, whether there is one: on the land; a flier over the highest land of its round,
-// or over the road by its entry ("over": "road"); one that lives at "sea" on its water all round, clear of the road; one in
-// the "deep" at its entry's height over the road there (h: [least, most]), over the tunnel the road runs in or clear of it,
-// clear of the floor and under the waves
-function fairyAfloat(a, e, o, fair, W) {
-  const { T } = fair, def = a.def, flies = a.move === 'fly', r = Math.max(1, a.r) * (flies || def.lives === 'deep' ? 1.3 : 1), ring = [[a.x, a.z]];
-  if (def.lives === 'bed') return fairyLives(def, fair.stand, a.x, a.z, a.sc);
-  // on its feet, a bird too; none on another leg of its road: goats stood on the serpentine's asphalt
-  if (!flies && !def.lives) { if (def.fly) fairyKeepOff(a, T, W); return fair.stand(a.x, a.z) > FAIRY_DRY_M && routeGap(T, a.x, a.z) > W / 2 + 2; }
-  if (def.loop) for (let i = 0; i < 16; i++) ring.push([a.x + Math.sin(i * Math.PI / 8) * r, a.z + Math.cos(i * Math.PI / 8) * r]);
-  const low = Math.max(...ring.map(([x, z]) => fair.stand(x, z))), gap = Math.min(...ring.map(([x, z]) => routeGap(T, x, z)));
-  if (flies) { a.y = e.over === 'road' ? o.y : Math.max(0, low); return true; }
-  if (def.lives === 'sea') { a.y = 0; return low < -3 && gap > W / 2 + (def.clear || 8) && !fairyKept(fair.route, a.s, gap, r, def.clear); }
-  a.y = o.y; a.swing = .5;
-  const over = W / 2 + 2 + a.sc * (def.wide || 1);
-  a.h = e.h[0] + (e.h[1] - e.h[0]) * (a.ph / 100);
-  if (gap < over) a.h = Math.max(a.h, FAIRY_GLASS_M + a.sc * (def.wide || 1)); // it passes over the glass
-  a.h = Math.max(a.h, low + a.sc * (def.wide || 1) + .8 - a.y);
-  return a.y + a.h < -1.2 - a.sc * (def.wide || 1);
+// whether the land at (x, z) bears one on its feet there: dry and level, not in the rock over a tunnel
+function fairyBears(a, fair, x, z) {
+  const n = routeNearest(fair.T, x, z);
+  return fairyLives(a.def, fair.stand, x, z, a.sc) && !fairyKept(fair.route, n.s, n.d, a.sc);
 }
-const FAIRY_GLASS_M = 7; // how high over its road a tunnel of glass reaches (fairy/sea.js), and a little
+// the places of a round as its move takes it, one every FAIRY_WAY_M metres: between sixteen of a long one a road slipped through
+const FAIRY_WAY_M = 6;
+function fairyWay(a) {
+  const wave = ['fly', 'cruise', 'drift'].includes(a.move) ? .3 : 0, n = Math.max(16, Math.ceil(2 * Math.PI * a.r * (1 + wave) / FAIRY_WAY_M));
+  return Array.from({ length: n }, (_, i) => { const ang = i / n * 2 * Math.PI, r = Math.max(1, a.r) * (1 + wave * Math.sin(2 * ang + a.ph)); return [a.x + Math.sin(ang) * r, a.z + Math.cos(ang) * r]; });
+}
+// An animal's place on a route with a sea, whether there is one: on the land; a flier over the highest of its round, a tower or the
+// rock over a tunnel too, or over the road by its entry ("over": "road"), clear of a bridge's towers; one that lives at "sea" on its water all round, clear of
+// the road, of what stands in the water and, a big one or one that stands there itself, of the giant's rounds; one in the "deep" at
+// its entry's height over the road there (h: [least, most]), over the tunnel the road runs in or clear of it, clear of the floor and
+// of what lies on it, and under the waves
+function fairyAfloat(a, e, o, fair, W) {
+  const { T, route, stand } = fair, def = a.def, flies = a.move === 'fly';
+  if (def.lives === 'bed') return fairyLives(def, stand, a.x, a.z, a.sc);
+  // on its feet, a bird too; none on another leg of its road: goats stood on the serpentine's asphalt
+  if (!flies && !def.lives) { if (def.fly) fairyKeepOff(a, T, W); return fairyBears(a, fair, a.x, a.z) && routeGap(T, a.x, a.z) > W / 2 + 2; }
+  const spare = a.sc * (def.wide || (def.clear ? 5 : 1)), way = [[a.x, a.z], ...(def.loop ? fairyWay(a) : [])].map(([x, z]) => ({ x, z, ...routeNearest(T, x, z) }));
+  const reach = Math.max(...way.map(p => Math.hypot(p.x - a.x, p.z - a.z))) + spare, things = fair.bigs.filter(b => !(flies && b.top === Infinity) && Math.hypot(b.x - a.x, b.z - a.z) < b.r + reach);
+  const top = p => Math.max(stand(p.x, p.z), flies && fairyKept(route, p.s, p.d, 1) ? p.y + FAIRY_ROCK_TOP_M : -Infinity, ...things.filter(b => Math.hypot(b.x - p.x, b.z - p.z) < b.r + spare).map(b => b.top));
+  const high = Math.max(...way.map(top)), gap = Math.min(...way.map(p => p.d));
+  if (flies) { a.y = e.over === 'road' ? o.y : Math.max(0, high); return high < a.y + .8 * a.h; }
+  if (def.lives === 'sea') {
+    a.y = 0;
+    const firm = d => d.clear || !d.loop; // a ship, a whale; a buoy, the seals' rock
+    if (!(high < -3 && gap > W / 2 + (def.clear || 8)) || way.some(p => fairyKept(route, p.s, p.d, spare, firm(def)))) return false;
+    // no ship into another or a whale, none of them nor a dolphin over a buoy or through the seals' rock
+    return !fair.animals.some(b => b.def.lives === 'sea' && firm(b.def) && (firm(def) || !b.def.loop) && way.some(p => Math.abs(Math.hypot(p.x - b.x, p.z - b.z) - (b.def.loop ? b.r : 0)) < 4 * b.sc + spare));
+  }
+  a.y = o.y; a.swing = .5;
+  const glass = Math.max(...way.filter(p => p.d < W / 2 + 2 + spare).map(p => p.y)) + FAIRY_GLASS_M; // where it passes over the glass
+  a.h = Math.max(e.h[0] + (e.h[1] - e.h[0]) * (a.ph / 100), Math.max(glass, high + .8) + spare - a.y);
+  return a.y + a.h < -1.2 - spare;
+}
+const FAIRY_GLASS_M = 7, FAIRY_ROCK_TOP_M = 13; // how high over its road a tunnel of glass reaches, one's rock (fairy/sea.js), and a little
 
 // One that walks, hops or circles keeps off the road and its shoulder, a pond and a house, its own size to spare: its
 // circle or its line made shorter till every place on it does -- a cat's circle of up to 11 m, its centre a metre or two off the road,
 // crossed the road in each of ten rides (review, 2026-12-06) --, and where none does, it stands
 function fairyKeepOff(a, T, W) {
   for (let k = 0; k < 8 && !fairyFits(a, T, W); k++) { a.r *= .7; a.len *= .7; }
+  if (T.route.sea && !fairyBears(a, T.fair, a.x, a.z)) return; // no place for it at all (fairyAfloat)
   if (!fairyFits(a, T, W)) a.move = 'stand';
 }
 // whether every place of its circle or its line keeps off the road and its shoulder, the ponds and the houses
 function fairyFits(a, T, W) {
-  const clear = (x, z) => routeGap(T, x, z) > W / 2 + 2.5 + .4 * a.sc && !(T.route.sea && T.fair.stand(x, z) < FAIRY_DRY_M) && !fairyInPond(T.fair, x, z, .3 * a.sc) && !fairyInBig(T.fair, x, z, .3 * a.sc), line = f => [a.x + Math.sin(a.dir) * a.len * f, a.z + Math.cos(a.dir) * a.len * f];
+  const clear = (x, z) => routeGap(T, x, z) > W / 2 + 2.5 + .4 * a.sc && !fairyInPond(T.fair, x, z, .3 * a.sc) && !fairyInBig(T.fair, x, z, .3 * a.sc) && (!T.route.sea || fairyBears(a, T.fair, x, z)), line = f => [a.x + Math.sin(a.dir) * a.len * f, a.z + Math.cos(a.dir) * a.len * f];
   // a circle as its move walks it, a metre round at least: checked at its own smaller radius, a gummy bear's came 0.3 m
   // onto the shoulder (2026-12-06)
-  const R = Math.max(1, a.r);
-  return a.move === 'circle' ? [0, 1, 2, 3, 4, 5, 6, 7].every(k => clear(a.x + Math.sin(k * Math.PI / 4) * R, a.z + Math.cos(k * Math.PI / 4) * R))
-    : a.move === 'walk' || a.move === 'hop' || a.move === 'roll' ? [-.5, -.25, 0, .25, .5].every(f => clear(...line(f))) : true;
+  const R = Math.max(1, a.r), n = a.def.long ? Math.ceil(a.len / 2) : 4; // a long line every two metres: a tumbleweed rolled through a house
+  return a.move === 'circle' || a.move === 'whirl' ? [0, 1, 2, 3, 4, 5, 6, 7].every(k => clear(a.x + Math.sin(k * Math.PI / 4) * R, a.z + Math.cos(k * Math.PI / 4) * R))
+    : a.move === 'walk' || a.move === 'hop' || a.move === 'roll' ? Array.from({ length: n + 1 }, (_, i) => i / n - .5).every(f => clear(...line(f))) : true;
 }
 // where its moves have it at the time t, on its own clock: stopped while it watched the rider
 const fairyMove = (a, t) => (FAIRY_MOVES[a.move] || FAIRY_MOVES.stand)(a, t - (a.paused || 0));
@@ -962,6 +981,8 @@ const FAIRY_BIG_ROOM = 3;
 // how far the land may fall under a house from its door's ground: its model's plinth goes half a metre further
 const FAIRY_PLINTH_M = 2;
 function fairyInBig(fair, x, z, spare) { return fair.bigs.some(b => Math.hypot(x - b.x, z - b.z) < b.r + spare); }
+// how high a big thing stands by its kind's "tall", one on the sea's floor a metre without it; of any other it is not known
+const fairyTop = (def, y, sc) => (def.tall || def.lives === 'bed' ? y + (def.tall || 1) * sc : Infinity);
 // A biome's tea geysers (b.geysers: { n, off: [nearest, farthest metres off the road's edge] }; the maintainer's
 // daughter, 2026-12-06): a mound of caramel round a pool of tea, its tea bursting up now and then and falling back, its
 // steam puffing -- each where the ride's seed puts it, its own time between bursts
