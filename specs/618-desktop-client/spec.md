@@ -473,7 +473,7 @@ opens on a list of the three and Guest, and each picks their own.
   rectangle. They and lit windows are drawn on medium and high. The lamps -- a map's and the children's routes'
   lanterns alike -- MUST have on, auto and off, set in the settings before a ride and not switched during one; auto,
   where they start, lights them at night. A children's route's lanterns are in its own style -- a candy cane, a
-  caged flame, a flower, a glowing toadstool, a globe -- and a route that names none has the globe.
+  caged flame, a flower, a glowing toadstool, a ship's lantern, a globe -- and a route that names none has the globe.
 - **FR-DSK-033**: The headlight MUST have on, auto and off; auto lights it at dusk; it MUST be set in the settings and
   switched during a ride; it starts on auto. Auto lights it while the sun is under 2 degrees above the horizon and
   puts it out above 4 (a gap, so it does not flicker). Its state travels in presence (an optional field the site stores and
@@ -495,6 +495,8 @@ opens on a list of the three and Guest, and each picks their own.
   as the web's figure does and its wings beating along its body's line, however askew its file has it -- the bee 27
   degrees, the parrot a quarter round, which flew backwards beating its head and tail --, a bird's wing feathers each
   beating whole with its side, the small feathers coating its body -- its flanks and back -- still on it;
+  the Sea of Monsters' two giants as finer models of the site's own, carried by the app, moved part by part as the
+  web's figures are (issue #814; `desktop/page/monsters.js`);
   the children's maps' things -- sweets, houses, rocks, plants -- as models where the creatures pack has one, or made
   by the app itself where none fits (flowers; bamboo of jointed stalks and narrow leaves, the maintainer, 2026-12-24),
   each where the web's figure stands and as large;
