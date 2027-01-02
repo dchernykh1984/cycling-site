@@ -46,7 +46,7 @@ DISMISSIBLE = (PREFERENCES, INTERVALS, REGISTRATION_DATA, SIGNIN_METHODS, STRAVA
 # Where calendar preferences change what is shown.
 _CALENDAR_PAGES = {"calendar", "calendar_list", "calendar_map"}
 # Where the workouts and the rides intervals.icu gives are used.
-_INTERVALS_PAGES = {"training_plan", "training_progress"}
+_INTERVALS_PAGES = {"training_plan", "training_progress", "training_records"}
 # Where the site hands the reader over to one of its apps, or back to the trainer's page on another tab.
 _APP_PAGES = {
     "tracking_ride",
@@ -120,7 +120,7 @@ def _has_preferences(user) -> bool:
 
 
 def _intervals_would_fill(request) -> bool:
-    """Whether the page is the member's own plan or progress and intervals.icu, which feeds both, is not connected."""
+    """Whether the page is a part of the member's own Training, and intervals.icu, which feeds each, not connected."""
     from trainer import intervals
     from trainer.models import IntervalsConnection
 
