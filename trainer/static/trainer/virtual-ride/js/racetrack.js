@@ -95,11 +95,12 @@ function edgePaint(bins, T, e, runs) {
   const up = p => e.up || paintUp(p); // "up": so high over the land there, a crossing's stripes on a road's own asphalt
   overRoad(T, e, runs).forEach(run => edgeBand(bin, run, p => [[0, up(p)], [lerp(a, b, (p.s - s0) / L), up(p)]], c));
 }
-// a lay-by's ground, as high as the road's asphalt and a hand's breadth on under its edge: no line of the shoulder between them
-const LAYBY_IN_M = .1;
+// a lay-by's ground, as high as the road's asphalt, going down under its edge: no line of the shoulder is seen between them,
+// and the edge is the asphalt's own -- laid over it, the gravel's shorter pieces cut teeth in it round a bend
+const LAYBY_IN_M = .5, LAYBY_UNDER_M = .04;
 function edgeLayby(bins, T, e, runs) {
-  const [c, layer] = GROUND_LOOKS[e.of], bin = edgeBin(bins, 'grounds ' + e.of, () => laidOver(edgeMat(), layer + 1)); bin.of = e.of;
-  runs.forEach(run => edgeBand(bin, run, p => [-LAYBY_IN_M, laybyAt(T, p.s, e.side)].map(a => [a, ROAD_LIFT_M]), new THREE.Color(e.c || c)));
+  const bin = edgeBin(bins, 'grounds ' + e.of, () => edgeMat()), c = new THREE.Color(e.c || GROUND_LOOKS[e.of][0]); bin.of = e.of;
+  runs.forEach(run => edgeBand(bin, run, p => [[-LAYBY_IN_M, ROAD_LIFT_M - LAYBY_UNDER_M], [laybyAt(T, p.s, e.side), ROAD_LIFT_M]], c));
 }
 // a kerb comes out of nothing over its first metres and goes back into it over its last: its picture is cut there, the line at the asphalt's edge left.
 // Not at a ring's join, where the same kerb goes on (js/reverse.js cuts it in two there)
