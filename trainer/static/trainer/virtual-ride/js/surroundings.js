@@ -1414,7 +1414,7 @@ function addLines(G, T, lines, ground, houses) {
         if (n.d < T.route.width / 2 + 1) need = Math.max(need, LINE_CLEAR_M - (wireY(a, b, f, sagOf(span)) - n.y));
         if (!power && houses) houses.at(x, z, 1).forEach(h => { need = Math.max(need, ground(h.cx, h.cz) + h.h + HOUSE_CLEAR_M - wireY(a, b, f, sagOf(span))); });
       }
-      if (need > 0) { a.lift = Math.max(a.lift || 0, need); b.lift = Math.max(b.lift || 0, need); }
+      if (need > 0) { a.lift = (a.lift || 0) + need; b.lift = (b.lift || 0) + need; } // over what the span before has raised
     }
     for (let i = 0; i + 1 < stands.length; i++) {
       const a = stands[i], b = stands[i + 1], span = Math.hypot(b.x - a.x, b.z - a.z);
