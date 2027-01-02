@@ -42,7 +42,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-15
+          # an Intel Mac makes the files for Apple's chip too: nothing is compiled. Of Macs with that chip GitHub had
+          # none to give on 2027-01-02, attempt after attempt.
+          # shortcut: GitHub retires its Intel Macs in the autumn of 2027, then macos-15 or its successor here
+          - os: macos-15-intel
             target: --mac zip --arm64 --x64
           - os: windows-latest
             target: --win zip --x64 --arm64

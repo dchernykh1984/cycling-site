@@ -416,6 +416,8 @@ worked out anew every 40 m.
   alone: Electron finds its helper apps by it.
 - Of two merges one after the other only the later is released (`desktop-release.yml` cancels the earlier run); a
   word a person reads in release notes is one line per paragraph -- GitHub breaks a release's text at every newline.
+- The Mac files, those for Apple's chip too, are built on GitHub's Intel Mac (`macos-15-intel`): Macs with Apple's chip
+  ran short on 2027-01-02, and a job left without a machine ends after 15 minutes.
 - The release's notes name a system's buttons as that system does, version by version: macOS's Russian for Open Anyway
   is another before macOS 15, and macOS has no Kazakh, so the Kazakh notes give its Russian and English (2027-01-02:
   they named buttons no Mac has). Apple's guide mh40616 has a page for each version and language; a Mac's own words
