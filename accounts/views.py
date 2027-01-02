@@ -35,6 +35,7 @@ from accounts.access import (
     needs_email_confirmation,
     redirect_to_profile_for_email_confirmation,
 )
+from accounts.adapters import SIGNED_UP_FROM
 from accounts.forms import PrivacyConsentForm
 from accounts.models import ManagedMember, User, VirtualMember
 from cycling_site.skins import registry
@@ -633,6 +634,15 @@ class PasswordResetView(allauth_views.PasswordResetView):
             logger.exception("Failed to send the password reset email")
             form.add_error(None, gettext("Sorry, we could not send the email right now. Please try again later."))
             return self.form_invalid(form)
+
+
+class EmailView(allauth_views.EmailView):
+    """allauth's, whose letter to a new address leads back to the page that sent its member here for one."""
+
+    def get(self, request, *args, **kwargs):
+        if back := get_next_redirect_url(request):
+            request.session[SIGNED_UP_FROM] = back  # read as the letter is written (AccountAdapter)
+        return super().get(request, *args, **kwargs)
 
 
 class ResendEmailConfirmationView(LoginRequiredMixin, View):

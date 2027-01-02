@@ -77,8 +77,8 @@ once; confirming the address unlocks everything that writes.
    minute, to the address the profile shows even if a provider gave several (2026-12-27); a guest with no address, whom a
    provider gave none, is offered "Add email" in its place (2026-12-27; `accounts/0038` took out the empty ones the button had
    left on file); a failed send frees the slot again. The desktop app's allow page asks for it itself, with the same
-   button, and the mail leads back to it (2027-01-02; `specs/618-desktop-client/` FR-DSK-010); other pages that wait for a
-   confirmed address send to the profile. A mail that cannot be sent stops neither the sign-up nor a change of the
+   button and the profile's "Change email" beside it, and the mail to either address leads back to it (2027-01-02;
+   `specs/618-desktop-client/` FR-DSK-010); other pages that wait for a confirmed address send to the profile. A mail that cannot be sent stops neither the sign-up nor a change of the
    address (Story 3.6): the page says it did not go, and it can be asked for again (2026-12-27).
 6. **Given** a visitor signs up with an e-mail (issue #438), **Then** the form asks last "I agree
    with the privacy policy", the policy opening in a tab of its own, and says under the box that
