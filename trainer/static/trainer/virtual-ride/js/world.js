@@ -1124,8 +1124,9 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
         const corner = [0, 3, 6].flatMap(j => {
           let a = 0, b = 1; const to = f => [own[j] + (on.x - off.x) * f, own[j + 2] + (on.z - off.z) * f];
           for (let n = 0; n < 6; n++) { const f = (a + b) / 2, [x, z] = to(f); if (onRoadOf(T, x, z) || onwardNear(x, z)) b = f; else a = f; }
-          // by that stretch's road no higher than its own bank: a piece ended upright on the asphalt, 8 cm high, by the Cosmostation's great block
-          const [x, z] = to(a), n = routeNearest(T, x, z), beside = n.d <= halfAt(T, n.s) + shelfAt(n.s, x, z);
+          // by that stretch's road no higher than its own bank: a piece ended upright on the asphalt, 8 cm high, by the Cosmostation's great
+          // block; the shelf's end nowhere higher: inside its hairpins, where the road falls, a piece lay 9 cm over the shoulder
+          const [x, z] = to(a), n = routeNearest(T, x, z), beside = j < 6 || n.d <= halfAt(T, n.s) + shelfAt(n.s, x, z);
           return [x, beside ? Math.min(own[j + 1], n.y + lift - SHELF_UNDER_M) : own[j + 1], z];
         });
         // but where its foot would hang over the land: a ledge lay across the shoulder inside the Cosmostation's hairpin at 24.33 km
