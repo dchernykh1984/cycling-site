@@ -1,9 +1,10 @@
-// Low on a card too weak for it (issue #864): under 25 frames a second in a ride, the picture is made cheaper a step at a time -- its
+// Low on a card too weak for it (issue #864): under 22 frames a second in a ride, the picture is made cheaper a step at a time -- its
 // edges no longer smoothed, then the picture smaller, stretched to the window --, and steps that have not helped are taken back: it is
 // not the card that holds that computer up. Medium and high are the member's own choice, and have low below them
 // shortcut: a picture made cheaper stays so till the app is started anew; look again for a dearer one once somebody is left with it
 export const STEPS = [{ samples: 4, size: 1 }, { samples: 0, size: 1 }, { samples: 0, size: .8 }, { samples: 0, size: .64 }, { samples: 0, size: .5 }];
-const SLOW_MS = 1000 / 25, LOOK_MS = 3000, LOOK_FRAMES = 5, EARLY = 3, HELPED = .9, AGAIN_MS = 60000;
+// 22: between the turns of every screen -- of one at 60 Hz a frame takes two, 33 ms, or three, 50; at 50, 75 or 24 Hz, 40 or 42
+const SLOW_MS = 1000 / 22, LOOK_MS = 3000, LOOK_FRAMES = 5, EARLY = 3, HELPED = .9, AGAIN_MS = 60000;
 
 // how long a frame takes here: the mean of the middle half, whatever the longest built of the road ahead or drew for the first time
 export function usual(gaps) {
