@@ -1221,7 +1221,8 @@ function addOverpasses(G, T, W, decks, ground, onRoad) {
       FLY_RAIL.bars.forEach(up => wallOf(rails.P, rails.I, rail.map((e, i) => ({ x: e.x, z: e.z, y0: q[i].y + up - .04, y1: q[i].y + up + .04 })), .06));
       rail.forEach((e, i) => rails.piers.push({ x: e.x, z: e.z, y: q[i].y + FLY_RAIL.kerb, h: Math.max(...FLY_RAIL.bars) - FLY_RAIL.kerb, w: .09 }));
     });
-    q.forEach((p, i) => { if (i && bank[i] !== bank[i - 1]) wallOf(P, I, sides.map(rail => ({ ...rail[i], y0: foot(p), y1: p.y - .1 })), .35); });
+    // at the bank's own last point: a point on, by Granfondo's big ring, one looked through between its side and the wall (2027-01-02)
+    q.forEach((_, i) => { if (i && bank[i] !== bank[i - 1]) { const j = bank[i] ? i : i - 1, p = q[j]; wallOf(P, I, sides.map(rail => ({ ...rail[j], y0: foot(p), y1: p.y - .1 })), .35); } });
     // piers beside the road and at the ends, where a bridge stands on the ground, and all along a deck between, on no road
     // under it: decks of the Small Ring's interchanges hung over 100-335 m of land (review, 2026-12-26)
     let mid = false; // one pier on a median, not two 2 m apart
