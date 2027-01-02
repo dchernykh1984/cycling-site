@@ -585,6 +585,23 @@ def test_a_pipe_over_the_road_lies_level_on_a_post_at_either_side(page: Page, li
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_thick_pipe_by_the_road_is_a_closed_tank_on_the_ground(page: Page, live_server):
+    """A steel tank lies by the Industrialka (the maintainer's film of it): as a pipe of its thickness it would stand on
+    posts, and one would see through it from its end."""
+    tank = "{ k: 'pipe', side: 1, from: 10, to: 10.2, off: 6, h: 1.25, d: 2.5, c: '#753' }"
+    _road(page, live_server, f"() => ({{ edges: [{tank}] }})")
+    found = page.evaluate("""() => {
+      const all = named('pipe').flatMap(corners).map(by), off = range(all, 'off'), up = range(all, 'up');
+      const mid = [(off[0] + off[1]) / 2, (up[0] + up[1]) / 2];
+      const closed = range(all, 's').map(s => all.some(p =>
+        Math.abs(p.s - s) < .5 && Math.abs(p.off - mid[0]) < .05 && Math.abs(p.up - mid[1]) < .05));
+      return { posts: named('edgePosts').length, closed, up, wide: off[1] - off[0] };
+    }""")
+    assert found["posts"] == 0 and found["closed"] == [True, True], found
+    assert found["wide"] == pytest.approx(2.5, abs=0.1) and -0.3 < found["up"][0] < 0.3 < 2.2 < found["up"][1], found
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_bridge_carries_the_path_beside_its_road_and_the_rail_past_it(page: Page, live_server):
     """Ushkonyr's bicycle path crosses the river with the road: the bridge's side stood between the two, the path's bank
     hung over the water, and the rail beyond it went down to the river and up again (2026-12-27)."""

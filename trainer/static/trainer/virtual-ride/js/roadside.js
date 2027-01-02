@@ -37,7 +37,7 @@ function markedRoad(T, route) {
      hedge   h metres high: c; of: "flowers", a low bed of them, c theirs over dark leaves; "blossom", a tall hedge in flower, c its flowers' among green leaves; up: so high over the ground -- in
              boxes hung on a rail; skip: a piece as long as its step ("every", 2 m), then so many steps without it
      pipe    a pipe d thick at h metres on posts w across: c, or two colours it is painted by turns; "arch": true: level over the
-             road along its pts, a post at either end alone
+             road along its pts, a post at either end alone; one thicker than TANK_M is a tank lying there, closed, on no posts
      screen  a noise screen h metres high on posts: c its panels, its upper third clear, leaning over the road
      vault   a half-round roof of ribbed sheet w metres wide and h high over a way beside the road, a tunnel's ramp: c;
              dark inside, seen into at its ends
@@ -274,12 +274,13 @@ const FACE_M = 3, WALL_FACES = {
     strew(3600, 4, k => rgb(.27 * k, .4 * k, .17 * k)); strew(800, 5, k => rgb(f.r * k, f.g * k, f.b * k));
   }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; },
 };
-const PIPE_THIN_M = .12; // a thinner one has four faces round it, not six: no eye on the road tells them, a long route has kilometres of it
+const TANK_M = 1.5, PIPE_THIN_M = .12; // a thinner one has four faces round it, not six: no eye on the road tells them, a long route has kilometres of it
 function edgePipe(bins, T, e, runs) {
   const bin = edgeBin(bins, 'pipe', () => edgeMat()), [c, by = c] = [].concat(e.c).map(x => new THREE.Color(x)), R = (e.d || .1) / 2, h = e.h || 2.2;
-  const faces = R * 2 < PIPE_THIN_M ? 4 : 6, round = Array.from({ length: faces + 1 }, (_, k) => { const a = 2 * Math.PI * k / faces; return [R * Math.cos(a), h + R * Math.sin(a)]; });
+  const tank = R * 2 > TANK_M, faces = R * 2 < PIPE_THIN_M ? 4 : tank ? 16 : 6, round = Array.from({ length: faces + 1 }, (_, k) => { const a = 2 * Math.PI * k / faces; return [R * Math.cos(a), h + R * Math.sin(a)]; });
   runs.forEach(run => {
     const last = run.length - 1, top = e.arch ? Math.max(run[0].y, run[last].y) : null; // over the road it goes level
+    if (tank) { edgeBand(bin, [{ ...run[0], end: true }, ...run, { ...run[last], end: true }], p => p.end ? round.map(() => [0, h]) : round, c); return; }
     edgeBand(bin, e.arch ? run.map(p => ({ ...p, y: top })) : run, round, by === c ? c : (p, i) => i % 3 ? c : by);
     bin.posts = (bin.posts || []).concat(run.filter((_, i) => e.arch ? i === 0 || i === last : i % 3 === 0).map(p => ({ ...p, h: e.arch ? h + top - p.y : h, w: e.w || .08, c: by === c ? c : by })));
   });
