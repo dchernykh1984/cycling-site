@@ -178,6 +178,52 @@ def test_a_side_road_between_two_at_heights_of_their_own_is_a_ramp(page: Page, l
 
 
 @pytest.mark.django_db(transaction=True)
+def test_side_roads_meet_at_one_height_and_no_bank_lies_on_another_s_asphalt(page: Page, live_server):
+    # a side road ending on another by the route took the route's height: the crossroads by the start of the Central
+    # loop lay in two storeys 1 m apart, a bank of grass across its asphalt (#802 review)
+    _page(page, live_server)
+    faults = page.evaluate("""async () => {
+      if (!scene) {
+        scene = new THREE.Scene(); renderer = { capabilities: { getMaxAnisotropy: () => 1 } }; makeMaterials();
+      }
+      const out = [];
+      for (const id of ['center', 'granfondo-big']) {
+        const r = ROUTES.find(x => x.id === id);
+        await surroundingsOf(r);
+        const { T } = buildWorld(r), banks = scenery.children.find(m => m.name === 'side banks').geometry;
+        const bank = surfaceOf(banks.attributes.position.array, banks.index.array);
+        const asphalt = [...T.levels.values()].filter(l => !l.r.c && !l.yard);
+        const cells = new Map(), at = v => Math.floor(v / 16);
+        asphalt.forEach(l => l.q.forEach((p, i) => {
+          const near = l.q[i + 1] || p;
+          for (let x = at(Math.min(p.x, near.x) - 9); x <= at(Math.max(p.x, near.x) + 9); x++) {
+            for (let z = at(Math.min(p.z, near.z) - 9); z <= at(Math.max(p.z, near.z) + 9); z++) {
+              const key = cellKey(x, z); (cells.get(key) || cells.set(key, new Set()).get(key)).add(l);
+            }
+          }
+        }));
+        for (const l of asphalt) l.q.forEach((p, i) => {
+          const n = routeNearest(T, p.x, p.z);
+          if (n.d > 60 || pastRoad(T, p.x, p.z, n) < 0) return;
+          const place = id + ' ' + Math.round(n.s) + ' m', over = bank(p.x, p.z) - l.ys[i];
+          if (over > .35) out.push(place + ': a bank ' + over.toFixed(2) + ' m over its asphalt');
+          for (const m of cells.get(cellKey(at(p.x), at(p.z))) || []) {
+            const k = m !== l && nearestOn(m.q, p.x, p.z);
+            if (!k || k.off || k.d > m.r.w / 2) continue; // not past its end
+            const a = m.q[k.j], b = m.q[k.j + 1], dx = b.x - a.x, dz = b.z - a.z, along = (u, v) => u + (v - u) * k.f;
+            const aside = ((p.z - a.z) * dx - (p.x - a.x) * dz) / Math.hypot(dx, dz) / (m.r.w / 2);
+            const y = along(m.ys[k.j], m.ys[k.j + 1]) + along(m.tilt[k.j], m.tilt[k.j + 1]) * aside;
+            const gap = Math.abs(y - l.ys[i]);
+            if (gap > .5) out.push(place + ': two side roads ' + gap.toFixed(2) + ' m apart');
+          }
+        });
+      }
+      return out;
+    }""")
+    assert faults == []
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_wood_and_a_field_lie_on_ground_of_their_own_colours_and_a_wood_of_leaves_has_no_poplar(
     page: Page, live_server
 ):

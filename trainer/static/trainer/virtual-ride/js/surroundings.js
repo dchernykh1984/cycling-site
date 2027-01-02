@@ -373,7 +373,7 @@ function levelRoads(T, roads, ground, cuts) {
     // on the route's road by any of its breadth, as it is drawn there (addRoads), on another's by its middle, or beside one it touches
     const byRoute = q.map((p, i) => !r.c && own(p.x, p.z, half) != null && [0, -1, 1].some(k => own(...edge(i, k), 0) != null)), on = q.map((p, i) => byRoute[i] || laid(p.x, p.z, 0) != null);
     const beside = q.map(p => !!l.touches && laid(p.x, p.z, half + TOUCHES_M) != null), near = (rows, i) => rows[i] || rows[i - 1] || rows[i + 1];
-    const meets = (i, x, z) => (near(on, i) && !r.c ? own(x, z, half + NEXT_M) : null) ?? (near(on, i) || near(beside, i) ? laid(x, z, half + NEXT_M) : null), held = q.map((p, i) => meets(i, p.x, p.z));
+    const meets = (i, x, z) => (near(byRoute, i) ? own(x, z, half + NEXT_M) : null) ?? (near(on, i) || near(beside, i) ? laid(x, z, half + NEXT_M) : null), held = q.map((p, i) => meets(i, p.x, p.z));
     // two it meets one right after the other, at heights of their own: the one not the route's lets it go for as far as a ramp to the other needs
     if (!r.c) for (let i = 0; i + 1 < n; i++) {
       if (held[i] == null || held[i + 1] == null || Math.abs(held[i + 1] - held[i]) <= DIRT_STEEP * (cum[i + 1] - cum[i])) continue;
@@ -474,11 +474,14 @@ function bankStops(T) { const side = roadsNear(T, T.roadsDrawn.filter(r => r.pts
 // A side road's bank down to the land, from its edge { x, y, z } out along the unit way [x, z]: the verge's outer point, level with the edge but
 // for a hand's breadth, then the bank's foot a little under the land, as far out as the verge stands over the land there times the first of
 // SIDE_BANK_SLOPES that comes down within SIDE_BANK_M -- on a hillside as steep as itself a bank of 1 in 1.6 ran on down it and lay over the
-// next road (2027-01-02) --, and no further than to a road (x, z) => whether one lies there. No bank, both at the edge itself, where it would
-// lie over a cutting (hole): down Central loop's tunnel ramps one stood out through the wall as a ledge (audit, 2026-12-24)
+// next road (2027-01-02) --, and no further than to a road (x, z) => whether one lies there; where one lies right beside, straight down from the
+// edge. No bank, both at the edge itself, where it would lie over a cutting (hole): down Central loop's tunnel ramps one stood out through the
+// wall as a ledge (audit, 2026-12-24)
 const SIDE_VERGE_M = .45, SIDE_VERGE_DROP_M = .04, SIDE_BANK_SLOPES = [1.6, 1, .5], SIDE_BANK_M = 8, SIDE_BANK_LEAST_M = .3, SIDE_BANK_UNDER_M = .25;
 function sideBank(edge, out, ground, hole = () => false, road = () => false) {
   const verge = { x: edge.x + out[0] * SIDE_VERGE_M, y: edge.y - SIDE_VERGE_DROP_M, z: edge.z + out[1] * SIDE_VERGE_M };
+  const onto = d => road(verge.x + out[0] * d, verge.z + out[1] * d);
+  if (!hole(verge.x, verge.z) && onto(0)) return { verge: edge, foot: { x: edge.x, y: Math.min(edge.y, ground(edge.x, edge.z) - SIDE_BANK_UNDER_M), z: edge.z } };
   let run = 0;
   for (const slope of SIDE_BANK_SLOPES) {
     run = SIDE_BANK_LEAST_M;
@@ -486,7 +489,7 @@ function sideBank(edge, out, ground, hole = () => false, road = () => false) {
     if (run <= SIDE_BANK_M) break;
   }
   run = Math.min(run, SIDE_BANK_M);
-  for (let d = 1; d < run; d += 1) if (road(verge.x + out[0] * d, verge.z + out[1] * d)) run = d;
+  for (let d = 0; d < run;) { d = Math.min(d + 1, run); if (onto(d)) run = Math.max(0, d - (onto(d - .5) ? 1 : .5)); }
   const fx = verge.x + out[0] * run, fz = verge.z + out[1] * run;
   if (hole(verge.x, verge.z) || hole(fx, fz)) return { verge: edge, foot: edge };
   return { verge, foot: { x: fx, y: Math.min(verge.y, ground(fx, fz) - SIDE_BANK_UNDER_M), z: fz } };
