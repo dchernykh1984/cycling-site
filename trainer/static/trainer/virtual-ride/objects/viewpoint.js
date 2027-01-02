@@ -4,7 +4,7 @@
    bar comes down to), the path of trodden earth (lm.path, a line), gazebos (lm.gazebos, [latitude, longitude, metres square,
    the roof's colour] each, open to the road), what is left of an old building's footings (lm.footings, a line each) and
    bins (lm.bins). */
-const VIEWPOINT = { path: 1.5, step: .75, up: .05, bar: .07, concrete: 0xb4b0a6, earth: 0x8d8069, dark: 0x35383a, wood: 0x6d5a44, bin: 0x1f7d6b, lid: 0x17574c };
+const VIEWPOINT = { path: 1.5, step: .75, up: .05, bar: .07, concrete: 0x9c978c, earth: 0x8d8069, dark: 0x35383a, wood: 0x6d5a44, bin: 0x1f7d6b, lid: 0x17574c };
 addObject('viewpoint', (G, lm, T, { land }) => {
   const { at, part } = sightParts(G, lm, T, land), V = VIEWPOINT, zero = { x: 0, y: 0, z: 0 }, high = (x, z) => land(lm.x + x, lm.z + z);
   // the turn of a front to the road, and the highest land under a floor of w by w metres
