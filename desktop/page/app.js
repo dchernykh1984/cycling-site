@@ -71,8 +71,9 @@ appHooks.filled.push(playMusic);
 playMusic();
 // the setup page's last line, on every system: the app's version -- the menu names it on a Mac alone (the maintainer, 2026-12-25) --
 // and what draws, the first thing to ask of a picture that stutters (issue #864)
-const gl = renderer.getContext(), drawnBy = gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL);
-const version = Object.assign(document.createElement('p'), { id: 'appVersion', className: 'attr', textContent: `Virtual Ride ${window.desktop.version} · ${byProcessor(drawnBy) ? t('app.byProcessor') : cardName(drawnBy)}` });
+const gl = renderer.getContext(), named = gl.getExtension('WEBGL_debug_renderer_info'); // neither where the card's process has just failed
+const drawnBy = named && gl.getParameter(named.UNMASKED_RENDERER_WEBGL);
+const version = Object.assign(document.createElement('p'), { id: 'appVersion', className: 'attr', textContent: [`Virtual Ride ${window.desktop.version}`, drawnBy && (byProcessor(drawnBy) ? t('app.byProcessor') : cardName(drawnBy))].filter(Boolean).join(' · ') });
 document.querySelector('.setup-in').append(version);
 // a double click where the page has no control -- the scene, the loading screen, the menu outside its sections --
 // turns the window full screen or back, as a video player's (the maintainer, 2026-12-16); a control, a section, a

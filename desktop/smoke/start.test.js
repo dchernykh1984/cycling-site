@@ -516,6 +516,17 @@ describe('the app with no site', () => {
     await page.waitForFunction(() => window.appReady === true, null, { timeout: 60000 });
     assert.deepEqual(await page.evaluate(() => { const m = document.querySelector('#music'); return [m.paused, m.volume]; }), [false, 0.1]);
   });
+
+  test('a page whose 3D is lost as it starts -- the card\'s process has failed -- starts whole all the same, its last line the version alone', async () => {
+    // (issue #864) a context that is lost names nothing. The last test here: what it puts into the page stays in it
+    await page.addInitScript(() => {
+      const named = WebGL2RenderingContext.prototype.getExtension;
+      WebGL2RenderingContext.prototype.getExtension = function (name) { return name === 'WEBGL_debug_renderer_info' ? null : named.call(this, name); };
+    });
+    await page.reload();
+    await page.waitForFunction(() => window.appReady === true, null, { timeout: 60000 });
+    assert.match(await page.textContent('#appVersion'), /^Virtual Ride \d+\.\d+\.\d+$/);
+  });
 });
 
 describe('low on a card too weak for it', () => {
