@@ -614,8 +614,10 @@ def test_on_no_day_does_a_creature_of_the_sea_s_route_go_through_a_thing(page: P
               }
             }
             world.animals.forEach(a => {
-              const round = a.def.loop ? 2 * Math.PI * a.r / (a.speed || a.def.speed) : 180, way = [];
+              // a flier's kind may name no speed: 8 m a second then (fairyMove)
+              const round = a.def.loop ? 2 * Math.PI * a.r / (a.speed || a.def.speed || 8) : 180, way = [];
               for (let k = 0; k < 90; k++) way.push(fairyMove(a, k * round / 90));
+              if (way.some(p => !(p.x + p.z + p.up < Infinity))) amiss('nowhere', a);
               const through = way.find(p => things.some(b => far(b, p) < b.r * .8));
               if (a.def.lives === 'sea' && (a.def.clear || !a.def.loop)) {
                 if (through) amiss('through a thing', a);
