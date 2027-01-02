@@ -370,6 +370,31 @@ def test_an_animal_is_there_one_ride_and_not_another_and_moves_its_way(page: Pag
 
 
 @pytest.mark.django_db(transaction=True)
+def test_one_on_its_feet_stands_on_the_land_and_off_the_road(page: Page, live_server):
+    """By the Sea of Monsters goats stood on the next leg of the serpentine's road, and gulls and ravens up to two
+    metres over the sand, the walking ones at their flight's 6.5 m/s (#814)."""
+    _page(page, live_server)
+    faults = page.evaluate(
+        """() => ROUTES.filter(r => r.biomes).flatMap(r => (r.sea ? [5, 11, 777] : [5]).flatMap(seed => {
+          const { T, fair } = buildWorld(r, seed), feet = ['stand', 'walk', 'hop', 'roll', 'circle'], out = new Set();
+          fair.animals.filter(a => feet.includes(a.move) && !a.def.lives).forEach(a => {
+            const at = t => FAIRY_MOVES[a.move](a, t), what = [r.id, seed, a.kind, a.move, Math.round(a.s)].join(' ');
+            for (let t = 0; t < 30; t += 3) {
+              const p = at(t), off = routeGap(T, p.x, p.z) - r.width / 2;
+              if (off < 1.5) out.add(what + ': ' + off.toFixed(1) + ' m off the road');
+              const up = a.y == null ? 0 : a.y - fairyStandOn(fair, p.x, p.z);
+              if (up) out.add(what + ': ' + up.toFixed(1) + ' m up');
+            }
+            const p = at(1), q = at(2);
+            if (a.def.fly && Math.hypot(p.x - q.x, p.z - q.z) > 1.5) out.add(what + ': runs');
+          });
+          return [...out].slice(0, 5);
+        }))"""
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
 def test_butterflies_and_bees_go_from_flower_to_flower_over_the_grass(page: Page, live_server):
     """Issue 845: about one spot a metre up, Thumbelina's flew two thirds of the time lower than its grass, 4 to 7 m
     tall. Now each keeps over the tops of what grows under it, yet near enough to them to be seen, sits down on what

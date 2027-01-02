@@ -212,7 +212,8 @@ function shSeal(k, x, y, z, turn, c, head) {
   k.part(head, ...at(0, 1, .8)); ball(.25, c, [0, 1.12, .88], 1, .95, 1.15, 8); ball(.13, 0xb9bec4, [0, 1.06, 1.1], 1.1, .8, 1, 6); ball(.04, AN_DARK, [0, 1.12, 1.22]); [-1, 1].forEach(s => ball(.04, AN_DARK, [s * .13, 1.2, 1.06])); k.part('');
 }
 const SH_GULL = 0xf7f7f4;
-addAnimal('gull', { flock: true, colours: [SH_GULL], size: [1.6, 2.3], far: 320, flap: 5, fly: [6, 13], loop: [14, 42], speed: 6.5, build: k => {
+// no speed of its own told: in the air it goes at a flier's, on its feet at a walker's
+addAnimal('gull', { flock: true, colours: [SH_GULL], size: [1.6, 2.3], far: 320, flap: 5, fly: [6, 13], loop: [14, 42], build: k => {
   k.ball(.15, null, 0, .14, 0, 1, .9, 1.9); k.ball(.1, null, 0, .25, .27); k.cone(.03, .13, 0xffa31f, 0, .23, .34, 5, Math.PI / 2); [-1, 1].forEach(s => k.ball(.018, AN_DARK, s * .07, .28, .31)); k.blade(.16, .28, 0xdfe5ea, 0, -.22, 0, Math.PI, Math.PI / 2 - .05, .14);
   [['wingL', 1], ['wingR', -1]].forEach(([n, s]) => { k.part(n, s * .08, .2, 0); k.leaf(.24, .62, 0xaab6c2, s * .08, .2, 0, .06, s * Math.PI / 2); k.leaf(.12, .2, 0x2f3438, s * .58, .22, 0, .1, s * Math.PI / 2); });
 } });
@@ -243,12 +244,12 @@ addAnimal('puffin', { flock: true, colours: [0x23262b], size: [1.6, 2.3], far: 1
   k.part('head', 0, .55, .02); k.ball(.145, null, 0, .64, .03); k.ball(.125, 0xfafafa, 0, .63, .07, .98, .8, .8); k.cone(.07, .17, 0xff6a2a, 0, .61, .15, 6, Math.PI / 2); k.cone(.073, .06, 0x4a6a9a, 0, .61, .14, 6, Math.PI / 2); [-1, 1].forEach(s => k.ball(.02, AN_DARK, s * .09, .67, .14)); k.part('');
   [['wingL', 1], ['wingR', -1]].forEach(([n, s]) => { k.part(n, s * .17, .42, 0); k.leaf(.12, .3, null, s * .17, .42, 0, -1.4, s * Math.PI * .9); });
 } });
-} });
 // one in the air: it lies along its way, its feet behind it, its short wings beating fast
 addAnimal('flyingpuffin', { flock: true, colours: [0x23262b], size: [1.6, 2.3], far: 260, flap: 14, fly: [6, 13], loop: [14, 42], build: k => {
   k.ball(.18, null, 0, .2, 0, 1, .95, 1.6); k.ball(.165, 0xffffff, 0, .165, .03, .95, .9, 1.5); [-1, 1].forEach(s => k.box(.07, .03, .15, 0xff7a1f, s * .06, .15, -.33));
   k.ball(.14, null, 0, .27, .29); k.ball(.12, 0xfafafa, 0, .26, .33, 1.02, .8, .8); k.cone(.068, .17, 0xff6a2a, 0, .24, .42, 6, Math.PI / 2); k.cone(.071, .06, 0x4a6a9a, 0, .24, .41, 6, Math.PI / 2); [-1, 1].forEach(s => k.ball(.02, AN_DARK, s * .09, .3, .41));
   [['wingL', 1], ['wingR', -1]].forEach(([n, s]) => { k.part(n, s * .1, .26, 0); k.leaf(.13, .46, null, s * .1, .26, 0, .05, s * Math.PI / 2); });
+} });
 addAnimal('goat', { flock: true, colours: [0xf0ebe0, 0xb9a890, 0x8a7360], size: [1, 1.35], far: 200, speed: .9, step: 5, build: k => {
   k.ball(.36, null, 0, .95, 0, 1, .95, 1.55); k.cyl(.16, .12, .5, null, 0, 1.05, .4, 6, .5);
   k.part('head', 0, 1.45, .6); k.ball(.15, null, 0, 1.5, .75, 1, .95, 1.6); k.cone(.06, .22, 0xf7f3ea, 0, 1.36, .8, 5, Math.PI); [-1, 1].forEach(s => { k.torus(.24, .04, 0x6d5a44, s * .08, 1.46, .5, Math.PI * .8, 0, Math.PI / 2, 0, 9); k.ball(.022, AN_DARK, s * .11, 1.56, .86); k.leaf(.07, .18, null, s * .1, 1.55, .62, .2, s * 1.4); });
