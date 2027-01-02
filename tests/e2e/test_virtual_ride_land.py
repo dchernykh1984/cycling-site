@@ -179,6 +179,35 @@ def test_a_side_road_between_two_at_heights_of_their_own_is_a_ramp(page: Page, l
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_street_along_a_yard_s_edge_is_level_across(page: Page, live_server):
+    # one whose edge touched a petrol station's yard was left on the land as it was, its middle metres off the yard: by
+    # 7.8 km of the Small ring it leaned by 39 % across (#802 review). On a yard, by another road and by the route's
+    # a street has their tilt
+    _page(page, live_server)
+    leaning = page.evaluate("""async () => {
+      if (!scene) {
+        scene = new THREE.Scene(); renderer = { capabilities: { getMaxAnisotropy: () => 1 } }; makeMaterials();
+      }
+      const r = ROUTES.find(x => x.id === 'small-ring');
+      await surroundingsOf(r);
+      const { T } = buildWorld(r), land = scenery.children.find(m => m.name === 'land').userData.ground;
+      const all = [...T.levels.values()], yards = all.filter(l => l.yard), streets = all.filter(l => !l.r.c && !l.yard);
+      let metres = 0;
+      for (const l of streets) l.q.forEach((p, i) => {
+        if (!i || !l.loose[i]) return; // levelled
+        const was = l.q[i - 1], L = Math.hypot(p.x - was.x, p.z - was.z), by = l.r.w / 2;
+        const x = -(p.z - was.z) / L * by, z = (p.x - was.x) / L * by;
+        const near = (m, off) => m !== l && nearestOn(m.q, p.x, p.z)?.d < m.r.w / 2 + off;
+        if (Math.abs(land(p.x + x, p.z + z) - land(p.x - x, p.z - z)) < .06 * l.r.w) return;
+        if (yards.some(m => near(m, 0)) || streets.some(m => near(m, by + 2))) return;
+        if (pastRoad(T, p.x, p.z, routeNearest(T, p.x, p.z)) > l.r.w) metres += L;
+      });
+      return metres;
+    }""")
+    assert leaning < 30
+
+
+@pytest.mark.django_db(transaction=True)
 def test_side_roads_meet_at_one_height_and_no_bank_lies_on_another_s_asphalt(page: Page, live_server):
     # a side road ending on another by the route took the route's height: the crossroads by the start of the Central
     # loop lay in two storeys 1 m apart, a bank of grass across its asphalt (#802 review)
