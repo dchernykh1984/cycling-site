@@ -912,8 +912,8 @@ def test_a_hall_stands_in_plain_sheets_with_none_of_a_house_s_windows(page: Page
 
 @pytest.mark.django_db(transaction=True)
 def test_a_village_s_house_has_whole_windows_floor_by_floor_and_a_greenhouse_none(page: Page, live_server):
-    """Polis's plain by the sea has three thousand of them (ticket 812): drawn as the city's blocks, a low house's windows
-    were cut by its roof, and a greenhouse was a long grey house. "kind": "home", "greenhouse" (js/maps.js)."""
+    """Polis's plain by the sea has three thousand of them (ticket 812): drawn as the city's blocks, a low house's
+    windows were cut by its roof, and a greenhouse was a long grey house. "kind": "home", "greenhouse" (js/maps.js)."""
     _road(
         page,
         live_server,
@@ -925,12 +925,15 @@ def test_a_village_s_house_has_whole_windows_floor_by_floor_and_a_greenhouse_non
     )
     found = page.evaluate("""() => {
       const ground = named('land')[0].userData.ground, M = new THREE.Matrix4(), box = new THREE.Box3(), out = {};
-      const houses = [[300, 306, 65, 6.3], [400, 406, 65, 3.3]].map(([x0, x, z, h]) => ({ x0, x, z, top: ground(x, z) + h }));
+      const houses = [[300, 306, 65, 6.3], [400, 406, 65, 3.3]]
+        .map(([x0, x, z, h]) => ({ x0, x, z, top: ground(x, z) + h }));
       out.set = ['pane', 'shut', 'glass', 'door'].flatMap(k => named(k).flatMap(m => corners(m).map(([x, , z], i) => {
         m.getMatrixAt(i, M); m.geometry.computeBoundingBox(); box.copy(m.geometry.boundingBox).applyMatrix4(M);
-        const at = houses.findIndex(b => Math.abs(b.x - x) < 7), b = houses[at], n = new THREE.Vector3(0, 0, 1).transformDirection(M);
-        return { k, at, floor: Math.round((box.min.y - b.top) * 10) / 10, over: box.max.y - b.top, sunk: box.min.y - ground(x, z),
-          off: Math.min(...[x - b.x0, b.x0 + 12 - x, z - 60, 70 - z].map(Math.abs)), out: n.x * (x - b.x) + n.z * (z - b.z), z };
+        const at = houses.findIndex(b => Math.abs(b.x - x) < 7), b = houses[at];
+        const n = new THREE.Vector3(0, 0, 1).transformDirection(M), { min, max } = box;
+        return { k, at, floor: Math.round((min.y - b.top) * 10) / 10, over: max.y - b.top, sunk: min.y - ground(x, z),
+          off: Math.min(...[x - b.x0, b.x0 + 12 - x, z - 60, 70 - z].map(Math.abs)),
+          out: n.x * (x - b.x) + n.z * (z - b.z), z };
       })));
       // every face of theirs looks the way its normal says: none is seen through
       out.inside = ['homes', 'film'].flatMap(named).map(m => {
@@ -941,8 +944,10 @@ def test_a_village_s_house_has_whole_windows_floor_by_floor_and_a_greenhouse_non
         }
         return wrong;
       });
-      const film = named('film').flatMap(corners); out.film = [range(film, 0), range(film, 2), range(film, 1)[1] - ground(520, 72)];
-      out.blocks = scenery.children.filter(m => m.material === osmMat).length; out.tiles = range(named('roofs').flatMap(corners), 0);
+      const film = named('film').flatMap(corners);
+      out.film = [range(film, 0), range(film, 2), range(film, 1)[1] - ground(520, 72)];
+      out.blocks = scenery.children.filter(m => m.material === osmMat).length;
+      out.tiles = range(named('roofs').flatMap(corners), 0);
       return out;
     }""")
     for place, floors in enumerate((2, 1)):
@@ -950,11 +955,15 @@ def test_a_village_s_house_has_whole_windows_floor_by_floor_and_a_greenhouse_non
         assert len([one for one in house if one["k"] == "door"]) == 1, house
         # the door is in the wall that looks to the road, and each floor has its row
         assert next(one["z"] for one in house if one["k"] == "door") == pytest.approx(60, abs=0.1), house
-        assert len({round((one["floor"] - (one["k"] in ("pane", "shut")) * 0.95) / 3) for one in house}) == floors, house
+        assert len({round((one["floor"] - (one["k"] in ("pane", "shut")) * 0.95) / 3) for one in house}) == floors, (
+            house
+        )
     for one in found["set"]:  # on a wall, looking out of it, whole between the ground and the roof
         assert one["off"] < 0.05 and one["out"] > 0 and one["over"] < -0.1 and one["sunk"] > 0, one
     assert len(found["set"]) > 12 and not any(found["inside"]) and found["blocks"] == 0, found
-    assert found["film"][0] == pytest.approx([500, 540], abs=0.2) and found["film"][1] == pytest.approx([60, 84], abs=0.2)
+    assert found["film"][0] == pytest.approx([500, 540], abs=0.2) and found["film"][1] == pytest.approx(
+        [60, 84], abs=0.2
+    )
     assert found["film"][2] == pytest.approx(4.5, abs=0.2) and found["tiles"][0] > 390, found
 
 
@@ -973,11 +982,13 @@ def test_a_far_cell_is_drawn_simply_however_far_the_preset_sees(page: Page, live
     )
     seen = page.evaluate("""() => {
       camera = camera || new THREE.PerspectiveCamera(); const wide = appHooks.wide; appHooks.wide = 4;
-      const on = name => named(name).some(m => m.visible && m.parent.visible), faces = g => (g.index || g.attributes.position).count / 3;
-      const of = k => named('grown').filter(m => m.userData.grows === k && m.visible && m.parent.visible).map(m => faces(m.geometry));
-      const out = [300, 3500, 9000, 300].map(x => {
+      const seen = m => m.visible && m.parent.visible, on = name => named(name).some(seen);
+      const faces = m => (m.geometry.index || m.geometry.attributes.position).count / 3;
+      const of = k => named('grown').filter(m => m.userData.grows === k && seen(m)).map(faces);
+      const out = [300, 3000, 9000, 300].map(x => {
         camera.position.set(x, 0, 0); cellsSeen = -1e9; showCells(1e6);
-        return [Math.max(...of('pine')), of('olive').length > 0, on('stems'), on('pane') || on('shut') || on('glass'), on('homes')];
+        const windows = ['pane', 'shut', 'glass'].some(on);
+        return [Math.max(...of('pine')), of('olive').length > 0, on('stems'), windows, on('homes')];
       });
       appHooks.wide = wide; return out;
     }""")
@@ -987,21 +998,39 @@ def test_a_far_cell_is_drawn_simply_however_far_the_preset_sees(page: Page, live
 
 @pytest.mark.django_db(transaction=True)
 def test_an_orchard_is_thinner_behind_its_first_rows_and_a_wood_stands_in_none(page: Page, live_server):
-    grove = "pts: ring([x, 45], [x + 200, 45], [x + 200, 200], [x, 200]), rows: 10, each: 10, way: 90"
+    grove = "pts: ring([x, 12], [x + 200, 12], [x + 200, 200], [x, 200]), rows: 10, each: 10, way: 90"
     both = f"(x => ({{ k: 'olive', {grove} }}))(200), (x => ({{ k: 'pine', wild: true, {grove} }}))(600)"
     _road(page, live_server, f"ring => ({{ groves: [{both}] }})")
     olives, pines = page.evaluate("""() => {
       const M = new THREE.Matrix4(), S = new THREE.Vector3();
-      return ['olive', 'pine'].map(k => named('grown').filter(m => m.userData.grows === k).flatMap(m => corners(m).map(([x, , z], i) => {
-        m.getMatrixAt(i, M); return [routeGap(T, x, z), S.setFromMatrixScale(M).x / GROWS[k].across, x, z]; })));
+      const of = k => named('grown').filter(m => m.userData.grows === k);
+      return ['olive', 'pine'].map(k => of(k).flatMap(m => corners(m).map(([x, , z], i) => {
+        m.getMatrixAt(i, M); return [routeGap(T, x, z), S.setFromMatrixScale(M).x / GROWS[k].across, x, z];
+      })));
     }""")
-    for trees in (olives, pines):  # one for four past sixty metres from the road, half as big again
-        first, deep = ([t for t in trees if (t[0] > 60) is far] for far in (False, True))
-        assert len(first) + 4 * len(deep) == pytest.approx(310, rel=0.15) and len(first) > 20, (len(first), len(deep))
-        mean = [sum(t[1] for t in some) / len(some) for some in (first, deep)]
-        assert mean[1] / mean[0] == pytest.approx(1.5, abs=0.1), mean
+    # one for four past thirty metres from the road, for nine past a hundred, half as big again
+    for trees in (olives, pines):
+        bands = [[t for t in trees if low <= t[0] < high] for low, high in ((0, 30), (30, 100), (100, 999))]
+        count = [len(band) for band in bands]
+        assert count[0] + 4 * count[1] + 9 * count[2] == pytest.approx(376, rel=0.15) and min(count) > 10, count
+        mean = [sum(t[1] for t in band) / len(band) for band in bands]
+        assert [m / mean[0] for m in mean[1:]] == pytest.approx([1.5, 1.5], abs=0.15), mean
     rows = [len({round(z) for *_, z in trees}) for trees in (olives, pines)]
-    assert rows[0] <= 16 and rows[1] > 60, rows
+    assert rows[0] <= 19 and rows[1] > 60, rows
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_crown_is_drawn_from_without_alone_and_a_palm_s_leaves_from_both_sides(page: Page, live_server):
+    # a third of a frame among Polis' orchards went to the insides of crowns nobody can see (2027-01-02)
+    _road(
+        page,
+        live_server,
+        "() => ({ plants: [{ from: 2, to: 18, side: 1, grow: [['olive', 9, 8, 20], ['palm', 9, 8, 20]] }] })",
+    )
+    sides = page.evaluate(
+        "() => Object.fromEntries(named('grown').map(m => [m.userData.grows, m.material.side === THREE.DoubleSide]))"
+    )
+    assert sides == {"olive": False, "palm": True}
 
 
 @pytest.mark.django_db(transaction=True)
@@ -1013,7 +1042,9 @@ def test_a_hedge_is_of_leaves_and_a_yard_s_plastered_wall_is_lit_as_its_house_is
           { k: 'hedge', side: 1, from: 3, to: 5, off: 2, h: 1.3, c: '#3c5729' },
           { k: 'wall', side: 1, from: 6, to: 8, off: 2, h: .9, of: 'plaster', c: '#e6dfd0' },
           { k: 'wall', side: 1, from: 9, to: 11, off: 2, h: .9, c: '#e6dfd0' },
-        ], buildings: [{ h: 3.3, kind: 'home', pts: [[43.2894, 76.7946], [43.2894, 76.7948], [43.2893, 76.7948]] }] })""",
+        ], buildings: [
+          { h: 3.3, kind: 'home', pts: [[43.2894, 76.7946], [43.2894, 76.7948], [43.2893, 76.7948]] },
+        ] })""",
     )
     found = page.evaluate("""() => {
       const key = m => m.material.customProgramCacheKey(), [homes] = named('homes'), walls = named('wall');
