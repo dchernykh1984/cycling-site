@@ -72,6 +72,9 @@ export const PROPS = {
   bamboo: [{ made: 'bamboo' }],
   bigapple: [{ file: 'apple.glb' }],
 };
+// Of what the page's butterflies and bees fly over, the kinds whose model, set so (fitOf), stands taller than the web's
+// figure, and how many times as tall: by the web's tops alone the Jungle's flew inside the leaves (review, 2027-01-02)
+export const TALLER = { jungleleaf: 1.87, berries: 1.29, boulder: 1.6 };
 // How a model is set in the place of the web's figure: as large as the figure's largest measure, its middle over the
 // figure's, standing on what the figure stood on. Boxes are { min: [x, y, z], max: [x, y, z] }; returns the scale and
 // the shift to give the model's points (scaled first).
@@ -89,6 +92,7 @@ const ASK_EVERY = 20; // of the looks taken every 30 frames: one asking in about
 export function startProps() {
   const THREE = window.THREE;
   if (quality() !== 'high') return { on: () => false };
+  appHooks.taller = TALLER;
   let addons = null, built = null, made = [], frame = 0, done = new WeakSet(), have = false, waited = 0;
   const loader = () => (addons ||= Promise.all([import('./vendor/three-addons/0.187.0/loaders/GLTFLoader.js'), import('./vendor/three-addons/0.187.0/utils/BufferGeometryUtils.js')])
     .then(([gltf, utils]) => ({ gltf: new gltf.GLTFLoader(), merge: utils.mergeGeometries })));

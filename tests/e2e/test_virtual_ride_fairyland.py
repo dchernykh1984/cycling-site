@@ -300,7 +300,8 @@ def test_an_animal_is_there_one_ride_and_not_another_and_moves_its_way(page: Pag
 def test_butterflies_and_bees_go_from_flower_to_flower_over_the_grass(page: Page, live_server):
     """Issue 845: about one spot a metre up, Thumbelina's flew behind grass 4 to 7 m tall two thirds of the time. Now
     each keeps over the tops of what grows under it, yet near enough to them to be seen, sits down on what blooms where
-    anything does, stays off the road and goes without a jump; the desktop app's wider lands leave its way as it is."""
+    anything does, stays off the road and goes without a jump; over the desktop app's taller models of plants too, and
+    its wider lands leave its way as it is."""
     _page(page, live_server)
     seen = page.evaluate(
         """() => {
@@ -310,7 +311,9 @@ def test_butterflies_and_bees_go_from_flower_to_flower_over_the_grass(page: Page
           const ways = w => insects(w).map(a => a.round.map(place).join()).join('|');
           const high = list => list.reduce((h, t) => Math.max(h, t.top), -Infinity);
           let count = 0;
-          for (const r of ROUTES.filter(r => r.biomes && !r.of)) {
+          const models = [{}, { jungleleaf: 2, berries: 1.5 }]; // the web's figures, then the app's models (TALLER)
+          for (const r of ROUTES.filter(r => r.biomes && !r.of)) for (const taller of models) {
+            appHooks.taller = taller;
             const w = buildWorld(r, 3), plants = [];
             w.fair.chunks.forEach(c => {
               const def = FAIRY_PLANTS[c.kind], b = fairyBounds(fairyModel(def.build)[0]), im = c.meshes[0];
@@ -318,7 +321,8 @@ def test_butterflies_and_bees_go_from_flower_to_flower_over_the_grass(page: Page
               for (let i = 0; i < im.count; i++) {
                 im.getMatrixAt(i, M);
                 const [x, y, z] = [12, 13, 14].map(k => M.elements[k]), sc = Math.hypot(...M.elements.slice(0, 3));
-                plants.push({ x, z, top: y + b.hi * sc, wide: .4 * b.reach * sc, bloom: def.bloom });
+                const top = y + b.hi * (taller[c.kind] || 1) * sc;
+                plants.push({ x, z, top, wide: .4 * b.reach * sc, bloom: def.bloom });
               }
             });
             insects(w).forEach(a => {
@@ -349,7 +353,8 @@ def test_butterflies_and_bees_go_from_flower_to_flower_over_the_grass(page: Page
             if (ways(buildWorld(r, 3)) !== web) faults.push(r.id + ": other ways in the app's wider lands");
             appHooks.wide = 1;
           }
-          return { some: count > 100, faults: faults.slice(0, 12) };
+          appHooks.taller = {};
+          return { some: count > 200, faults: faults.slice(0, 12) };
         }"""
     )
     assert seen == {"some": True, "faults": []}, seen

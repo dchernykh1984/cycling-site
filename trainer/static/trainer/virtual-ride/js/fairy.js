@@ -338,7 +338,7 @@ function fairyPlants(fair, grp, W, tooClose, stand, trees) {
     // a fixed 10 m round and 16 m up left a pyramid 34 m past it, gone at the screen's edge while in view (review,
     // 2026-12-06)
     const b = bounds[kind] || (bounds[kind] = fairyBounds(parts)), tilt = (def.lean || 0) / 2;
-    if (!def.trunk) fair.grown.push({ x: cx, z: cz, r, list, outer, hi: b.hi, reach: b.reach, bloom: def.bloom }); // among the trees, not over them
+    if (!def.trunk) fair.grown.push({ x: cx, z: cz, r, list, outer, hi: b.hi * (appHooks.taller[kind] || 1), reach: b.reach, bloom: def.bloom }); // among the trees, not over them
     let y0 = Infinity, y1 = -Infinity, sc = 0; list.forEach(p => { y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); sc = Math.max(sc, p.sc); });
     const lo = y0 + (b.lo - tilt * b.reach) * sc, hi = y1 + (b.hi + tilt * b.reach) * sc, wide = r + (b.reach + tilt * Math.max(b.hi, -b.lo)) * sc;
     // its kind kept with it: the app swaps a fire field's meshes for its own (desktop/page/volcano.js), its sounds read it
