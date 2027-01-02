@@ -289,7 +289,9 @@ class MapsTests(SimpleTestCase):
                 self.assertGreater(building["h"], 0, route["id"])
                 for part in {"c", "roof"} & set(building):  # its walls' colour, its pitched roof's
                     self.assertRegex(building[part], COLOUR, route["id"])
-                self.assertEqual(building.get("kind", "hall"), "hall", route["id"])
+                self.assertIn(building.get("kind"), (None, "hall", "home", "greenhouse"), route["id"])
+                if building.get("kind") in ("home", "greenhouse"):  # js/homes.js: one to three floors, or bays of film
+                    self.assertTrue(2.5 <= building["h"] <= 9.3, (route["id"], building["h"], building["pts"][0]))
             trees = route.get("trees", {})
             # woods by their leaves where OpenStreetMap gives them, or by what grows there (js/roadside.js GROWS)
             woods = ("woods", "firs", "broad", "leaf", "mixed", *_grown())
@@ -605,6 +607,8 @@ class MapsTests(SimpleTestCase):
                     self.assertTrue(kind in grows and many > 0 and 0 <= near <= far, (route["id"], stretch))
             for grove in route.get("groves", []):
                 self.assertTrue(grove["k"] in grows and len(grove["pts"]) > 2, (route["id"], grove["k"]))
+                self.assertRegex(grove.get("ground", "#000000"), COLOUR, route["id"])
+                self.assertIn(grove.get("wild"), (None, True), route["id"])
             for lat, lon, kind, *_ in route.get("lone", []):
                 self.assertTrue(kind in grows and _km(origins[route["id"]], (lat, lon)) < 50, (route["id"], kind))
 
@@ -849,6 +853,23 @@ class MapsTests(SimpleTestCase):
             ways = [math.atan2(b[1] - a[1], b[0] - a[0]) for a, b in itertools.pairwise(pts)]
             self.assertGreater(len(ways), 5)
             self.assertLess(max(abs(math.degrees(b - a)) for a, b in itertools.pairwise(ways)), 25)
+
+    def test_the_plain_of_polis_by_the_sea_has_its_villages_greenhouses_and_orchards(self):
+        # the road's 25 km by the sea ran through bare straw, 316 houses within 300 m of it: the open outlines and the
+        # satellite show 2470 there, and green on more than half of the land (the maintainer's ticket 812)
+        route = next(r for r in _routes() if r["id"] == "polis")
+        kx, metre, sea = 111320 * math.cos(math.radians(route["pts"][0][0])), 0.0, []
+        for i, (a, b) in enumerate(itertools.pairwise(route["pts"])):
+            if i % 5 == 0 and (metre < 19_500 or metre > 82_000):
+                sea.append(a)
+            metre += math.hypot((b[1] - a[1]) * kx, (b[0] - a[0]) * 111195)
+
+        def near(place):
+            return any(math.hypot((p[1] - place[1]) * kx, (p[0] - place[0]) * 111195) < 300 for p in sea)
+
+        stand = Counter(b.get("kind") for b in route["buildings"] if near(b["pts"][0]))
+        self.assertTrue(stand["home"] > 2200 and stand["greenhouse"] > 45, stand)
+        self.assertGreater(sum(near(grove["pts"][0]) for grove in route["groves"]), 700)
 
     def test_the_way_up_dulati_street_has_the_film_s_elms_private_houses_and_stops(self):
         # the maintainer's film of a ride down it (2026-12-27): it ran between bare lawns and flat-roofed boxes
@@ -1415,6 +1436,7 @@ class ObjectsTests(SimpleTestCase):
                 land = route.get("land", {})
                 told |= {(route["id"], c) for _, *row in land.get("by", []) for c in row if isinstance(c, str)}
                 told |= {(route["id"], field[0]) for field in land.get("fields", [])}
+                told |= {(route["id"], grove["ground"]) for grove in route.get("groves", []) if "ground" in grove}
         self.assertGreater(len(told), 50)
         channels = {(name, c): bytes.fromhex(c.strip("#")) for name, c in told}
         self.assertEqual([k for k, v in sorted(channels.items()) if max(v) > 0xB0 and min(v) <= 0xC8], [])

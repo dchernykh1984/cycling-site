@@ -1,7 +1,8 @@
 """What stands round a built route, from the area's OSM features: python -I surroundings.py route.json osm.json out.json
 
 Adds to the route (lat/lon rounded to ~0.1 m):
-  buildings  [{h, pts, c?}]       footprints within NEAR[buildings] of the road; h from height, levels, else the kind
+  buildings  [{h, pts, c?, kind?}] footprints within NEAR[buildings] of the road; h from height, levels, else the kind;
+                                  kind "greenhouse": bays of film, no house
   roads      [{w, pts, lanes?, c?}] drivable ways within NEAR[roads], cut where they run along the route itself; c: an
                                   unpaved one's colour
   over       [{w, pts, foot?}]    bridges over the route: a footbridge or a road, its deck's line where it crosses
@@ -177,7 +178,7 @@ KIND_H = {
     "kiosk": 3,
     "roof": 4,
     "carport": 3,
-    "greenhouse": 3,
+    "greenhouse": 4.5,
     "industrial": 8,
     "warehouse": 9,
     "hangar": 11,
@@ -303,7 +304,9 @@ for e in ways:
         continue
     b = {"h": height(t), "pts": [ll(p) for p in ring][:40]}
     col = colour(t)
-    if col:
+    if t["building"] == "greenhouse":
+        b["kind"] = "greenhouse"
+    elif col:
         b["c"] = col
     out["buildings"].append(b)
 

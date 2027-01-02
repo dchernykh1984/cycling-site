@@ -155,10 +155,10 @@ function fineMesh(T, fine, land, colour, material) {
 // wood is drawn as one tree to some hundreds of square metres: on a meadow's green it was a lawn with trees standing about.
 // In cells PATCH_CELL_M across; none by the road, from PATCH_FROM_M off its middle on and whole at PATCH_WHOLE_M: there the
 // stretch's own ground lies (landColour "by")
-const PATCH_CELL_M = 20, PATCH_FROM_M = 9, PATCH_WHOLE_M = 30, PATCH_SHARE = .8;
+const PATCH_CELL_M = 20, PATCH_FROM_M = 9, PATCH_WHOLE_M = 30, PATCH_SHARE = .8, YARD = '#a59c8b';
 function groundPatches(T, land) {
-  const rings = Object.entries(land.woods || {}).flatMap(([kind, c]) => (T.route.trees[kind] || []).map(ring => [c, ring])).concat(land.fields || []);
-  const names = [...new Set(rings.map(([c]) => c))], shades = names.map(c => new THREE.Color(c)), sum = new THREE.Color(), at = v => Math.floor(v / PATCH_CELL_M);
+  const rings = Object.entries(land.woods || {}).flatMap(([kind, c]) => (T.route.trees[kind] || []).map(ring => [c, ring])).concat(land.fields || [], (T.route.groves || []).filter(v => v.ground).map(v => [v.ground, v.pts]));
+  const names = [...new Set(rings.map(([c]) => c))], shades = [...names, YARD].map(c => new THREE.Color(c)), sum = new THREE.Color(), at = v => Math.floor(v / PATCH_CELL_M);
   const x0 = at(T.box.x0), z0 = at(T.box.z0), w = at(T.box.x1) - x0 + 1, h = at(T.box.z1) - z0 + 1, cells = new Uint8Array(w * h);
   rings.forEach(([c, places]) => {
     const n = names.indexOf(c) + 1, ring = places.map(p => proj(p[0], p[1], T.origin)), zs = ring.map(p => p.z);
@@ -170,6 +170,10 @@ function groundPatches(T, land) {
       for (let i = 0; i + 1 < cuts.length; i += 2) cells.fill(n, cell(cuts[i]), cell(cuts[i + 1]));
     }
   });
+  // a village's house stands in a yard of trodden earth and concrete, not in a field's grass: the cells its corners are in
+  (T.route.buildings || []).filter(b => b.kind === 'home').forEach(b => b.pts.forEach(q => {
+    const p = proj(q[0], q[1], T.origin), i = at(p.x) - x0, j = at(p.z) - z0; if (i >= 0 && j >= 0 && i < w && j < h) cells[j * w + i] = shades.length;
+  }));
   // colours the ground at (x, z), d metres from the road's middle, by how much of the four cells round it each holds
   return (x, z, d, out) => {
     const share = PATCH_SHARE * smooth((d - PATCH_FROM_M) / (PATCH_WHOLE_M - PATCH_FROM_M)); if (share <= 0) return;

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { buildingsOf, FRONT } from '../page/windows.js';
+import * as THREE from '../../trainer/static/trainer/vendor/three/0.187.0/three.module.min.js';
+import { buildingsOf, FRONT, HOME_LIT, litHome } from '../page/windows.js';
 
 // a wall as the page packs it: two points at its foot, its top, its foot again, its top twice
 const wall = (foot, top, x = 0) => [[x, foot, 0], [x + 5, foot, 0], [x + 5, top, 0], [x, foot, 0], [x + 5, top, 0], [x, top, 0]];
@@ -58,4 +59,16 @@ test('points that are no building of the page\'s are left unknown', () => {
   // a slanted face: its normal neither level nor up
   const position = [0, 0, 0, 1, 0, 0, 1, 1, 1], normal = [0, 0.3, 0.9, 0, 0.3, 0.9, 0, 0.3, 0.9];
   assert.deepEqual(Array.from(buildingsOf(position, normal)), new Array(9).fill(0));
+});
+
+// (the maintainer's ticket 812: three thousand houses by the sea, each window a picture of its own)
+test('at night a light comes into the glass of a third of a village\'s windows, over what the page does to them', () => {
+  const calls = [], material = { onBeforeCompile: () => calls.push('page') }, night = { value: 0.7 }, { lambert } = THREE.ShaderLib;
+  const shader = { uniforms: {}, vertexShader: lambert.vertexShader, fragmentShader: lambert.fragmentShader };
+  litHome(material, night); material.onBeforeCompile(shader);
+  assert.deepEqual([calls, shader.uniforms.uNight, material.needsUpdate], [['page'], night, true]);
+  assert.match(shader.vertexShader, /vLit = step\(0\.70, fract\(sin\(dot\(instanceMatrix\[3\]/);
+  assert.match(shader.fragmentShader, /<emissivemap_fragment>\s+totalEmissiveRadiance \+= [^;]+ \* vLit \* step\(sampledDiffuseColor\.r, \.5\) \* uNight/);
+  assert.ok(THREE.ShaderChunk.map_fragment.includes('vec4 sampledDiffuseColor')); // the glass told from its white frame
+  assert.ok(HOME_LIT.includes('pane') && !HOME_LIT.includes('door'));
 });
