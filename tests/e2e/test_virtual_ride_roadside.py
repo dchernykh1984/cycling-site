@@ -352,6 +352,7 @@ def test_a_kerb_is_painted_by_turns_a_post_has_its_bands_and_a_tooth_its_point(p
     white = [(up, h) for up, h, colour in found["posts"] if colour == "ffffff"]
     red = [h for _, h, colour in found["posts"] if colour == "c0392b"]
     assert len(white) == 2 * len(red) > 8 and {round(h, 2) for _, h in white} == {0.1}, found
+    assert sorted({round(up, 1) for up, _ in white}) == [0.3, 0.6], found
     assert min(red) == pytest.approx(1.3, abs=0.01), found  # into the ground too
     metres = found["long"][1] - found["long"][0]
     assert found["kerbs"] == 1 and found["stones"] == pytest.approx(metres / 1.5, rel=0.1), found  # each colour .75 m
@@ -901,11 +902,12 @@ def test_a_far_tree_is_a_lump_down_to_the_ground_without_a_trunk_and_a_bush_is_d
         live_server,
         """ring => ({
           trees: { pine: [ring([200, 40], [600, 40], [600, 500], [200, 500])] },
-          plants: [{ from: 2, to: 7, grow: [['bush', 10, 4, 9]] }],
+          plants: [{ from: 2, to: 7, grow: [['bush', 10, 4, 9], ['elm', 4, 180, 200]] }],
         })""",
     )
     found = page.evaluate("""() => {
       const of = k => named('grown').filter(m => m.userData.grows === k), M = new THREE.Matrix4(), out = { pines: [] };
+      out.elms = of('elm').reduce((n, m) => n + m.count, 0);
       const ground = named('land')[0].userData.ground, box = new THREE.Box3();
       for (const m of of('pine')) {
         const gaps = corners(m).map(([x, y, z]) => routeGap(T, x, z)), foot = []; m.geometry.computeBoundingBox();
@@ -927,7 +929,7 @@ def test_a_far_tree_is_a_lump_down_to_the_ground_without_a_trunk_and_a_bush_is_d
     }""")
     near, far = sorted(found["pines"], key=lambda pines: pines["gap"][0])
     assert near["gap"][1] <= 150 < far["gap"][0] and near["n"] and far["n"], found
-    assert far["faces"] < near["faces"] and found["stems"] == near["n"], found
+    assert far["faces"] < near["faces"] and found["stems"] == near["n"] and found["elms"] > 9, found
     assert far["foot"] < 0.2, found  # stands on the ground
     assert found["drawn"] == [[True, True], [False, True], [False, False]], found
 
@@ -1044,14 +1046,22 @@ def test_a_village_s_house_has_whole_windows_floor_by_floor_and_a_greenhouse_non
 def test_no_house_s_door_hangs_over_a_slope(page: Page, live_server):
     # a house up the slope from the road had its door two metres over the ground before it (Platres, 2027-01-02)
     _road(page, live_server, "() => ({})")
-    found = page.evaluate("""() => [0, .05, .2].map(slope => {
-      const cell = new THREE.Group(), ring = [[300, 60], [300, 70], [312, 70], [312, 60]];
-      const house = { ring, cx: 306, cz: 65, area: 120, h: 6.3, kind: 'home' };
+    found = page.evaluate("""() => [0, .05, .2, .5].map(slope => {
+      const ring = [[300, 60], [300, 70], [312, 70], [312, 61.4], [310.6, 61.4], [310.6, 60]]; // a corner of 1.4 m
+      const cell = new THREE.Group(), house = { ring, cx: 306, cz: 65, area: 118, h: 6.3, kind: 'home' };
       addHomes(cell, T, [house], (x, z) => slope * z, homeLooks(), () => true);
-      const set = (...kinds) => cell.children.filter(m => kinds.includes(m.name)).reduce((n, m) => n + m.count, 0);
-      return [set('door'), set('pane', 'shut', 'glass')];
+      const M = new THREE.Matrix4(), set = { door: [], pane: [], shut: [], glass: [] };
+      cell.children.filter(m => m.name in set).forEach(m => {
+        for (let i = 0; i < m.count; i++) { m.getMatrixAt(i, M); set[m.name].push(M.elements.slice(12, 15)); }
+      });
+      const windows = [...set.pane, ...set.shut, ...set.glass], out = z => (z > 69.9 ? z + 1 : z < 60.1 ? z - 1 : z);
+      const sill = Math.min(...set.pane.concat(set.shut).map(([, y, z]) => y + .95 - slope * out(z)));
+      return [set.door.length, windows.length, sill, windows.filter(([x, , z]) => x > 310.5 && z < 61.5).length];
     })""")
-    assert [door for door, _ in found] == [1, 1, 0] and found[2][1] == found[0][1] + 1, found
+    doors, windows, sills, narrow = zip(*found, strict=True)
+    assert doors == (1, 1, 0, 0) and windows[2] == windows[0] + 1, found
+    # nor is there a window in the ground where it goes up behind the house, nor one wider than its wall
+    assert min(sills) > -0.2 and not any(narrow), found
 
 
 @pytest.mark.django_db(transaction=True)
@@ -1144,12 +1154,18 @@ def test_a_ruin_has_walls_and_no_roof_a_stone_house_its_blocks_and_bows_no_film(
         shade: new Set([...named('ruins').flatMap(g => g.children), ...homes]
           .map(m => m.material.customProgramCacheKey())).size,
         sheets: film.filter((p, i) => i % 3 && Math.abs(film[i - i % 3][0] - p[0]) > 0.1).length,
+        stones: Math.max(...named('ruins').flatMap(g => g.children).filter(m => m.material.map).flatMap(m => {
+          const p = corners(m), uv = m.geometry.attributes.uv;
+          return p.map((q, i) => i % 3 ? Math.hypot(uv.getX(i) - uv.getX(i - 1), uv.getY(i) - uv.getY(i - 1))
+            / (Math.hypot(...q.map((v, k) => v - p[i - 1][k])) || 1) : 0);
+        })) * STONE_TILE_M,
       };
     }""")
     ruin, its_edge, house, bows = found["over"]
     assert max(ruin, its_edge, bows) <= 0 and house > 3, found  # the sky over both
     assert -0.5 < found["edge"][0] < found["edge"][1] < 0.5, found  # its walls stand along its outline
     assert found["up"][1] < 4.5 and found["broken"] > 9, found
+    assert found["stones"] == pytest.approx(1, abs=0.05), found  # its picture's stones are of their own size
     assert found["shade"] == 1, found  # lit in its own shade as the houses are: against the sun one stood near black
     assert found["walls"] == [2, 1] and found["blocks"][1] - found["blocks"][0] >= 5, found  # a picture each 3 m
     # its gables are of its blocks, in their courses, and not of the roof: in the shade one stood dark over its wall
@@ -1253,9 +1269,14 @@ def test_a_hedge_is_of_leaves_and_a_yard_s_plastered_wall_is_lit_as_its_house_is
     )
     found = page.evaluate("""() => {
       const key = m => m.material.customProgramCacheKey(), [homes] = named('homes'), walls = named('wall');
-      return [!!named('hedge')[0].material.map, walls.map(m => key(m) === key(homes)).sort()];
+      const [hedge] = named('hedge'), leaves = hedge.material.map.image;
+      const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+      const px = Array.from(leaves.getContext('2d').getImageData(0, 0, leaves.width, leaves.height).data);
+      const green = mean(Array.from(hedge.geometry.attributes.color.array).filter((_, i) => i % 3 === 1));
+      const lit = mean(px.filter((_, i) => i % 4 === 1)) / 255 * green / new THREE.Color('#3c5729').g;
+      return [!!hedge.material.map, walls.map(m => key(m) === key(homes)).sort(), lit];
     }""")
-    assert found == [True, [False, True]]
+    assert found == [True, [False, True], pytest.approx(1, abs=0.12)]  # of its own colour, its leaves and all
 
 
 @pytest.mark.django_db(transaction=True)
