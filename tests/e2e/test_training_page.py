@@ -790,22 +790,19 @@ def test_a_failure_is_said_once_and_goes_as_the_next_press_works(page: Page, liv
 @pytest.mark.django_db(transaction=True)
 def test_the_history_goes_on_past_the_years_just_read_and_says_what_came_in_one_line(page: Page, live_server, member):
     """Every run set the same years under the last one's (the maintainer, 2026-12-29); over the parts, a line more with
-    each year moved the page (issue #834). A year read within the hour is refused, and the run stopped at it."""
+    each year moved the page (issue #834)."""
     from tests.test_virtual_ride_intervals import _connected
 
     _connected(member)
-    this_year, fails, held = timezone.localdate().year, [True], set()
+    this_year, refused, asked = timezone.localdate().year, [True], list[int]()
 
     def read(route: Route):
         year = int(route.request.url.rsplit("/", 1)[1])
-        if year in held:
-            route.fulfill(status=429, json={"detail": "asked a moment ago"})
-        elif year == this_year - 1 and fails and fails.pop():
-            route.fulfill(status=503, json={"detail": "intervals.icu did not answer"})
-        else:
-            held.add(year)
-            came = int(year > this_year - 3)
-            route.fulfill(json={"came": came, "already": 0, "failed": [], "older": year > this_year - 2})
+        if year == this_year - 1 and refused and refused.pop():
+            return route.fulfill(status=429, json={"detail": "Too many requests: wait a few minutes"})
+        came = int(year not in asked)  # within the hour it is told as it was left
+        asked.append(year)
+        route.fulfill(json={"came": came, "already": 1 - came, "failed": [], "older": year > this_year - 2})
 
     page.route("**/api/v1/training/sync/week", lambda r: r.fulfill(json={"came": 0, "already": 0, "failed": []}))
     page.route("**/api/v1/training/sync/year/*", read)
@@ -814,15 +811,17 @@ def test_the_history_goes_on_past_the_years_just_read_and_says_what_came_in_one_
     parts = page.locator(".training-parts")
     at = parts.bounding_box()
     go.click()
-    expect(page.locator(".alert-danger")).to_be_visible()
+    # a year refused was passed by, and the whole history told as read without it (review)
+    expect(page.locator(".alert-danger")).to_contain_text("Too many requests")
     expect(line).to_have_text(f"{this_year}: 1 new, 0 already here")
     go.press("Enter")
-    expect(line).to_have_text(
-        f"The whole history is here. {this_year - 2} \u2013 {this_year - 1}: 2 new, 0 already here"
-    )
+    years = f"The whole history is here. {this_year - 2} \u2013 {this_year}"
+    expect(line).to_have_text(f"{years}: 2 new, 1 already here")
+    expect(page.locator(".alert-danger")).to_have_count(0)
     expect(go).to_be_focused()  # greyed, it drops the focus
     go.press("Enter")
-    expect(line).to_have_text("The whole history is here.")
+    expect(line).to_have_text(f"{years}: 0 new, 3 already here")
+    assert asked[-3:] == [this_year, this_year - 1, this_year - 2] and len(asked) == 7
     page.evaluate("scrollTo(0, 0)")
     assert parts.bounding_box() == at
 
@@ -840,10 +839,8 @@ def test_the_history_is_fetched_over_the_parts_goes_on_in_another_and_its_number
     def read(route: Route):
         if not route.request.url.endswith(f"/{this_year}"):
             held.append(route)
-        elif held:  # read a moment ago, in the part before
-            route.fulfill(status=429, json={"detail": "asked a moment ago"})
-        else:
-            route.fulfill(json={"came": 2, "already": 1, "failed": [], "older": True})
+        else:  # once one is held, read a moment ago in the part before
+            route.fulfill(json={"came": 0 if held else 2, "already": 3 if held else 1, "failed": [], "older": True})
 
     page.route("**/api/v1/training/sync/week", lambda r: r.fulfill(json={"came": 0, "already": 0, "failed": []}))
     page.route("**/api/v1/training/sync/year/*", read)
@@ -854,6 +851,8 @@ def test_the_history_is_fetched_over_the_parts_goes_on_in_another_and_its_number
     assert go.evaluate(top) < page.locator(".training-parts").evaluate(top)
     go.click()
     expect(line).to_have_text(f"{this_year}: 2 new, 1 already here")
+    while not held:
+        page.wait_for_timeout(50)
     page.get_by_role("link", name="Records").click()
     page.wait_for_url("**/training/records/")
     expect(go).to_be_disabled()  # goes on by itself
@@ -863,7 +862,7 @@ def test_the_history_is_fetched_over_the_parts_goes_on_in_another_and_its_number
         page.wait_for_timeout(50)
     assert len(drawn) == 1
     held[1].fulfill(json={"came": 5, "already": 0, "failed": [], "older": False})
-    expect(line).to_have_text(f"The whole history is here. {this_year - 1}: 5 new, 0 already here")
+    expect(line).to_have_text(f"The whole history is here. {this_year - 1} \u2013 {this_year}: 5 new, 3 already here")
     expect(go).to_be_enabled()
     assert len(drawn) == 2
 

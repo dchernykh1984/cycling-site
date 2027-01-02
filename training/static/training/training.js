@@ -1144,27 +1144,20 @@
   }
   // The whole history, a year at a time, newest first, until intervals.icu has nothing older (FR-712-060): over the parts
   // until it is here, then at the foot of Progress (training/views.py). What came is said in the line that says what it is
-  // for: over the parts, a line more with every year moved the page under its reader. A year read within the hour is
-  // passed by, so pressed again, or gone on with in another part, it starts where it was
+  // for: over the parts, a line more with every year moved the page under its reader. A year read within the hour is told
+  // at once, so pressed again, or gone on with in another part, it starts where it was
   if (past) (function () {
     var line = past.querySelector('p'), go = past.querySelector('button'), left = 'training-history-' + (C.member || 'own');
     function read() {
-      var year = new Date().getFullYear(), newest = 0, came = 0, already = 0, before = failure();
+      var newest = new Date().getFullYear(), year = newest, came = 0, already = 0, before = failure();
       line.style.minHeight = line.offsetHeight + 'px';
       return (function next() {
         return api('/sync/year/' + year, { method: 'POST', read: true }).then(function (found) {
-          newest = newest || year;
           came += found.came;
           already += found.already;
-          return found.older;
-        }, function (error) {
-          if (error.status === 429) return true;
-          throw error;
-        }).then(function (older) {
-          var on = older && year > 1990, sums = newest && (on || came + already) ? say('history_year', { year: year < newest ? year + ' \u2013 ' + newest : year, came: came, already: already }) : '';
-          line.textContent = (on ? '' : say('history_done') + ' ') + sums || '\u00a0';
+          line.textContent = [found.older ? '' : say('history_done'), found.older || came + already ? say('history_year', { year: year < newest ? year + ' \u2013 ' + newest : year, came: came, already: already }) : ''].join(' ').trim();
           year -= 1;
-          if (on) return next();
+          if (found.older) return next();
           unsay(before);
           // the numbers it was read for, unless something is being filled in among them
           if (redraw && !filled()) return redraw();

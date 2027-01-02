@@ -134,21 +134,62 @@ class SyncTests(ApiTestMixin, TestCase):
         assert self.post(f"{API}/sync/week", {}, user=self.member).status_code == 200
         again = self.post(f"{API}/sync/week", {}, user=self.member)
         assert again.status_code == 429 and "600 s" in again.json()["detail"]
-        year = self.start.year
-        assert self.post(f"{API}/sync/year/{year}", {}, user=self.member).json()["older"] is True
-        assert self.post(f"{API}/sync/year/{year}", {}, user=self.member).status_code == 429
+        year = self.start.year - 1
+        found = {"came": 1, "already": 0, "failed": [], "older": True}
+        self.activities = [_activity("i9", self.start - datetime.timedelta(days=365))]
+        assert self.post(f"{API}/sync/year/{year}", {}, user=self.member).json() == found
+        asked = request.call_count
+        # as it was left, nothing new in it: a run begun again goes past it, and knows where to end (#834 review)
+        assert self.post(f"{API}/sync/year/{year}", {}, user=self.member).json() == {**found, "came": 0, "already": 1}
+        assert request.call_count == asked
         assert self.post(f"{API}/sync/year/{year - 1}", {}, user=self.member).status_code == 200  # another year
+        assert request.call_count > asked
 
     @override_settings(CACHES=COUNTING_CACHE)
     @mock.patch("trainer.intervals.requests.request")
-    def test_a_year_whose_read_failed_is_read_again_at_once(self, request):
-        # (review) the failed year was held for the hour, and the run could not go on past it
-        request.side_effect = requests.ConnectionError("intervals.icu is down")
-        year = self.start.year - 2
+    def test_a_year_whose_read_fails_is_read_by_who_asks_next_be_it_while_that_read_goes_on(self, request):
+        # (review) held for the hour as its read began, the failed year stopped the run; another part of Training opened
+        # meanwhile passed it by, and the history was told as read without it (#834 review)
+        year, meanwhile = self.start.year - 2, []
+
+        def times_out(method, url, **kwargs):
+            request.side_effect = self.route
+            meanwhile.append(self.post(f"{API}/sync/year/{year}", {}, user=self.member).json())
+            raise requests.ConnectionError("intervals.icu is down")
+
+        request.side_effect = times_out
         assert self.post(f"{API}/sync/year/{year}", {}, user=self.member).status_code == 503
+        assert [found["came"] for found in meanwhile] == [1]
+        request.side_effect = requests.ConnectionError("intervals.icu is down")
+        assert self.post(f"{API}/sync/year/{year - 1}", {}, user=self.member).status_code == 503
         request.side_effect = self.route
-        assert self.post(f"{API}/sync/year/{year}", {}, user=self.member).status_code == 200
-        assert self.post(f"{API}/sync/year/{year}", {}, user=self.member).status_code == 429  # read: held
+        assert self.post(f"{API}/sync/year/{year - 1}", {}, user=self.member).status_code == 200
+
+    @override_settings(CACHES=COUNTING_CACHE)
+    @mock.patch("trainer.intervals.requests.request")
+    def test_the_last_year_read_marks_the_connection_it_was_read_through_alone(self, request):
+        # (#834 review) taken off meanwhile, the answer was a 500; another athlete connected, theirs was told as read
+        theirs = IntervalsConnection.objects.filter(user=self.member)
+
+        def meanwhile(change):
+            def answer(method, url, **kwargs):
+                if (kwargs.get("params") or {}).get("limit") != 1:
+                    return self.route(method, url, **kwargs)
+                change()
+                return _answer([])
+
+            return answer
+
+        for change in (lambda: theirs.update(athlete_id="i43"), lambda: theirs.delete()):
+            request.side_effect = meanwhile(change)
+            assert self.post(f"{API}/sync/year/{self.start.year}", {}, user=self.member).json()["older"] is False
+            assert not theirs.exclude(history_read_at=None).exists()
+
+    @mock.patch("trainer.intervals.requests.request")
+    def test_the_history_ends_at_its_first_year_whatever_a_clock_never_set_dated_before_it(self, request):
+        request.side_effect = self.route  # has activities before any year
+        assert self.post(f"{API}/sync/year/1990", {}, user=self.member).json()["older"] is False
+        assert IntervalsConnection.objects.get(user=self.member).history_read_at is not None
 
     @mock.patch("trainer.intervals.requests.request")
     def test_the_history_is_here_once_a_year_has_nothing_before_it_until_another_athlete_is_connected(self, request):

@@ -558,7 +558,7 @@ def sync_week(request, member: int | None = None):
 
 
 @router.post("/sync/year/{year}", response=SyncOut, auth=member_auth, summary="Read one year of the ride history")
-def sync_year(request, year: int = Path(..., ge=1990, le=2100), member: int | None = None):
+def sync_year(request, year: int = Path(..., ge=sync.FIRST_YEAR, le=2100), member: int | None = None):
     return _intervals(sync.year, access.member_for(request.auth, member), year)
 
 
