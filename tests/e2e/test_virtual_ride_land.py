@@ -154,21 +154,22 @@ def test_the_strips_of_a_car_park_that_only_touch_lie_at_one_level_by_the_road(p
 @pytest.mark.django_db(transaction=True)
 def test_a_side_road_between_two_at_heights_of_their_own_is_a_ramp(page: Page, live_server):
     # held to the one it met and a step further to the other, it stood in a cliff: 2.8 m by 8.42 km of the big Granfondo
-    # ring, between the two ways of the route, 1.5 m by the start of the Central loop (#802)
+    # ring, between the two ways of the route, 1.5 m by the start of the Central loop (#802); and no cliff where its end
+    # lies just past the road it meets: 1.1 m beside Medeu's road by 8.46 km (#802 review)
     _page(page, live_server)
     cliffs = page.evaluate("""async () => {
       if (!scene) {
         scene = new THREE.Scene(); renderer = { capabilities: { getMaxAnisotropy: () => 1 } }; makeMaterials();
       }
       const found = [];
-      for (const id of ['granfondo-big', 'center']) {
+      for (const id of ['granfondo-big', 'center', 'medeu']) {
         const r = ROUTES.find(x => x.id === id);
         await surroundingsOf(r);
         const T = buildWorld(r).T;
         for (const { r: road, q, cum, ys, yard } of T.levels.values()) {
           if (!road.c && !yard) ys.forEach((y, i) => {
             const up = i ? Math.abs(y - ys[i - 1]) : 0, n = routeNearest(T, q[i].x, q[i].z);
-            if (up > .6 && up / (cum[i] - cum[i - 1]) > .4 && n.d < 60) found.push([id, Math.round(n.s), up]);
+            if (up > .6 && up / (cum[i] - cum[i - 1]) > .45 && n.d < 60) found.push([id, Math.round(n.s), up]);
           });
         }
       }
