@@ -165,12 +165,15 @@ def test_a_route_of_any_other_map_is_built_alike_whatever_the_seed(page: Page, l
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_plant_grows_only_in_a_biome_that_has_it_and_off_the_road(page: Page, live_server):
+def test_a_plant_grows_in_every_biome_that_has_it_in_no_other_and_off_the_road(page: Page, live_server):
+    """By the sea of Cyprus nothing grows lower than the shore: on the Sea of Monsters that took every coral, weed and
+    shell off its floor (#814)."""
     _page(page, live_server)
     faults = page.evaluate(
         """() => ROUTES.filter(r => r.biomes && !r.of).flatMap(r => {
           const T = buildWorld(r, 5).T, m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion();
           const k = new THREE.Vector3(), out = [], set = new Set((r.things || []).map(thing => thing[0]));
+          const grew = new Set();
           scenery.traverse(o => {
             if (!o.isInstancedMesh || o.name !== 'plants' || set.has(o.userData.kind)) return; // its own things: below
             const kind = o.userData.kind, room = FAIRY_PLANTS[kind].room || 0;
@@ -178,10 +181,13 @@ def test_a_plant_grows_only_in_a_biome_that_has_it_and_off_the_road(page: Page, 
               o.getMatrixAt(i, m); m.decompose(p, q, k);
               const n = routeNearest(T, p.x, p.z), b = r.biomes[fairyBiome(r, T.L, n.s)], reach = n.d - room * k.x;
               if (!b.plants.some(e => e[0] === kind)) out.push(r.id + ': ' + kind + ' in ' + b.name.en);
+              grew.add(kind + ' in ' + b.name.en);
               // its spread on the ground off the road and its shoulder (review, 2026-12-06: a dune over its edge)
               if (reach < r.width / 2 + 2.5) out.push(r.id + ': ' + kind + ' ' + reach.toFixed(1) + ' m off the route');
             }
           });
+          const asked = r.biomes.flatMap(b => b.plants.filter(e => !set.has(e[0])).map(e => e[0] + ' in ' + b.name.en));
+          out.unshift(...asked.filter(what => !grew.has(what)).map(what => r.id + ': no ' + what));
           return out.slice(0, 5);
         })"""
     )
