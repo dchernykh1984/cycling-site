@@ -14,7 +14,8 @@ Adds to the route (lat/lon rounded to ~0.1 m):
   water      [{w, pts}|{area}]    rivers, canals and streams; lakes and ponds
   trees      {rows, woods, pts}   tree rows, woods, orchards and parks, single trees; a wood OSM gives its leaf_type
                                   goes to firs (needleleaved), broad (broadleaved) or mixed instead of woods
-  signals    [[lat, lon]]         traffic lights on the route's road (OSM highway=traffic_signals)
+  signals    [[lat, lon]]         traffic lights on the route's road (OSM highway=traffic_signals), a point for each way
+                                  of one crossing: tell each its heading and its zebra by hand (js/world.js addSignals)
 
 The fourth argument, JSON, sets the distances above, "kinds": {kind: metres} -- the heights of houses with neither a
 height nor floors where the table's are not the place's (a hotel is 30 m in Almaty, two floors in a Cypriot village) --,

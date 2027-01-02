@@ -45,6 +45,10 @@ function markedRoad(T, route) {
              second's share of them (.27: a red island's white stripes; white paint on asphalt is about half); "flat": true:
              on asphalt of its own at the road's level, where a slip road leaves it and it has no shoulder, up to that road;
              "up", with pts: on a square's "tarmac" (js/racetrack.js "grounds"), so high over its land, w its widths evenly along it
+     zebra   a walkers' crossing on the asphalt, the whole road across, from "from" to "to" along it: its stripes by turns of
+             c's colours (ZEBRA, yellow and white); "of": "lines": two dashed white lines across the road in their place, as at a
+             crossroads with lights; "sign": "post": the crossing's sign on its right for each way, "arm": a second one on an
+             arm over the road
      posts   h metres high, every so many metres: c; bands: [[so high up, h, c], ...] round each, white on a red post; arm: a street lamp's arm so many metres long toward the road at
              its top, and the lamp's head (it gives no light: a lit road's lamps are the route's "lit", js/maps.js)
      chevrons a sharp bend's boards, end to end on posts, their tops h metres high (1.05): c, their arrows' colour and the
@@ -69,7 +73,7 @@ const railPaint = (c, [first, second]) => (g, w, h) => {
   g.fillStyle = c[0]; g.fillRect(0, 0, w, h); if (c[1]) { g.fillStyle = c[1]; g.fillRect(w * first / (first + second), 0, w, h); }
 };
 const PASSES_UNDER_M = 3; // the land so far under the road: a street there goes under it
-const EDGES = { rail: edgeRail, cut: edgeCut, blocks: edgeBlocks, wall: edgeWall, fence: edgeFence, hedge: edgeWall, pipe: edgePipe, screen: edgeScreen, vault: edgeVault, hatch: edgeHatch, posts: edgePosts, chevrons: edgeChevrons, path: edgePath };
+const EDGES = { rail: edgeRail, cut: edgeCut, blocks: edgeBlocks, wall: edgeWall, fence: edgeFence, hedge: edgeWall, pipe: edgePipe, screen: edgeScreen, vault: edgeVault, hatch: edgeHatch, posts: edgePosts, chevrons: edgeChevrons, path: edgePath, zebra: edgeZebra };
 // How far past its asphalt's edge the paths beside the road reach at s, on its right (side 1) or its left; from s to s1 where
 // that is given, a path that runs on along all of it alone; past: those beyond a dual road's other half
 function pathOut(T, side, s, s1 = s, past = false) {
@@ -332,6 +336,73 @@ function edgePosts(bins, T, e, runs) {
   const across = (p, thick, prof, colour) => edgeBand(bin, [p, { ...p, y: p.y - thick }], prof, colour), head = new THREE.Color(0x6f7679);
   runs.flat().forEach(p => { across(p, .09, [[0, e.h - .3], [-e.arm, e.h + .1]], c); across(p, .16, [[-e.arm, e.h + .16], [-e.arm - .6, e.h + .26]], head); });
 }
+// a band painted on the road's own asphalt from s0 to s1 along it, from a0 to a1 metres right of its middle
+const ON_ASPHALT_M = .03, ZEBRA = ['#d3b46a', '#dcdbd3'], ZEBRA_M = 1, ZEBRA_LINE_M = .4; // from a stripe to the next, each half of it
+const paintBin = bins => edgeBin(bins, 'paint', () => edgeMat());
+function onAsphalt(bin, T, s0, s1, a0, a1, c, by) { // by: a road going on past a turn, by its own metres
+  const at = s => { const o = sampleAt(T, s, {}); return { x: o.x, z: o.z, y: o.y + roadLiftAt(T, s), s, rx: o.rx, rz: o.rz }; }, within = [];
+  if (!by) for (let k = sampleOf(T, s0); k < T.N && T.D[k] < s1; k++) if (T.D[k] > s0) within.push(T.D[k]);
+  const run = by ? alongRoadOn(by, 1, -by.r.w / 2, s1 - s0, s0, s1 + .01) : [s0, ...within, s1].map(at);
+  edgeBand(bin, run, [[a0, ON_ASPHALT_M], [a1, ON_ASPHALT_M]], c);
+}
+function edgeZebra(bins, T, e) {
+  const bin = paintBin(bins), c = [].concat(e.c || ZEBRA).map(x => new THREE.Color(x)), by = e.by, [s0, s1] = by ? [e.from, e.to] : [routeAt(T, e.from), routeAt(T, e.to)];
+  const mid = (s0 + s1) / 2, i = sampleOf(T, mid), O = !by && otherOf(T), gap = O && O.w[i] ? O.gap[i] : 0, half = by ? by.r.w / 2 : halfAt(T, mid), wide = 2 * half + (O && O.w[i] ? gap + O.w[i] : 0);
+  const n = Math.floor(wide / ZEBRA_M), edge = (wide - (n - .5) * ZEBRA_M) / 2, put = (from, to, a, colour) => onAsphalt(bin, T, from, to, half - a - ZEBRA_M / 2, half - a, colour, by);
+  for (let k = 0; k < n; k++) {
+    const a = edge + k * ZEBRA_M; // from its right kerb on; a median between a dual road's halves is not painted
+    if (a + ZEBRA_M / 2 > 2 * half && a < 2 * half + gap) continue;
+    if (e.of === 'lines') [[s0, s0 + ZEBRA_LINE_M], [s1 - ZEBRA_LINE_M, s1]].forEach(([from, to]) => put(from, to, a, new THREE.Color(ZEBRA[1])));
+    else put(s0, s1, a, c[k % c.length]);
+  }
+  if (!e.sign) return;
+  // for each way on its own right, before the stripes; where the road is one way, on both its sides
+  const one = T.route.oneway ? !gap : (T.route.narrow || []).some(([a, b, , lanes]) => lanes === 1 && routeAt(T, a) <= mid && mid <= routeAt(T, b));
+  (one ? [[1, 1], [1, -1]] : [[1, T.hand], [-1, -T.hand]]).forEach(([on, side]) => {
+    const at = m => { const s = (on > 0 ? s0 : s1) - on * m, o = sampleAt(T, s, {}), off = ((side > 0 ? halfAt(T, s) : wallAt(T, 0, s)) + MAST_ASIDE_M) * side; return { o, x: o.x + o.rx * off, z: o.z + o.rz * off }; };
+    let m = MAST_ASIDE_M; while (m < SIGNAL_ASIDE_M && e.onRoad(at(m).x, at(m).z)) m++; // before a street that comes in there, as a light
+    const { o, x, z } = at(m);
+    const g = roadMast(e.sign === 'arm' && side === on * T.hand ? Math.min(half, MAST_ARM_M) : 0, 'walkers', false, T.hand);
+    g.position.set(x, e.floor(x, z), z); g.rotation.y = Math.atan2(-o.tx * on, -o.tz * on); g.name = 'crossing'; e.grp.add(g);
+  });
+}
+// A post by the road, its foot at nought, those it is for coming from +z, the road on its left -- its right where traffic
+// keeps left (hand -1): a light's, yellow below, or a sign's; reach: an arched arm so far out over the road. What it carries
+// is at the arm's end, and on the post: a light's head of three, its green one lit, beside it a sign (SIGNS)
+const MAST_ASIDE_M = 1, MAST_ARM_M = 6, MAST_TOP_M = 5;
+const SIGNS = {
+  walkers: [1, 1, (g, w) => { // white on blue, on a board seen from afar
+    const u = w / 100, walk = [[50, 40, 50, 58], [50, 58, 42, 74], [50, 58, 58, 74], [50, 45, 41, 54], [50, 45, 59, 53]];
+    g.fillStyle = '#cfe13a'; g.fillRect(0, 0, w, w); g.fillStyle = '#1b57a8'; g.fillRect(9 * u, 9 * u, 82 * u, 82 * u);
+    g.fillStyle = '#f4f5f1'; g.beginPath(); [[50, 14], [86, 80], [14, 80]].forEach(([x, y]) => g.lineTo(x * u, y * u)); g.fill();
+    g.fillStyle = g.strokeStyle = '#17191b'; g.lineWidth = 5 * u; g.lineCap = 'round'; g.beginPath(); g.arc(50 * u, 33 * u, 4.5 * u, 0, 7); g.fill();
+    walk.forEach(([a, b, x, y]) => { g.beginPath(); g.moveTo(a * u, b * u); g.lineTo(x * u, y * u); g.stroke(); });
+  }],
+  main: [2.4, 1, (g, w, h) => { // the main road's, and its lanes'
+    const square = (r, c) => { g.fillStyle = c; g.beginPath(); [[0, -r], [r, 0], [0, r], [-r, 0]].forEach(([x, y]) => g.lineTo(h / 2 + x * h, h / 2 + y * h)); g.fill(); };
+    g.clearRect(0, 0, w, h); square(.49, '#f4f5f1'); square(.36, '#f0b90e');
+    g.fillStyle = '#1b57a8'; g.fillRect(h * 1.1, h * .08, w - h * 1.1, h * .84); g.fillStyle = '#f4f5f1';
+    [1.4, 1.85].forEach(x => { g.fillRect(h * (x + .08), h * .38, h * .09, h * .42); g.beginPath(); [[0, .42], [.125, .18], [.25, .42]].forEach(([a, b]) => g.lineTo(h * (x + a), h * b)); g.fill(); });
+  }],
+};
+const signMats = {}, signMat = of => signMats[of] ||= printed(new THREE.MeshBasicMaterial({ map: canvasTex(128 * SIGNS[of][0], 128, SIGNS[of][2]), alphaTest: .5 }));
+let goMat = null;
+function roadMast(reach, sign, light, hand = 1) {
+  const G = new THREE.Group(), parts = [], go = [], top = reach ? MAST_TOP_M : light ? 4.2 : 3.1, GREY = 0x7d8387, V = (x, y) => new THREE.Vector3(x * -hand, y, 0);
+  const put = (g, c, x, y, z = 0) => parts.push([g.translate(x, y, z), c]), post = (from, to, c) => put(new THREE.CylinderGeometry(.08, .09, to - from, 8), c, 0, (from + to) / 2);
+  if (light) post(-.5, 2.2, 0xd9a520); post(light ? 2.2 : -.5, top, GREY);
+  if (reach) put(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(V(0, top - .3), V(reach * .3, top + 1), V(reach, top + .9)), 8, .06, 5), GREY, 0, 0);
+  const head = (x, y) => {
+    put(new THREE.BoxGeometry(.4, 1.1, .26), 0x24272a, x, y, .2);
+    [[.35, 0x3a1512], [0, 0x3a3112], [-.35]].forEach(([up, c]) => { const lens = new THREE.CircleGeometry(.12, 12); if (c) put(lens, c, x, y + up, .34); else go.push(lens.translate(x, y + up, .34)); });
+  };
+  const board = (x, y) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(SIGNS[sign][0] * .9, .9), signMat(sign)); m.position.set(x, y, .12); G.add(m); };
+  if (light) { head(0, 2.9); if (reach) head(-hand * reach, top + .7); }
+  if (sign) { if (reach) board(-hand * (reach - .5 - SIGNS[sign][0] * .45), top + .6); if (sign === 'walkers') board(0, light ? 3.95 : 2.6); }
+  G.add(wholeOf(parts));
+  if (go.length) G.add(new THREE.Mesh(joined(go), goMat ||= new THREE.MeshBasicMaterial({ color: 0x3dff6e })));
+  return G;
+}
 const ARROW_M = .6, BOARD_SEEN_M = 15; // a board's arrow; how far before a board its riders see it straight on
 const HUMP_BOARD = { c: ['#f0b90e', '#c3262e'], w: 1, tall: 1.5, h: 2.5 }; // its colours, metres wide and tall, its top over the ground
 function humpPicture(g, w, h) {
@@ -525,7 +596,7 @@ function addEdges(grp, T, edges, ground, onRoad, turf, shoulderUp = 0) {
   const bins = new Map(), M = new THREE.Matrix4(), box = new THREE.BoxGeometry(1, 1, 1); box.translate(0, .5, 0);
   box.setIndex([...box.index.array].filter((_, i) => i < 18 || i > 23)); // a post without its lower end, in the ground
   const lie = Math.max(PATH_UP_M, shoulderUp + PATH_OVER_M);
-  edges.forEach(e => EDGES[e.k](bins, T, { ...e, floor: ground, onRoad, turf, lie }, edgeRuns(T, e, ground, onRoad, e.k === 'blocks' ? BLOCK_M : e.every)));
+  edges.forEach(e => EDGES[e.k](bins, T, { ...e, floor: ground, onRoad, turf, lie, grp }, edgeRuns(T, e, ground, onRoad, e.k === 'blocks' ? BLOCK_M : e.every)));
   bins.forEach((b, name) => {
     if (b.I.length) { const m = edgeMesh(b); m.name = b.name || name.split(' ')[0]; if (b.rail) Object.assign(m.userData, b.rail, { sky: !!b.N }); if (b.of) m.userData.of = b.of; grp.add(m); }
     if (b.posts) {
@@ -747,6 +818,12 @@ const GROW_SHAPES = { // each a unit across either way from its middle, and one 
 function joined(parts) {
   const P = parts.flatMap(g => Array.from((g.index ? g.toNonIndexed() : g).attributes.position.array)), g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); return g;
+}
+// shapes of several colours as one mesh: [[geometry, colour], ...]
+function wholeOf(parts) {
+  const C = parts.flatMap(([g, c]) => { const k = new THREE.Color(c); return Array.from({ length: (g.index || g.attributes.position).count }, () => [k.r, k.g, k.b]).flat(); });
+  const g = joined(parts.map(p => p[0])); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+  return new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
 }
 // one further from the road than this is a single lump down to the ground, no trunk: a forest's tens of thousands
 const FAR_TREE_M = 150;

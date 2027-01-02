@@ -537,7 +537,7 @@ class MapsTests(SimpleTestCase):
     def test_what_runs_along_a_route_s_road_is_of_a_kind_the_page_draws(self):
         lists = re.findall(r"EDGES(?: = |, ){(.*)}", _roadside() + _racetrack())
         kinds = {kind for each in lists for kind in re.findall(r"(\w+): edge", each)}
-        self.assertLessEqual({"rail", "cut", "blocks", "fence", "path", "paint", "kerb"}, kinds)
+        self.assertLessEqual({"rail", "cut", "blocks", "fence", "path", "paint", "kerb", "zebra"}, kinds)
         origins = _origins()
         for route in _routes():
             for edge in route.get("edges", []):
@@ -583,6 +583,7 @@ class MapsTests(SimpleTestCase):
         }
         faces["layby"] = _ground_looks()
         faces["chevrons"] = {"hump"}  # a board before a hump
+        faces["zebra"] = {"lines"}  # two dashed lines, at a crossroads with lights
         self.assertLessEqual({"stone", "ashlar", "flowers", "tyres", "mural", "cast"}, faces["wall"])
         self.assertLessEqual({"sheet", "mesh", "bars", "boards"}, faces["fence"])
         for route in _routes():
@@ -604,6 +605,41 @@ class MapsTests(SimpleTestCase):
                     self._band(edge, what)
                 if edge["k"] == "vault":
                     self.assertTrue(edge["w"] > 0 and edge["h"] > 0, what)
+
+    def test_each_way_s_traffic_light_stands_alone_before_its_own_crossing(self):
+        # OpenStreetMap has a point for each way of one crossing, and a pair of poles stood at every one: on the climb
+        # to Medeu two and three in a row, and no zebra by any (the maintainer, #802). Each light is one way's, its
+        # crossing -- a zebra, or a crossroads' two dashed lines -- within 50 m ahead of it, the next such light far on
+        lit = 0
+        for route in [route for route in _routes() if route.get("signals")]:
+            (lat, lon), pts = route["signals"][0][:2], route["pts"]
+            kx = 111195 * math.cos(math.radians(lat))
+
+            def flat(p, lat=lat, lon=lon, kx=kx):
+                return (p[1] - lon) * kx, (p[0] - lat) * 111195
+
+            def place(number, pts=pts):
+                (a, b), part = (flat(p) for p in pts[int(number) : int(number) + 2]), number % 1
+                return a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part
+
+            zebras = [place((e["from"] + e["to"]) / 2) for e in route["edges"] if e["k"] == "zebra"]
+            for at, light in enumerate(route["signals"]):
+                self.assertGreaterEqual(len(light), 3, (route["id"], light, "one way's or both's? Look at the place"))
+                self.assertIn(light[3] if len(light) > 3 else None, {None, "walkers", "main"}, (route["id"], light))
+                here, way = flat(light), (math.sin(math.radians(light[2])), math.cos(math.radians(light[2])))
+
+                def ahead(p, here=here, way=way):
+                    return (p[0] - here[0]) * way[0] + (p[1] - here[1]) * way[1]
+
+                on = here[0] + 30 * way[0], here[1] + 30 * way[1]
+                if min(_off(on, flat(a), flat(b)) for a, b in itertools.pairwise(pts)) < 8:  # else the route turns off
+                    there = [p for p in zebras if 0 < ahead(p) < 50 and math.dist(p, here) < 52]
+                    self.assertTrue(there, (route["id"], light, "no crossing ahead"))
+                for other in route["signals"][at + 1 :]:
+                    same = abs((light[2] - other[2] + 180) % 360 - 180) < 60
+                    self.assertTrue(not same or math.dist(here, flat(other)) > 60, (route["id"], light, other))
+                lit += 1
+        self.assertGreater(lit, 40)
 
     def test_a_bend_s_boards_of_arrows_are_red_and_white_on_every_route(self):
         # as the traffic rules have them, whatever a film shows: above Big Almaty Lake they had gone black on yellow
