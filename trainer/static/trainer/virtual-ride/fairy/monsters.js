@@ -478,7 +478,7 @@ function mnSpray(M) {
     mnBits(M, n, (at, v, born, lasts, size, weight, shows) => { if (i === MN_BITS) return; from.set(at, 3 * i); push.set([...v, shows], 4 * i); life.set([born - t0, lasts, size, weight], 4 * i++); });
     [from, push, life].forEach(x => { x.needsUpdate = true; }); m.geometry.instanceCount = i; m.userData.round = n;
   };
-  return { meshes: two, tick(t) { const { every } = MN_ROUNDS[M.kind], n = Math.floor(t / every); [n - 1, n].forEach(k => { const m = two[((k % 2) + 2) % 2]; if (m.userData.round !== k) lay(m, k); m.material.uniforms.clock.value = t - k * every; m.material.uniforms.thick.value = air.density; }); } };
+  return { meshes: two, anew() { two.forEach(m => { m.userData.round = null; }); }, tick(t) { const { every } = MN_ROUNDS[M.kind], n = Math.floor(t / every); [n - 1, n].forEach(k => { const m = two[((k % 2) + 2) % 2]; if (m.userData.round !== k) lay(m, k); m.material.uniforms.clock.value = t - k * every; m.material.uniforms.thick.value = air.density; }); } };
 }
 // The clods of earth the land one throws up as it digs in, bursts out and lands, and the heaps that rise over its burrow as
 // it tunnels and sink a minute later: by the time alone, as itself
@@ -520,6 +520,8 @@ function monsterAtLarge(kind, place, mats) {
   const M = { kind, place, now: 0, rounds: new Map(), leaps: new Map(), joints: some(many), ways: some(many), a: [], b: [], v: some(3), m: new THREE.Matrix4(), q: new THREE.Quaternion() };
   const stirs = [mnSpray(M), ...(kind === 'land' ? [mnEarth(M, mats)] : [])]; stirs.forEach(s => g.add(...s.meshes));
   g.userData.monster = M;
+  // a ride begun on the map of the one before: a leap chosen near that one's rider, alone on it, is not where this one's others see it
+  M.anew = () => { M.rounds.clear(); M.leaps.clear(); stirs[0].anew(); };
   g.userData.tick = t => { M.now = t; mnPose(M, g.userData.parts, t); stirs.forEach(s => s.tick(t)); };
   return g;
 }

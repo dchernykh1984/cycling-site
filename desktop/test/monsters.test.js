@@ -11,8 +11,8 @@ import { dressed, MODELS, startMonsters } from '../page/monsters.js';
 const page = ['js/helpers.js', 'js/fairy.js', 'fairy/monsters.js', 'fairy/sea.js'].map(f => readFileSync(new URL(`../../trainer/static/trainer/virtual-ride/${f}`, import.meta.url), 'utf8').replace("'use strict';", '')).join('\n');
 // in a function of their own: as the globals of a context their names are looked up ten times as slowly
 const ride = { console }; // the page's own globals: its ride's phase, its rider
-const { monsterPieces, monsterPivots, monsterFigure, monsterAtLarge, mnAt, mnRoundAt, mnSaid, mnLeap, seaRider, MN_ROUNDS, MONSTERS, fairyMaterials, fairyFlocks, fairyFlocksDraw, FAIRY_VIEW } = runInNewContext(
-  `((THREE, clamp, lerp) => { ${page}\nreturn { monsterPieces, monsterPivots, monsterFigure, monsterAtLarge, mnAt, mnRoundAt, mnSaid, mnLeap, seaRider, MN_ROUNDS, MONSTERS, fairyMaterials, fairyFlocks, fairyFlocksDraw, FAIRY_VIEW }; })`, ride,
+const { monsterPieces, monsterPivots, monsterFigure, monsterAtLarge, mnAt, mnRoundAt, mnSaid, mnLeap, seaRider, MN_ROUNDS, MONSTERS, fairyMaterials, fairyFlocks, fairyFlocksDraw, fairyStart, FAIRY_VIEW } = runInNewContext(
+  `((THREE, clamp, lerp) => { ${page}\nreturn { monsterPieces, monsterPivots, monsterFigure, monsterAtLarge, mnAt, mnRoundAt, mnSaid, mnLeap, seaRider, MN_ROUNDS, MONSTERS, fairyMaterials, fairyFlocks, fairyFlocksDraw, fairyStart, FAIRY_VIEW }; })`, ride,
 )(THREE, (v, a, b) => Math.max(a, Math.min(b, v)), (a, b, t) => a + (b - a) * t);
 const KINDS = ['sea', 'land'], PARTS = ['body', 'legL', 'legR', 'seg1', 'seg2', 'tail'], METRES = { sea: { tall: 30, long: 120 }, land: { tall: 30, long: 74 } };
 const near = (a, b, by, what) => assert.ok(Math.abs(a - b) <= by, `${what}: ${a}, not ${b} give or take ${by}`);
@@ -269,6 +269,18 @@ test('so it does while the rider stands, or is not on its stretch', () => {
   for (const kind of KINDS) {
     const { from, to } = PLACES[kind];
     for (const [m, v] of [[(from + to) / 2, 0], [(from + to) / 2, .5], [to + 10, 7], [from - 9000, 7]]) for (const L of ridden(kind, 1000, m, v).slice(0, 3)) assert.equal(L.m, seeded(kind, L.n), `${kind}, a rider at ${m} riding ${v} m/s`);
+  }
+});
+// (review, 2027-01-02: a shared ride begun within two minutes of one alone had a leap where that one's rider had been)
+test('a ride begun on the map of one ridden alone sees the leaps where all who ride it see them', () => {
+  const sprayed = g => g.children.filter(o => o.geometry?.attributes.push).map(({ geometry: { attributes, instanceCount } }) => Array.from(attributes.from.array.subarray(0, 3 * instanceCount)));
+  ride.$ = () => ({ classList: { toggle() {} }, querySelector: () => ({}) });
+  for (const kind of KINDS) {
+    const t = 9.5 * MN_ROUNDS[kind].every; let rider = { m: PLACES[kind].from + 20, v: 3 };
+    const at = place => { const g = monsterAtLarge(kind, place, fairyMaterials()); g.userData.tick(t); return g; }, g = at({ ...PLACES[kind], rider: () => rider }), { monster } = g.userData, all = at(PLACES[kind]);
+    assert.notEqual(mnLeap(monster, 10).m, seeded(kind, 10)); assert.notDeepEqual(sprayed(g), sprayed(all));
+    rider = null; fairyStart({ fair: { monsters: [monster] } }); g.userData.tick(t);
+    assert.equal(mnLeap(monster, 10).m, seeded(kind, 10)); assert.deepEqual(sprayed(g), sprayed(all));
   }
 });
 test('the page\'s own rider is told of only where no one else is to see the same: not in a group\'s ride or race, nor as another\'s is watched', () => {
