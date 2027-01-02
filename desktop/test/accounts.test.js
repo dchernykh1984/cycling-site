@@ -5,7 +5,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 import { ADD, Accounts, GUEST, partitionOf, startRows } from '../lib/accounts.js';
-import { callbackOf, pkce, signIn } from '../lib/signin.js';
+import { APP_SCHEME, callbackOf, pkce, signIn } from '../lib/signin.js';
 
 const vault = { available: () => true, encrypt: text => Buffer.from([...Buffer.from(text)].reverse()), decrypt: buf => Buffer.from([...buf].reverse()).toString() };
 
@@ -139,6 +139,30 @@ test('a sign-in cancelled, answered for another request, never answered or refus
   const code = back((q, state) => { q.set('code', 'the-code'); q.set('state', state); });
   await assert.rejects(round(code, { post: async () => ({ detail: 'Invalid code' }) }), /^Error: exchange$/);
   await assert.rejects(round(code, { post: async () => { throw new Error('offline'); } }), /^Error: exchange$/);
+});
+
+test('a Mac\'s Safari brings the sign-in back by the app\'s own address, the loopback one refused there (2027-01-02)', async () => {
+  let take = null, sent = null, asked = null;
+  const got = await signIn({
+    site: 'https://site.example', lang: 'en', installation: 'install-1', name: 'Virtual Ride', answered: () => 'ok',
+    byLink: into => { take = into; },
+    post: async (url, body) => { sent = body; return { token: 'tok', id: 5, user_id: 9, name: 'Anna' }; },
+    open: async address => {
+      asked = new URL(address).searchParams;
+      const state = asked.get('state');
+      // any website may open the app so: what does not answer this round is not ours, and does not cut it off
+      for (const other of ['code=theirs&state=another', 'error=access_denied', `state=${state}`]) take(`${APP_SCHEME}:/callback?${other}`);
+      take(`${APP_SCHEME}:/elsewhere?code=theirs&state=${state}`);
+      take(`${APP_SCHEME}:/callback?code=the-code&state=${state}&lang=en`);
+      take(`${APP_SCHEME}:/callback?code=again&state=${state}&lang=en`);
+    },
+  });
+  assert.equal(got.name, 'Anna');
+  assert.equal(asked.get('link'), '1'); // the site's page knows by it that the app can be opened so
+  assert.equal(sent.code, 'the-code');
+  assert.equal(sent.redirect_uri, asked.get('redirect_uri')); // the code is the loopback address's all the same
+  const { build } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.deepEqual(build.mac.protocols.flatMap(p => p.schemes), [APP_SCHEME]);
 });
 
 test('an account and its token are the site\'s that issued them: an app talking to another sends it nowhere', () => {

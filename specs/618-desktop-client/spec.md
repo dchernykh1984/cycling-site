@@ -296,6 +296,14 @@ opens on a list of the three and Guest, and each picks their own.
   - A member whose e-mail is not confirmed MUST be asked to confirm it on this very page, and the letter MUST bring them
     back to it. On a phone, where the letter may be read, the page says that the app is on the computer, in place of
     "Allow".
+  - In Safari on a Mac the answer MUST come back by the app's own address, `team.universalbicycle.virtualride:/callback`
+    (a reversed domain name, RFC 8252 7.1): told to warn before a website over HTTP, Safari stops at the loopback one,
+    and the member stayed a Guest in the app (the maintainer, 2027-01-02). The app says it has one (`link=1`; a built
+    app on a Mac alone), and the site names it by itself, never from what the page was asked. After "Allow" a page of
+    the site opens the app and stays, with a button for it, the loopback address as the other way, and what to press if
+    Safari stops at that. The code is the loopback address's whichever way it comes back, and the app takes an answer of
+    this round's state alone: any website may open it by its address. An app without an address of its own comes back by
+    the loopback one, its member told beforehand what Safari may show. Other browsers come back by the loopback one.
   - The page MUST accept only a loopback redirect (`http://127.0.0.1:<port>/callback` or `http://[::1]:<port>/callback`).
   - "Allow" MUST be a POST with CSRF protection.
   - The redirect MUST be parsed strictly: an exact host and path, no user part (`http://127.0.0.1:1@evil.example/`),

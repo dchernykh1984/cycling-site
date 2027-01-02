@@ -29,7 +29,8 @@ from stats.robots import is_phone
 from trainer import app_tokens
 from trainer.models import AppToken
 
-FIELDS = ("redirect_uri", "state", "code_challenge", "code_challenge_method", "installation", "name")
+# link: the app has an address of its own (app_tokens.APP_SCHEME); the apps before 2027 name none
+FIELDS = ("redirect_uri", "state", "code_challenge", "code_challenge_method", "installation", "name", "link")
 STATE_MAX_LENGTH = 200
 
 
@@ -44,6 +45,12 @@ def _asked(params) -> dict | None:
         and len(asked["state"]) <= STATE_MAX_LENGTH
     )
     return asked if good else None
+
+
+def _in_safari(request) -> bool:
+    """Safari on a Mac, and the browsers that are it inside: they alone name a Version beside Safari."""
+    agent = request.headers.get("User-Agent", "")
+    return all(mark in agent for mark in ("Macintosh", "Version/", "Safari/"))
 
 
 def _in_the_readers_language(view):
@@ -97,9 +104,14 @@ def app_allow(request):
             installation=asked["installation"],
             name=asked["name"][:80],
         )
-        return HttpResponseRedirect(f"{back}?{urlencode({'code': code, **known})}")
+        answer = urlencode({"code": code, **known})
+        if not (asked["link"] and _in_safari(request)):
+            return HttpResponseRedirect(f"{back}?{answer}")
+        # by the app's own address, from a page that stays and offers the loopback one too
+        page |= {"link": f"{app_tokens.APP_SCHEME}:/callback?{answer}", "loopback": f"{back}?{answer}"}
+        return render(request, "trainer/app_back.html", page)
     # a letter's link read on a phone leads here too, and a phone has no way to the app on a computer
-    page["phone"] = is_phone(request.headers.get("User-Agent", ""))
+    page |= {"phone": is_phone(request.headers.get("User-Agent", "")), "safari": _in_safari(request)}
     return render(request, "trainer/app_allow.html", page)
 
 

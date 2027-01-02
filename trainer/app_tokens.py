@@ -22,6 +22,10 @@ APP_TOKEN_USE_EVERY = timedelta(minutes=15)
 
 # RFC 8252 7.3: the app listens on the loopback address alone; an exact host and path, no user part, no query
 LOOPBACK = re.compile(r"http://(?:127\.0\.0\.1|\[::1\]):([0-9]{1,5})/callback")
+# The app's own address on a Mac (desktop/package.json), by which Safari brings the answer back: told to warn before a
+# website over HTTP, it stops at the loopback one with "This Connection Is Not Secure" (the maintainer, 2027-01-02). The
+# site's own word, never the address's: what opens it is checked by the app's state and verifier, as on the loopback one
+APP_SCHEME = "team.universalbicycle.virtualride"
 # RFC 7636: a verifier, and an S256 challenge (its SHA-256, base64url, unpadded)
 VERIFIER = re.compile(r"[A-Za-z0-9._~-]{43,128}")
 CHALLENGE = re.compile(r"[A-Za-z0-9_-]{43}")

@@ -30,6 +30,7 @@ The form posts back what the app asked, and "Allow" sends the app a one-time cod
       <button type="submit" name="allow" value="1" class="btn btn-primary">{% trans "Allow" %}</button>
       <button type="submit" name="deny" value="1" class="btn btn-outline-secondary">{% trans "Cancel" %}</button>
     </form>
+    {% if safari and not asked.link %}<p class="text-body-secondary">{% include "trainer/_safari_warns.html" %}</p>{% endif %}
     {% endif %}
     <p>{% trans "The app will be able to:" %}</p>
     <ul>

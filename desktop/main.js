@@ -513,6 +513,9 @@ const ask = options => (answers.length ? answers.shift() : dialog.showMessageBox
 // instead of nothing until the round's ten minutes are out (review, 2026-12-12)
 let signingIn = false, allowPage = null;
 const openAllow = url => shell.openExternal(url).catch(() => dialog.showMessageBox({ type: 'warning', message: TEXT[language()].failed.replace('{why}', TEXT[language()].whyNot.browser) }));
+// Safari brings a sign-in back by the app's own address (lib/signin.js APP_SCHEME), which a Mac hands over as an event
+let cameBack = () => {};
+app.on('open-url', (event, address) => { event.preventDefault(); cameBack(address); });
 async function startSignIn() {
   if (signingIn) { if (allowPage) openAllow(allowPage); return; }
   signingIn = true; allowPage = null;
@@ -525,6 +528,8 @@ async function startSignIn() {
       open: url => { allowPage = url; return process.env.VIRTUAL_RIDE_OPEN_FILE ? writeFileSync(process.env.VIRTUAL_RIDE_OPEN_FILE, url) : openAllow(url); },
       // in the language of the site's page it follows
       answered: (error, lang) => { const said = TEXT[LANGUAGES.includes(lang) ? lang : language()]; return page(error ? said.refused : said.back); },
+      // a built app alone: one run from its folder is Electron to the Mac, and has no address of its own
+      byLink: process.platform === 'darwin' && app.isPackaged ? take => { cameBack = take; } : null,
       // the exchange through Chromium's network, as every other call: the system's proxy and certificates (review)
       post: async (url, body) => {
         const answer = await net.fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body), redirect: 'error', credentials: 'omit' });
