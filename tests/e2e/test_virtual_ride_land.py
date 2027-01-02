@@ -195,6 +195,28 @@ def test_a_far_slope_has_the_colour_of_what_covers_it_and_the_verge_its_stretch_
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_gorge_has_no_poplars_high_up(page: Page, live_server):
+    """Poplars narrow as a pillar stood by the Cosmostation's road at 2300 m; in the films the last is at 1560 m."""
+    _page(page, live_server)
+    page.evaluate(HILL)
+    found = page.evaluate("""() => {
+      const r = ROUTES.find(x => x.id === 'hill-test'), T = buildWorld(r).T, lat = 43.2945, lon = 76.788;
+      const wood = [[lat, lon], [lat, lon + .004], [lat + .0025, lon + .004], [lat + .0025, lon]];
+      const plant = (scenery, h) => {
+        const trees = []; r.scenery = scenery;
+        plantOwnTrees(T, { broad: [wood], mixed: [wood] }, rng(7), () => false, () => h, 7, trees);
+        return { poplars: trees.filter(t => t.k === 'p').length, places: trees.map(t => [t.x, t.z, t.s]) };
+      };
+      const [low, high, steppe] = [plant('gorge', 1500), plant('gorge', 1700), plant('steppe', 1700)];
+      const same = JSON.stringify(low.places) === JSON.stringify(high.places);
+      return { low: low.poplars, high: high.poplars, steppe: steppe.poplars, same };
+    }""")
+    assert found["low"] == found["steppe"] > 50, found
+    assert found["high"] == 0, found
+    assert found["same"], found  # every tree keeps its place and size
+
+
+@pytest.mark.django_db(transaction=True)
 def test_snow_lies_by_height_whole_on_a_gentle_slope_and_broken_by_ribs_on_a_steep_one(page: Page, live_server):
     """The Cosmostation's mountains stood bare to their tops, their snow on the map's own far range alone (the
     maintainer's films, 2026-12-26)."""
