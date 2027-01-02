@@ -3536,6 +3536,34 @@ def test_a_group_rides_on_the_asphalt_both_ways_and_clear_of_a_wall_in_its_middl
 
 
 @pytest.mark.django_db(transaction=True)
+def test_nothing_grows_and_no_house_stands_in_the_sea(page: Page, live_server):
+    # the orchards of Polis' coast, told by a satellite's cells 20 m across, ran on into the water, 497 trees down to
+    # 12 m under it, and two boats of a harbour stood there as houses (2027-01-02)
+    faults = _faults(
+        page,
+        live_server,
+        """
+        if (!r.sea) return;
+        out.push('seen:' + r.id);
+        const land = drawnLand(kids), m = new THREE.Matrix4(), v = new THREE.Vector3(), sunk = [];
+        const at = (x, z) => {
+          const y = land(x, z); if (y != null && y < 0) sunk.push(Math.round(routeNearest(T, x, z).s));
+        };
+        scenery.traverse(of => {
+          if (['trunks', 'grown'].includes(of.name))
+            for (let k = 0; k < of.count; k++) { of.getMatrixAt(k, m); v.setFromMatrixPosition(m); at(v.x, v.z); }
+        });
+        for (const b of r.buildings || []) {
+          const q = b.pts.map(p => proj(p[0], p[1], T.origin)), mid = k => q.reduce((a, p) => a + p[k], 0) / q.length;
+          at(mid('x'), mid('z'));
+        }
+        if (sunk.length) out.push(`${r.id}: ${sunk.length} in the sea, at ${sunk.slice(0, 5)} m`);
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
 def test_no_plant_stands_in_a_cutting_s_rock(page: Page, live_server):
     # 1326 trees and bushes by the way to the Cosmostation stood on the slope as it was before the rock by the road was
     # cut: crowns came out of the stone; and stones were stuck in the foot of its faces, or hung on them (review,
