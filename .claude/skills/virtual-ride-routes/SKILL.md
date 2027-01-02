@@ -340,6 +340,22 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   from the land beside them, taken at each box's lower end, or they stand over the stair. What lies level with the
   road beside it goes in under the asphalt's edge, as a lay-by does; the app's grass is kept off by `T.roadsDrawn`.
   An older dam (Big Almaty Lake's) is in SRTM, smoothed: its crest goes a few metres over SRTM's or it is not seen.
+  Medeu's, 150 m high and in SRTM too, was given its whole height a second time and hung over the rink like a lid:
+  `objects/dam.js` takes what stands over the land's own heights (10 m), its stair, its terraces and its rows of firs
+  lie on the land, and nothing of it may be open from below
+  (`test_a_dam_the_land_s_heights_know_lies_on_them_and_hangs_nowhere`).
+- **One traffic light of OpenStreetMap's is not one light.** It puts a `traffic_signals` point on each way of a crossing, so
+  Medeu had lights in pairs along the kerb with no crossing between them (#802). Each light is written for its riders:
+  `signals`, its place, their heading and its sign, on their right, 2 m past the stop line; the crossing is an edge,
+  `"k": "zebra"`, measured off the satellite (the axis, the slant, which stripes are yellow) and given its sign from a
+  photo. A zebra keeps to its own road: over the street that meets it there it lay on the grass
+  (`test_each_way_s_traffic_light_stands_alone_before_its_own_crossing`, over every route with `signals`).
+- **A river beside the road, higher than the road.** Its water follows the relief, whose cells are 100 m across in a valley
+  no wider: by Medeu's road it ran up to 5 m over the asphalt and fell 7 m in 20. A water's `"below"` keeps it so many
+  metres under the road beside it, falling as evenly as the road climbs; pieces of one river are joined first
+  (`test_a_river_told_to_run_under_its_road_does_and_falls_as_evenly`).
+- **A business's name.** A new thing gets none; the names already in `LOGOS` (`tests/trainer_page.py`) stay, as the maintainer
+  agreed on 2026-12-31 (#804).
 - **Coarse land on a long route.** 64 km out and back had the land in cells 50 by 85 m under a 260-cell cap: the
   serpentines lay on smooth mounds. The land keeps 40 m cells up to 200 000 points now; look at a serpentine from
   above after a change to the land.

@@ -1329,7 +1329,10 @@ buildings (down to the lowest land along their walls) and sights stand on the gr
 their tops where they were; a sight that spreads over the land, a cable car or ski jumps, stands on each of its
 pylons, stations and legs; one that lies flat on it, a rink, has the ground under it and round it laid at its
 level -- Medeu's ice, its oval, stands and floodlights, in a bowl of the valley's floor; a dam lies on the land
-it crosses, Medeu's along its crest as OpenStreetMap draws it, its stair climbing the face towards the route. The scenery's own ground lies a little under the road beside it and rises, from 80 m off
+it crosses, Medeu's along its crest as OpenStreetMap draws it, only what the relief misses of it over the land, its stair climbing the
+face towards the route. A river beside a road may be told to run under it (`below`, a route's `water`), falling as evenly as the road
+climbs. A crossing is its stripes, its signs and, where it has lights, one for each way on its riders' right past their stop line
+(`signals`, the edge `zebra`; issue #802, `test_each_way_s_traffic_light_stands_alone_before_its_own_crossing`). The scenery's own ground lies a little under the road beside it and rises, from 80 m off
 it over the next 500 m, to the land SRTM has there -- a city's slopes and hills, Kok-Tobe and the Sunkar hill on
 finer grids of their own (Kok-Tobe's top on one 30 m fine, its wheel on the summit SRTM has), each giving way to the map's grid over its outer three cells; a gorge's walls rise to it
 from a few metres off its road, the Medeu gorge's on a grid a
@@ -1411,8 +1414,8 @@ meanwhile is told a lap on; none is told of over another rider's ride watched, t
 stands in or over the results. A
 Ferris wheel's rim is as thick as a rider sees it from the route, thicker the further it stands off (Kok-Tobe's from
 Granfondo); a building OpenStreetMap
-outlines may be one, drawn to its outline and height, a round tower under a dome at its corner (the big hotel by
-Medeu's way); no building of the scene bears a business's name. Tests:
+outlines may be one, drawn to its outline and height with its name lit on its roof and, where it has one, a round
+tower under a dome at its corner (the Royal Tulip hotel by Medeu's way). Tests:
 `tests/test_virtual_ride_maps.py`, `tests/e2e/test_virtual_ride.py`, `tests/e2e/test_virtual_ride_surroundings.py`,
 `tests/e2e/test_virtual_ride_points.py`. A lake drawn from its outline (`objects/lake.js`) is
 flat at the lowest of the land round its shore, and the land meets it along the outline: within a cell and a half of
