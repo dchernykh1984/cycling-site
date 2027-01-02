@@ -330,7 +330,7 @@ class MapsTests(SimpleTestCase):
                 self.assertGreater(building["h"], 0, route["id"])
                 for part in {"c", "roof"} & set(building):  # its walls' colour, its pitched roof's
                     self.assertRegex(building[part], COLOUR, route["id"])
-                kinds = (None, "hall", "home", "stone", "ruin", "greenhouse", "bows")
+                kinds = (None, "hall", "home", "stone", "ruin", "greenhouse", "bows", "canopy")
                 self.assertIn(building.get("kind"), kinds, route["id"])
                 if building.get("kind") in kinds[2:]:  # js/homes.js: one to three floors, or bays of film
                     self.assertTrue(2.5 <= building["h"] <= 9.3, (route["id"], building["h"], building["pts"][0]))

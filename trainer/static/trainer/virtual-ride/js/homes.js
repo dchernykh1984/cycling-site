@@ -62,10 +62,11 @@ function addHomes(cell, T, homes, ground, looks, onPaved, onLane) {
     const [a, b, d] = t.map(i => ring[i]), turn = (b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0]) > 0;
     tri(walls, [0, 1, 0], colour, ...(turn ? [a, d, b] : [a, b, d]).map(p => [p[0], y, p[1]]));
   });
-  const ruins = homes.filter(b => b.kind === 'ruin');
+  const canopies = homes.filter(b => b.kind === 'canopy'), ruins = homes.filter(b => b.kind === 'ruin');
+  if (canopies.length) { const m = new THREE.Mesh(fairyModel(k => canopies.forEach(b => layCanopy(k, b, ground)))[0].lit, looks.walls); m.name = 'canopies'; cell.add(m); }
   if (ruins.length) cell.add(ruinFigure(k => ruins.forEach(b => layRuin(k, b, ground))));
   homes.forEach(b => {
-    if (b.kind === 'ruin') return;
+    if (b.kind === 'ruin' || b.kind === 'canopy') return;
     const R = b.ring, n = R.length, next = i => R[(i + 1) % n], out = wallsOut(R, -1), own = k => hash2(b.cx + k * 1.7, b.cz - k * 2.3), way = routeNearest(T, b.cx, b.cz);
     const mid = ground(b.cx, b.cz), base = Math.min(mid, footOf(R, ground)) - 1;
     if (b.kind === 'greenhouse' || b.kind === 'bows') { layFilm(film, boxRound(R), mid, base, b.h, tri, quad, b.kind === 'bows'); return; }
@@ -157,6 +158,19 @@ function layRuin(k, b, ground) {
     if (Math.hypot(q[0] - p[0], q[1] - p[1]) < RUIN.thick) return;
     ruinWall(k, p, q, low, f => at(f) + (i === door && Math.abs(f - .5) < .16 ? .1 : high * (1 - dip * Math.sin(Math.PI * f))));
   });
+}
+// A roof alone over the smallest rectangle round its outline, an old bus stop's: a thick slab out over two rows of round posts, red
+// at the foot, on a floor of concrete; on a slope it stands in the bank, its floor at most CANOPY.bank over the lowest land under it
+const CANOPY = { thick: .55, out: .5, step: 5, in: .6, r: .22, foot: .9, bank: .6, white: '#e9e7df', red: '#a8453f', floor: '#9c9a94' };
+function layCanopy(k, b, ground) {
+  const C = CANOPY, r = boxRound(b.ring), a = r.a1 - r.a0, e = r.b1 - r.b0, [w, d] = a < e ? [e, a] : [a, e], U = a < e ? [-r.uz, r.ux] : [r.ux, r.uz], turn = Math.atan2(-U[1], U[0]);
+  const ca = (r.a0 + r.a1) / 2, cb = (r.b0 + r.b1) / 2, at = (u, v) => [ca * r.ux - cb * r.uz + U[0] * u - U[1] * v, ca * r.uz + cb * r.ux + U[1] * u + U[0] * v], [x, z] = at(0, 0);
+  const lies = b.ring.map(p => ground(...p)), low = Math.min(...lies) - ROOT_M, floor = Math.min(Math.max(...lies), low + ROOT_M + C.bank) + .1, up = b.h - C.thick, n = Math.max(1, Math.round(w / C.step));
+  k.box(w, floor - low, d, C.floor, x, low, z, turn); k.box(w + 2 * C.out, C.thick, d + 2 * C.out, b.c || C.white, x, floor + up, z, turn);
+  for (let i = 0; i <= n; i++) for (const s of [-1, 1]) {
+    const [px, pz] = at((i / n - .5) * (w - 2 * C.in), s * (d / 2 - C.in));
+    k.cyl(C.r, C.r, up, C.white, px, floor, pz, 10); k.cyl(C.r * 1.08, C.r * 1.08, C.foot, C.red, px, floor, pz, 10);
+  }
 }
 // A greenhouse over the smallest rectangle round its outline (r, js/osm.js boxRound): bays of film FILM_BAY_M wide side by side along
 // its longer side, each an arch up to h over its eaves, the ends closed
