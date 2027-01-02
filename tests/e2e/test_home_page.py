@@ -180,6 +180,7 @@ def test_owner_adds_a_card_through_the_editor(page: Page, live_server, owner, si
     page.goto(f"{live_server.url}/home/edit/")
     page.locator("#cards a[href$='/home/cards/new/']").click()
     page.locator("#id_title_ru").fill("Card via editor")
+    expect(page.locator("#quill-ru .ql-editor")).to_have_count(1)  # its script comes after the title field
     # Set the text through the shared editor DOM and submit in one synchronous step (deterministic
     # across engines; see tests/e2e/test_knowledge_editor.py for the rationale).
     page.evaluate(
