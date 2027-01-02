@@ -543,14 +543,16 @@ def test_the_ways_to_add_a_workout_are_tabs_over_what_each_shows(page: Page, liv
     expect(tabs).to_have_text(list(_SHOWS))
     box = tabs.first.bounding_box()
     assert box and box["height"] >= 44
-    where = [tab.bounding_box() for tab in tabs.all()]
+    # on the page: a tab under the phone's first screen is scrolled to
+    places = "all => all.map(el => el.getBoundingClientRect()).map(b => [b.x, b.y + scrollY, b.width, b.height])"
+    where = tabs.evaluate_all(places)
     page.locator(".training-editor input").first.fill("Typed")
     for name in ("Ready workouts", "Plan file", "From intervals.icu", "Ready workouts", "New workout"):
         _tab(page, name).click()
         expect(page.get_by_role("tab", selected=True)).to_have_text(name)
         expect(panels).to_have_count(1)  # the others are hidden
         expect(panels).to_contain_text(_SHOWS[name])
-        assert [tab.bounding_box() for tab in tabs.all()] == where  # nothing under the finger moves
+        assert tabs.evaluate_all(places) == where  # nothing under the finger moves
         _nothing_off_the_edge(page)
     expect(page.locator(".training-editor input").first).to_have_value("Typed")  # it waited in its tab
     page.keyboard.press("ArrowRight")
@@ -569,7 +571,7 @@ def test_the_ways_to_add_a_workout_are_tabs_over_what_each_shows(page: Page, liv
         expect(mine.get_by_role("heading", name="List of workouts")).to_be_in_viewport()
     else:
         expect(link).to_have_count(0)
-        assert listed["x"] >= ready["x"] + ready["width"] and listed["y"] < where[0]["y"] + 10  # type: ignore[index]
+        assert listed["x"] >= ready["x"] + ready["width"] and listed["y"] < where[0][1] + 10
     page.reload()
     expect(page.get_by_role("tab", selected=True)).to_have_text("New workout")
 
