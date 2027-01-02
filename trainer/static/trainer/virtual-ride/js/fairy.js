@@ -497,14 +497,14 @@ function fairyRound(a, fair, W) {
   };
   if (![false, true].some(any => FAIRY_ROUND_M.some(reach => found(reach, any)))) return false;
   const pts = [], clear = .15 + .12 * a.sc, v = 1.4 * Math.sqrt(a.sc);
-  const headTo = (p, q) => Math.atan2(q.x - p.x, q.z - p.z), sit = p => Math.max(p.top, top(p.x, p.z, true)) + .1 * a.sc;
+  const headTo = (p, q) => Math.atan2(q.x - p.x, q.z - p.z), sit = p => Math.max(p.top, top(p.x, p.z, true), fair.stand(p.x, p.z)) + .1 * a.sc;
   stops.forEach((p, i) => {
     const q = stops[(i + 1) % stops.length], came = headTo(stops[(i || stops.length) - 1], p), goes = headTo(p, q);
     const stay = Math.round((2.5 + r() * 2.5) / FAIRY_ROUND_S), go = Math.round(Math.hypot(q.x - p.x, q.z - p.z) / v / FAIRY_ROUND_S);
     for (let k = 0; k < stay; k++) pts.push({ x: p.x, y: sit(p), z: p.z, head: fairyTurn(came, goes, smooth(k / stay)) });
     for (let k = 1; k < go; k++) { // weaving as it goes
       const f = smooth(k / go), aside = Math.sin(f * Math.PI * 4) * .1 * a.sc, x = p.x + (q.x - p.x) * f + Math.cos(goes) * aside, z = p.z + (q.z - p.z) * f - Math.sin(goes) * aside;
-      pts.push({ x, y: Math.max(sit(p) + (sit(q) - sit(p)) * f, top(x, z, true) + clear), z, head: goes });
+      pts.push({ x, y: Math.max(sit(p) + (sit(q) - sit(p)) * f, top(x, z, true) + clear, fair.stand(x, z) + clear), z, head: goes });
     }
   });
   // up before what it is to fly over and down after it: the highest of the points round each, then their mean
