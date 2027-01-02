@@ -886,7 +886,9 @@ function buildWorld(route, seed) {
 // TREES_TO_M, broadleaved under it and none over it. Its woods hold OWN_TREES at most between them -- on a route with a
 // fine land TREES_A_M to a metre of it, up to LONG_TREES --, those within NEAR_TREES_M of the route first, up to
 // NEAR_SHARE of them.
-const FIRS_FROM_M = 1500, TREES_TO_M = 2700, OWN_TREES = 25000, LONG_TREES = 40000, TREES_A_M = .9, NEAR_TREES_M = 150, NEAR_SHARE = .6;
+// A gorge's woods have no poplars over POPLARS_TO_M: those narrow as a pillar are planted ones, in the films the last at 1560 m.
+// BY_BOX_M: none so near the land left out under a sight (T.boxes), whose concrete goes on past it: a spruce grew through a river's bank.
+const BY_BOX_M = 4, FIRS_FROM_M = 1500, TREES_TO_M = 2700, POPLARS_TO_M = 1600, OWN_TREES = 25000, LONG_TREES = 40000, TREES_A_M = .9, NEAR_TREES_M = 150, NEAR_SHARE = .6;
 // In a river or a pipe's trench, 2 m either side of it, or in a lake: no tree or house stands there -- a wood drawn round a valley takes
 // in its river (the Cosmostation's spruces up to the Alpen Rose), and Medeu's spruces at random stood in its river
 function wetAt(T) {
@@ -897,7 +899,7 @@ function wetAt(T) {
 function plantOwnTrees(T, own, r, tooClose, ground, W, trees) {
   const at = p => proj(p[0], p[1], T.origin), clear = T.route.scenery === 'racetrack' ? 30 : 4, gorge = T.route.scenery === 'gorge';
   // a tree's kind and size drawn from rr: the world's own numbers, or the more trees' own stream
-  const leafy = T.route.broad || 'd', broad = (y, rr) => (rr() < .75 || T.route.poplars === false ? leafy : 'p');
+  const leafy = T.route.broad || 'd', broad = (y, rr) => (rr() < .75 || T.route.poplars === false || gorge && y > POPLARS_TO_M ? leafy : 'p');
   const add = (x, z, kind = broad, rr = r) => {
     const gap = routeGap(T, x, z);
     if (gap >= 1500 || tooClose(x, z, W / 2 + clear)) return;
