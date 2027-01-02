@@ -321,7 +321,7 @@ def test_a_side_road_of_asphalt_is_levelled_into_the_land_and_one_of_dirt_is_no_
     # vertical: better without them than such crooked odd walls"). Asphalt: level across but where it lies on another
     # road; along 20 m no steeper than 12 % or than the land is over 100 m there; never under the land, and a bank
     # wherever its edge stands over it. Dirt: no steeper than 30 % over 20 m along, nor tilted over half, and no piece
-    # of a cut one under 30 m. A petrol station's yard, strips of plain grey,
+    # of a cut one under 30 m, its cut ends on the land and not on edge. A petrol station's yard, strips of plain grey,
     # has no road's banks in it. Nothing over the asphalt: not the land, nor the route's own bank, under which a street
     # along the Small ring lay for a kilometre (#802 review)
     faults = _faults(
@@ -348,6 +348,7 @@ def test_a_side_road_of_asphalt_is_levelled_into_the_land_and_one_of_dirt_is_no_
           }
         };
         const length = pts => pts.slice(1).reduce((sum, p, i) => sum + Math.hypot(p.x - pts[i].x, p.z - pts[i].z), 0);
+        const tips = r.roads.filter(x => x.c).flatMap(x => [x.pts[0], x.pts[x.pts.length - 1]]).map(p => xzOf(T, p));
         const short = r.roads.filter(x => x.c).map(x => x.pts.map(p => xzOf(T, p))).filter(q => length(q) < 45).flat();
         for (const strip of roads.userData.strips) {
           if (strip.ramp) continue;
@@ -367,13 +368,12 @@ def test_a_side_road_of_asphalt_is_levelled_into_the_land_and_one_of_dirt_is_no_
           if (strip.c && L < 29 && !short.some(q => Math.hypot(q.x - rows[0].x, q.z - rows[0].z) < 45))
             out.push(r.id + ': a piece of a dirt road ' + L.toFixed(0) + ' m long');
           const high = d => { const q = pick(d); return reliefAt(T, q.x, q.z) ?? terrainH(T, q.x, q.z); };
+          if (strip.c) for (const q of [rows[0], rows[rows.length - 1]]) {
+            if (tips.some(t => Math.hypot(t.x - q.x, t.z - q.z) < .6)) continue; // the track's own end
+            const up = q.y - land(q.x, q.z);
+            if (up > 1.5 || Math.abs(q.tilt) > .62) told.push([9, `a track is cut ${up.toFixed(1)} m up`, q]);
+          }
           rows.forEach((q, i) => {
-            if (q.off < strip.w) return; // by the route's own road it has that one's height
-            const yard = strip.c && new THREE.Color(strip.c).getHSL({}).s < .04;
-            if (yard) for (const [x, , z] of [q.a, [q.x, 0, q.z], q.b]) {
-              const grass = bank(x, z); // of a road across the yard, standing in it
-              if (grass != null && grass > top(x, z)) note('grassy', grass - top(x, z), x, z);
-            }
             if (!strip.c && rows[i + 1]) {
               const c = rows[i + 1], on = (u, f) => [0, 1, 2].map(k => (q.a[k] * (1 - u) + q.b[k] * u) * (1 - f)
                 + (c.a[k] * (1 - u) + c.b[k] * u) * f);
@@ -383,6 +383,12 @@ def test_a_side_road_of_asphalt_is_levelled_into_the_land_and_one_of_dirt_is_no_
               const grass = Math.max(-9, ...slopes.map(over)), soil = over(land);
               if (grass > .15) note('covered', grass, q.x, q.z);
               if (soil > .1) note('through', soil, q.x, q.z);
+            }
+            if (q.off < strip.w) return; // by the route's own road it has that one's height
+            const yard = strip.c && new THREE.Color(strip.c).getHSL({}).s < .04;
+            if (yard) for (const [x, , z] of [q.a, [q.x, 0, q.z], q.b]) {
+              const grass = bank(x, z); // of a road across the yard, standing in it
+              if (grass != null && grass > top(x, z)) note('grassy', grass - top(x, z), x, z);
             }
             const climb = L < 20 || q.cum + 20 > L ? 0 : Math.abs(pick(q.cum + 20).y - q.y) / 20;
             if (strip.c) {

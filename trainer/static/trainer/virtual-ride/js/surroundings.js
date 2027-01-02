@@ -315,7 +315,7 @@ function roadLine(T, r) {
 // going on past its turn, a wider asphalt road laid before it. The land over it is cut down to it (world.js), a bank closes it
 // below (addRoads). A dirt road lies on the land, comes up to an asphalt one's height where it meets it, and is left out where
 // it would stand as a wall: steeper along than DIRT_STEEP over DIRT_BY_M, or tilted more than DIRT_TILT across ("better without them")
-const SIDE_GRADE = .12, SIDE_BY_M = 100, SIDE_EVEN_M = 15, SIDE_UNDER_M = .03, DIRT_RISE = .2, DIRT_STEEP = .3, DIRT_BY_M = 20, DIRT_TILT = .5, DIRT_LEAST_M = 30, TOUCHES_M = .5;
+const SIDE_GRADE = .12, SIDE_BY_M = 100, SIDE_EVEN_M = 15, SIDE_UNDER_M = .03, DIRT_RISE = .2, DIRT_STEEP = .3, DIRT_BY_M = 20, DIRT_TILT = .5, DIRT_UP_M = .5, DIRT_LEAST_M = 30, TOUCHES_M = .5;
 // Each road's level: its rows q, how far along each is (cum), its height there (ys) and how much higher its right edge lies than
 // its middle (tilt) -- nought but on a road it meets; touches: how far the route is from one that touches another side by side, else 0; loose: the rows that lie on the land as it is, rise: how low a dirt road may lie there
 // -- cuts(x, z): whether the land there can be cut down to a road; elsewhere, on land all but level, the road lies over it whole
@@ -477,16 +477,20 @@ function offSteep(T, ground) {
       if (Math.abs(ys[j - 1] + (ys[j] - ys[j - 1]) * f - ys[i]) > DIRT_STEEP * run || Math.abs(lean) > DIRT_TILT) off.fill(1, i, j);
     }
     if (!off.includes(1)) return [r];
-    const out = [];
+    // no cut end over the land or on edge: by Shirokaya Shchel's 9.65 km thirty metres of a track were left along the route's edge, in the air
+    const hangs = i => loose[i] && (Math.abs(tilt[i]) > DIRT_TILT || ys[i] - ground(q[i].x, q[i].z) > DIRT_UP_M), out = [];
     for (let a = 0; a + 1 < n; a++) {
       if (off[a]) continue;
-      let b = a; while (b + 1 < n && !off[b]) b++;
-      if (cum[b] - cum[a] >= DIRT_LEAST_M) {
-        const cut = v => v && v.slice(a, b + 1), piece = { ...r, pts: cut(q).map(p => { const ll = unproj(p.x, p.z, T.origin); return [ll.lat, ll.lon]; }) };
-        T.levels.set(piece, { r: piece, q: cut(q), cum: cut(cum).map(d => d - cum[a]), lift: l.lift, ys: cut(l.ys), tilt: cut(l.tilt), loose: cut(loose), rise: cut(rise) });
+      let b = a, from = a; while (b + 1 < n && !off[b]) b++;
+      const next = b;
+      while (from && from < b && hangs(from)) from++;
+      while (b < n - 1 && b > from && hangs(b)) b--;
+      if (cum[b] - cum[from] >= DIRT_LEAST_M) {
+        const cut = v => v && v.slice(from, b + 1), piece = { ...r, pts: cut(q).map(p => { const ll = unproj(p.x, p.z, T.origin); return [ll.lat, ll.lon]; }) };
+        T.levels.set(piece, { r: piece, q: cut(q), cum: cut(cum).map(d => d - cum[from]), lift: l.lift, ys: cut(l.ys), tilt: cut(l.tilt), loose: cut(loose), rise: cut(rise) });
         out.push(piece);
       }
-      a = b;
+      a = next;
     }
     return out;
   };
