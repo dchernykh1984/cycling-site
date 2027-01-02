@@ -505,11 +505,13 @@ kids' map's biome by its name, a real map's land by its scenery (a city's town -
 park's birds there were heard as a jungle, the maintainer, 2026-12-21 --, a gorge's mountain, the steppe), a
 town's sounds rising as the buildings within 150 m of the road do -- with its beds, real stereo, looped (each round
 overlapping the next by 3 s, faded at equal power, so that no seam is heard), faded into the next zone's over 150 m
-either side of where it begins, the one falling as the other rises, and its calls now and then, left or right -- Kitty
-Town's are its cats', meowing, purring and chirruping (the maintainer, issue #845). What is
+either side of where it begins, the one falling as the other rises, and its calls now and then, left or right. Kitty
+Town's cats meow, purr and chirrup themselves, each from where it is, in its own time and at random, by the clock all
+riders share: riders in one place hear the same cat at the same moment, as they see it in the same place, on the site
+and in the app alike (the maintainer, 2027-01-02, issue #845). What is
 heard where is `audio/zones.js`'s, apart from the drawing: a sound and a map's look are changed apart. Nothing is made
 for a member whose volume is 0 -- not even the page's sound context -- and the world falls quiet as a ride ends. The
-web plays a zone's day; the desktop app adds its night by the sky's clock and each thing's sound where it stands
+web plays a zone's day and the cats; the desktop app adds its night by the sky's clock and each thing's sound where it stands
 (`specs/618-desktop-client/spec.md` FR-DSK-077). A ride's moments have a quiet sound each, on the web and in the app
 alike (the maintainer, 2026-12-19): the countdown's last three seconds and the start, a lap, a lap record -- the
 lap's own window saying a lap faster than its best before it, one that counts as the route's record has it (no demo

@@ -681,7 +681,9 @@ opens on a list of the three and Guest, and each picks their own.
   their range, softer toward that edge -- on the volcano's side of the loop, not over all of it --, lowered by its
   size half as much -- the volcano's leader's, 0.7 to 1.7 km from the road, was not heard or not told for a flame (the
   maintainer, 2026-12-19); an elephant's trumpet; a cat's meow, purr or chirrup, heard from the road it is ridden past on
-  more often than not (the maintainer, issue #845); a sleeper silent), a geyser as it bursts, a windmill's
+  more often than not (the maintainer, issue #845); every animal's calls, a pond's frogs' too, come by its own turns of
+  the clock all riders share, never by a page's own dice, so that riders in one place hear the same (the maintainer,
+  2027-01-02); a sleeper silent), a geyser as it bursts, a windmill's
   sails as each sweeps past the bottom of its own turn and its wood once a turn, a lava pool, a fumarole, a pond
   (lemonade fizzing where it is lemonade), a river of water or of chocolate, the volcano's rumble, a real map's rivers
   along their ways, each heard once, its ways joined where they meet --; and the trees' rustle as loud as the wind and

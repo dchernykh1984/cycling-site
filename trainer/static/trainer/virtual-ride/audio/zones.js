@@ -24,14 +24,15 @@
      its end, by what stands there -- [[metres where one begins, zone], ...], each to the next, no "land" and no
      "built" beside them --, "back" where its road is ridden out and back: the zones of the way there, heard on the way back from the last to
      the first (issue 741, 2026-12-25).
-   animals: what a kids' map's animal says where it is (the desktop app's), by its kind; one missing is silent, as a
+   animals: what a kids' map's animal says where it is (the desktop app's; on the site those alone whose every call
+     is the page's file, the cats), by its kind; one missing is silent, as a
      butterfly is: "loop" a sound all the while, "calls" now and then, "every" [s, s], "range" metres it is heard
      within, "ref" metres within which it is at its gain; "flap" a wing's downstroke as its wings drawn start down,
      "up" its upstroke's share of it as they start up (none without); a dragon's "fire" as it breathes it, heard
      at its gain within "fireRef" times the dragon's ref, heard within "fireRange" times its range, softer toward that
      edge, and lowered by its size half as much (desktop/page/sounds.js fireHow).
      An animal larger than its kind's middle size is heard further and lower, as the square root of how many times
-     larger it is (desktop/page/sounds.js bySize): the volcano's giant dragons from the road.
+     larger it is (audio/sound.js soundBySize): the volcano's giant dragons from the road.
    things: the same for what stands on a map and sounds: a river, a pond, a geyser and its "burst", a windmill -- its
      "sail" as each sail drawn sweeps past the bottom, its "creak" once a turn --, a lava pool, a fumarole, a volcano; "leaves" the trees' rustle, as loud as the wind and the trees round the camera.
    tyres: the rider's own, by the bike chosen (the desktop app's, desktop/page/sounds.js; the maintainer, 2026-12-21):
@@ -196,7 +197,6 @@ const SOUND_TABLE = {
     "lair": {"day": [["drips", 1], ["wind", 0.25]], "night": [["drips", 1], ["wind", 0.2]], "spots": {"every": [12, 30], "day": ["pebbles"], "night": ["pebbles"]}},
     "pond": {"day": [["marsh", 1], ["birds-meadow", 0.3]], "night": [["pond-night", 1], ["frogs", 0.6]], "spots": {"every": [8, 20], "day": ["blackbird", "geese", "crane"], "night": ["loon"]}},
     "village": {"day": [["birds-meadow", 0.7], ["leaves", 0.3]], "night": [["crickets", 1]], "spots": {"every": [7, 18], "day": ["rooster", "robin", "sparrow"], "night": ["owl"]}},
-    "cat-town": {"day": [["birds-meadow", 0.7], ["leaves", 0.3]], "night": [["crickets", 1]], "spots": {"every": [5, 12], "day": ["meow", "purr", "chirrup", "sparrow"], "night": ["meow", "purr", "chirrup", "owl"]}},
     "gingerbread": {"day": [["birds-meadow", 0.5], ["chimes", 0.35], ["fire-crackle", 0.25]], "night": [["crickets", 0.8], ["fire-crackle", 0.3]], "spots": {"every": [9, 22], "day": ["rooster", "robin"]}},
     "tiny": {"day": [["grasshoppers", 1.1], ["bees", 0.5], ["leaves", 0.35]], "night": [["crickets", 1.2]], "spots": {"every": [8, 20], "day": ["warbler", "sparrow"]}},
     "tiny-flowers": {"day": [["bees", 1], ["grasshoppers", 0.5], ["birds-meadow", 0.3], ["wind", 0.2]], "night": [["crickets", 1.1]], "spots": {"every": [8, 20], "day": ["robin", "warbler"]}},
@@ -262,7 +262,7 @@ const SOUND_TABLE = {
   },
   "biomes": {
     "knights-meadow": "meadow", "dark-forest": "forest-dark", "stony-valley": "stony", "fire-fields": "fire", "dragon-s-lair": "lair",
-    "flower-meadow": "flowers", "sakura-alley": "garden", "water-lily-pond": "pond", "berry-garden": "orchard", "kitty-town": "cat-town", "birch-grove": "grove",
+    "flower-meadow": "flowers", "sakura-alley": "garden", "water-lily-pond": "pond", "berry-garden": "orchard", "kitty-town": "village", "birch-grove": "grove",
     "giant-grass": "tiny", "chamomile-field": "tiny-flowers", "mushroom-forest": "tiny-forest", "lily-on-the-pond": "tiny-pond", "field-mouse-s-burrow": "tiny-field", "hedgehog-glade": "tiny-grove",
     "savanna": "savanna", "jungle": "jungle", "desert": "desert", "tulip-fields": "fields", "lavender-fields": "lavender", "land-of-ice": "ice",
     "taiga": "taiga", "bamboo-forest": "bamboo", "tropical-island": "beach", "australia": "australia", "prairie": "prairie", "home-steppe": "steppe",

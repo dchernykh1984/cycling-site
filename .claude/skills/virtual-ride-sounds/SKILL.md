@@ -73,7 +73,10 @@ rides from one into the other. **A route is added with its sounds** -- a biome w
   2026-12-24): by the open air's own 6 dB what stands beside the road was heard over the rider's tyres (as loud, at
   30 km/h, as a river from its bank) only within some four of its `ref`s, all at once and not growing. A new thing's
   `ref` and `range`: heard over the tyres to some nine `ref`s, the range past that. `soundState()` tells a test what
-  is heard.
+  is heard. A thing's calls come by the clock all riders share (`soundTurn`: its `seed` and the site's time, no
+  `Math.random`), each thing in its own time, so that riders in one place hear the same at the same moment, as they see
+  the same animals (the maintainer, 2027-01-02); one under way as a rider comes near is heard from where it has got to.
+  A zone's calls are each page's own dice.
 - **A bed of two zones** is summed by power (`sqrt(sum share*gain^2)`): as loud at their border as inside either.
 - **The app** adds a zone's night by the sky (`nightOf`), its things (animals, geysers bursting, dragons' fire, rivers
   along their ways, ponds, lava, fumaroles, windmills, the volcano) and the trees' rustle by the wind and the trees near.
@@ -105,8 +108,10 @@ rides from one into the other. **A route is added with its sounds** -- a biome w
 2. A new animal that makes a sound in nature goes into `animals`; a silent one (a butterfly, a snail, a giraffe, a
    kangaroo, a gummy bear) is left out, and is silent. A sleeper is silent whatever it is. Its `every`, `range` and
    `ref` are set by a ride past it, 8 m off at 8 m/s: heard more often than not -- of Kitty Town's 44 cats one was heard
-   in a whole ride, and the web, which has no things, had no cat's voice at all (the maintainer, issue #845). So an
-   animal its biome is about is among its zone's calls too, its files the web's.
+   in a whole ride, and the web, which has no things, had no cat's voice at all (the maintainer, issue #845). An animal
+   its biome is about has its files among the web's: it is then heard where it walks on the site too (`soundAnimals`).
+   Never among its zone's calls: the cats' were, and it was "just the background" meowing, no cat of those walking there
+   (the maintainer, 2027-01-02).
 3. A new thing that sounds (water, fire, a machine) goes into `things` and is read in `desktop/page/sounds.js`.
 4. New files: a recipe in `scripts/virtual_ride/sounds.py`, then `python scripts/virtual_ride/sounds.py <cache>
    --only <names>`, `--publish` for pack files (uploads to the release `desktop-pack-sources`, pins

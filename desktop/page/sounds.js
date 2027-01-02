@@ -163,24 +163,12 @@ export function scaled(def, scale = 1) {
   return { ...def, rate: (def.rate || 1) * scale, range: def.range / scale, ref: (def.ref || 8) / scale, ...(def.fireRate ? { fireRate: def.fireRate * scale } : {}) };
 }
 
-// An animal heard by its size (the maintainer, 2026-12-19: a dragon "a little more than an eagle", and the volcano's
-// giants and their leader, four and nine times a dragon, heard nowhere from the road): its sounds carry as much
-// further as the square root of how many times its kind's middle size it is, and are as much lower -- a giant's wings
-// deep and slow, its roar and its fire heard from the road
-export function bySize(def, a) {
-  const size = a.def && a.def.size, kind = size ? (size[0] + size[1]) / 2 : 0, big = kind && a.sc ? a.sc / kind : 1;
-  if (!def || Math.abs(big - 1) < 0.05) return def;
-  const far = Math.sqrt(big);
-  // its fire lowered half as much: a giant's still roars as a fire (fireHow)
-  return { ...def, range: def.range * far, ref: (def.ref || 8) * far, rate: (def.rate || 1) / far ** 0.7, fireRate: (def.rate || 1) / far ** 0.35 };
-}
-
 // An animal's sound, or null for one that says nothing -- a sleeper, a kind with no sound in the table. Its loop all
 // the while it is seen: a bee's buzz as it flutters, a snail's squelch as it crawls; a flier's wings beat by beat as
-// they are drawn (wingUp; a dragon flies or sleeps); its calls now and then
+// they are drawn (wingUp; a dragon flies or sleeps); its calls now and then, by its seed (audio/sound.js soundTurn)
 export function animalSource(a, def) {
   if (!def || a.move === 'sleep') return null;
-  return { ...def, animal: a, at: () => (a.g.visible ? a.g.position : null), ...(def.flap ? { wing: () => wingUp(a) } : {}) };
+  return { ...def, animal: a, seed: a.ph, at: () => (a.g.visible ? a.g.position : null), ...(def.flap ? { wing: () => wingUp(a) } : {}) };
 }
 
 // The mesh whose instances are where a stretch's plants of a kind that sounds stand, or null: its kind the stretch's own
@@ -255,7 +243,7 @@ export function shotsDue(sources, cam, awake, shoot) {
 // was not heard, or not told for a flame, from a road 0.7 to 1.7 km off it): at its gain within "fireRef" times the
 // dragon's own ref, heard within "fireRange" times its range -- the volcano's side of the loop; as far as its ref, the
 // leader's roar every 9 s reached the start and the dark forest, the whole loop (review) --, and lowered by its size
-// half as much as its wings and roar (bySize's fireRate, at a route's scale as the rest): lowered as they are, it came
+// half as much as its wings and roar (soundBySize's fireRate, at a route's scale as the rest): lowered as they are, it came
 // 1.1 octaves down, 6 s of hum for a 2.6 s flame -- now a fire's roar of some 4 s, its tail still a second past it
 export function fireHow(s) {
   return { ref: (s.ref || 8) * (s.fireRef || 1), range: s.range * (s.fireRange || 1), rate: s.fireRate ?? s.rate ?? 1 };
@@ -279,12 +267,12 @@ export function startSounds(sky) {
   const askPack = packAsker(() => window.desktop.fetchPacks(['sounds']), () => Sound.urls.clear());
   const things = SOUND_TABLE.things, animals = SOUND_TABLE.animals;
   // a thing standing still: its place once
-  const still = (def, x, y, z, extra) => { const p = { x, y, z }; return { ...def, ...extra, at: () => p }; };
+  const still = (def, x, y, z, extra) => { const p = { x, y, z }; return { ...def, ...extra, seed: hash2(x, z), at: () => p }; };
   function sourcesOf(w) {
     const out = [], T = w.T, route = T.route, fair = w.fair, o = {}, own = (SOUND_TABLE.routes || {})[baseId(route)] || {};
     const scale = own.scale || 1, heard = { ...animals, ...(own.animals || {}) };
     if (fair) {
-      fair.animals.forEach(a => { const s = animalSource(a, bySize(heard[a.kind], a)); if (s) out.push(s); });
+      fair.animals.forEach(a => { const s = animalSource(a, soundBySize(heard[a.kind], a)); if (s) out.push(s); });
       // a pond fizzes as it is drawn, lemonade or water, each its own -- its biome's other pond is not (review)
       fair.ponds.forEach(pd => {
         if (pd.nohome || pd.r < POND_FROM_M) return;
