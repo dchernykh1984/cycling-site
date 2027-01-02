@@ -478,6 +478,26 @@ def test_a_bridge_over_the_route_clears_its_road_and_stands_beside_it(page: Page
           if (n.d >= halfAt(T, n.s) + .5) continue;
           out.push(r.id + ': a pier ' + n.d.toFixed(1) + ' m from the route'); return;
         }
+        // a flyover's bank is whole up to the wall where its deck begins -- by the big Granfondo ring one looked in
+        // between its side and that wall: from under the deck to the wall, a step on, to each side --
+        // (#802 review)
+        const land = drawnLand(kids), all = kids.filter(o => o.name === 'overpasses'), ray = new THREE.Raycaster();
+        const cast = (x, y, z, ux, uz, far) => {
+          ray.set(v.set(x, y, z), new THREE.Vector3(ux, 0, uz)); ray.far = far; return ray.intersectObjects(all)[0];
+        };
+        for (const { b, q } of overDecks(T, W, r.over || []).filter(d => d.b.pts[0].length > 2)) {
+          const open = q.map(e => e.y - land(e.x, e.z) >= FLY_BANK_M);
+          for (let i = 1; i < q.length; i++) {
+            const from = open[i] !== open[i - 1] && q[i + (open[i] ? 2 : -3)];
+            if (!from) continue;
+            const e = q[i - 1], L = Math.hypot(q[i].x - e.x, q[i].z - e.z) * (open[i] ? -1 : 1);
+            const y = land(from.x, from.z) + 1, ux = (q[i].x - e.x) / L, uz = (q[i].z - e.z) / L;
+            const wall = cast(from.x, y, from.z, ux, uz, 12);
+            const on = (wall ? wall.distance : 0) + .4, x = from.x + ux * on, z = from.z + uz * on, h = b.w / 2;
+            const held = k => cast(x, land(x - uz * k * h, z + ux * k * h) + .5, z, -uz * k, ux * k, h + 1);
+            if (!wall || !held(1) || !held(-1)) out.push(`${r.id}: a flyover open by its bank, ${2 * i} m along it`);
+          }
+        }
         """,
     )
     assert not faults, faults
