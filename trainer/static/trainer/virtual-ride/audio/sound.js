@@ -7,7 +7,8 @@
    biome, a real map's land by its scenery and its buildings -- with its beds, real stereo looped, faded into the next
    zone's over SOUND_BLEND_M either side of where it begins, the one falling as the other rises, and its calls now and
    then, left or right. The desktop app adds its own (desktop/page/sounds.js): a zone's night beds by the sky's clock,
-   and what each thing on the map says where it stands -- a river, a geyser, a dragon -- from its sounds pack.
+   and what each thing on the map says where it stands -- a river, a geyser, a dragon -- from its sounds pack; an animal
+   whose voice the page carries, Kitty Town's cats, is heard where it walks on the site too (soundAnimals).
    Web Audio plays it on its own thread: a few beds and calls at a time, the loudest of the things. A browser lets a page
    sound only once it is touched, so the page's sound is made on a touch with the volume above 0. */
 const SOUND_BLEND_M = 150; // a zone fades into the next over this either side of where it begins
@@ -24,6 +25,8 @@ const SOUND_RETRY_MS = 30000; // a sound that failed to come -- a phone's networ
 const SOUND_GONE_S = 2; // a thing's loop out of its range, faded, is let go after this
 const SOUND_QUIET_S = 2; // no ride heard and no moment sounding this long: the world's sounds let go, the sound asleep
 const SOUND_EVERY = [6, 20]; // seconds between a thing's calls where its table names none
+const SOUND_VARY = .06; // a call this much higher or lower than its recording: one recording, and no two calls the same
+const SOUND_LATE_S = .1; // a call begun longer ago than this is come in on softly
 const SOUND_ASK_AGAIN_S = 2; // a bed or a thing's loop whose file failed asks for it again this often (soundLoad: 30 s)
 // the world heard from a ride's countdown to its finish, quiet over its results (the slider is in neither the results
 // nor a pause there)
@@ -268,7 +271,8 @@ function soundCall(name, share) {
 
 // ---- things: the desktop app's, each where it stands, the loudest there heard ----
 // A thing (Sound.sources): { at() -> { x, y, z } or null, range: metres it is heard within, ref: metres it is at its
-// gain within, gain, loop: a sound it makes all the while, calls: sounds it makes now and then, every: [s, s] between }
+// gain within, gain, loop: a sound it makes all the while, calls: sounds it makes now and then, every: [s, s] between,
+// seed: its own, the same on every page }
 const SOUND_AT = { x: 0, y: 0, z: 0 }, SOUND_DIR3 = new THREE.Vector3();
 function soundPanner(p, ref) {
   const c = Sound.ctx, n = c.createPanner();
@@ -295,31 +299,65 @@ const soundEdge = (d, range) => Math.min(1, Math.max(0, (range - d) / (range * .
 // growing (the maintainer, 2026-12-24); now it is heard from some 55 m
 const SOUND_FALL = .65;
 const soundFall = (d, ref) => Math.pow((ref || 8) / Math.max(d, ref || 8), SOUND_FALL);
+// The call a thing is in, or was last, at t -- the seconds of the clock every rider shares (js/fairy.js fairySiteNow) --, by
+// its seed and by no dice of the page's own: each thing calls in its own time, and riders in one place hear the same of it
+// at the same moment, as they see its animal in the same place (the maintainer, 2027-01-02). Call k comes somewhere in the
+// first part of its turn, so that two follow each other no sooner than "every"'s least and no later than its most
+function soundTurn(s, t) {
+  const [least, most] = s.every || SOUND_EVERY, turn = (least + most) / 2, seed = Math.round((s.seed || 0) * 1e6), own = rng(seed)();
+  const call = k => { const r = rng(seed ^ Math.imul(k, 0x9E3779B1)); return { k, at: (k + own) * turn + r() * (most - least) / 2, r }; };
+  let c = call(Math.floor(t / turn - own));
+  if (c.at > t) c = call(c.k - 1);
+  return { k: c.k, at: c.at, name: s.calls[Math.floor(c.r() * s.calls.length)], loud: .75 + c.r() * .25, pace: 1 + (c.r() * 2 - 1) * SOUND_VARY };
+}
+// An animal heard by its size (the maintainer, 2026-12-19: a dragon "a little more than an eagle", and the volcano's
+// giants and their leader, four and nine times a dragon, heard nowhere from the road): its sounds carry as much
+// further as the square root of how many times its kind's middle size it is, and are as much lower -- a giant's wings
+// deep and slow, its roar and its fire heard from the road
+function soundBySize(def, a) {
+  const size = a.def && a.def.size, kind = size ? (size[0] + size[1]) / 2 : 0, big = kind && a.sc ? a.sc / kind : 1;
+  if (!def || Math.abs(big - 1) < .05) return def;
+  const far = Math.sqrt(big);
+  // its fire lowered half as much: a giant's still roars as a fire (desktop/page/sounds.js fireHow)
+  return { ...def, range: def.range * far, ref: (def.ref || 8) * far, rate: (def.rate || 1) / far ** .7, fireRate: (def.rate || 1) / far ** .35 };
+}
+// A kids' map's animals whose every call is the page's own file -- Kitty Town's cats --, each heard from where it is. On the
+// site they were their zone's calls, off to one side of the rider and no cat's (the maintainer, 2027-01-02); the app's
+// come with the rest of its things (desktop/page/sounds.js)
+function soundAnimals(w) {
+  const ours = a => { const def = SOUND_TABLE.animals[a.kind]; return def && def.calls && a.move !== 'sleep' && def.calls.every(soundUrl); };
+  return (w.fair ? w.fair.animals : []).filter(ours)
+    .map(a => ({ ...soundBySize(SOUND_TABLE.animals[a.kind], a), seed: a.ph, at: () => (a.g.visible ? a.g.position : null) }));
+}
+const soundAway = p => { const c = camera.position; return Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z); };
 // quiet: a hidden page's, whose camera stands where it hid -- its things fade out rather than sound from there
 function soundThings(now, quiet) {
-  const L = camera.position, near = [];
+  const near = [], t = fairySiteNow() / 1000;
   if (!quiet) Sound.sources.forEach(s => {
-    const p = s.at(SOUND_AT), d = p ? Math.hypot(p.x - L.x, p.y - L.y, p.z - L.z) : Infinity;
+    const p = s.at(SOUND_AT), d = p ? soundAway(p) : Infinity;
     if (d < s.range) near.push({ d, s, p: { x: p.x, y: p.y, z: p.z }, loud: (s.gain ?? 1) * soundEdge(d, s.range) * soundFall(d, s.ref) });
-    else s.next = null; // out of range: its next call counted anew as it comes back, not spent on its range's edge
   });
   near.sort((a, b) => b.loud - a.loud); // by nearness, a volcano's rumble went as ten pools of lava came near
   const kept = new Set();
   let loops = 0;
   near.forEach(({ d, s, p }) => {
     if (s.loop && loops < SOUND_LOOPS && soundUrl(s.loop)) { loops++; kept.add(s); soundLoopAt(s, p, d, now); }
-    if (s.calls && s.next == null) s.next = now + soundRand(s.every || SOUND_EVERY) * Math.random();
-    else if (s.calls && now >= s.next) {
-      soundShot(s.calls[Math.floor(Math.random() * s.calls.length)], p, s.gain * soundEdge(d, s.range), s.ref, s, s.rate);
-      s.next = now + soundRand(s.every || SOUND_EVERY);
-    }
+    const call = s.calls && soundTurn(s, t);
+    if (!call || call.k <= s.said) return; // each once, whatever the clock is set back by
+    s.said = call.k; soundShot(call.name, p, s.gain, s.ref, s, (s.rate || 1) * call.pace, false, call);
   });
   Sound.voices.forEach((v, s) => {
     if (kept.has(s)) return;
     v.gain.gain.setTargetAtTime(0, now, .3);
     if (now - v.heard > SOUND_GONE_S) { soundBedStop(v); v.panner.disconnect(); Sound.voices.delete(s); }
   });
-  Sound.shots.forEach(shot => { if (shot.s && shot.panner) { const p = shot.s.at(SOUND_AT); if (p) soundPlace(shot.panner, p); } });
+  Sound.shots.forEach(shot => {
+    if (!shot.s || !shot.panner) return;
+    const p = shot.s.at(SOUND_AT);
+    if (p) soundPlace(shot.panner, p);
+    // a call as loud as its animal is near all the while: one begun at the range's edge was not heard beside the animal
+    if (shot.call) shot.g.gain.setTargetAtTime(p ? shot.loud * soundEdge(soundAway(p), shot.s.range) : 0, now, .05);
+  });
 }
 function soundLoopAt(s, p, d, now) {
   let v = Sound.voices.get(s);
@@ -342,18 +380,20 @@ function soundCallsFull() {
   return n >= SOUND_SHOTS;
 }
 // A sound once, where it is (a dragon's fire, a geyser's burst, an animal's call): heard within its range alone; a beat
-// (beat true) whatever the calls are playing
-function soundShot(name, p, gain, ref, s, rate = 1, beat = false) {
+// (beat true) whatever the calls are playing; a call (soundTurn's) under way already from where it has got to
+function soundShot(name, p, gain, ref, s, rate = 1, beat = false, call = null) {
   const full = () => !beat && soundCallsFull();
   if (!Sound.riding || full() || !soundUrl(name)) return;
   const def = SOUND_TABLE.sounds[name];
   soundLoad(name).then(buf => {
-    const c = Sound.ctx;
-    if (!buf || !Sound.riding || full()) return;
+    const c = Sound.ctx, late = call ? Math.max(0, fairySiteNow() / 1000 - call.at) : 0;
+    if (!buf || !Sound.riding || full() || late * rate >= buf.duration) return;
     const src = c.createBufferSource(), g = c.createGain(), panner = soundPanner(p, ref);
-    src.buffer = buf; src.playbackRate.value = rate; g.gain.value = def.gain * (gain ?? 1) * (.75 + Math.random() * .25);
-    src.connect(g); g.connect(panner); panner.connect(Sound.bus); src.start();
-    const shot = { src, panner, s, beat }; Sound.shots.add(shot);
+    const loud = def.gain * (gain ?? 1) * (call ? call.loud : .75 + Math.random() * .25);
+    src.buffer = buf; src.playbackRate.value = rate;
+    g.gain.value = !call ? loud : late > SOUND_LATE_S ? 0 : loud * soundEdge(soundAway(p), s.range);
+    src.connect(g); g.connect(panner); panner.connect(Sound.bus); src.start(0, late * rate);
+    const shot = { src, g, panner, s, beat, call, loud }; Sound.shots.add(shot);
     src.onended = () => { Sound.shots.delete(shot); g.disconnect(); panner.disconnect(); };
   });
 }
@@ -451,6 +491,7 @@ function soundStep() {
   if (world !== Sound.world) { // another ride's world: none of the last one's goes on; heard at its route's scale
     soundStopAll(); Sound.world = world;
     Sound.scale = world ? ((SOUND_TABLE.routes || {})[baseId(world.T.route)] || {}).scale || 1 : 1;
+    if (!Sound.pack) Sound.sources = world ? soundAnimals(world) : [];
   }
   soundCountdown();
   // let go of what nothing has asked for in a while, its memory with it: a bed's and a thing's loop's kept while they play

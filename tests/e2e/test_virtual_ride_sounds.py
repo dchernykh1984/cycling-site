@@ -7,7 +7,7 @@ import itertools
 import math
 
 import pytest
-from playwright.sync_api import Page, ViewportSize, expect
+from playwright.sync_api import BrowserContext, Page, ViewportSize, expect
 
 from tests.e2e.test_virtual_ride import _REACH, _in_a_ride_paused, _surroundings, _trainer_in_its_menu
 
@@ -519,33 +519,137 @@ def test_the_ten_things_loudest_at_the_camera_sound_softer_toward_their_range_s_
     assert all(3 < step < 5 for step in steps[:-1]) and steps[-1] == 0, heard
 
 
+# a ride through Kitty Town on the site, its clock at a moment of ours from then on (ms of the day after this one): the
+# cats' calls of the next SECONDS, as each cat's own turns have them -- [its place among the animals, when, what]
+_KITTY_TOWN = """async () => {
+    window.siteAt = (Math.floor(Date.now() / 86400e3) + 1) * 86400e3 + 36e6; fairySiteNow = () => siteAt;
+    pickRoute('flower-kitties'); settings.mode = 'free'; settings.bots = 0; startRace();
+}"""
+_CATS_CALLS = """seconds => Sound.sources.map(s => {
+    const calls = [], from = siteAt / 1000;
+    for (let t = from; t < from + seconds; t += .5) {
+        const { k, at, name } = soundTurn(s, t);
+        if (!(calls.length && calls.at(-1).k === k)) calls.push({ k, at, name });
+    }
+    return calls.slice(1).map(({ at, name }) => [Math.round(at * 1000), name]); // the first was under way
+})"""
+
+
+def _in_kitty_town(page: Page, live_server) -> None:
+    _trainer_in_its_menu(page, live_server)
+    for _ in range(10):
+        page.locator("#musicVol").press("ArrowRight")
+    page.evaluate(_KITTY_TOWN)
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    page.evaluate("() => { me.s = 8400; drawFrame(16); soundTick(); }")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_cats_of_kitty_town_call_themselves_each_in_its_own_time_and_alike_on_every_page(
+    page: Page, live_server, context: BrowserContext
+):
+    """(the maintainer, 2027-01-02: "the purring and the meowing come just from the background, and they should come in
+    random order from the kitties themselves", "independently of each other", "for riders in one place the same") On the
+    site the cats' voices were their zone's calls, off to one side of the rider and no cat's."""
+    _in_kitty_town(page, live_server)
+    assert page.evaluate(_ZONES, ["flower-kitties", [8400]]) == [{"village": 1}]
+    told = page.evaluate(
+        """() => {
+            const cats = world.fair.animals.filter(a => a.kind === 'cat' && a.move !== 'sleep');
+            const voices = SOUND_TABLE.animals.cat.calls, calls = z => Object.values(z.spots || {}).flat();
+            const table = SOUND_TABLE.zones;
+            const zones = Object.keys(table).filter(z => calls(table[z]).some(n => voices.includes(n)));
+            cats.forEach(a => { a.g.visible = true; });
+            const theirs = Sound.sources.every((s, i) => s.at() === cats[i].g.position);
+            return { cats: cats.length, zones, theirs: theirs && Sound.sources.length === cats.length };
+        }"""
+    )
+    assert told["cats"] > 30 and told["theirs"] and told["zones"] == [], told
+    calls = page.evaluate(_CATS_CALLS, 600)
+    least, most = page.evaluate("SOUND_TABLE.animals.cat.every.map(s => s * 1000)")
+    for cat in calls:  # none falls silent, none calls sooner than a cat does, and in no set order
+        assert all(least - 1 <= b - a <= most + 1 for (a, _), (b, _) in itertools.pairwise(cat)), cat
+        assert {name for _, name in cat} == {"meow", "purr", "chirrup"}, cat
+    assert len({tuple(name for _, name in cat[:12]) for cat in calls}) == len(calls)
+    begun = sorted(at for cat in calls for at, _ in cat)
+    together = sum(b - a < 50 for a, b in itertools.pairwise(begun)) / len(begun)
+    assert together < 0.3, together  # forty cats, each in its own time
+    other = context.new_page()
+    _in_kitty_town(other, live_server)
+    assert other.evaluate(_CATS_CALLS, 600) == calls
+
+
 @pytest.mark.django_db(transaction=True)
 def test_a_cat_ridden_past_is_heard_from_the_road_more_often_than_not(page: Page, live_server):
     """(the maintainer, issue #845: "the kitties must purr and meow, and they do not") In the app one cat of Kitty
     Town's forty called beside the road on a whole ride, the rest at the edge of a range where nothing is heard; the web
     had no cat's voice at all."""
     _trainer_in_its_menu(page, live_server)
-    assert page.evaluate(_ZONES, ["flower-kitties", [8400]]) == [{"cat-town": 1}]
     share = page.evaluate(
         """() => {
             // a cat 8 m from the rider's line, ridden past at 8 m/s, over and over: does it call where it is heard --
             // as loud as the one of a whole ride was, 6 m off
-            const def = SOUND_TABLE.animals.cat, c = camera.position, PASSES = 1000, called = soundShot;
+            const def = SOUND_TABLE.animals.cat, c = camera.position, PASSES = 1000;
+            const called = soundShot, clock = fairySiteNow;
             const far = p => Math.hypot(p.x - c.x, p.z - c.z);
-            let heard = 0, at = 0;
-            soundShot = (name, p, gain, ref) => { at = Math.max(at, gain * soundFall(far(p), ref)); };
+            let heard = 0, at = 0, now = 0;
+            soundShot = (name, p, gain, ref, s) => {
+                at = Math.max(at, gain * soundEdge(far(p), s.range) * soundFall(far(p), ref));
+            };
+            fairySiteNow = () => now * 1000;
             c.set(0, 2, 0);
-            for (let k = 0, now = 0; k < PASSES; k++, now += 60) {
-                const cat = { ...def, x: 100, at: p => { p.x = cat.x; p.y = 2; p.z = 8; return p; } };
+            for (let k = 0; k < PASSES; k++, now += 60) {
+                const cat = { ...def, seed: k / 10, x: 100, at: p => { p.x = cat.x; p.y = 2; p.z = 8; return p; } };
                 Sound.sources = [cat]; at = 0;
                 for (; cat.x > -100; cat.x -= .8, now += .1) soundThings(now, false);
                 if (at >= .4) heard++;
             }
-            soundShot = called; Sound.sources = [];
+            soundShot = called; fairySiteNow = clock; Sound.sources = [];
             return heard / PASSES;
         }"""
     )
     assert share > 0.5, share
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_call_under_way_as_the_rider_comes_near_is_heard_from_where_it_has_got_to_and_louder_all_the_way(
+    page: Page, live_server, browser_name: str
+):
+    """Two riders in one place hear the same, though one of them has just come (the maintainer, 2027-01-02): a purr is
+    six seconds long. One begun at the edge of its range stayed as soft as there, the rider beside the cat or not."""
+    if browser_name != "chromium":
+        pytest.skip("Chromium is seen to play the MP3s; another browser here only asked")
+    _in_kitty_town(page, live_server)
+    page.evaluate(
+        """() => {
+            const played = soundShot, c = camera.position;
+            window.told = 0; soundShot = (...a) => { told++; played(...a); };
+            window.cat = { ...SOUND_TABLE.animals.cat, calls: ['purr'], seed: 12.3, far: 60,
+                at: p => { p.x = c.x + cat.far; p.y = c.y; p.z = c.z; return p; } };
+            siteAt = (soundTurn(cat, siteAt / 1000).at + 2) * 1000; // two seconds into a purr
+            const start = AudioBufferSourceNode.prototype.start;
+            AudioBufferSourceNode.prototype.start = function (...a) {
+                const purr = Sound.buffers.get('purr');
+                if (purr && this.buffer === purr.buf) window.purr = [purr.buf.duration, a[1], this.playbackRate.value];
+                start.apply(this, a);
+            };
+            Sound.sources = [cat]; soundLoad('purr');
+        }"""
+    )
+    page.wait_for_function("() => { soundTick(); return !!Sound.buffers.get('purr').buf; }", polling=100, timeout=10000)
+    assert page.evaluate("() => { soundTick(); return told; }") == 0  # out of its range
+    page.evaluate("() => { cat.far = 40; soundTick(); }")
+    page.wait_for_function("() => { soundTick(); return [...Sound.shots].some(x => x.s === cat); }", polling=100)
+    long, offset, rate = page.evaluate("window.purr")
+    assert 4 < long < 8 and offset == pytest.approx(2 * rate, abs=0.05), (long, offset, rate)
+    level = "() => { soundTick(); return [...Sound.shots].find(x => x.s === cat).g.gain.value; }"
+    page.wait_for_timeout(400)
+    edge = page.evaluate(level)
+    page.evaluate("() => { cat.far = 10; soundTick(); }")
+    page.wait_for_timeout(400)
+    assert page.evaluate(level) > 1.5 * edge > 0
+    page.evaluate("() => { siteAt -= 30000; soundTick(); siteAt += 30000; soundTick(); }")  # its clock put right
+    assert page.evaluate("told") == 1
 
 
 @pytest.mark.django_db(transaction=True)

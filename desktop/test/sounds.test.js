@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { animalSource, beatsDue, bySize, fireHow, joinedWays, leavesShare, nearestOnLine, nightOf, packAsker, riverPlace, sailBeat, scaled, shotsDue, soundingChunk, treeCells, treesNear, tyreAt, wingBeat, wingUp } from '../page/sounds.js';
+import { animalSource, beatsDue, fireHow, joinedWays, leavesShare, nearestOnLine, nightOf, packAsker, riverPlace, sailBeat, scaled, shotsDue, soundingChunk, treeCells, treesNear, tyreAt, wingBeat, wingUp } from '../page/sounds.js';
+
+// the page's own rule (audio/sound.js), a script with no module of its own
+const page = readFileSync(new URL('../../trainer/static/trainer/virtual-ride/audio/sound.js', import.meta.url), 'utf8');
+const bySize = new Function(`${page.match(/^function soundBySize[^]*?^}/m)[0]} return soundBySize;`)();
 
 test('the night\'s sounds come in as the light goes: none by day, all at night, some in the dusk\'s glow', () => {
   assert.equal(nightOf({ day: 1, dusk: 0 }), 0);
