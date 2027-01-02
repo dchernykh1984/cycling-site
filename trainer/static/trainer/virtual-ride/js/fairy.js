@@ -733,6 +733,7 @@ function fairyReact(a, p, t, rider) {
 // one taken flies up and fades over FAIRY_STAR_POP_M behind the rider: grown where it hung, it stood between the
 // chase camera and the rider (review, 2026-12-06)
 const FAIRY_STAR_M = 7, FAIRY_STAR_UP = 1.25, FAIRY_STAR_GONE_M = 300, FAIRY_STAR_POP_M = 6;
+const FAIRY_BOW_M = 30; // no rainbow nearer to a bridge or a tunnel: past its towers and portals
 function fairyFun(fair, grp, W, stand) {
   const { T, route, rnd, mats } = fair, fun = route.fun || {}, o = {};
   if (fun.stars) {
@@ -750,8 +751,11 @@ function fairyFun(fair, grp, W, stand) {
   }
   for (let i = 0; i < (fun.rainbows || 0); i++) {
     let s = (i + .2 + rnd() * .6) * T.L / fun.rainbows; sampleAt(T, s, o);
-    // none over a bridge or in a tunnel: its feet stand on dry land
-    for (let n = T.L / 90; n > 0 && route.sea && Math.min(stand(o.x + o.rx * 12, o.z + o.rz * 12), stand(o.x - o.rx * 12, o.z - o.rz * 12)) < FAIRY_DRY_M; n--) { s = (s + 90) % T.L; sampleAt(T, s, o); }
+    // by a sea its feet stand on dry land, and it over the open road, no nearer than FAIRY_BOW_M to a bridge or a tunnel:
+    // on one day in five it stood in a tunnel through the rock, whose land is dry, its bands out of the roof over the rider
+    const amiss = () => (route.through || []).some(p => s > p.from - FAIRY_BOW_M && s < p.to + FAIRY_BOW_M)
+      || Math.min(stand(o.x + o.rx * 12, o.z + o.rz * 12), stand(o.x - o.rx * 12, o.z - o.rz * 12)) < FAIRY_DRY_M;
+    for (let n = T.L / 90; n > 0 && route.sea && amiss(); n--) { s = (s + 90) % T.L; sampleAt(T, s, o); }
     const R = W / 2 + 7, at = d => stand(o.x + o.rx * d, o.z + o.rz * d);
     // its feet on the land, no lower than the road's own: on a hill's downhill side its band came down to 1.8 m over
     // the rider's lane (review, 2026-12-06); where the land falls away, each band goes on down to it -- its foot hung
