@@ -3,6 +3,7 @@
 let scenery = null; // the 3D world drawn along the course being ridden
 function disposeWorld() {
   if (!scenery) return;
+  seaDry(); // the fog and the light lent to a sea's floor (fairy/sea.js)
   scene.remove(scenery);
   scenery.traverse(o => { if (o.geometry) o.geometry.dispose(); [].concat(o.material || []).forEach(m => { if (m === buildingMat || m === treeMat || m === osmMat) return; if (m.map) m.map.dispose(); m.dispose(); }); });
   scenery = null; world = null;
@@ -827,7 +828,7 @@ function buildWorld(route, seed) {
   // cutting's face of rock and on its ledges; on the steep of the face none grows: crowns came out of the stone (review, 2026-12-27)
   roadPlants(T, route, noTree, ground, trees, room);
   if (route.groves || route.lone) plantGroves(T, route, tooClose, (x, z) => noTree(x, z, 0, true), ground, trees);
-  if (route.sides) offShoulders(T, trees, ground, noTree);
+  if (route.sides && !fair) offShoulders(T, trees, ground, noTree); // a kids' map's keep off them as they are planted (js/fairy.js)
   const [rock, lawn, sideBanks] = ['cut', 'lawn', 'side banks'].map(name => { const m = grp.children.find(m => m.name === name); return m ? surfaceOf(m.geometry.attributes.position.array, m.geometry.index.array) : () => null; }), bare = new Set();
   const rise = (x, z, y, i, j) => Math.max(...[-1, 1].map(k => Math.abs(y - (rock(x + k * i, z + k * j) ?? y))));
   // more than one up for one along, either way: a stone stuck in the foot of a face; a stone hung on one half as steep (review, 2026-12-27)
@@ -870,7 +871,7 @@ function buildWorld(route, seed) {
     if (G.userData.tick && !fair) course.ticks.push(Object.assign(G.userData.tick, { x: lm.x, z: lm.z })); // a real map's that move (js/loop.js); a kids' map's below
   });
   // a kids' map's animals, its stars and rainbows, and what of it moves each frame (js/fairy.js fairyTick)
-  if (fair) { fairyWater(fair, grp, W, fair.stand); fairyAnimals(fair, grp, W, lms); fairyEggs(fair, grp, W); fairyFun(fair, grp, W, fair.stand); fairyClouds(fair, grp, lms); grp.traverse(o => { if (o.userData.tick) fair.ticks.push(o); }); }
+  if (fair) { fairyWater(fair, grp, W, fair.stand); fairyAnimals(fair, grp, W, lms); fairyEggs(fair, grp, W); fairyFun(fair, grp, W, fair.stand); fairyClouds(fair, grp, lms); if (route.through) seaWorks(fair, grp, W); fairyFlocks(fair, grp); grp.traverse(o => { if (o.userData.tick) fair.ticks.push(o); }); }
   // a real map's sky, its clouds at their levels (js/clouds.js); a kids' map has its own
   const sky = !fair && mapOf(route).sky;
   course.sky = sky ? skyClouds(T, sky, land, grp, seed, sights) : null; course.sights = sights;

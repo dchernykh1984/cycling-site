@@ -111,10 +111,15 @@ export function lampPlaces(w) {
   const T = w.T, o = {}, out = [];
   if (w.fair) {
     for (const { s, side } of lanternsAlong(T.L)) {
+      // no post stands in the sea or the rock; a bridge's own lanterns stand on its rails, the light alone is theirs (fairy/sea.js)
+      const own = (T.route.through || []).find(p => s > p.from - 3 && s < p.to + 3);
+      if (own && own.k !== 'bridge') continue;
       sampleAt(T, s, o);
       const off = T.route.width / 2 + LANTERN.side, x = o.x + o.rx * off * side, z = o.z + o.rz * off * side;
-      out.push({ x, z, y: o.y, base: terrainH(T, x, z), tx: -o.rx * side, tz: -o.rz * side, kid: true });
+      out.push({ x, z, y: o.y, base: terrainH(T, x, z), tx: -o.rx * side, tz: -o.rz * side, kid: true, ...(own && { bare: true }) });
     }
+    // and the light of the lamps in its tunnels' rock
+    for (const p of T.route.through || []) if (p.k === 'rock') for (const s of rockLamps(p)) { sampleAt(T, s, o); out.push({ x: o.x, y: o.y, z: o.z, base: o.y, tx: o.rx, tz: o.rz, kid: true, bare: true }); }
     return out;
   }
   // no lamp on a road: the route's own, either way's, and the roads that meet it or pass under it (the maintainer,
@@ -248,7 +253,7 @@ export function startLamps(sky) {
       const hx = l.x + l.tx * reach, hz = l.z + l.tz * reach;
       Q.setFromAxisAngle(up, facing(l.tx, l.tz));
       if (look) {
-        poles.setMatrixAt(i, M.compose(P.set(l.x, l.y, l.z), Q, S.set(1, 1, 1)));
+        poles.setMatrixAt(i, M.compose(P.set(l.x, l.y, l.z), Q, S.setScalar(l.bare ? 0 : 1)));
         heads.setMatrixAt(i, M);
       } else {
         tone.set(l.post || LAMP.metal); poles.setColorAt(i, tone);
@@ -277,7 +282,7 @@ export function startLamps(sky) {
   }
 
   appHooks.frame.push(() => {
-    if (built !== world) { built = world; build(world); }
+    if (built !== world) { built = world; build(world); if (world && world.fair) asLight(world.fair.mats.light, shine); } // a kids' works' own lights with them
     const light = sky.light(), night = lampGlow(mode(), light ? 1 - Math.max(light.day, light.dusk * 0.4) : 0);
     head.color.set(glowing[0]).lerp(headNight.set(glowing[1]), night); shine.value = night;
     poolsLit.lampPoolGlow.value = 0.55 * night; // none worked out by day
