@@ -663,7 +663,7 @@ const GROWS = {
   olive: { shape: 'round', across: 2.3, up: 3.2, foot: 1.2, trunk: 1.6, c: '#7f8a68' },
   citrus: { shape: 'round', across: 1.8, up: 2.7, foot: .4, trunk: .8, c: '#35501f' },
   palm: { shape: 'palm', across: 2.6, up: 2.4, foot: 6, trunk: 6.6, c: '#5c6f3a' },
-  bush: { shape: 'round', across: 1.1, up: 1.2, foot: -.15, trunk: 0, c: '#5d6638' },
+  bush: { shape: 'shrub', across: 1.1, up: 1.2, foot: -.15, trunk: 0, c: '#5d6638' },
   vine: { shape: 'row', across: .45, up: 1.25, foot: 0, trunk: 0, c: '#5f7a30' }, // a piece of a vineyard's row, VINE_M long
   rock: { shape: 'rock', across: .8, up: 1, foot: -.3, trunk: 0, c: '#8b857a' },
   stone: { shape: 'stone', across: .8, up: .9, foot: -.4, trunk: 0, c: '#8b857a' }, // half out of the ground, in an earth bank's face too, where no rock lies
@@ -686,6 +686,14 @@ const GROW_SHAPES = { // each a unit across either way from its middle, and one 
   },
   column() { const g = new THREE.SphereGeometry(1, 6, 5); g.scale(1, .5, 1); g.translate(0, .5, 0); return g; },
   round() { const g = new THREE.IcosahedronGeometry(1, 0); g.scale(1, .55, 1); g.translate(0, .5, 0); return g; },
+  shrub() { // two lumps lit as one soft heap, no underside: of a ball's flat faces a bush read as a boulder
+    const P = [], N = [], ball = new THREE.IcosahedronGeometry(1, 0).attributes.position, n = new THREE.Vector3();
+    for (const [x, y, z, r, h] of [[-.18, .42, .12, .82, .56], [.42, .34, -.24, .58, .42]]) for (let i = 0; i < ball.count; i += 3) {
+      const face = [i, i + 1, i + 2].map(j => [ball.getX(j), ball.getY(j), ball.getZ(j)]); if (face[0][1] + face[1][1] + face[2][1] < -1.3) continue;
+      face.forEach(([a, b, c]) => { const k = .84 + .32 * hash2(a * 3 + x, c * 5 + b); P.push(x + a * r * k, y + b * h * k, z + c * r * k); n.set(a, b + .45, c).normalize(); N.push(n.x, n.y, n.z); });
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); return g;
+  },
   rock() { const g = new THREE.DodecahedronGeometry(1, 0); g.scale(1, .55, .8); g.translate(0, .45, 0); return g; },
   stone() { const g = new THREE.IcosahedronGeometry(1, 0); g.scale(1, .55, .8); g.translate(0, .45, 0); return g; }, // of 20 faces, not 36: a scree has thousands
   row() { const g = new THREE.BoxGeometry(2, 1, VINE_M / GROWS.vine.across); g.translate(0, .5, 0); return g; },
@@ -748,12 +756,14 @@ function roadPlants(T, route, tooClose, ground, trees, room) {
   const rr = rng(baseId(route).length * 977 + 4217), o = {}, ridden = medianOf(T);
   // the median's width at a sample: up to the dual road's other half, or up to the route's own way back where it rides both
   const median = i => { const O = otherOf(T); return O ? (O.w[i] ? O.gap[i] : 0) : !ridden || !ridden[i] ? 0 : room[0][i] < Infinity ? room[0][i] : 2 * shouldersOf(T)[0][i]; };
-  // no leaves come through a fence of boards or of sheets: a bush by one stands clear of it, on its own side where there is
-  // room, else behind it (review, 2026-12-27)
-  const solid = (route.edges || []).filter(e => e.k === 'fence' && e.side && (e.of === 'boards' || e.of === 'sheet')).map(e => ({ side: e.side, from: routeAt(T, e.from), to: routeAt(T, e.to), off: e.off }));
-  const clearOf = (s, side, off, reach) => {
-    const f = solid.find(f => f.side === side && s > f.from - reach && s < f.to + reach && Math.abs(off - f.off) < reach);
-    return !f ? off : off < f.off && f.off > 2 * reach ? f.off - reach : f.off + reach;
+  // no leaves come through a wall, a hedge, a fence of boards or of sheets: a bush by one stands clear of it, on its own side
+  // where there is room, else behind it (review, 2026-12-27)
+  const solid = (route.edges || []).filter(e => e.side && e.from != null && (e.k === 'wall' || e.k === 'hedge' || e.k === 'fence' && (e.of === 'boards' || e.of === 'sheet')))
+    .map(e => ({ side: e.side, from: routeAt(T, e.from), to: routeAt(T, e.to), off: e.off || 0, by: e.k === 'fence' ? 0 : (e.thick || (e.k === 'hedge' ? 1 : .3)) / 2 }));
+  const clearOf = (s, side, off, leaves) => {
+    const f = solid.find(f => f.side === side && s > f.from - leaves && s < f.to + leaves && Math.abs(off - f.off) < leaves + f.by);
+    if (!f || !leaves) return off;
+    const reach = leaves + f.by; return off < f.off && f.off > 2 * reach ? f.off - reach : f.off + reach;
   };
   (route.plants || []).forEach(p => {
     const s0 = routeAt(T, p.from), s1 = routeAt(T, p.to);
@@ -768,7 +778,7 @@ function roadPlants(T, route, tooClose, ground, trees, room) {
         const off = (half + out + clearOf(s, side, Math.max(stands, reach), reach)) * side, x = o.x + o.rx * off, z = o.z + o.rz * off;
         if (p.median ? gap < MEDIAN_TREE_M || onRoadOf(T, x, z) || overHole(T, x, z) : tooClose(x, z, half + Math.max(Math.min(near, 3), reach) - .4)) continue;
         const y = ground(x, z) - ROOT_M;
-        trees.push({ x, z, y, k, s: p.median ? medianSize(k, any, gap / 2 - stands, HEAD_ROOM_M + o.y - y) : any, c });
+        trees.push({ x, z, y, k, s: p.median ? medianSize(k, any, gap / 2 - stands, HEAD_ROOM_M + o.y - y) : any, c, far: stands > FAR_TREE_M });
       }
     }
   });
