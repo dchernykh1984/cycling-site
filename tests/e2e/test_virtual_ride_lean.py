@@ -52,7 +52,7 @@ def _ride(page: Page, live_server, route: str) -> None:
     # thousand of them kept the browser's graphics busy for minutes after the test, and the next page did not open
     page.evaluate(
         """() => { phase = 'race'; cdT = -1; look.sway = 0; look.dist = 0; kept = keepLane(world.route.width);
-          renderer.render = () => {}; }"""
+          window.draw = renderer.render; renderer.render = () => {}; }"""
     )
 
 
@@ -357,9 +357,15 @@ def test_the_others_lean_too_evenly_as_their_speed_is_told_anew_their_names_over
           const off = p => Math.abs((p.project(camera).x + 1) / 2 * innerWidth - el.left - el.width / 2);
           const over = () => new THREE.Vector3(0, 2.05, 0); g.updateMatrixWorld();
           const [head, wheels] = [over().applyMatrix4(g.matrixWorld), over().add(g.position)].map(off);
-          return { slow, fast: was, step, head, wheels };
+          // both left behind, the camera looking on: no name of theirs, by the way it is once a picture is drawn
+          advanceRide = () => { me.s = at - 9; others.forEach(b => { b.s = at - 45; }); };
+          for (let i = 0; i < 60; i++) drawFrame(16);
+          draw.call(renderer, scene, camera); drawFrame(16);
+          const behind = others.map(b => tagEls.find(t => t.b === b).el.style.display);
+          return { slow, fast: was, step, head, wheels, behind };
         }"""
     )
     assert all(1 < slow < fast - 2 for slow, fast in zip(seen["slow"], seen["fast"], strict=True)), seen
     assert seen["step"] < 1, seen  # degrees a frame: told at once it was all of the difference
     assert seen["head"] < 3 < 10 < seen["wheels"], seen
+    assert seen["behind"] == ["none", "none"], seen

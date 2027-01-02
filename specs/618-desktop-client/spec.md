@@ -725,6 +725,11 @@ opens on a list of the three and Guest, and each picks their own.
 - **Unsent ride** (app): a ride with its client id, its member (or Guest) and why it is not on the site yet.
 - **Map pack** (release): a map's id, the pack's version, size, SHA-256 and address.
 - **Protocol versions** (site): the version the site speaks and the oldest it still accepts.
+- **FR-DSK-081**: The scene's depth MUST be kept reversed, in floating point, where the browser has `EXT_clip_control`, and
+  logarithmic where it has not (`js/render.js`, the web's page alike): a logarithmic one is written by each pixel's shader,
+  and the card then draws whole what something nearer hides. On high on an M1 Pro at 2560x1440 a frame by the 12th
+  kilometre of the Cosmostation took the card 46 ms and takes 19, by its lake 41 and 20, on Medeu's fifth 30 and 19; on a
+  5K screen 93 and 28 (2027-01-02).
 
 ## Success Criteria
 

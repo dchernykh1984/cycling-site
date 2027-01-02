@@ -37,8 +37,9 @@ function placeTags() {
     // a rider too far among many is not drawn, nor named; nor the rider watched, whose eyes these are (js/watch.js)
     if (!g.visible || t.b === Watch.who) { t.el.style.display = 'none'; return; }
     _tv.set(0, 2.05 * sz, 0).applyQuaternion(g.quaternion).add(g.position); // over the head, wherever it leans
-    const d = _tv.distanceTo(camera.position); _tv.project(camera);
-    if (_tv.z > 1 || d > 140 || d < 2.2) { t.el.style.display = 'none'; return; }
+    const d = _tv.distanceTo(camera.position), behind = _tv.applyMatrix4(camera.matrixWorldInverse).z > 0;
+    if (behind || d > 140 || d < 2.2) { t.el.style.display = 'none'; return; }
+    _tv.applyMatrix4(camera.projectionMatrix);
     let cx = _tv.x * .5 * a, cy = _tv.y * .5;
     if (k > .001) { const rs = Math.hypot(cx, cy); if (rs > 1e-5) { let r = rs; for (let i = 0; i < 6; i++) { const f = r * (1 + k * r * r) / (1 + k * rm) - rs, df = (1 + 3 * k * r * r) / (1 + k * rm); r -= f / df; } cx *= r / rs; cy *= r / rs; } }
     const x = (cx / a + .5) * W, y = (.5 - cy) * H;

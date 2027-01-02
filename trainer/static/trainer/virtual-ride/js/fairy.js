@@ -1178,7 +1178,7 @@ function fairyTick(w, now) {
   const fair = w.fair, cx = camera.position.x, cz = camera.position.z;
   // a chunk within its kind's distance and in the camera's view: drawn behind it too, 39 to 74 % of the plants'
   // triangles were in chunks wholly out of view (review, 2026-12-06)
-  camera.updateMatrixWorld(); FAIRY_VIEW_M.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); FAIRY_VIEW.setFromProjectionMatrix(FAIRY_VIEW_M);
+  camera.updateMatrixWorld(); FAIRY_VIEW_M.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); FAIRY_VIEW.setFromProjectionMatrix(FAIRY_VIEW_M, camera.coordinateSystem, camera.reversedDepth);
   fair.chunks.forEach(c => {
     let v = Math.hypot(c.x - cx, c.z - cz) - c.r < c.far;
     if (v && c.R != null) { FAIRY_VIEW_S.center.set(c.x, c.y, c.z); FAIRY_VIEW_S.radius = c.R; v = FAIRY_VIEW.intersectsSphere(FAIRY_VIEW_S); }
