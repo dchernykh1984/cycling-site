@@ -510,6 +510,23 @@ def test_the_sea_covers_what_lies_under_it_and_nothing_else_with_its_surf_along_
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_coast_road_s_banks_go_down_to_the_land_as_any_other_s(page: Page, live_server):
+    """By the Sea of Monsters a bank ends at the verge; told by a map's sea alone, the rule cut short the banks of Polis
+    and Olympus too (review, 2027-01-02)."""
+    _page(page, live_server)
+    page.evaluate(HILL)
+    banks = page.evaluate("""() => [null, { deep: '#1c5a85', shallow: '#3a93a0' }].map(sea => {
+      const r = ROUTES.find(x => x.id === 'hill-test');
+      r.fine = 0; r.sea = sea; buildWorld(r); // on land not cut to the road, where a bank is long
+      const P = scenery.children.find(o => o.name === 'fills').geometry.attributes.position;
+      const out = Array.from({ length: P.count / 3 }, (_, i) =>
+        Math.hypot(P.getX(3 * i + 1) - P.getX(3 * i + 2), P.getZ(3 * i + 1) - P.getZ(3 * i + 2)));
+      return [P.count, Math.max(...out)];
+    })""")
+    assert banks[0] == banks[1] and banks[0][1] > 2, banks
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_plain_s_fine_spots_fade_far_from_the_road_and_a_slope_s_stay(page: Page, live_server):
     """Seen edge on, the spots of a plain kilometres off are a pixel each: a dashed line lay along the steppe's horizon
     (2026-12-27)."""
