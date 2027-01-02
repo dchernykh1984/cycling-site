@@ -37,10 +37,10 @@ rides from one into the other. **A route is added with its sounds** -- a biome w
     out is late (`AudioContext.outputLatency`: a Bluetooth headset's tenth or quarter of a second), as far as the
     stroke allows. A stroke is judged by the wing's whole swing: a hitch on the way is none, the stroke after it heard. A dragon is heard as the big thing it is
     (the maintainer, 2026-12-19: "a little more than an eagle"): its wings and roar from 300 m, whole within
-    30 m, a heavy flap with a thud of air under it, and one larger than its kind further and lower (`bySize`: the
+    30 m, a heavy flap with a thud of air under it, and one larger than its kind further and lower (`soundBySize`: the
     volcano's giants from the road); its fire at its gain eight times as far as itself, heard within three times its
     range -- softer toward that edge, on the volcano's side of the loop: within eight it reached the whole loop --
-    and lowered by its size half as much (`fireHow`, `fireRef`, `fireRange`, `bySize`'s `fireRate`): the leader's,
+    and lowered by its size half as much (`fireHow`, `fireRef`, `fireRange`, `soundBySize`'s `fireRate`): the leader's,
     0.7 to 1.7 km from the road, was not heard. The two loudest beating things are heard at a time, each coming in and going
     out over two seconds as it gains or loses its place -- cut at once, a flock's wings came and went in jumps. Things
     are placed round the head (HRTF): by left and right alone, a dragon passing over jumped from ear to ear.

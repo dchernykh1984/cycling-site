@@ -41,8 +41,9 @@ const Sound = {
   zonesOf: new WeakMap(), world: null, quietAt: 0, volume: -1, riding: null, said: new Map(), count: null, moments: 0,
   moment: null, playing: 0, last: null, // the latest moment told, the moments sounding now, the latest one heard
   scale: 1, // the route's scale (audio/zones.js routes)
-  // the desktop app's: how much of the night it is (0 day, 1 night), its pack's file's address, the things that sound,
-  // and beds of its own with their gains (the trees' rustle, by the wind and the trees round the camera)
+  // the desktop app's: how much of the night it is (0 day, 1 night), its pack's file's address, and beds of its own with
+  // their gains (the trees' rustle, by the wind and the trees round the camera); sources: the things that sound, on the
+  // web its cats alone (soundAnimals)
   night: () => 0, pack: null, sources: [], layers: new Map(),
   // the app's own sounds that follow the ride, step by step -- a hidden page's ticks too --, told whether a ride is heard
   // (its tyres); none on the web
@@ -269,7 +270,7 @@ function soundCall(name, share) {
   });
 }
 
-// ---- things: the desktop app's, each where it stands, the loudest there heard ----
+// ---- things, each where it stands, the loudest there heard: the desktop app's, and the web's cats ----
 // A thing (Sound.sources): { at() -> { x, y, z } or null, range: metres it is heard within, ref: metres it is at its
 // gain within, gain, loop: a sound it makes all the while, calls: sounds it makes now and then, every: [s, s] between,
 // seed: its own, the same on every page }
