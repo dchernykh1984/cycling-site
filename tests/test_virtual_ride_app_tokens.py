@@ -268,7 +268,7 @@ class AllowPageTests(TestCase):
         add = f"{reverse('account_email')}?{urlencode({'next': here}, safe='/')}"
         page = self.client.get(here)
         self.assertContains(page, f'href="{add}"')
-        self.assertNotContains(page, "()")  # no brackets round an address there is none of (#861 review)
+        self.assertNotContains(page, "</strong> (")  # no brackets round an address there is none of (#861 review)
         self.client.get(add)
         self.client.post(reverse("account_email"), {"email": "later@example.com", "action_add": ""})
         self.assertEqual(self._letter_leads_to()[1], here)
