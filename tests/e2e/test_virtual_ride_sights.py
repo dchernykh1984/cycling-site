@@ -176,14 +176,24 @@ def test_a_restaurant_on_a_bend_leaves_the_road_free_and_shows_it_its_name(page:
 
 
 @pytest.mark.django_db(transaction=True)
-def test_the_royal_tulip_s_lit_name_stands_clear_of_its_round_tower(page: Page, live_server):
+def test_the_royal_tulip_s_lit_name_stands_whole_on_its_roof_clear_of_its_round_tower(page: Page, live_server):
     check = """
     if (!lm.rotunda) return true;
     const tower = proj(...lm.rotunda.at, T.origin), at = new THREE.Vector3(); G.updateMatrixWorld(true);
     const board = G.children.find(m => m.geometry.type === 'BoxGeometry'), { width } = board.geometry.parameters;
+    const roofs = G.children.filter(m => m !== board), ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0);
     for (let u = -width / 2; u <= width / 2; u += 1) {
       const d = board.localToWorld(at.set(u, 0, 0)), off = Math.hypot(d.x - tower.x, d.z - tower.z) - lm.rotunda.r;
       if (off < 1) { out.push(`its board ${off.toFixed(1)} m off the tower`); return; }
+      ray.set(d.clone(), down); // past the block's end it hung 9 m out in the air
+      const roof = ray.intersectObjects(roofs, true).some(h => h.distance < 6);
+      if (!roof) { out.push(`no roof under its board, ${u}`); return; }
+    }
+    // the tower's wall is its own all round: the block's rounded corner stood before one half of it
+    const p = G.children[0].geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const off = Math.hypot(p.getX(i) + lm.x - tower.x, p.getZ(i) + lm.z - tower.z) - lm.rotunda.r;
+      if (off < .5) { out.push(`the block's corner ${off.toFixed(1)} m from the tower`); return; }
     }
     """
     _check(page, live_server, "building", check)
