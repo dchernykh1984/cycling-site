@@ -5,6 +5,8 @@ import importlib
 from datetime import timedelta
 
 from django.apps import apps
+from django.db import connection
+from django.db.migrations.loader import MigrationLoader
 from django.test import TestCase
 from django.utils import timezone
 
@@ -121,7 +123,11 @@ class RenamedRouteTests(MemberClientMixin, TestCase):
             assert said is not None
             fields = {f"name_{lang}": name for lang, name in said.items()}
             places[route] = Location.add_root(name=said["ru"], **fields).pk
-        renamed.start_places_bear_the_new_names(apps, None)
+        # the models a migration sees: to the site's own "name" is the reader's language's, here the column by itself
+        then = MigrationLoader(connection).project_state(("trainer", "0055_climbs_named_for_their_places")).apps
+        renamed.start_places_bear_the_new_names(then, None)
         for route, pk in places.items():
-            place = Location.objects.get(pk=pk)
-            self.assertEqual({lang: getattr(place, f"name_{lang}") for lang in now[route]}, _venue_names(now[route]))
+            place, said = then.get_model("locations", "Location").objects.get(pk=pk), _venue_names(now[route])
+            assert said is not None
+            self.assertEqual({lang: getattr(place, f"name_{lang}") for lang in now[route]}, said)
+            self.assertEqual(place.name, said["ru"])
