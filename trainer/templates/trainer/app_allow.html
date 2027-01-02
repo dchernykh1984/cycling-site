@@ -11,7 +11,7 @@ The form posts back what the app asked, and "Allow" sends the app a one-time cod
   {% if refused %}
     <p class="alert alert-warning" role="alert">{% trans "This link is not the app's: open the sign-in from the app again." %}</p>
   {% else %}
-    <p>{% blocktrans with name=request.user.public_display_name email=request.user.email %}You are signed in as <strong>{{ name }}</strong> ({{ email }}).{% endblocktrans %}
+    <p>{% if request.user.email %}{% blocktrans with name=request.user.public_display_name email=request.user.email %}You are signed in as <strong>{{ name }}</strong> ({{ email }}).{% endblocktrans %}{% else %}{% blocktrans with name=request.user.public_display_name %}You are signed in as <strong>{{ name }}</strong>.{% endblocktrans %}{% endif %}
       <a href="{% url 'account_logout' %}?next={{ switch_url|urlencode }}">{% trans "Not you? Sign in as another member" %}</a></p>
     {% if asked.name %}<p>{% blocktrans with app=asked.name %}The app: {{ app }}.{% endblocktrans %}</p>{% endif %}
     {% if confirm %}
