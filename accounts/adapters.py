@@ -128,6 +128,16 @@ class AccountAdapter(DefaultAccountAdapter):
         request.session[SIGNED_UP_FROM] = back
         return f"{url}?{urlencode({REDIRECT_FIELD_NAME: back})}"
 
+    def get_reset_password_from_key_url(self, key):
+        """A forgotten password's letter leads on too: to the sign-in once the new password is set, and from it to the
+        page the first one was asked for -- the app waiting to be allowed: it came out on the home page."""
+        url = super().get_reset_password_from_key_url(key)
+        back = get_next_redirect_url(self.request)
+        if not back:
+            return url
+        sign_in = f"{reverse('account_login')}?{urlencode({REDIRECT_FIELD_NAME: back})}"
+        return f"{url}?{urlencode({REDIRECT_FIELD_NAME: sign_in})}"
+
     def send_confirmation_mail(self, request, emailconfirmation, signup):
         # Stamp the shared mail-rate-limit timestamp for *every* confirmation email,
         # including the very first one sent by allauth at signup. Otherwise a guest could

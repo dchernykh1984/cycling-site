@@ -165,7 +165,9 @@ once; confirming the address unlocks everything that writes.
    tracker's phones; the page says so to a member who had any. A phone signed in again gets its key for an entry
    again, unless it had been taken back by hand. A password changed by a member who knows it leaves them. A reset's
    mail that cannot be sent is said on the page, which stays for another try, in the same words for an address without
-   an account (2026-12-27).
+   an account (2026-12-27). Asked for from a sign-in some page needed, the reset keeps that page, as a sign-up does: its
+   mail's link leads, once the new password is set, to the sign-in and from it back there -- a race's entry, the app
+   waiting to be allowed (2027-01-02, `tests/test_signup_goes_back.py`).
    **Given** a password is changed, set or reset, or an address changed or removed, **Then** the member
    is told by mail -- of an address change, at the old address -- with the visitor's address, browser and
    time; a notice that cannot be sent does not stop the change (2026-12-27). A service connected or disconnected

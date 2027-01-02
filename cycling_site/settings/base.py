@@ -107,6 +107,7 @@ ACCOUNT_LOGIN_METHODS = {"email"}
 ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*", "password2*"]
 # The sign-up form's own question: the privacy policy (issue #438)
 ACCOUNT_SIGNUP_FORM_CLASS = "accounts.forms.SignupForm"
+ACCOUNT_FORMS = {"login": "accounts.signin_form.LoginForm"}
 # Optional for a sign-up through a service too (allauth's default for them is this one): an address the service vouches
 # for, Google's or GitHub's, is confirmed already; one typed after Strava, which gives none, gets the letter
 ACCOUNT_EMAIL_VERIFICATION = "optional"

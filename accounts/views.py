@@ -633,6 +633,10 @@ class PasswordResetView(allauth_views.PasswordResetView):
     """allauth's, which answers with an error page when the letter cannot be sent. An address without an account gets a
     letter too, so what is said here tells nothing of accounts."""
 
+    def get_success_url(self) -> str:
+        # the letter is on its way: the page to come back to is its link's (AccountAdapter)
+        return str(self.success_url)
+
     def form_valid(self, form):
         try:
             return super().form_valid(form)
