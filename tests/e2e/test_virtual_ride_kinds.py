@@ -325,11 +325,12 @@ def test_the_file_the_page_makes_of_a_ride_says_what_the_site_s_does(page: Page,
         [3.1, 43.2405, 76.9293, 2901.8, 25.3, 8.4, 233, 0, 152, *[2, 50, 7, 16]],  # the cranks still, a sprocket down
         [24.1, 43.2406, 76.9294, -12.2, 4025.3, 0, 0, 0, 152, *unknown],  # twenty seconds paused
     ]
-    # a point a hair under a second after the one before, both in one second of the clock (issue #827, review)
-    near = [[t, *point[1:]] for t, point in zip((0, 1, 1.9, 3, 4), points, strict=True)]
-    end = datetime.datetime(2026, 12, 29, 8, 0, 3, 400000, tzinfo=datetime.UTC)
+    # points a hair under a second after the one before, both in one second of the clock, the ride's last among them
+    # (issue #827, review)
+    near = [[t, *point[1:]] for t, point in zip((0, 1, 1.9, 3, 3.9), points, strict=True)]
+    end = datetime.datetime(2026, 12, 29, 8, 0, 3, 950000, tzinfo=datetime.UTC)
     for track, rr, seconds, metres in (
-        (near, [], 4.4, 4031),
+        (near, [], 3.9, 4031),
         (points, [812, 805, 799, 790, 801, 820, 815], 24.9, 4031),  # the ride's end a moment after its last point
         ([point[:9] for point in points], [], 12, 2000),  # a race's cool-down, run on past its line
     ):
