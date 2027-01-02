@@ -718,7 +718,7 @@ function buildWorld(route, seed) {
     : { slope: new THREE.Color(0x7c8a58).lerp(new THREE.Color(0x9a9684), .7), edge: 0x9a9684 };
   if (own) palette.own = (s, x, z, y, c, laid) => own.at(x, z, y, { d: 0, s: s ?? nearest(T, x, z).s }, 0, c, laid);
   const bankTop = addFills(grp, T, W, ground, (x, z) => underNear(x, z, 3), onOnward,
-    { edge: (k, i) => wholeEdge(T, k, i), shelf: (k, i) => !k && dual && dual.w[i] ? dual.by[i] : sideOf(k, sideWide)(i), lift: sideLift, room, palette, onward, circles: turningCircles(T, route), side: sideWide, mouths: atMouth, parts: i => !!dual && !dual.w[i] !== !dual.w[i - 1] });
+    { edge: (k, i) => wholeEdge(T, k, i), shelf: (k, i) => !k && dual && dual.w[i] ? dual.by[i] : sideOf(k, sideWide)(i), paved: (k, i) => (i + 1 < T.N && ownSides[k](i)) || (i && ownSides[k](i - 1)) ? sideOf(k, sideWide)(i) : 0, lift: sideLift, room, palette, onward, circles: turningCircles(T, route), side: sideWide, mouths: atMouth, parts: i => !!dual && !dual.w[i] !== !dual.w[i - 1] });
   // the roads round the route, what crosses over it and under it, its own bridges and tunnels, lines and water
   // a bridge over the route first: the roads that lead to it climb onto its deck
   const decks = route.over ? overDecks(T, W, route.over) : [];
@@ -1015,7 +1015,7 @@ function mouthsOf(T, roads) {
   return roadsNear(T, out);
 }
 function addFills(grp, T, W, ground, kept, onOnward, scenery) {
-  const { edge: edgeAt, shelf, lift, room, palette, onward, circles, side: sideWide, mouths, parts } = scenery;
+  const { edge: edgeAt, shelf, paved, lift, room, palette, onward, circles, side: sideWide, mouths, parts } = scenery;
   // by a kids' map's sea the land itself comes up to the road's edge (js/land.js cutLand): only a notch between its cells
   // is left under the shelf, closed straight down -- a bank out of one ran as a lone strip 20 m down the serpentine's
   // cliff. A real coast's banks go down to their land as everywhere (review)
@@ -1073,7 +1073,9 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
       const edge = edgeAt(k, i), meets = !!(mouths && mouths[k][i]), top = meets ? o.y - MOUTH_UNDER_M : o.y + lift - SHELF_UNDER_M;
       const at = d => ({ x: o.x + o.rx * d * side, z: o.z + o.rz * d * side });
       let fill = null, from = meets ? edge : edge + shelf(k, i);
-      for (let d = edge; d < from; d += .25) if (street(at(d)) < top) from = Math.max(edge, d - STREET_OFF_M);
+      // the shelf ends short of a lower street -- but under the pavement drawn on it, which hung over the street in the air
+      // (the Small ring at 35.1 and 38.2 km, 2027-01-03): whole there, and straight down to the street at its edge
+      for (let d = edge + paved(k, i), to = d; d < from; d += .25) if (street(at(d)) < top) from = Math.max(to, d - STREET_OFF_M);
       const r = at(edge), a = at(from), first = at(from + .5);
       // none out over a road going on past a turn: at Granfondo's far U-turn, made on the road, the bank lay over the
       // road going on ahead from it, the way between them grassed over (the maintainer, 2026-12-21); nor on its shoulder,
@@ -1087,7 +1089,7 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
         // where the land beside the road lies under it: under the shoulder's height, as before the shelf sank under
         // it -- measured from the shelf, the land 15 to 23 cm under the shoulder lost its bank (review)
         if (ground(first.x, first.z) < (meets ? top : o.y + lift - BANK_UNDER_M) - BANK_MIN_M) {
-          let end = null, last = null, step = null;
+          let end = !meets && street(a) < top ? { ...a, y: street(a) } : null, last = null, step = null;
           // back from d to that other stretch's edge: half a metre out the bank lay on its asphalt (Granfondo by its
           // start, one of Al-Farabi's halves on the land, the other down a tunnel's ramp beside it)
           // nor into another stretch's cutting: through its wall the bank stood green along its foot (Al-Farabi's underpass at
