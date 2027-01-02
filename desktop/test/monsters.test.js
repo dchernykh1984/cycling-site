@@ -11,8 +11,8 @@ import { dressed, MODELS, startMonsters } from '../page/monsters.js';
 const page = ['js/helpers.js', 'js/fairy.js', 'fairy/monsters.js', 'fairy/sea.js'].map(f => readFileSync(new URL(`../../trainer/static/trainer/virtual-ride/${f}`, import.meta.url), 'utf8').replace("'use strict';", '')).join('\n');
 // in a function of their own: as the globals of a context their names are looked up ten times as slowly
 const ride = { console }; // the page's own globals: its ride's phase, its rider
-const { monsterPieces, monsterPivots, monsterFigure, monsterAtLarge, mnAt, mnRoundAt, mnSaid, mnLeap, seaRider, MN_ROUNDS, MONSTERS, fairyMaterials, fairyFlocks, fairyFlocksDraw, fairyStart, FAIRY_VIEW } = runInNewContext(
-  `((THREE, clamp, lerp) => { ${page}\nreturn { monsterPieces, monsterPivots, monsterFigure, monsterAtLarge, mnAt, mnRoundAt, mnSaid, mnLeap, seaRider, MN_ROUNDS, MONSTERS, fairyMaterials, fairyFlocks, fairyFlocksDraw, fairyStart, FAIRY_VIEW }; })`, ride,
+const { monsterPieces, monsterPivots, monsterFigure, monsterAtLarge, mnAt, mnRoundAt, mnSaid, mnLeap, seaRider, MN_ROUNDS, MONSTERS, fairyMaterials, fairyFlocks, fairyFlocksDraw, fairyStart, seaLend, seaDry, FAIRY_VIEW } = runInNewContext(
+  `((THREE, clamp, lerp) => { ${page}\nreturn { monsterPieces, monsterPivots, monsterFigure, monsterAtLarge, mnAt, mnRoundAt, mnSaid, mnLeap, seaRider, MN_ROUNDS, MONSTERS, fairyMaterials, fairyFlocks, fairyFlocksDraw, fairyStart, seaLend, seaDry, FAIRY_VIEW }; })`, ride,
 )(THREE, (v, a, b) => Math.max(a, Math.min(b, v)), (a, b, t) => a + (b - a) * t);
 const KINDS = ['sea', 'land'], PARTS = ['body', 'legL', 'legR', 'seg1', 'seg2', 'tail'], METRES = { sea: { tall: 30, long: 120 }, land: { tall: 30, long: 74 } };
 const near = (a, b, by, what) => assert.ok(Math.abs(a - b) <= by, `${what}: ${a}, not ${b} give or take ${by}`);
@@ -302,6 +302,17 @@ test('however far along the road its next leap is, the land one crawls no faster
       for (let t = n * every; t < (n + 1) * every; t += .5) { const [x, , z] = mnAt(monster, t, []); assert.ok(Math.abs(x) < 235 && -z > from - 90 && -z < to + 90, `at ${t} it is ${x} m off the road, ${-z} m along it`); }
     }
   }
+});
+
+test('a light lent to the sea is given back as it was, or as somebody has set it since', () => {
+  const sun = { intensity: 3 }, deeper = own => own / 2;
+  seaLend(sun, 'intensity', deeper); seaLend(sun, 'intensity', deeper); // two frames under water: each from its own, not from the one before
+  assert.equal(sun.intensity, 1.5);
+  seaDry(); assert.equal(sun.intensity, 3);
+  seaLend(sun, 'intensity', deeper); sun.intensity = 2; seaLend(sun, 'intensity', deeper); // the app's sky sets it every frame
+  assert.equal(sun.intensity, 1);
+  seaDry(); assert.equal(sun.intensity, 2);
+  sun.intensity = 5; seaDry(); assert.equal(sun.intensity, 5);
 });
 
 test('a flock is drawn in one call a shape: each bird in sight where its figure is, its own parts unseen; what is no flock as it was', () => {

@@ -549,6 +549,26 @@ def test_an_animal_of_the_site_s_own_routes_heeds_the_rider_as_they_pass(page: P
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_water_s_fog_and_light_end_with_the_sea(page: Page, live_server):
+    """Under the Sea of Monsters the page's one fog and its lights are the water's: over it, and on the route ridden
+    next by one who stopped down there, they are the day's again (#814)."""
+    _trainer_in_its_menu(page, live_server)
+    _riding(page, "sea-of-monsters")
+    seen = page.evaluate(
+        """() => {
+          const light = () => [scene.fog, sun, hemi].flatMap(o => [o.color.getHexString(), o.density || o.intensity]);
+          // the camera comes too, in a few seconds
+          const at = m => { me.s = m; for (let i = 0; i < 40; i++) drawFrame(100); return light(); };
+          const ashore = at(1000), under = at(11300), back = at(1000);
+          at(11300); buildWorld(ROUTES.find(r => r.id === 'dragon-volcano'), 11);
+          return { ashore, under, back, next: light() };
+        }"""
+    )
+    assert seen["under"][0] != seen["ashore"][0] and seen["under"][1] > 10 * seen["ashore"][1], seen
+    assert seen["back"] == seen["next"] == seen["ashore"], seen
+
+
+@pytest.mark.django_db(transaction=True)
 def test_the_animals_stand_on_the_land_and_the_volcano_smokes_as_the_frames_go(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
     _riding(page, "dragon-volcano")
