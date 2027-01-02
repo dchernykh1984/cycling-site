@@ -963,6 +963,20 @@ describe('the app on a computer where nobody has signed in', () => {
       await app.evaluate(() => globalThis.press(1));
       assert.deepEqual(await back(3000), ['nothing said']);
       assert.equal(await waits(), true);
+      // (#861 review) signed in well, its member riding on as Guest: the site's button pressed again said "Could not sign in"
+      await app.evaluate(({ BrowserWindow, dialog, net, safeStorage }) => {
+        net.fetch = async () => Response.json({ id: 1, user_id: 9, name: 'Anna', token: 'for this run', language: '' });
+        safeStorage.isEncryptionAvailable = () => false; // the computer's own keychain left alone
+        BrowserWindow.getAllWindows()[0].webContents.executeJavaScript = async () => 'race';
+        dialog.showMessageBoxSync = () => 1; // the ride under way ridden on
+      });
+      const asked = new URL(readFileSync(signIn, 'utf8')).searchParams, answer = `code=good&state=${asked.get('state')}`;
+      await fetch(`${asked.get('redirect_uri')}?${answer}`);
+      const kept = () => { const { accounts, current } = JSON.parse(readFileSync(path.join(data, 'accounts.json'), 'utf8')); return [accounts.map(a => a.name), current]; };
+      for (let i = 0; i < 100 && (kept()[0].length !== 1 || kept()[1] !== 'guest'); i++) await new Promise(done => setTimeout(done, 50));
+      assert.deepEqual(kept(), [['Anna'], 'guest']);
+      assert.equal(await openedBy(`/callback?${answer}`), 'nothing said');
+      assert.equal(await openedBy('/callback?code=late&state=gone'), words.failed.replace('{why}', words.whyNot.state));
     } finally { await app.close(); }
   });
 });

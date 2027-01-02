@@ -534,22 +534,23 @@ function sayWaiting(win) {
   });
 }
 // Safari brings a sign-in back by the app's own address (lib/signin.js APP_SCHEME), which a Mac hands over as an event
-let cameBack = () => {};
+let cameBack = () => {}, endedWell = ''; // the state of the round that signed its member in: its page's button pressed again has nothing to say
 app.on('open-url', (event, address) => {
   event.preventDefault(); cameBack(address);
   // nobody waits for it -- the app opened anew, its hour out -- and it is a Guest's: it came up without a word (#861 review)
-  if (callbackOf(address, '').error === 'state') app.whenReady().then(() => { if (accounts && accounts.current === GUEST && !signingIn) notSignedIn('state'); });
+  if (callbackOf(address, endedWell).error === 'state') app.whenReady().then(() => { if (accounts && accounts.current === GUEST && !signingIn) notSignedIn('state'); });
 });
 async function startSignIn() {
   later = false;
   if (signingIn) { if (allowPage) openAllow(allowPage); return; }
   signingIn = true; allowPage = null;
   const words = TEXT[language()];
+  let state = '';
   const page = text => `<!doctype html><meta charset="utf-8"><title>Virtual Ride</title><p style="font:16px sans-serif;margin:2em">${text}</p>`;
   try {
     const got = await signIn({
       site: SITE, lang: language(), installation: accounts.installation, name: `Virtual Ride, ${process.platform}`,
-      open: url => { allowPage = url; openAllow(url); },
+      open: url => { allowPage = url; state = new URL(url).searchParams.get('state'); openAllow(url); },
       // in the language of the site's page it follows
       answered: (error, lang) => { const said = TEXT[LANGUAGES.includes(lang) ? lang : language()]; return page(error ? said.refused : said.back); },
       // a built app alone: one run from its folder is Electron to the Mac, and has no address of its own
@@ -561,6 +562,7 @@ async function startSignIn() {
         return answer.ok ? answer.json() : null;
       },
     });
+    endedWell = state;
     const weak = process.platform === 'linux' && safeStorage.getSelectedStorageBackend() === 'basic_text';
     // not kept with weak protection: kept for this run alone, the member signing in again at the next start (US2.4)
     const remember = !weak || ask({ type: 'question', message: words.weak, buttons: [words.keep, words.notKeep], defaultId: 1, cancelId: 1 }) === 0;

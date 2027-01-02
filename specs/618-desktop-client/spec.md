@@ -303,9 +303,9 @@ opens on a list of the three and Guest, and each picks their own.
     the site opens the app and stays, with a button for it, the loopback address as the other way, and what to press if
     Safari stops at that. The code is the loopback address's whichever way it comes back, and the app takes an answer of
     this round's state alone: any website may open it by its address. One that no round waits for -- the app opened anew
-    meanwhile, its hour out -- finds a Guest told that the sign-in failed and to try again. An app without an address of
-    its own comes back by the loopback one, its member told beforehand what Safari may show. Other browsers come back by
-    the loopback one.
+    meanwhile, its hour out -- finds a Guest told that the sign-in failed and to try again; the page of a round that
+    signed its member in, its button pressed again, has nothing to say. An app without an address of its own comes back
+    by the loopback one, its member told beforehand what Safari may show. Other browsers come back by the loopback one.
   - While the browser has the sign-in, a member back in the app MUST be told what is left to do there, "press Allow in
     the browser", and offered the page again. "Later" closes that for the whole round and gives nothing up: "Allow" still
     ends it. The app waits an hour.
