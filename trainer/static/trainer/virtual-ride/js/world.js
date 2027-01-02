@@ -991,7 +991,7 @@ function circleMat(road) {
 // own height (MOUTH_UNDER_M).
 const SHELF_UNDER_M = .1;
 const CORNER_LEVEL_M = .5; // two of the route's stretches no further apart in height meet at a turn, not one above the other
-const FILL_SLOPE = 1.5, FILL_MAX_M = 80, BANK_MIN_M = .15, BANK_UNDER_M = .02, BRIDGE_END_M = 2, KEEP_CLEAR_M = .3, MOUTH_UNDER_M = .07, MOUTH_NEAR_M = .5, MOUTH_OUT_M = 8, MOUTH_ALONG_M = 60;
+const FILL_SLOPE = 1.5, FILL_MAX_M = 80, STREET_OFF_M = .5, BANK_MIN_M = .15, BANK_UNDER_M = .02, BRIDGE_END_M = 2, KEEP_CLEAR_M = .3, MOUTH_UNDER_M = .07, MOUTH_NEAR_M = .5, MOUTH_OUT_M = 8, MOUTH_ALONG_M = 60;
 // The mouths of the roads round the route that end on it (within half its road and 3 m, as addRoads joins them), as
 // roadsNear takes them: each one from where it leaves the route's road out to MOUTH_OUT_M past its edge, MOUTH_ALONG_M
 // of it at most -- one meeting the route at a slant reaches past the shelf only further along; one inside the route's
@@ -1028,6 +1028,8 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
   // just under a road going on there; where it bends past its own end it has no height to give: taken for nought, a bank's
   // foot lay at the level of the sea (Granfondo at 1.44 km, review, 2026-12-28)
   const underOnward = (x, z) => (onwardHeight(T, x, z) ?? Infinity) - MOUTH_UNDER_M;
+  // nor over a levelled street lower beside it: one along the Small ring lay under its grass for a kilometre (2027-01-02)
+  const street = p => T.levels.at(p.x, p.z) ?? Infinity;
   // the land's slope near a road, earthier at the road's edge; a gorge's stony and snowy with the height as the land round it
   const slope = new THREE.Color(palette.slope), earth = new THREE.Color(palette.edge), rock = new THREE.Color(0x837a6c), snow = new THREE.Color(0xeef2f5), c = new THREE.Color();
   const snowed = palette.own && T.route.land.snow && [], laid = [0, 0];
@@ -1062,10 +1064,11 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
       // there (addRoads lays it 5 cm under the route's road). At the shoulder's height, the shelf hid the first metres
       // of every road meeting Medeu below its start, a gap in its shoulders with no road in it (the maintainer,
       // 2026-12-04)
-      const edge = edgeAt(k, i), meets = !!(mouths && mouths[k][i]), from = meets ? edge : edge + shelf(k, i);
-      const top = meets ? o.y - MOUTH_UNDER_M : o.y + lift - SHELF_UNDER_M;
-      let fill = null;
-      const at = d => ({ x: o.x + o.rx * d * side, z: o.z + o.rz * d * side }), r = at(edge), a = at(from), first = at(from + .5);
+      const edge = edgeAt(k, i), meets = !!(mouths && mouths[k][i]), top = meets ? o.y - MOUTH_UNDER_M : o.y + lift - SHELF_UNDER_M;
+      const at = d => ({ x: o.x + o.rx * d * side, z: o.z + o.rz * d * side });
+      let fill = null, from = meets ? edge : edge + shelf(k, i);
+      for (let d = edge; d < from; d += .25) if (street(at(d)) < top) from = Math.max(edge, d - STREET_OFF_M);
+      const r = at(edge), a = at(from), first = at(from + .5);
       // none out over a road going on past a turn: at Granfondo's far U-turn, made on the road, the bank lay over the
       // road going on ahead from it, the way between them grassed over (the maintainer, 2026-12-21); nor on its shoulder,
       // where the route's road comes out from under it (onwardCover)
@@ -1095,9 +1098,9 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
             const q = at(d), y = top - (d - from) / FILL_SLOPE, g = ground(q.x, q.z), gap = routeGap(T, q.x, q.z);
             // down to a road going on that lies lower beside it, not over it: half a metre deep on the ring road's edge lane by
             // Granfondo's big lap (review, 2026-12-28)
-            const road = onwardNear(q.x, q.z) ? underOnward(q.x, q.z) : Infinity;
+            const road = Math.min(onwardNear(q.x, q.z) ? underOnward(q.x, q.z) : Infinity, street(q));
             if (wall && d > edge + wall) { const e = at(edge + wall); end = { ...e, y: ground(e.x, e.z) }; }
-            else if (road < y) { let e = d; while (e > from && onwardNear(at(e).x, at(e).z)) e -= .1; end = { ...at(e), y: road }; }
+            else if (road < y) { let e = d; while (e > from && (onwardNear(at(e).x, at(e).z) || street(at(e)) < Infinity)) e -= .1; end = { ...at(e), y: road }; }
             else if (g >= y) { const e = clear(d); if (e <= from) break; end = { ...at(e), y: g }; } // no room between the two: no bank
             else if (gap < d - 1) {
               // another stretch's, not this one's own on the inside of its bend, nearer than straight out
@@ -1151,9 +1154,9 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
   // lies lower, one of `others`: the ring road's one half had the other's bank on its edge lane (review, 2026-12-28)
   const slopeOut = (x, z, top, ux, uz, others = () => false) => {
     for (let d = .5; ; d += .5) {
-      const y = top - d / FILL_SLOPE, met = overRoute(x + ux * d, z + uz * d);
-      const road = others(x + ux * d, z + uz * d, 0) ? underOnward(x + ux * d, z + uz * d) : Infinity;
-      if (road < y) { while (d > 0 && others(x + ux * d, z + uz * d, 0)) d -= .1; return [x, top, z, x + ux * d, road, z + uz * d]; }
+      const y = top - d / FILL_SLOPE, met = overRoute(x + ux * d, z + uz * d), at = () => ({ x: x + ux * d, z: z + uz * d });
+      const road = Math.min(others(x + ux * d, z + uz * d, 0) ? underOnward(x + ux * d, z + uz * d) : Infinity, street(at()));
+      if (road < y) { while (d > 0 && (others(x + ux * d, z + uz * d, 0) || street(at()) < Infinity)) d -= .1; return [x, top, z, x + ux * d, road, z + uz * d]; }
       if (!met && ground(x + ux * d, z + uz * d) < y && d < FILL_MAX_M) continue;
       while (d > 0 && overRoute(x + ux * d, z + uz * d)) d -= .1;
       return [x, top, z, x + ux * d, ground(x + ux * d, z + uz * d), z + uz * d];
