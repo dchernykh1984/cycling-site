@@ -227,7 +227,7 @@ export function startGrass() {
       const seen = (mapOf(T.route).landmarks || []).filter(l => l.lat != null && l.lon != null).map(l => Object.assign(proj(l.lat, l.lon, T.origin), { r: (l.r || 8) + 2 }));
       const off = asphaltOf(T, turningCircles(T, T.route), otherOf(T), i => edgeOn(T, 0, i), seen);
       roads = roadsNear(T, off.roads); sights = off.places; wet = wetAt(T);
-      owned = land.userData.colour ? land.userData : null; if (owned) kind = 'own';
+      owned = land.userData.colour ? land.userData : null; if (owned && kind !== 'fair') kind = 'own';
       ponds = world.fair && world.fair.ponds ? world.fair.ponds.map(p => ({ x: p.x, z: p.z, r: p.r + 0.5 })) : [];
       const drawn = drawnLand(land);
       ground = (x, z) => { let y = drawn(x, z); for (const top of over) { const v = top(x, z); if (v != null && v > y) y = v; } return y; };
