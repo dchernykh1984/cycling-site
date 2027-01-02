@@ -1071,7 +1071,7 @@ Thumbelina's giant grass and flowers may lean over the road high above it --; ho
 **The Sea of Monsters.** (the maintainer, issue #814) The kids' sixth route, a loop of 13.4 km either way round on an
 empty shore of Alakol, no village or road within 8 km, its heights and its sea's floor made up
 (`scripts/virtual_ride/sea_of_monsters.py`). It goes one way over the water and back under it, through five lands: a
-beach with palms, huts and boats, down which the road runs gently into the sea; a suspension bridge, its deck 14 to 44 m
+beach with palms, huts and boats, down which the road runs gently into the sea; a suspension bridge, its deck 14 to 42 m
 over the water, over a rift 180 m deep; the waste of the land's eater, with the town it wrecked -- a fairy tale's, towers
 and small houses --; rocks, down which a serpentine goes through four tunnels, their lamps lit day and night, a parapet of
 stones where it has a drop beside it; and the sea's floor, 3.3 km in a tunnel of clear glass, a tube with the road in it
