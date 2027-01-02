@@ -290,7 +290,7 @@ function edgeHatch(bins, T, e, runs) {
   })), white = new THREE.Color(1, 1, 1);
   // "up": on a square's asphalt, so high over its land, as wide along its line as its list of widths says
   if (e.up) {
-    const bin = edgeBin(bins, 'hatch over ' + kind, () => laidOver(look(), 4)), w = [].concat(e.w), n = w.length - 1;
+    const bin = edgeBin(bins, 'hatch over ' + kind, look), w = [].concat(e.w), n = w.length - 1;
     runs.forEach(run => {
       const L = run[run.length - 1].s, at = p => { const k = n * p.s / L, i = Math.min(Math.floor(k), n - 1); return n ? lerp(w[i], w[i + 1], k - i) : w[0]; };
       edgeBand(bin, run, p => [[0, e.up], [at(p), e.up]], white, HATCH_SQUARE_M, HATCH_SQUARE_M);

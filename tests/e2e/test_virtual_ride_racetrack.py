@@ -195,6 +195,43 @@ def test_a_racetrack_s_stands_and_pits_face_its_road(page: Page, live_server):
     assert seen["leans"] > 0.9, seen
 
 
+# Sokol's kerbs by a rider's eyes at some places, alone and with the ground laid beside them, each in a flat colour:
+# what part of the kerbs' pixels is left
+_KERBS_SEEN = """async () => {
+    const r = ROUTES.find(r => r.id === 'sokol'), kinds = { kerb: 0xff0000, grounds: 0x0000ff }, laid = [];
+    await surroundingsOf(r); const { T } = buildWorld(r), only = new THREE.Scene();
+    scenery.updateMatrixWorld(true);
+    scenery.traverse(o => { if (o.isMesh && kinds[o.name] !== undefined) laid.push(o); });
+    laid.forEach(o => {
+        const { polygonOffset, polygonOffsetFactor, polygonOffsetUnits } = o.material; // drawn as near as it is there
+        const near = { polygonOffset, polygonOffsetFactor, polygonOffsetUnits, side: THREE.DoubleSide };
+        o.material = new THREE.MeshBasicMaterial({ color: kinds[o.name], ...near }); only.attach(o);
+    });
+    const eye = new THREE.PerspectiveCamera(60, rt.width / rt.height, camera.near, camera.far), o = {};
+    const px = new Uint8Array(rt.width * rt.height * 4);
+    const reds = grounds => {
+        laid.forEach(m => { m.visible = grounds || m.name === 'kerb'; });
+        renderer.setRenderTarget(rt); renderer.render(only, eye);
+        renderer.readRenderTargetPixels(rt, 0, 0, rt.width, rt.height, px); renderer.setRenderTarget(null);
+        let n = 0; for (let i = 0; i < px.length; i += 4) if (px[i] > 128) n++; return n;
+    };
+    return [300, 1200, 3000].map(s => {
+        sampleAt(T, s, o); eye.position.set(o.x, o.y + 1.6, o.z);
+        sampleAt(T, s + 40, o); eye.lookAt(o.x, o.y, o.z);
+        const alone = reds(false); return [alone, reds(true) / alone];
+    });
+}"""
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_kerb_is_seen_whole_over_the_ground_laid_behind_it(page: Page, live_server):
+    """A kerb stands higher than the run-off beside it, which can hide none of it from a rider's eyes. Drawn nearer than
+    it lay, the run-off's blue showed through the kerb's side all round Sokol (review, 2027-01-02)."""
+    _trainer_in_its_menu(page, live_server)
+    seen = page.evaluate(_KERBS_SEEN)
+    assert all(alone > 1000 and left > 0.99 for alone, left in seen), seen
+
+
 @pytest.mark.django_db(transaction=True)
 def test_a_racetrack_s_kerbs_and_paint_lie_on_its_edge_and_not_on_its_road(page: Page, live_server):
     """Kerbs and painted bands begin where the asphalt ridden ends, and lie over what is under them: never on the road

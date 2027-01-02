@@ -189,7 +189,7 @@ export function startVolcano(sky) {
   // the lava's own light: molten in its middle, a dark crust in pieces riding down it, never still
   const flowing = { value: 0 }, lavaMaterial = () => new THREE.ShaderMaterial({
     uniforms: { clock: flowing, hot: { value: new THREE.Color(LAVA_HOT) }, warm: { value: new THREE.Color(LAVA) }, crust: { value: new THREE.Color(0x3a0c04) } },
-    side: THREE.DoubleSide, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    side: THREE.DoubleSide, transparent: true, depthWrite: false,
     vertexShader: [
       '#include <common>', '#include <logdepthbuf_pars_vertex>', 'attribute float across, down; varying float vAcross, vDown;',
       'void main(){ vAcross = across; vDown = down; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);', '#include <logdepthbuf_vertex>', '}',

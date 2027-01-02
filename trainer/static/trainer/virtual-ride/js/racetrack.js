@@ -71,15 +71,12 @@ function layGrounds(grp, T, grounds, ground, cells) {
     });
   });
   kinds.forEach((P, of) => {
-    const [c, layer] = GROUND_LOOKS[of], g = new THREE.BufferGeometry(), N = new Float32Array(P.length);
+    const [c] = GROUND_LOOKS[of], g = new THREE.BufferGeometry(), N = new Float32Array(P.length);
     for (let i = 1; i < N.length; i += 3) N[i] = 1; // level: a cell's own slant would show as facets
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
-    const m = new THREE.Mesh(g, laidOver(new THREE.MeshLambertMaterial({ color: c }), layer)); m.name = 'grounds'; m.userData.of = of; grp.add(m);
+    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: c })); m.name = 'grounds'; m.userData.of = of; grp.add(m);
   });
 }
-// A flat thing a few centimetres over another: far off the two are nearer each other than the depth buffer tells apart,
-// and they flickered; drawn so much nearer the eye by their layer, they keep their order
-const laidOver = (mat, layer) => Object.assign(mat, { polygonOffset: true, polygonOffsetFactor: -layer, polygonOffsetUnits: -4 * layer });
 
 // Kinds of edges a racetrack has (js/roadside.js "edges"): paint, kerbs and tyre marks, flat on its shoulder or along a line of
 // their own, as high there as by the road: the land by it is LEVEL_UNDER_M under it
@@ -90,7 +87,7 @@ const paintUp = p => PAINT_UP_M + (p.level ? 0 : LEVEL_UNDER_M);
 // stood 9 cm over it on a climb (2026-12-28) --, not on the land let down under it
 const overRoad = (T, e, runs) => (e.pts ? runs.map(run => run.map(p => { const n = routeAcross(T, p.x, p.z); return n.d < LEVEL_FROM_M ? { ...p, y: Math.max(p.y, n.y - LEVEL_UNDER_M) } : p; })) : runs);
 function edgePaint(bins, T, e, runs) {
-  const bin = edgeBin(bins, 'paint', () => laidOver(edgeMat(), 4)), c = new THREE.Color(e.c);
+  const bin = edgeBin(bins, 'paint', () => edgeMat()), c = new THREE.Color(e.c);
   const [a, b] = [].concat(e.w, e.w), s0 = e.pts ? 0 : routeAt(T, e.from), s1 = e.pts ? null : routeAt(T, e.to); // one that widens or narrows along its way
   const up = p => e.up || paintUp(p); // "up": so high over the land there, a crossing's stripes on a road's own asphalt
   overRoad(T, e, runs).forEach(run => {
@@ -108,7 +105,7 @@ function edgeLayby(bins, T, e, runs) {
 // a kerb comes out of nothing over its first metres and goes back into it over its last: its picture is cut there, the line at the asphalt's edge left.
 // Not at a ring's join, where the same kerb goes on (js/reverse.js cuts it in two there)
 function edgeKerb(bins, T, e, runs) {
-  const bin = edgeBin(bins, `kerb ${e.c}${e.teeth ? ' teeth' : ''}`, () => laidOver(edgeMat(kerbPicture(e)), 5)), white = new THREE.Color(1, 1, 1);
+  const bin = edgeBin(bins, `kerb ${e.c}${e.teeth ? ' teeth' : ''}`, () => edgeMat(kerbPicture(e))), white = new THREE.Color(1, 1, 1);
   overRoad(T, e, runs).forEach(run => {
     const s0 = run[0].s, s1 = run[run.length - 1].s, a = !e.pts && s0 < 1 ? -KERB_END_M : s0, b = !e.pts && s1 > T.L - 1 ? T.L + KERB_END_M : s1;
     edgeBand(bin, run, p => { const k = Math.min(1, (Math.min(p.s - a, b - p.s) + .5) / KERB_END_M), w = e.w * k, y = paintUp(p); return [[0, y], [w * .15, y + KERB_UP_M * k], [w * .85, y + KERB_UP_M * k], [w, y - .06]]; }, white, KERB_LONG_M, e.w);
@@ -137,7 +134,7 @@ function kerbPicture({ c: [one, two, back], w: wide, teeth }) {
 }
 // tyre marks, a bundle of them w metres wide along its line: a dozen thin dark lines, each with a beginning, an end and a way of its own; "dark": how dark they are
 function edgeRubber(bins, T, e, runs) {
-  const opacity = e.dark || 1, bin = edgeBin(bins, 'rubber ' + opacity, () => laidOver(new THREE.MeshLambertMaterial({ map: rubberPicture(), transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide }), 6));
+  const opacity = e.dark || 1, bin = edgeBin(bins, 'rubber ' + opacity, () => new THREE.MeshLambertMaterial({ map: rubberPicture(), transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide }));
   // each of its edges over the road there: the road falls along its way, and a wide band lies askew on it
   const up = (p, a) => { const n = routeNearest(T, p.x + p.rx * a, p.z + p.rz * a); return RUBBER_UP_M + (n.d < LEVEL_FROM_M ? n.y - p.y : LEVEL_UNDER_M); };
   runs.forEach(run => edgeBand(bin, run, p => [-e.w / 2, e.w / 2].map(a => [a, up(p, a)]), new THREE.Color(1, 1, 1), run[run.length - 1].s, e.w));
