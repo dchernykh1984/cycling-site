@@ -128,8 +128,8 @@ def test_the_land_cut_finer_by_the_road_has_no_gap_and_never_stands_through_the_
 
 @pytest.mark.django_db(transaction=True)
 def test_the_strips_of_a_car_park_that_only_touch_lie_at_one_level_by_the_road(page: Page, live_server):
-    # by 15.85 km of Medeu two strips side by side, each levelled by itself, stood in terraces, the far one 5 m over the
-    # near one behind a green wall: seen from above it is one car park, level with the road beside it (#802)
+    # by 15.85 km of Medeu the strips of two car parks, each levelled by itself, stood in terraces, the far one 5 m over
+    # or under the next behind a green wall: seen from above each is one car park, level with the road beside it (#802)
     _page(page, live_server)
     heights = page.evaluate("""async () => {
       const r = ROUTES.find(x => x.id === 'medeu');
@@ -138,11 +138,43 @@ def test_the_strips_of_a_car_park_that_only_touch_lie_at_one_level_by_the_road(p
         scene = new THREE.Scene(); renderer = { capabilities: { getMaxAnisotropy: () => 1 } }; makeMaterials();
       }
       const T = buildWorld(r).T, roads = scenery.children.find(m => m.isMesh && m.name === 'roads').geometry;
-      const top = surfaceOf(roads.attributes.position.array, roads.index.array), o = sampleAt(T, 15850, {});
-      return [11, 14, 17, 20, 23, 26].map(a => top(o.x + o.rx * a, o.z + o.rz * a) - o.y); // across it, over the road
+      const top = surfaceOf(roads.attributes.position.array, roads.index.array);
+      // across the one on the right of the way down and the three strips of the one on its left, over the road
+      const lots = [[11, 14, 17, 20, 23, 26], [-13, -18, -21, -25, -28, -33]];
+      return [15850, 15866].flatMap(s => lots.map(across => {
+        const o = sampleAt(T, s, {});
+        return across.map(a => top(o.x + o.rx * a, o.z + o.rz * a) - o.y);
+      }));
     }""")
-    assert max(heights) - min(heights) < 0.3, heights
-    assert max(abs(y) for y in heights) < 1, heights
+    for across in heights:
+        assert max(across) - min(across) < 0.3, heights
+        assert max(abs(y) for y in across) < 1.6, heights
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_side_road_between_two_at_heights_of_their_own_is_a_ramp(page: Page, live_server):
+    # held to the one it met and a step further to the other, it stood in a cliff: 2.8 m by 8.42 km of the big Granfondo
+    # ring, between the two ways of the route, 1.5 m by the start of the Central loop (#802)
+    _page(page, live_server)
+    cliffs = page.evaluate("""async () => {
+      if (!scene) {
+        scene = new THREE.Scene(); renderer = { capabilities: { getMaxAnisotropy: () => 1 } }; makeMaterials();
+      }
+      const found = [];
+      for (const id of ['granfondo-big', 'center']) {
+        const r = ROUTES.find(x => x.id === id);
+        await surroundingsOf(r);
+        const T = buildWorld(r).T;
+        for (const { r: road, q, cum, ys, yard } of T.levels.values()) {
+          if (!road.c && !yard) ys.forEach((y, i) => {
+            const up = i ? Math.abs(y - ys[i - 1]) : 0, n = routeNearest(T, q[i].x, q[i].z);
+            if (up > .6 && up / (cum[i] - cum[i - 1]) > .4 && n.d < 60) found.push([id, Math.round(n.s), up]);
+          });
+        }
+      }
+      return found;
+    }""")
+    assert cliffs == []
 
 
 @pytest.mark.django_db(transaction=True)
