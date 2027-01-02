@@ -4238,6 +4238,9 @@ def test_a_traffic_light_and_a_house_stand_off_the_asphalt(page: Page, live_serv
         });
         (r.edges || []).filter(e => e.k === 'zebra').forEach(e => {
           const s = (routeAt(T, e.from) + routeAt(T, e.to)) / 2, o = sampleAt(T, s, {}), half = halfAt(T, s);
+          // on no bend: two of Granfondo's fanned out round its U-turns
+          const bend = [e.from, e.to].map(i => sampleAt(T, routeAt(T, i), {})).map(q => o.tx * q.tz - o.tz * q.tx);
+          if (bend.some(v => Math.abs(v) > .09)) out.push(`${r.id}: a crossing on a bend at ${Math.round(s)} m`);
           const over = paint.filter(([x, , z]) => Math.hypot(x - o.x, z - o.z) < half + 1)
             .map(([x, y, z]) => y - routeAcross(T, x, z).y - roadLiftAt(T, s));
           if (over.length < 8 * Math.floor(half) || over.some(up => up < .01 || up > .08))
