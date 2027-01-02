@@ -709,7 +709,9 @@ function farShape(g) {
   const foot = Math.max(0, g.foot / g.up), s = new THREE.IcosahedronGeometry(1, 0);
   s.scale(1, .588 * (1 + foot), 1); s.translate(0, .5 - foot / 2, 0); return s; // its corners stand .85 of its radius up
 }
-let growMat = null;
+// a palm's leaves are seen from both sides; every other shape is closed and drawn from without alone: with both, a third of a
+// frame among the orchards went to the insides of crowns (2027-01-02)
+const growMats = {}, growMat = k => { const side = GROWS[k].shape === 'palm' ? THREE.DoubleSide : THREE.FrontSide; return growMats[side] ||= new THREE.MeshLambertMaterial({ side }); };
 const growShapes = {}; // each made once, for every cell and every world
 const growShape = (k, far) => growShapes[far ? k + ' far' : k] ||= far ? farShape(GROWS[k]) : GROW_SHAPES[GROWS[k].shape]();
 // the trees of these kinds in a list of { x, y, z, k, s, c: a colour of its own, rot }: a mesh a kind, and their trunks
@@ -717,10 +719,9 @@ function addGrown(grp, list) {
   const kinds = new Map(), M = new THREE.Matrix4(), P = new THREE.Vector3(), S = new THREE.Vector3(), Q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
   const bare = t => t.far && GROWS[t.k].trunk; // a far tree, drawn without its trunk
   list.forEach(t => { if (GROWS[t.k]) { const k = t.k + (bare(t) ? ' far' : ''); (kinds.get(k) || kinds.set(k, []).get(k)).push(t); } });
-  growMat = growMat || new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
   const place = (im, all, name) => { im.name = name; im.computeBoundingSphere(); grp.add(im); return im; };
   kinds.forEach(all => {
-    const k = all[0].k, g = GROWS[k], far = !!bare(all[0]), im = new THREE.InstancedMesh(growShape(k, far), growMat, all.length);
+    const k = all[0].k, g = GROWS[k], far = !!bare(all[0]), im = new THREE.InstancedMesh(growShape(k, far), growMat(k), all.length);
     all.forEach((t, i) => {
       im.setMatrixAt(i, M.compose(P.set(t.x, t.y + g.foot * t.s, t.z), Q.setFromAxisAngle(up, t.rot ?? hash2(t.x, t.z) * 6.283), S.set(g.across * t.s, g.up * t.s, g.across * t.s)));
       im.setColorAt(i, c.set(t.c || g.c).multiplyScalar(.86 + .28 * hash2(t.z, t.x)));
@@ -819,9 +820,10 @@ function offShoulders(T, trees, ground, noTree) {
 /* "groves": [{ k, pts, rows, each, way, c, s, ground, wild }, ...]: an orchard or a vineyard planted in rows: its ring, metres between its rows and
    between two trees of one, its rows' bearing; "wild": true: a wood or a scrub, as thick and in no rows; "lone": [[lat, lon, kind, size, colour], ...]: trees and rocks standing alone where
    they do, by a sight and on its paving too: a sight's own room kept 22 of Medeu's by the rink undrawn (2026-12-28); on a
-   street, in a house or in the water none. ground: its ground's colour (js/land.js groundPatches). Past GROVE_DEEP_M from the road, behind
-   its first rows, one tree stands for four and is GROVE_DEEP_SIZE times as big: a plain of orchards has a hundred thousand */
-const GROVE_REACH_M = 700, GROVE_MOST = 900, GROVE_DEEP_M = 60, GROVE_DEEP_SIZE = 1.5;
+   street, in a house or in the water none. ground: its ground's colour (js/land.js groundPatches). Behind its first rows one tree stands for four,
+   farther off for nine (GROVE_DEEP: from how many metres off the road, which row and which tree in it), GROVE_DEEP_SIZE times as big:
+   a plain of orchards has a hundred thousand */
+const GROVE_REACH_M = 700, GROVE_MOST = 900, GROVE_DEEP = [[100, 3], [30, 2], [0, 1]], GROVE_DEEP_SIZE = 1.5;
 function plantGroves(T, route, tooClose, barred, ground, trees) {
   (route.lone || []).forEach(([lat, lon, k, s = 1, c]) => {
     const q = proj(lat, lon, T.origin); if (inRoad(T, q.x, q.z) < -.5 && !barred(q.x, q.z)) trees.push({ x: q.x, z: q.z, y: ground(q.x, q.z) - ROOT_M, k, s, c });
@@ -832,7 +834,7 @@ function plantGroves(T, route, tooClose, barred, ground, trees) {
     for (let r = Math.min(...across) + rows / 2, i = 0; r < Math.max(...across); r += rows, i++) for (let s = Math.min(...along) + each / 2, j = 0; s < Math.max(...along); s += each, j++) {
       const off = v.wild ? each * (hash2(s, r) - .5) : 0, aside = v.wild ? rows * (hash2(r, s) - .5) : 0;
       const x = (s + off) * ux - (r + aside) * uz, z = (s + off) * uz + (r + aside) * ux;
-      if (insideRing(ring, x, z)) { const d = routeGap(T, x, z), deep = v.k !== 'vine' && d > GROVE_DEEP_M; if (d < GROVE_REACH_M && !(deep && (i % 2 || j % 2))) at.push([d, x, z, deep ? GROVE_DEEP_SIZE : 1]); }
+      if (insideRing(ring, x, z)) { const d = routeGap(T, x, z), n = v.k === 'vine' ? 1 : GROVE_DEEP.find(([m]) => d >= m)[1]; if (d < GROVE_REACH_M && !(i % n || j % n)) at.push([d, x, z, n > 1 ? GROVE_DEEP_SIZE : 1]); }
     }
     at.sort((p, q) => p[0] - q[0]).slice(0, GROVE_MOST).forEach(([d, x, z, big]) => {
       if (!tooClose(x, z, T.route.width / 2 + 3)) trees.push({ x, z, y: ground(x, z) - (v.k === 'vine' ? .1 : ROOT_M), k: v.k, s: (v.s || 1) * big * (.88 + .24 * hash2(x, z)), c: v.c, rot: v.k === 'vine' ? Math.atan2(ux, uz) : undefined, far: d > FAR_TREE_M });
@@ -850,8 +852,8 @@ const lies = (t, ground) => t.k !== 'rock' || Math.hypot(ground(t.x + 1, t.z) - 
 // camera: all of them in one mesh were drawn wherever the rider looked. What has no trunk -- a bush, a vine, a rock -- is lost to
 // the eye sooner, LOW_SEEN_M off, and whatever preset draws it ("wide", the desktop app's) so are a trunk and what is small on a
 // village's houses (js/homes.js): from there on a tree is one lump, as those far from the road are; and an orchard's, lower than
-// LOW_TREE_M, is not seen past CELL_SEEN_M
-const CELL_M = 1500, CELL_SEEN_M = 4500, LOW_SEEN_M = 900, LOW_TREE_M = 5, CELL_EVERY_MS = 500;
+// LOW_TREE_M, is not seen past LOW_TREE_SEEN_M
+const CELL_M = 1500, CELL_SEEN_M = 4500, LOW_SEEN_M = 900, LOW_TREE_M = 5, LOW_TREE_SEEN_M = 1500, CELL_EVERY_MS = 500;
 function inCells(grp, list, add) {
   const cells = new Map();
   list.forEach(t => { const k = Math.floor(t.x / CELL_M) + ',' + Math.floor(t.z / CELL_M); (cells.get(k) || cells.set(k, []).get(k)).push(t); });
@@ -874,7 +876,7 @@ function showCells(now) {
       const g = GROWS[m.userData.grows], near = d < LOW_SEEN_M;
       if (!g) { if (m.userData.small) m.visible = near; return; }
       if (!g.trunk) m.visible = d < LOW_SEEN_M * wide;
-      else { m.geometry = growShape(m.userData.grows, m.userData.far || !near); m.visible = g.foot + g.up > LOW_TREE_M || d < CELL_SEEN_M; }
+      else { m.geometry = growShape(m.userData.grows, m.userData.far || !near); m.visible = g.foot + g.up > LOW_TREE_M || d < LOW_TREE_SEEN_M; }
     });
   });
 }
