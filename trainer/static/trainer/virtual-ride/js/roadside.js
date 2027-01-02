@@ -851,9 +851,11 @@ function plantGroves(T, route, tooClose, barred, ground, trees) {
     const ring = v.pts.map(p => { const q = proj(p[0], p[1], T.origin); return [q.x, q.z]; }), a = (v.way || 0) * Math.PI / 180, ux = Math.sin(a), uz = -Math.cos(a);
     const along = ring.map(p => p[0] * ux + p[1] * uz), across = ring.map(p => p[0] * -uz + p[1] * ux), rows = v.rows || 6, each = v.k === 'vine' ? VINE_M : v.each || 6, at = [];
     for (let r = Math.min(...across) + rows / 2, i = 0; r < Math.max(...across); r += rows, i++) for (let s = Math.min(...along) + each / 2, j = 0; s < Math.max(...along); s += each, j++) {
-      const off = v.wild ? each * (hash2(s, r) - .5) : 0, aside = v.wild ? rows * (hash2(r, s) - .5) : 0;
-      const x = (s + off) * ux - (r + aside) * uz, z = (s + off) * uz + (r + aside) * ux;
-      if (insideRing(ring, x, z)) { const d = routeGap(T, x, z), n = v.k === 'vine' ? 1 : GROVE_DEEP.find(([m]) => d >= m)[1]; if (d < GROVE_REACH_M && !(i % n || j % n)) at.push([d, x, z, n > 1 ? GROVE_DEEP_SIZE : 1]); }
+      const x = s * ux - r * uz, z = s * uz + r * ux; if (!insideRing(ring, x, z)) continue;
+      const d = routeGap(T, x, z), n = v.k === 'vine' ? 1 : GROVE_DEEP.find(([m]) => d >= m)[1]; if (d >= GROVE_REACH_M || i % n || j % n) continue;
+      // a wood's out of its row by up to half of the way to the next one standing
+      const off = v.wild ? each * n * (hash2(s, r) - .5) : 0, aside = v.wild ? rows * n * (hash2(r, s) - .5) : 0;
+      at.push([d, x + off * ux - aside * uz, z + off * uz + aside * ux, n > 1 ? GROVE_DEEP_SIZE : 1]);
     }
     at.sort((p, q) => p[0] - q[0]).slice(0, GROVE_MOST).forEach(([d, x, z, big]) => {
       if (!tooClose(x, z, T.route.width / 2 + 3)) trees.push({ x, z, y: ground(x, z) - (v.k === 'vine' ? .1 : ROOT_M), k: v.k, s: (v.s || 1) * big * (.88 + .24 * hash2(x, z)), c: v.c, rot: v.k === 'vine' ? Math.atan2(ux, uz) : undefined, far: d > FAR_TREE_M });
