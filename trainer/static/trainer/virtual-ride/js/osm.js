@@ -11,14 +11,14 @@ function prepOSM(arr, colours, roofs, kinds) {
     let cx = 0, cz = 0; ring.forEach(p => { cx += p[0]; cz += p[1]; }); cx /= ring.length; cz /= ring.length;
     let r = 0; ring.forEach(p => { r = Math.max(r, Math.hypot(p[0] - cx, p[1] - cz)); });
     const b = { ring, h: clamp(h, 2.5, 320), cx, cz, r, c: colours && colours[ai] ? parseInt(colours[ai].slice(1), 16) : null, roof: roofs && roofs[ai] || null, kind: kinds && kinds[ai] || null }; list.push(b);
-    const k = Math.floor(cx / cell) + ',' + Math.floor(cz / cell); (g.get(k) || g.set(k, []).get(k)).push(b);
+    for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const k = cellKey(Math.floor(cx / cell) + i, Math.floor(cz / cell) + j); (g.get(k) || g.set(k, []).get(k)).push(b); } // by every cell it is looked for from
   });
   return {
     list,
     // inside a footprint or within m metres of its walls: hit() takes a building for the circle round it, which for a
     // grandstand 376 m long covers the road beside it
     near(x, z, m) { return list.some(b => Math.hypot(b.cx - x, b.cz - z) < b.r + m && (insideRing(b.ring, x, z) || ringGap(b.ring, x, z) < m)); },
-    hit(x, z) { const ci = Math.floor(x / cell), cj = Math.floor(z / cell); for (let a = -2; a <= 2; a++) for (let d = -2; d <= 2; d++) { const L = g.get((ci + a) + ',' + (cj + d)); if (L) for (const b of L) if (Math.hypot(b.cx - x, b.cz - z) < b.r + 1.5) return true; } return false; }
+    hit(x, z) { const L = g.get(cellKey(Math.floor(x / cell), Math.floor(z / cell))); return !!L && L.some(b => Math.hypot(b.cx - x, b.cz - z) < b.r + 1.5); }
   };
 }
 function insideRing(ring, x, z) {

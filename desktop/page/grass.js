@@ -60,15 +60,10 @@ export function greenOf(r, g, b) {
   return Math.min(1, Math.max(0, Math.min((g - r * 1.04) / (g * 0.12 + 1e-9), (g - b * 1.1) / (g * 0.12 + 1e-9))));
 }
 export const isGrass = (r, g, b) => greenOf(r, g, b) > 0;
-// how near the route's points lie to a place, by the route's own grid (js/track.js routeGap's): Infinity when none is
-// within a cell of it -- the cover asks only whether the road is by, and routeGap's answer for far places costs a
-// walk of the whole route
-export function gapNear(grid, cell, X, Z, x, z) {
-  const cx = Math.floor(x / cell), cz = Math.floor(z / cell);
-  let best = Infinity;
-  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const i of grid.get((cx + a) + ',' + (cz + b)) || []) best = Math.min(best, Math.hypot(X[i] - x, Z[i] - z));
-  return best;
-}
+// how near the route's points lie to a place, near being those in the cells round it (js/track.js nearSamples): Infinity
+// when there are none -- the cover asks only whether the road is by, and routeGap's answer for far places costs a walk
+// of the whole route
+export const gapNear = (near, X, Z, x, z) => near.reduce((best, i) => Math.min(best, Math.hypot(X[i] - x, Z[i] - z)), Infinity);
 // the route's asphalt beside its own road, where grass came up through it (review, 2026-12-26): the circles a road ridden
 // there and back turns on, as places, and a dual road's other half (O: js/roadside.js otherOf, edge(i) its own half's
 // edge there), as roads a few of the track's points long -- with the roads that meet it, by their data and as they are
@@ -187,7 +182,7 @@ export function startGrass() {
       const x = (i + cellRandom(i, j, salt + 1)) * c, z = (j + cellRandom(i, j, salt + 2)) * c;
       const colour = landColour(x, z), cover = colour && coverOf(kind, colour), grows = cellRandom(i, j, salt);
       if (!cover || grows > cover.grow) continue;
-      const gap = gapNear(T.grid, ROUTE_CELL, T.X, T.Z, x, z);
+      const gap = gapNear(nearSamples(T, x, z), T.X, T.Z, x, z);
       if (owned ? gap < half + OWN_REACH_M && owned.past(x, z) < OWN_CLEAR_M : gap < half + clear) continue;
       // out of the water and a kids' pond, off the roads that meet the route and a sight's ground: at any distance,
       // or a tuft far off on a side road went as the rider came

@@ -1030,7 +1030,7 @@ function overCuts(T) {
     const R = Math.hypot(b.x, b.y) + W + 2, near = new Set();
     for (let cx = Math.floor((a.x - R) / ROUTE_CELL); cx <= Math.floor((a.x + R) / ROUTE_CELL); cx++) {
       for (let cz = Math.floor((a.y - R) / ROUTE_CELL); cz <= Math.floor((a.y + R) / ROUTE_CELL); cz++) {
-        for (const i of T.grid.get(cx + ',' + cz) || []) for (let s = Math.floor(T.D[i]) - 2; s <= T.D[i] + 2; s++) if (s >= 0 && s <= T.L) near.add(s);
+        for (const i of T.grid.get(cellKey(cx, cz)) || []) for (let s = Math.floor(T.D[i]) - 2; s <= T.D[i] + 2; s++) if (s >= 0 && s <= T.L) near.add(s);
       }
     }
     for (const s of near) {
@@ -1535,10 +1535,10 @@ function roadsNear(T, roads) {
     for (let i = 0; i + 1 < q.length; i++) {
       const a = q[i], b = q[i + 1], k = segs.push({ a, b, h: r.w / 2 }) - 1;
       for (let x = Math.floor(Math.min(a.x, b.x) / cell) - 1; x <= Math.floor(Math.max(a.x, b.x) / cell) + 1; x++)
-        for (let z = Math.floor(Math.min(a.z, b.z) / cell) - 1; z <= Math.floor(Math.max(a.z, b.z) / cell) + 1; z++) { const key = x + ',' + z; (g.get(key) || g.set(key, []).get(key)).push(k); }
+        for (let z = Math.floor(Math.min(a.z, b.z) / cell) - 1; z <= Math.floor(Math.max(a.z, b.z) / cell) + 1; z++) { const key = cellKey(x, z); (g.get(key) || g.set(key, []).get(key)).push(k); }
     }
   });
-  return (x, z, m) => (g.get(Math.floor(x / cell) + ',' + Math.floor(z / cell)) || []).some(k => { const { a, b, h } = segs[k]; return segDist(x, z, a.x, a.z, b.x, b.z) < h + m; });
+  return (x, z, m) => (g.get(cellKey(Math.floor(x / cell), Math.floor(z / cell))) || []).some(k => { const { a, b, h } = segs[k]; return segDist(x, z, a.x, a.z, b.x, b.z) < h + m; });
 }
 
 // How much land lies beside the road at each of its points before another stretch of the same route running
@@ -1552,7 +1552,7 @@ function roomBeside(T, W) {
   for (let i = 0; i < T.N; i++) {
     sampleAt(T, T.D[i], o);
     const cx = Math.floor(T.X[i] / ROUTE_CELL), cz = Math.floor(T.Z[i] / ROUTE_CELL);
-    for (let a = -k; a <= k; a++) for (let b = -k; b <= k; b++) for (const j of T.grid.get((cx + a) + ',' + (cz + b)) || []) {
+    for (let a = -k; a <= k; a++) for (let b = -k; b <= k; b++) for (const j of T.grid.get(cellKey(cx + a, cz + b)) || []) {
       const along = Math.abs(T.D[i] - T.D[j]), back = Math.min(along, T.L - along);
       const dx = T.X[j] - T.X[i], dz = T.Z[j] - T.Z[i], k2 = Math.min(T.N - 1, j + 1), k1 = k2 - 1;
       const tl = Math.hypot(T.X[k2] - T.X[k1], T.Z[k2] - T.Z[k1]) || 1;
