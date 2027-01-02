@@ -10,11 +10,13 @@ import datetime
 from http import HTTPStatus
 
 from defusedxml import ElementTree
+from django.core.cache import cache
 from django.utils import timezone
 from django.utils.translation import gettext
 from django.views.decorators.debug import sensitive_variables
 
 from trainer import intervals, zwo
+from trainer.models import IntervalsConnection
 from trainer.records import PEAK_SECONDS, peak_field
 
 from . import dedup, ftp, workouts, zwo_out
@@ -23,6 +25,7 @@ from .models import ServiceRide, Workout
 WEEK_DAYS = 7
 #: the week's rides at most once in 10 minutes, each year of the history at most once an hour (FR-712-065)
 WEEK_WINDOW_S, YEAR_WINDOW_S = 10 * 60, 60 * 60
+FIRST_YEAR = 1990  # of the history: what is dated before it was dated by a clock never set
 _STRAVA = "STRAVA"  # intervals.icu's source of a ride it got from Strava: not read (FR-712-063)
 _SHARES_FTP = 100  # a .zwo in shares read against 100 W: its watts are its shares in per cent
 
@@ -134,15 +137,11 @@ def _read(user, oldest: datetime.date, newest: datetime.date) -> dict:
     return {"came": came, "already": already, "failed": failed, "connection": connection, "key": key, "new": new}
 
 
-def _held(user, what: str, window_s: int) -> None:
-    if not intervals._allowed(user, what, 1, window_s):
-        raise WaitError("intervals.icu was asked for these rides a moment ago", wait_s=window_s)
-
-
 @sensitive_variables("key")
 def week(user) -> dict:
     """The last week's rides read, and the FTP intervals.icu gives the member's rides kept as a point (FR-712-042)."""
-    _held(user, "training-week", WEEK_WINDOW_S)
+    if not intervals._allowed(user, "training-week", 1, WEEK_WINDOW_S):
+        raise WaitError("intervals.icu was asked for these rides a moment ago", wait_s=WEEK_WINDOW_S)
     today = timezone.localdate()
     found = _read(user, today - datetime.timedelta(days=WEEK_DAYS), today)
     connection, key, new = found.pop("connection"), found.pop("key"), found.pop("new")
@@ -158,24 +157,27 @@ def week(user) -> dict:
 
 @sensitive_variables("key")
 def year(user, which: int) -> dict:
-    """One calendar year's rides read, and whether intervals.icu has any activity before it (the button goes on)."""
-    _held(user, f"training-year-{which}", YEAR_WINDOW_S)
-    try:
+    """One calendar year's rides read, and whether intervals.icu has any activity before it (the button goes on).
+    Within the hour after, intervals.icu is not asked for it again: it is told as it was left, nothing new in it."""
+    mine = IntervalsConnection.objects.filter(user=user)
+    athlete = mine.values_list("athlete_id", flat=True).first()
+    slot = f"training-year-{which}:{user.pk}:{athlete}"
+    found = cache.get(slot)
+    if found is None:
         found = _read(user, datetime.date(which, 1, 1), datetime.date(which, 12, 31))
         connection, key = found.pop("connection"), found.pop("key")
         _estimate_after(user, found.pop("new"))
         params = {"oldest": "1970-01-01", "newest": f"{which - 1}-12-31", "limit": 1}
-        older = intervals._body(
-            intervals._get(connection, key, f"/athlete/{connection.athlete_id}/activities", params=params), list
+        before = f"/athlete/{connection.athlete_id}/activities"
+        found["older"] = which > FIRST_YEAR and bool(
+            intervals._body(intervals._get(connection, key, before, params=params), list)
         )
-    except Exception:
-        # a year whose read failed is not held for the hour: the button goes on from it (review)
-        intervals._forget(user, f"training-year-{which}")
-        raise
-    if not older:
-        connection.history_read_at = timezone.now()
-        connection.save(update_fields=["history_read_at"])
-    return {**found, "older": bool(older)}
+        # kept once it is read, not as its read begins: one read for a part since left, then failing, was lost (review)
+        cache.set(slot, {**found, "came": 0, "already": found["came"] + found["already"]}, YEAR_WINDOW_S)
+    if not found["older"]:
+        # unless intervals.icu is taken off by now, or another athlete's (review)
+        mine.filter(athlete_id=athlete).update(history_read_at=timezone.now())
+    return found
 
 
 @sensitive_variables("key")
