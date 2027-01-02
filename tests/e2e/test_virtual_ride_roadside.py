@@ -967,6 +967,41 @@ def test_a_house_with_a_roof_s_colour_has_it_pitched_and_one_with_wings_keeps_it
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_round_house_has_a_round_roof_and_a_shed_no_windows(page: Page, live_server):
+    # the gorge's yurts stood as round blocks of two storeys, a shed of 9 square metres as a little block of flats
+    # (issue #802); four slopes over a ring of walls came out in lobes
+    _road(
+        page,
+        live_server,
+        """ring => {
+          const turn = Math.PI / 5, round = Array.from({ length: 10 }, (_, k) => k * turn)
+            .map(a => [300 + 4 * Math.cos(a), 60 + 4 * Math.sin(a)]);
+          return { buildings: [
+            { h: 1.8, pts: ring(...round), roof: '#eeeeee', kind: 'hall' },
+            { h: 2.5, pts: ring([400, 60], [403, 60], [403, 63], [400, 63]) },
+            { h: 3, pts: ring([500, 60], [508, 60], [508, 66], [500, 66]) },
+          ] }; }""",
+    )
+    found = page.evaluate("""() => {
+      const roof = corners(named('roofs')[0]), ground = named('land')[0].userData.ground(300, 60);
+      const n = named('roofs')[0].geometry.attributes.normal.array;
+      const out = roof.map(p => Math.hypot(p[0] - 300, p[2] - 60));
+      const rim = roof.filter((_, i) => out[i] > 1).map(p => p[1] - ground), tip = range(roof, 1)[1] - ground;
+      const walls = m => range(corners(m), 0), houses = scenery.children.filter(m => m.material === osmMat);
+      return {
+        faces: roof.length / 3, wide: Math.max(...out), rim: [Math.min(...rim), Math.max(...rim)], tip,
+        up: Math.min(...n.filter((_, i) => i % 3 === 1)), halls: named('halls').map(walls), windows: houses.map(walls),
+      };
+    }""")
+    assert found["faces"] == 10 and found["up"] > 0.5, found  # one cone, every face of it up
+    assert found["wide"] == pytest.approx(4.45, abs=0.05), found
+    assert found["rim"][1] - found["rim"][0] < 0.01 < 1.5 < found["rim"][0] < 2.1 < 3 < found["tip"] < 4.2, found
+    assert len(found["halls"]) == len(found["windows"]) == 1, found
+    assert found["halls"][0] == pytest.approx([296, 403], abs=0.5), found  # the yurt and the shed
+    assert found["windows"][0] == pytest.approx([500, 508], abs=0.5), found  # the house alone
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_hall_stands_in_plain_sheets_with_none_of_a_house_s_windows(page: Page, live_server):
     """The Industrial Zone's warehouses stood with a block of flats' windows and balconies (2026-12-27): "kind": "hall"
     (js/maps.js) stands apart from the houses, whose fronts are drawn with them, a plinth at its foot."""
