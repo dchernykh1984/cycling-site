@@ -1240,7 +1240,7 @@ def test_a_bank_closes_the_road_s_edge_where_the_land_lies_under_it(page: Page, 
 def test_no_hollow_lies_by_the_road_s_edge_at_a_turn_off_its_own_road(page: Page, live_server):
     # by the Industrial Zone's last turn the avenue's bank ended some metres short of the corner: a dark hollow under
     # the grass (2026-12-27); by the centre's start one three metres long. Something lies within half a metre under
-    # the asphalt's edges, all round the lap and there
+    # the asphalt's edges, all round the lap and there; by that very corner, 1459 m of the lap, within .3 (#806 review)
     page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildWorld === 'function'")
     _surroundings(page)
@@ -1259,7 +1259,8 @@ def test_no_hollow_lies_by_the_road_s_edge_at_a_turn_off_its_own_road(page: Page
               const d = (edgeOn(T, k, sampleOf(T, s)) + .3) * (k ? 1 : -1), x = o.x + o.rx * d, z = o.z + o.rz * d;
               if (onRoadOf(T, x, z)) continue;
               const deep = o.y - Math.max(...tops.map(f => f(x, z) ?? -1e9));
-              if (deep > .5) out.push([id, s, k, +deep.toFixed(2)]);
+              const corner = id === 'industrialka' && Math.abs(s - 1459) < 9;
+              if (deep > (corner ? .3 : .5)) out.push([id, s, k, +deep.toFixed(2)]);
             }
           }
           return out;
