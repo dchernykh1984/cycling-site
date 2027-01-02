@@ -392,7 +392,7 @@ function levelRoads(T, roads, ground, cuts) {
       l.ys = held;
       continue;
     }
-    l.loose = q.map((p, i) => [[p.x, p.z], edge(i, -1), edge(i, 1)].some(e => onYard(...e)));
+    l.loose = q.map(p => onYard(p.x, p.z)); // by its middle: a street along a yard's edge is levelled, the yard's land cut to it
     l.loose.forEach((on, i) => { if (on) { held[i] = ground(q[i].x, q[i].z) + lift; l.tilt[i] = 0; } });
     // an end that meets nothing comes out on its land, not over it -- but for one cut short just past a road it meets, by a step 3 m high
     for (const [i, j] of [[0, held.findIndex(y => y != null)], [n - 1, n - 1 - [...held].reverse().findIndex(y => y != null)]]) if (held[i] == null) {
