@@ -958,6 +958,11 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   - *A day's own luck hid a fault*: the rainbows are set anew each day, and on one day in five one stood inside a tunnel. Four
     reviews and a film of the whole ride saw a single day. What is placed by the day's seed is tried over hundreds of days
     both ways (`test_a_rainbow_by_the_sea_stands_over_the_open_road_on_any_day`), and the film is taken on other days too.
+  - *Where an animal goes, not only where it stands*: on every day looked at the giant swam through the seals' rocks, ships
+    through the stacks, gulls through the bridge's towers; each one's middle stood clear. What moves is tried by its whole
+    round against all that stands there (`test_on_no_day_does_a_creature_of_the_sea_s_route_go_through_a_thing`).
+  - *A gap measured where nothing is drawn*: a mesh keeps points no triangle uses, a pavement's where there is none. Measure
+    what is drawn by rays or by triangles, never by a mesh's points.
   - *Spray as white balls*: 140 opaque ones were discs from the saddle; 320 small ones, soft at the edge and half clear.
   - *Each figure drawn by itself*: 540 draw calls a frame on the rocks, twice the other routes': a `flock`, one mesh for a
     bridge.
