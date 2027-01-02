@@ -6968,6 +6968,11 @@ msgstr "Эта ссылка не из приложения: начните вх�
 
 #: trainer/templates/trainer/app_allow.html trainer/app_views.py api/endpoints/virtual_ride.py
 #, python-format
+msgid "You are signed in as <strong>%(name)s</strong>."
+msgstr "Вы вошли как <strong>%(name)s</strong>."
+
+#: trainer/templates/trainer/app_allow.html trainer/app_views.py api/endpoints/virtual_ride.py
+#, python-format
 msgid "You are signed in as <strong>%(name)s</strong> (%(email)s)."
 msgstr "Вы вошли как <strong>%(name)s</strong> (%(email)s)."
 

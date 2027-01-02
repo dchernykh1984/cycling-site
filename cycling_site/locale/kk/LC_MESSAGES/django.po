@@ -6953,6 +6953,11 @@ msgstr "Бұл сілтеме қосымшадан емес: қосымшада 
 
 #: trainer/templates/trainer/app_allow.html trainer/app_views.py api/endpoints/virtual_ride.py
 #, python-format
+msgid "You are signed in as <strong>%(name)s</strong>."
+msgstr "Сіз <strong>%(name)s</strong> ретінде кірдіңіз."
+
+#: trainer/templates/trainer/app_allow.html trainer/app_views.py api/endpoints/virtual_ride.py
+#, python-format
 msgid "You are signed in as <strong>%(name)s</strong> (%(email)s)."
 msgstr "Сіз <strong>%(name)s</strong> (%(email)s) ретінде кірдіңіз."
 

@@ -266,7 +266,9 @@ class AllowPageTests(TestCase):
         self.client.force_login(member)
         here = f"{self.url}?{urlencode(_asked(self.challenge))}"
         add = f"{reverse('account_email')}?{urlencode({'next': here}, safe='/')}"
-        self.assertContains(self.client.get(here), f'href="{add}"')
+        page = self.client.get(here)
+        self.assertContains(page, f'href="{add}"')
+        self.assertNotContains(page, "()")  # no brackets round an address there is none of (#861 review)
         self.client.get(add)
         self.client.post(reverse("account_email"), {"email": "later@example.com", "action_add": ""})
         self.assertEqual(self._letter_leads_to()[1], here)
