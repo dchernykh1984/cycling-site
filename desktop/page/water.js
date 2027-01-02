@@ -26,7 +26,7 @@ export function startWater(appSky) {
     const key = (mirror ? 'm' : 'w') + deep + '/' + gloss + sea;
     if (!made.has(key)) made.set(key, new THREE.ShaderMaterial({
     uniforms: { ...shared, ...FAR_SUN_UNIFORMS, deep: { value: new THREE.Color(deep) }, mirror: { value: mirror ? 1 : 0 }, gloss: { value: gloss } }, side: THREE.DoubleSide, transparent: mirror, depthWrite: !mirror, vertexColors: sea === 'near',
-    // the page draws with a logarithmic depth buffer (js/render.js): without its chunks the land hides the water everywhere
+    // where the page's depth is logarithmic (js/render.js) a shader writes its own: without these chunks the land hides the water everywhere there
     vertexShader: [
       '#include <common>', '#include <logdepthbuf_pars_vertex>', 'varying vec3 vWP, vDeep;',
       'void main(){',

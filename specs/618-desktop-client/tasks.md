@@ -53,7 +53,7 @@ resumes at the first unticked task that is not marked BLOCKED.
 - [ ] T043 Buildings: facades from floors, colour, roof, material; windows lit at night -- done: windows lit at night, a frame round each window, a line between floors and the day's sky in the glass on medium and high (desktop/page/windows.js); left: roofs and materials from map data; a building a house: its roof's cap and its plinth, its floors fitted between them, windows with bars, sills and curtains, panel blocks with seams and balconies, brick houses, towers of glass, roofs of bitumen or iron -- by a number of each building's own, which a map's buildings carry in an attribute (windows.js buildingsOf)
 - [ ] T044 Sky and water: physical sky, raymarched clouds on high, water with reflections -- PARTIAL: the water on high; the clouds rose and gold at sunrise and sunset (sky.js cloudColour); left: a physical sky, clouds with depth
   (`desktop/page/water.js`): ripples fading with distance, the sky's own colours by the angle seen, the sun's glint;
-  the sky's reflection, not a mirror of the scene. It writes the page's logarithmic depth (`js/render.js`), without
+  the sky's reflection, not a mirror of the scene. It writes the page's logarithmic depth where the page has that one (`js/render.js`), without
   which the land hid it everywhere. The clouds are still the web's: raymarched ones not built
   On high the clouds are soft puffs, see-through at their ragged edges, lit on the sun's side, the low sun through
   their rims; a kids' map's are cotton candy of their own colours (`desktop/page/clouds.js`; the page keeps what it

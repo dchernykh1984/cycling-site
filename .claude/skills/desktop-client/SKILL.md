@@ -332,7 +332,10 @@ worked out anew every 40 m.
   all that something nearer hides -- up to three times a frame's work where the land lies behind itself. So no shader writes
   `gl_FragDepth`; a target the scene is drawn into takes a `depthTexture` of `FloatType`; a projected point's z runs from 1
   at the eye to 0 far off, so whether it is behind is asked of the view's z; and a frustum made of the camera's matrices is
-  told `camera.reversedDepth`. What a frame costs the card, `EXT_disjoint_timer_query_webgl2` says in the app: hide one thing
+  told `camera.reversedDepth`. A `polygonOffset` does nothing under the logarithmic depth and acts under this one: by a
+  sheet's slope to the eye, so that Sokol's run-off showed through the kerb before it -- sheets lie centimetres apart
+  instead, which both depths tell far off. three's shadows leave out only what lies past one end of their box, the near
+  one now: `post.js` mends its shader, or a low sun blackens the land far behind. What a frame costs the card, `EXT_disjoint_timer_query_webgl2` says in the app: hide one thing
   after another and time the same frame.
 - The sun's shadows follow the sun a little every frame (`shadows.js` `between`; the maintainer, 2026-12-18): the sky
   sets the sun every two seconds, and the light goes from its last setting to the newest over the time between them,
