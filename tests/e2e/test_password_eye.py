@@ -140,14 +140,21 @@ def test_a_password_being_typed_as_the_page_still_loads_keeps_its_caret(page: Pa
 @pytest.mark.parametrize("name", ["account_login", "account_change_password", "account_delete"])
 def test_the_eye_is_seen_and_reached_by_a_finger(page: Page, live_server, name, lang):
     """At the end of the field, clear of what is typed; on the narrowest phone too nothing is pushed aside."""
-    page.set_viewport_size({"width": 320, "height": 700})
-    for field in _open(page, live_server, name, lang).all():
-        eye = _eye(field)
-        eye.evaluate("el => el.scrollIntoView({ block: 'center' })")
-        assert eye.evaluate(REACH)
-        assert legibility(eye) >= 3
-        assert field.evaluate(
-            "el => el.getBoundingClientRect().right - parseFloat(getComputedStyle(el).paddingRight)"
-            " <= el.nextElementSibling.getBoundingClientRect().left"
-        )
-    assert page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") <= 0
+    fields = _open(page, live_server, name, lang).all()
+    for width in (1280, 320):
+        page.set_viewport_size({"width": width, "height": 700})
+        for field in fields:
+            eye = _eye(field)
+            eye.evaluate("el => el.scrollIntoView({ block: 'center' })")
+            assert eye.evaluate(REACH)
+            assert legibility(eye) >= 3
+            # the designers' skins make the field narrower than its place: the eye stood across its frame (review)
+            past, clear = field.evaluate(
+                """el => {
+                    const box = el.getBoundingClientRect(), eye = el.nextElementSibling.getBoundingClientRect();
+                    const room = parseFloat(getComputedStyle(el).paddingRight);
+                    return [eye.right - box.right, eye.left - box.right + room];
+                }"""
+            )
+            assert abs(past) < 1 and clear >= 0, (width, past, clear)
+        assert page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") <= 0
