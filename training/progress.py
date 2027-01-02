@@ -188,8 +188,10 @@ def told(ride: VirtualRide | ServiceRide) -> dict:
             **facts, "name": "", "kind": "", "avg_power_w": None, "measured": ride.measured_power,
             "strava_url": "", "intervals_url": ride.activity_url,
         }  # fmt: skip
+    # its own average is its race's alone: of a ride with a cool-down, as of its time and kilometres here, the whole's
+    power = round(ride.work_kj * 1000 / seconds) if ride.cooldown_s and ride.work_kj else ride.avg_power_w
     return {
-        **facts, "name": ride.route_name or ride.route, "kind": ride.kind_label, "avg_power_w": ride.avg_power_w,
+        **facts, "name": ride.route_name or ride.route, "kind": ride.kind_label, "avg_power_w": power,
         "measured": ride.power_source == VirtualRide.PowerSource.MEASURED,
         **{f"{service}_url": getattr(getattr(ride, service, None), "activity_url", "") for service in SERVICES},
     }  # fmt: skip
