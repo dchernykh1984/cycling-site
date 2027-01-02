@@ -691,7 +691,8 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
     over 50 % -- it is left out, and no piece under 30 m is kept (the maintainer, 2026-12-31, #802). So tell a road's
     kind truly, and lead its end on to the road it meets: three ended 10 to 13 m beside the asphalt. A turn made in one
     point needs no arc of points: `roundTurns`. Strips one over another side by side (a car park), and strips of plain
-    grey (a petrol station), are a yard: it lies on the land whole -- levelled one by one they stood in steps.
+    grey (a petrol station), are a yard: it lies on the land whole -- levelled one by one they stood in steps. Strips
+    that only touch lie at one level, the one nearer the route laid first.
   - *A slope's foot.* A dam's sloping face comes nearer the road at the road's level than its crest does, and stood 0.7 m
     over the asphalt's edge: measure what clears the road there, not at the top.
   - *What stood on the ground that was moved.* The dam's face was laid anew for the level ground at its foot, and its

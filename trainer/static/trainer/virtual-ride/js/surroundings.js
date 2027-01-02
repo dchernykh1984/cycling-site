@@ -315,9 +315,9 @@ function roadLine(T, r) {
 // going on past its turn, a wider asphalt road laid before it. The land over it is cut down to it (world.js), a bank closes it
 // below (addRoads). A dirt road lies on the land, comes up to an asphalt one's height where it meets it, and is left out where
 // it would stand as a wall: steeper along than DIRT_STEEP over DIRT_BY_M, or tilted more than DIRT_TILT across ("better without them")
-const SIDE_GRADE = .12, SIDE_BY_M = 100, SIDE_EVEN_M = 15, SIDE_UNDER_M = .03, DIRT_RISE = .2, DIRT_STEEP = .3, DIRT_BY_M = 20, DIRT_TILT = .5, DIRT_LEAST_M = 30;
+const SIDE_GRADE = .12, SIDE_BY_M = 100, SIDE_EVEN_M = 15, SIDE_UNDER_M = .03, DIRT_RISE = .2, DIRT_STEEP = .3, DIRT_BY_M = 20, DIRT_TILT = .5, DIRT_LEAST_M = 30, TOUCHES_M = .5;
 // Each road's level: its rows q, how far along each is (cum), its height there (ys) and how much higher its right edge lies than
-// its middle (tilt) -- nought but on a road it meets; loose: the rows that lie on the land as it is, rise: how low a dirt road may lie there
+// its middle (tilt) -- nought but on a road it meets; touches: how far the route is from one that touches another side by side, else 0; loose: the rows that lie on the land as it is, rise: how low a dirt road may lie there
 // -- cuts(x, z): whether the land there can be cut down to a road; elsewhere, on land all but level, the road lies over it whole
 function levelRoads(T, roads, ground, cuts) {
   const levels = new Map(), cells = new Map(), CELL = 16, NEXT_M = ROAD_STEP_M + 1, at = v => Math.floor(v / CELL);
@@ -355,20 +355,23 @@ function levelRoads(T, roads, ground, cuts) {
   });
   // strips side by side, each over the next one's edge for most of its way, are a yard or a car park: it lies on the land whole, as the land
   // is; so does a strip painted plain grey, a petrol station's. Levelled one by one they lay in steps and humps (2027-01-02)
-  for (const l of levels.values()) l.yard = (!!l.r.c && new THREE.Color(l.r.c).getHSL({}).s < .04) || l.q.filter((p, i) => {
+  // -- and two that only touch lie at one level, the nearer the route's: each at its own, Medeu's car park by 9.56 km stood in terraces 5 m high
+  const beside = (l, past, next) => l.q.filter((p, i) => {
     const s = l.q[Math.max(0, i - 1)], e = l.q[Math.min(l.q.length - 1, i + 1)], D = Math.hypot(e.x - s.x, e.z - s.z) || 1;
     return here(p.x, p.z).some(([o, j]) => {
-      if (o === l) return false;
+      if (o === l || !next(o)) return false;
       const a = o.q[j], dx = o.q[j + 1].x - a.x, dz = o.q[j + 1].z - a.z, L = Math.hypot(dx, dz) || 1, f = ((p.x - a.x) * dx + (p.z - a.z) * dz) / L / L;
-      return f > .02 && f < .98 && Math.abs((p.x - a.x) * dz - (p.z - a.z) * dx) / L < (l.r.w + o.r.w) / 2 - 1 && Math.abs((e.x - s.x) * dx + (e.z - s.z) * dz) / L / D > .95;
+      return f > .02 && f < .98 && Math.abs((p.x - a.x) * dz - (p.z - a.z) * dx) / L < (l.r.w + o.r.w) / 2 + past && Math.abs((e.x - s.x) * dx + (e.z - s.z) * dz) / L / D > .95;
     });
   }).length > l.q.length / 2;
-  for (const r of among.filter(r => !r.c).sort((a, b) => b.w - a.w).concat(among.filter(r => r.c))) {
+  for (const l of levels.values()) l.yard = (!!l.r.c && new THREE.Color(l.r.c).getHSL({}).s < .04) || beside(l, -1, () => true);
+  for (const l of levels.values()) l.touches = !l.r.c && !l.yard && beside(l, TOUCHES_M, o => !o.r.c && !o.yard) ? routeNearest(T, l.q[l.q.length >> 1].x, l.q[l.q.length >> 1].z).d : 0;
+  for (const r of among.filter(r => !r.c).sort((a, b) => b.w - a.w || levels.get(a).touches - levels.get(b).touches).concat(among.filter(r => r.c))) {
     const l = levels.get(r), { q, cum, lift } = l, n = q.length, L = cum[n - 1], half = r.w / 2, meets = (x, z, m) => (r.c ? null : own(x, z, m)) ?? laid(x, z, m);
     if (l.yard) { l.ys = q.map(() => null); l.loose = q.map(() => true); l.tilt = q.map(() => 0); l.rise = null; continue; }
     const edge = (i, k) => { const a = q[Math.max(0, i - 1)], b = q[Math.min(n - 1, i + 1)], d = Math.hypot(b.x - a.x, b.z - a.z) || 1; return [q[i].x - (b.z - a.z) / d * half * k, q[i].z + (b.x - a.x) / d * half * k]; };
-    // on the route's road by any of its breadth, as it is drawn there (addRoads), on another's by its middle: strips of a car park side by side are each level
-    const on = q.map((p, i) => laid(p.x, p.z, 0) != null || (!r.c && own(p.x, p.z, half) != null && [0, -1, 1].some(k => own(...edge(i, k), 0) != null))), held = q.map((p, i) => (on[i] || on[i - 1] || on[i + 1] ? meets(p.x, p.z, half + NEXT_M) : null));
+    // on the route's road by any of its breadth, as it is drawn there (addRoads), on another's by its middle, or beside one it touches
+    const on = q.map((p, i) => laid(p.x, p.z, l.touches ? half + TOUCHES_M : 0) != null || (!r.c && own(p.x, p.z, half) != null && [0, -1, 1].some(k => own(...edge(i, k), 0) != null))), held = q.map((p, i) => (on[i] || on[i - 1] || on[i + 1] ? meets(p.x, p.z, half + NEXT_M) : null));
     l.tilt = q.map((_, i) => { if (held[i] == null) return 0; const [a, b] = [-1, 1].map(k => meets(...edge(i, k), half + NEXT_M)); return a == null || b == null || Math.abs(b - a) > r.w * DIRT_STEEP ? 0 : (b - a) / 2; }); // both on one road, not on two one over the other
     const step = (v, most, sign, pick) => { // v no further from its neighbours' than `most` lets it be, there and back
       for (let i = 1; i < n; i++) v[i] = pick(v[i], v[i - 1] + sign * most[i] * (cum[i] - cum[i - 1]));
