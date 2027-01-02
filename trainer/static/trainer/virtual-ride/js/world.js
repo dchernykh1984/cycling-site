@@ -246,7 +246,7 @@ const TRENCH_SINK_M = 1; // the land by a trench's bed comes down no further und
 // Big Almatinka "on one level with Al-Farabi"); every real route's rivers are carved now, not a gorge's alone
 const RIVER_UNDER_M = 4.5, RIVER_UNDER_GRADE = .03; // in its channel: at 8 % it ran down a ramp to the bridge
 const GORGE_UNDER_GRADE = .1, RIVER_SEEN_M = 25; // a mountain stream falls so by itself, its channel a third as long; seen that far from its bridge
-const GORGE_FALL_M = 120, GORGE_FALL = 1.5; // how evenly it comes down to it: over so far above the bridge, no steeper than so many times its mean there
+const RIVER_BESIDE_M = 70, GORGE_FALL_M = 120, GORGE_FALL = 1.5; // how evenly it comes down to it: over so far above the bridge, no steeper than so many times its mean there
 // the route's own bridges as stretches of it, [from, to] metres
 function bridgeSpans(T) {
   if (!T.bridgeSpans) T.bridgeSpans = (T.route.bridges || []).map(([i0, i1]) => [T.ptS[i0] - 2, T.ptS[i1] + 2]);
@@ -284,11 +284,14 @@ function riverProfile(T, w, drawn) {
   // further from the bridge, 405 m on the Cosmostation, the land carved down after it (review, 2026-12-21)
   const grade = T.route.scenery === 'gorge' ? GORGE_UNDER_GRADE : RIVER_UNDER_GRADE;
   const dip = i => Math.max(0, ...under.map(u => u.dip - Math.abs(cum[i] - u.at) * grade));
+  // one w.below metres under the road beside it: by the map's heights, a point each 100 m, Medeu's lay 5 m over its road, level,
+  // and fell 7 m in 20 (#802)
+  const beside = p => { const n = routeNearest(T, p.x, p.z); return n.d < RIVER_BESIDE_M ? n.y - w.below : Infinity; };
   let y = Infinity;
-  const profile = pts.map((p, i) => { y = Math.min(y, drawn(p.x, p.z) - dip(i)); return { x: p.x, z: p.z, y, byBridge: under.some(u => Math.abs(cum[i] - u.at) < RIVER_SEEN_M) }; });
+  const profile = pts.map((p, i) => { y = Math.min(y, drawn(p.x, p.z) - dip(i), w.below ? beside(p) : Infinity); return { x: p.x, z: p.z, y, byBridge: under.some(u => Math.abs(cum[i] - u.at) < RIVER_SEEN_M) }; });
   // and evenly down to the bridge: level above it and then 9 m down in 12, a wall of water stood before the Cosmostation's
   // bridge at 19.44 km, where the films show the river foaming by the road's own height
-  if (T.route.scenery === 'gorge') under.forEach(({ i: at }) => {
+  if (T.route.scenery === 'gorge') (w.below ? pts.map((_, i) => ({ i })) : under).forEach(({ i: at }) => {
     let top = at; while (top && cum[at] - cum[top] < GORGE_FALL_M) top--;
     const fall = GORGE_FALL * (profile[top].y - profile[at].y) / (cum[at] - cum[top] || 1);
     for (let i = top; i < at; i++) profile[i].y = Math.min(profile[i].y, profile[at].y + fall * (cum[at] - cum[i]));
