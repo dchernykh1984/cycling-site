@@ -1086,6 +1086,27 @@ def test_a_house_s_porch_keeps_off_the_lane_before_it(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_house_with_a_wing_has_its_heaters_on_its_roof(page: Page, live_server):
+    # the mean of such a house's corners is out of its walls: 88 heaters of Cyprus's 3300 stood off their roofs
+    _road(page, live_server, "() => ({})")
+    heaters = page.evaluate("""() => {
+      const cell = new THREE.Group(), M = new THREE.Matrix4(), P = new THREE.Vector3(), out = [];
+      const ring = x => [[x, 60], [x, 80], [x + 8, 80], [x + 8, 68], [x + 20, 68], [x + 20, 60]];
+      const homes = Array.from({ length: 40 }, (_, k) => 300 + 25 * k).map(x => (
+        { ring: ring(x), cx: x + 9.3, cz: 69.3, area: 256, h: 3.3, kind: 'home' }));
+      addHomes(cell, T, homes, () => 0, homeLooks(), () => false, () => false);
+      cell.children.filter(m => m.name === 'heaters').forEach(m => {
+        for (let i = 0; i < m.count; i++) {
+          m.getMatrixAt(i, M); P.setFromMatrixPosition(M);
+          out.push(homes.some(h => insideRing(h.ring, P.x, P.z) && ringGap(h.ring, P.x, P.z) > .9));
+        }
+      });
+      return [out.length, out.filter(x => !x).length];
+    }""")
+    assert heaters[0] > 10 and heaters[1] == 0, heaters
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_ruin_has_walls_and_no_roof_a_stone_house_its_blocks_and_bows_no_film(page: Page, live_server):
     """Polis's first climb passes an abandoned village its map had left out, Olympus's road the stone houses of Kedares
     (ticket 812). "kind": "ruin", "stone", "bows" (js/maps.js)."""

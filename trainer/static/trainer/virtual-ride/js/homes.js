@@ -8,7 +8,7 @@
 // film over them; a "ruin" the walls left of a house without its roof. What a house has goes by its place: it is the same on
 // every route and every day. Each cell of a route (js/roadside.js inCells) has one mesh to a kind of thing, the small ones instanced.
 const HOME_FLOOR_M = 3, HOME_UP_M = .35, HOME_BAY_M = 3.1, HOME_SHED_M2 = 25, HOME_SLAB = { out: .45, thick: .28 }; // HOME_UP_M: its floor over its ground
-const HOME_PORCH_M = 90, HOME_HEATER_M = 250; // none of them on a house farther from the road
+const HOME_PORCH_M = 90, HOME_HEATER_M = 250, HOME_HEATER_IN_M = .9; // none of them on a house farther from the road; a heater whole on its roof
 const HOME_STEP_M = .9; // no door higher over the ground before it, where the land goes down there: a window
 const HOME_WALLS = ['#e9e6de', '#e9e6de', '#e9e6de', '#e5decd', '#e5decd', '#ddd0b8', '#d9bfae'], HOME_PLINTH = '#b5ad9e', HOME_TOP = '#c4c0b5', HOME_WHITE = '#ece8df';
 // what is set on its walls: metres wide, tall and over the floor, and its picture, HOME_PX to a metre
@@ -83,7 +83,7 @@ function addHomes(cell, T, homes, ground, looks, onPaved, onLane) {
       const edge = grownBy(R, out, shed ? .1 : HOME_SLAB.out), high = top + (shed ? .1 : HOME_SLAB.thick), at = (p, y) => [p[0], y, p[1]];
       level(edge, high, b.roof || HOME_TOP);
       edge.forEach((p, i) => { const q = edge[(i + 1) % n]; stand(p, q, top, high, out[i], HOME_WHITE); quad(walls, [0, -1, 0], HOME_WHITE, at(p, top), at(R[i], top), at(next(i), top), at(q, top)); });
-      if (!shed && way.d < HOME_HEATER_M) for (let k = 0; k < (b.area > 110 ? 2 : 1); k++) { const p = R[Math.floor(own(20 + k) * n)], f = .35 + .2 * own(30 + k); things.heaters.push([b.cx + (p[0] - b.cx) * f, high, b.cz + (p[1] - b.cz) * f, 0]); }
+      if (!shed && way.d < HOME_HEATER_M) for (let k = 0; k < (b.area > 110 ? 2 : 1); k++) { const p = R[Math.floor(own(20 + k) * n)], f = .35 + .2 * own(30 + k), x = b.cx + (p[0] - b.cx) * f, z = b.cz + (p[1] - b.cz) * f; if (insideRing(R, x, z) && ringGap(R, x, z) > HOME_HEATER_IN_M) things.heaters.push([x, high, z, 0]); } // the middle of a house with a wing is not on its roof
     }
     // its front: the long wall that looks to the road
     sampleAt(T, way.s, o); const to = Math.hypot(o.x - b.cx, o.z - b.cz) || 1, looksOn = i => len(i) * (.3 + Math.max(0, (out[i][0] * (o.x - b.cx) + out[i][1] * (o.z - b.cz)) / to));
