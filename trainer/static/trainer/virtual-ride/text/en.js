@@ -543,6 +543,7 @@ const TEXT_EN = {
     "boot.noFile": "A file of the page did not load: {file}. Check your internet connection and reload the page.",
     "boot.failed": "Could not start 3D: {msg}",
     "boot.noWebGL2": "3D needs WebGL2, which this browser or device does not support. Try another browser, or update this one.",
+    "app.byProcessor": "drawn by the processor, not the graphics card",
     "boot.oldBrowser": "This browser is too old for the 3D. Update it, or open the trainer in another browser.",
     "quality.label": "Graphics quality",
     "quality.low": "As on the site",

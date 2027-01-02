@@ -288,16 +288,18 @@ describe('the app with no site', () => {
     await page.click('#hGraphics button');
   });
 
-  test('the setup page\'s last line names the app\'s version, in sight at the page\'s end', async () => {
+  test('the setup page\'s last line names the app\'s version and what draws, in sight at the page\'s end', async () => {
     const seen = await page.evaluate(() => {
       const line = document.querySelector('#appVersion'), setup = document.querySelector('.setup');
       setup.scrollTop = setup.scrollHeight;
       const box = line && line.getBoundingClientRect(), bar = document.querySelector('.startbar').getBoundingClientRect();
       setup.scrollTop = 0;
-      return line && { words: line.textContent, last: !line.nextElementSibling, shown: box.height > 0 && box.bottom <= bar.top };
+      return line && { words: line.textContent.split(' · '), last: !line.nextElementSibling, shown: box.height > 0 && box.bottom <= bar.top, processor: t('app.byProcessor') };
     });
     const { version } = JSON.parse(readFileSync(path.resolve(here, '..', 'package.json'), 'utf8'));
-    assert.deepEqual(seen, { words: `Virtual Ride ${version}`, last: true, shown: true });
+    assert.deepEqual([seen.words.length, seen.words[0], seen.last, seen.shown], [2, `Virtual Ride ${version}`, true, true]);
+    // and what draws (issue #864): the processor on a runner, a card where there is one
+    if (process.platform === 'linux') assert.equal(seen.words[1], seen.processor); else assert.match(seen.words[1], /\w/);
   });
 
   test('at night only a light glows: a white surface, however lit, gives the bloom nothing; a lamp its own colour', async () => {
