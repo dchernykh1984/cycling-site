@@ -16,6 +16,9 @@ export function startPost(sky) {
   bloom.materialHighPassFilter = new THREE.ShaderMaterial({ uniforms: bloom.highPassUniforms, vertexShader: bloom.materialHighPassFilter.vertexShader, fragmentShader: GLOW_PASS });
   // the sun's shadows, cast within SHADOW.reach of the rider: the shadow's box follows them
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; // three 0.187 has no soft one and drew this in its stead
+  // three 0.187 takes what lies past one end of the shadows' box for lit (z > 1), not what lies past the other: with the depth
+  // reversed (js/render.js) that is the far one, and at a low sun the land over 420 m behind the shadows' middle went black
+  THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replaceAll('shadowCoord.z <= 1.0', 'shadowCoord.z >= 0.0 && shadowCoord.z <= 1.0');
   sun.castShadow = true; sun.shadow.mapSize.set(SHADOW.size, SHADOW.size); sun.shadow.bias = -0.0004 * 440 / (SHADOW.from * 2); sun.shadow.normalBias = 0.05; // as far off a caster, in metres, as when the light stood 220 m away
   Object.assign(sun.shadow.camera, { left: -SHADOW.reach, right: SHADOW.reach, top: SHADOW.reach, bottom: -SHADOW.reach, near: 1, far: SHADOW.from * 2 });
   sun.shadow.camera.updateProjectionMatrix(); scene.add(sun.target);

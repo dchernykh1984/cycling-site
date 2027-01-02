@@ -324,6 +324,21 @@ describe('the app with no site', () => {
     assert.ok(near(seen[1], [255, 208, 160]) && near(seen[2], [128, 192, 255]), JSON.stringify(seen));
   });
 
+  test('the sun low, the land past the shadows\' far end is as light as the land before it', async () => {
+    const [near, far] = await page.evaluate(() => {
+      const flat = new THREE.Scene(), low = sun.clone(), target = new THREE.WebGLRenderTarget(8, 8), px = new Uint8Array(4), up = Math.PI / 18;
+      const land = new THREE.Mesh(new THREE.PlaneGeometry(200, 4000).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0xffffff }));
+      land.receiveShadow = true; low.castShadow = true; low.color.set(0xffffff); low.shadow.mapSize.set(256, 256); low.shadow.autoUpdate = true;
+      low.target.position.set(0, 0, 0); low.position.set(0, Math.sin(up), Math.cos(up)).multiplyScalar(low.shadow.camera.far / 2); flat.add(land, low, low.target);
+      const seen = [0, -900].map(z => { // the shadows' middle, and 900 m on, away from the sun
+        const eye = new THREE.OrthographicCamera(-4, 4, 4, -4, 1, 100); eye.position.set(0, 50, z); eye.up.set(0, 0, -1); eye.lookAt(0, 0, z);
+        renderer.setRenderTarget(target); renderer.clear(); renderer.render(flat, eye); renderer.readRenderTargetPixels(target, 4, 4, 1, 1, px); return px[0];
+      });
+      renderer.setRenderTarget(null); target.dispose(); low.shadow.dispose(); land.geometry.dispose(); land.material.dispose(); return seen;
+    });
+    assert.ok(near > 20 && Math.abs(near - far) <= 2, `${near} ${far}`);
+  });
+
   test('the app draws on high unless the computer chose otherwise, a choice is kept, and lamps are offered where they are drawn', async () => {
     // shortcut: an Intel Mac starts on low (lib/prefs.js) and fails here and wherever these tests look at what high alone
     // draws; choose high in its new folder before the app starts, once somebody has to run them on one
