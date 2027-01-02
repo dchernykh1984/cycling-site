@@ -1036,7 +1036,8 @@ function fairyClouds(fair, grp, lms) {
         ball(big * 1.3, new THREE.Color(c).multiplyScalar(.86).getHex(), x, y - big * .35, z, 1.2, .35, 1, 8);
       });
     }
-  }, null, mats);
+  // in no fog where there is a sea: its water's made them teal in the blue sky over the tunnel's top (fairy/sea.js seaUnder)
+  }, null, route.sea ? { ...mats, glow: Object.assign(mats.glow.clone(), { fog: false }) } : mats);
   g.name = 'clouds'; g.userData.puffs = puffs; g.userData.tick = t => { g.position.x = Math.sin(t / 240) * FAIRY_DRIFT_M[0]; g.position.z = Math.cos(t / 310) * FAIRY_DRIFT_M[1]; };
   grp.add(g);
 }

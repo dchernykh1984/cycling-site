@@ -665,8 +665,9 @@ def test_an_animal_of_the_site_s_own_routes_heeds_the_rider_as_they_pass(page: P
 @pytest.mark.django_db(transaction=True)
 def test_the_water_s_fog_and_light_end_with_the_sea(page: Page, live_server):
     """Under the Sea of Monsters the page's one fog and its lights are the water's: over it, and on the route ridden
-    next by one who stopped down there, they are the day's again (#814). Its clouds are not drawn from under it: they
-    were teal in the blue sky over the tunnel's top, where that comes out (review, 2027-01-02)."""
+    next by one who stopped down there, they are the day's again (#814). Its clouds are in no fog: in the water's they
+    were teal in the blue sky over the tunnel's top, where that comes out, and hidden under it they came in all at once
+    (review, 2027-01-02)."""
     _trainer_in_its_menu(page, live_server)
     _riding(page, "sea-of-monsters")
     seen = page.evaluate(
@@ -674,17 +675,15 @@ def test_the_water_s_fog_and_light_end_with_the_sea(page: Page, live_server):
           const light = () => [scene.fog, sun, hemi].flatMap(o => [o.color.getHexString(), o.density || o.intensity]);
           // the camera comes too, in a few seconds
           const at = m => { me.s = m; for (let i = 0; i < 40; i++) drawFrame(100); return light(); };
-          const clouds = scenery.getObjectByName('clouds').children, drawn = [], seen = m => {
-            const l = at(m); drawn.push(clouds.some(c => c.visible)); return l;
-          };
-          const ashore = seen(1000), under = seen(11300), back = seen(1000);
+          const clouds = scenery.getObjectByName('clouds').children.map(c => [c.material.fog, c.visible]);
+          const ashore = at(1000), under = at(11300), back = at(1000);
           at(11300); buildWorld(ROUTES.find(r => r.id === 'dragon-volcano'), 11);
-          return { ashore, under, back, next: light(), drawn };
+          return { ashore, under, back, next: light(), clouds };
         }"""
     )
     assert seen["under"][0] != seen["ashore"][0] and seen["under"][1] > 10 * seen["ashore"][1], seen
     assert seen["back"] == seen["next"] == seen["ashore"], seen
-    assert seen["drawn"] == [True, False, True], seen["drawn"]
+    assert seen["clouds"] and all(cloud == [False, True] for cloud in seen["clouds"]), seen["clouds"]
 
 
 @pytest.mark.django_db(transaction=True)
@@ -736,6 +735,27 @@ def test_no_water_stands_in_the_glass_tunnel_where_it_comes_out_of_the_sea(page:
         )
         assert found["roof"] and found["rows"] > 30 and found["within"] == 0, found
         assert found["beside"] == 2 * found["rows"] and found["torn"] == 0, found
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_shore_ahead_shows_through_the_glass_before_the_rider_is_out_of_the_sea(page: Page, live_server):
+    """With the rider's eyes still under the sea and the tunnel's top out of it, the beach ahead has its palms;
+    deep down they are not drawn (review, 2027-01-02)."""
+    _trainer_in_its_menu(page, live_server)
+    _riding(page, "sea-of-monsters")
+    seen = page.evaluate(
+        """() => {
+          const palms = world.fair.chunks.filter(c => c.kind === 'palm');
+          setView('fpv', true);
+          const at = m => {
+            advanceRide = () => { me.s = m; me.v = 6; };
+            for (let i = 0; i < 40; i++) drawFrame(100);
+            return [camera.position.y < 0, palms.some(c => c.meshes.some(m => m.visible))];
+          };
+          return [at(13195), at(11300)];
+        }"""
+    )
+    assert seen == [[True, True], [True, False]], seen
 
 
 @pytest.mark.django_db(transaction=True)
