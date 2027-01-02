@@ -1082,6 +1082,7 @@ def test_the_viewpoint_over_the_lake_lies_level_with_its_road_and_clear_of_it(pa
         const G = kids.find(o => o.isGroup && o.position.x === lm.x && o.position.z === lm.z);
         const ground = kids.find(m => m.name === 'land').userData.ground;
         const say = (...words) => faults.push(words.join(' '));
+        const side = roadsNear(T, r.roads);
         // how far past the asphalt and its lay-by
         const past = (x, z) => {
           const s = T.D[firstPassAt(T, x, z)]; return routeGap(T, x, z) - halfAt(T, s) - laybyAt(T, s, -1);
@@ -1107,6 +1108,9 @@ def test_the_viewpoint_over_the_lake_lies_level_with_its_road_and_clear_of_it(pa
             });
           } else if (m.userData.stands) {
             const box = new THREE.Box3().setFromObject(m), w = box.max.x - box.min.x, d = box.max.z - box.min.z;
+            let crossed = false; const foot = ({ x, y, z }) => { crossed ||= y < m.position.y + .5 && side(x, z, 0); };
+            m.traverse(c => { if (c.isMesh) corners(c, foot); });
+            if (crossed) say(name, 'on a side road');
             for (let i = .1; i < 1; i += .2) for (let j = .1; j < 1; j += .2) {
               const x = box.min.x + w * i, z = box.min.z + d * j, deep = ground(x, z) - m.position.y;
               if (past(x, z) < .1) say(name, 'on the road by', -past(x, z));
