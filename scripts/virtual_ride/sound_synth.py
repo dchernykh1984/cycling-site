@@ -1,6 +1,7 @@
 """The virtual ride's sounds it makes itself (tmp/tasks.txt task 25): what is noise in nature -- wind, leaves, fizz,
-drips, a dragon's wings and fire, a volcano's rumble, a windmill's sails, ice cracking -- and
-a kids' map's chimes, made from seeded noise so that every build gives the same file. The site's own work (CC0).
+drips, a dragon's wings and fire, a volcano's rumble, a windmill's sails, ice cracking, a sea monster's splash, a land
+one's landing -- and a kids' map's chimes, made from seeded noise so that every build gives the same file. The site's
+own work (CC0).
 
 Each maker returns float32 samples at RATE, shaped (n, 2) for a bed heard all round, (n,) for a thing heard where it
 stands (the page pans it). scripts/virtual_ride/sounds.py writes them out with the recordings.
@@ -272,6 +273,59 @@ def rumble(seed: int, seconds: float = 40) -> np.ndarray:
         _add(out, int(at * RATE), boom)
         at += rng.uniform(6, 15)
     return _norm(out, 0.9)
+
+
+def _boom(t: np.ndarray, rng: np.random.Generator, high: float, low: float, decay: float) -> np.ndarray:
+    """A great weight coming down: a tone gliding from high to low Hz and dying away over decay seconds, rough with a
+    low noise; its first overtones with it, for a phone's speaker that has nothing under 200 Hz."""
+    phase = 2 * np.pi * np.cumsum(low + (high - low) * np.exp(-t / 0.18)) / RATE
+    tone = np.sin(phase) + 0.45 * np.sin(2 * phase) + 0.3 * np.sin(4 * phase)
+    rough = _band(rng.standard_normal(len(t)), 30, 260)
+    return (tone + 0.8 * rough / (np.std(rough) or 1)) * np.exp(-t / decay) * np.minimum(1, t / 0.012)
+
+
+def splash(seed: int, seconds: float = 5, boom: float = 1.0, swell: float = 0.0) -> np.ndarray:
+    """A body as large as a house falling into the sea, or, with a swell (seconds of water heaving before it breaks),
+    bursting out of it: the blow, the water thrown up and falling back, its drops raining for seconds after; mono."""
+    rng = _rng(seed)
+    n = int(seconds * RATE)
+    t = np.arange(n) / RATE - swell
+    after = np.maximum(t, 0)
+    turbulent = _envelope(rng, n, 0.09, 0.55, 1.0) * _envelope(rng, n, 0.4, 0.7, 1.0)
+    crown = np.where(
+        t < 0, np.exp(3.2 * t / (swell or 1)), np.exp(-after / 1.1) + 0.5 * np.exp(-(((t - 1.7) / 0.8) ** 2))
+    )
+    water = _band(_noise(rng, n, "pink"), 180, 5500) * crown * turbulent
+    heave = _band(_noise(rng, n, "brown"), 45, 320) * np.where(t < 0, crown, np.exp(-after / 0.9))
+    rain = _grains(rng, n, 1500 * np.exp(-(((t - 2.0) / 1.3) ** 2)) * (t > 0.3), (2, 9), 900, 8000)
+    out = water + 0.6 * heave + 0.16 * rain / (np.std(rain) or 1) * np.exp(-(((t - 2.0) / 1.6) ** 2))
+    at = int(swell * RATE)
+    out[at:] += boom * 1.4 * _boom(t[at:], rng, 85, 34, 0.55)
+    return _norm(out * np.minimum(1, (seconds - swell - t) / 0.8), 0.9)
+
+
+def thud(seed: int, seconds: float = 1.6, stones: float = 0.5) -> np.ndarray:
+    """A beast of many tons landing on dry ground: the blow and the earth's shake after it, stones and clods rattling
+    down for a while; mono."""
+    rng = _rng(seed)
+    n = int(seconds * RATE)
+    t = np.arange(n) / RATE
+    earth = _band(_noise(rng, n, "brown"), 40, 420) * np.exp(-t / 0.35) * np.minimum(1, t / 0.02)
+    fall = np.exp(-(((t - 0.35 * seconds) / (0.3 * seconds)) ** 2))
+    clods = _grains(rng, n, 130 * fall, (4, 26), 220, 2600)
+    out = _boom(t, rng, 78, 30, 0.42) + 0.9 * earth + 0.35 * stones * clods / (np.std(clods) or 1) * np.sqrt(fall)
+    return _norm(out * np.minimum(1, (seconds - t) / 0.3), 0.9)
+
+
+def blow(seed: int, seconds: float = 1.7) -> np.ndarray:
+    """A whale's breath as it comes up: a burst of air and water out of a hollow body, falling away; mono."""
+    rng = _rng(seed)
+    n = int(seconds * RATE)
+    t = np.arange(n) / RATE
+    air = _band(_noise(rng, n, "pink"), 350, 6000)
+    hollow = _band(_noise(rng, n), 190, 420, 4)
+    out = (air / np.std(air) + 0.7 * hollow / np.std(hollow)) * np.minimum(1, t / 0.07) * np.exp(-t / 0.4)
+    return _norm(out * np.minimum(1, (seconds - t) / 0.4), 0.9)
 
 
 def sail(seed: int, seconds: float = 0.9) -> np.ndarray:

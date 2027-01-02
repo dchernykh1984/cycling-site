@@ -158,6 +158,18 @@ test('a dragon\'s fire is heard once a breath and a geyser once a burst, near th
   assert.equal(shots.length, 3);
 });
 
+test('a dolphin is heard as it falls back into the sea and a whale as its spout rises, once each time, near the camera alone', () => {
+  const cam = { x: 0, y: 2, z: 0 }, spout = { visible: false }, shots = [];
+  const dolphin = { splash: 'splash', range: 160, ref: 10, animal: { g: { visible: true, position: { x: 30, y: -1, z: 0 } } } };
+  const whale = { blow: 'blow', range: 500, ref: 35, rate: .9, animal: { g: { visible: true, position: { x: 0, y: -1, z: 200 }, userData: { parts: { spout } } } } };
+  const frame = (y, up, awake = true) => { dolphin.animal.g.position.y = y; spout.visible = up; shotsDue([dolphin, whale], cam, awake, (s, name, p, how) => shots.push([name, how.ref, how.rate])); };
+  frame(-1, false); frame(1, false); frame(2, true); frame(-.5, true); frame(-1, true); // one leap, one breath
+  assert.deepEqual(shots, [['blow', 35, .9], ['splash', 10, 1]]);
+  frame(1, false, false); frame(-1, true, false); // the sound asleep
+  dolphin.animal.g.position.x = 300; frame(1, false); frame(-1, false); // too far
+  assert.equal(shots.length, 2);
+});
+
 test('a wing\'s whoosh is loudest mid-way down its stroke, where it is quickest, once a stroke, and so on its way up', () => {
   const run = lead => {
     const st = {}, beats = [], f = 1.2, fps = 60;

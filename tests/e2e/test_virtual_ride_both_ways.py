@@ -94,7 +94,7 @@ def test_a_kids_map_s_lands_lie_where_they_lay_with_their_signs_at_their_new_beg
     it, on their right."""
     _trainer_in_its_menu(page, live_server)
     maps = page.evaluate(_LANDS)
-    assert len(maps) == 5, maps
+    assert len(maps) == 6, maps
     for ring in maps:
         assert not ring["wrong"], ring
         lands, signs, points = ring["lands"], ring["signs"], ring["points"]

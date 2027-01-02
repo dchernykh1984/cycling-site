@@ -213,11 +213,12 @@ export function treesNear(cells, x, z) {
   return n * Math.PI * TREES_NEAR_M * TREES_NEAR_M / ((2 * r + 1) * TREES_CELL_M) ** 2;
 }
 
-// A dragon's fire as it breathes it, a geyser's burst as it rises: each once as it starts, where it is, within its
-// range of the camera -- a fire's its own, fireHow --, and none while the sound sleeps (awake false); shoot(source,
-// sound, place, { ref: metres within which it is at its gain, range, rate, d: how far it is }) plays it, as handed --
-// a ref put together by the caller went untested (review) --, softer toward its range's edge as a call is. A breath
-// begun out of range is not heard as the rider comes near: its start was
+// A dragon's fire as it breathes it, a geyser's burst as it rises, a whale's breath as its spout does, a dolphin's splash as
+// it falls back into the sea: each once as it starts, where it is, within its range of the camera -- a fire's its own,
+// fireHow --, and none while the sound sleeps (awake false); shoot(source, sound, place, { ref: metres within which it is
+// at its gain, range, rate, d: how far it is }) plays it, as handed -- a ref put together by the caller went untested
+// (review) --, softer toward its range's edge as a call is. A breath begun out of range is not heard as the rider comes
+// near: its start was
 export function shotsDue(sources, cam, awake, shoot) {
   const away = p => Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z);
   sources.forEach(s => {
@@ -235,6 +236,10 @@ export function shotsDue(sources, cam, awake, shoot) {
         if (d < s.range) shoot(s, s.burst, p, { ref: s.ref, range: s.range, rate: s.rate || 1, d });
       }
       s.bursting = up;
+    } else if (s.splash || s.blow) {
+      const { position: p, visible, userData } = s.animal.g, on = s.blow ? userData.parts.spout.visible : p.y < 0, d = away(p);
+      if (on && s.was === false && visible && awake && d < s.range) shoot(s, s.blow || s.splash, p, { ref: s.ref, range: s.range, rate: s.rate || 1, d });
+      s.was = on;
     }
   });
 }

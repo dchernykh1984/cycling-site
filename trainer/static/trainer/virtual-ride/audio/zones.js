@@ -12,9 +12,12 @@
    zones: what a stretch of a route hears -- "day" and "night" its beds, [[sound, gain], ...], looped, faded into the
      next zone's; "spots" its calls now and then, left or right, by day and by night, "every" [s, s] between them.
      A zone's night is the desktop app's alone (the web has no sky clock): where its night's beds cannot be had, the
-     day's sound round the clock.
+     day's sound round the clock -- and where it names none, under the sea and in a rock. "blend": metres it fades into
+     its neighbours over, either side, where not as a meadow does into the next: a tunnel's mouth is passed at once.
    biomes: a kids' map's biome's zone, by its name in English as its point's id is (knights-meadow): a route is added
      with its sounds -- a biome without a zone fails tests/test_virtual_ride_sounds.py.
+   through: the zones of what a kids' road runs through, laid over its biome's from mouth to mouth by the route's own
+     "through" (js/maps.js): its tunnels in the "rock", its tunnel of "glass" under the sea, the "tube" of it over the rift.
    land: a real map's zone by its scenery -- a city's a town's, its streets' traffic (the maintainer, 2026-12-21: a city
      route as a park heard jungle birds) --; "built" the zone that rises as the road's buildings do, a town's.
    routes: a route heard at a scale of its own (the maintainer, 2026-12-19: on Thumbelina's the rider is a thumb tall):
@@ -25,16 +28,21 @@
      "built" beside them --, "back" where its road is ridden out and back: the zones of the way there, heard on the way back from the last to
      the first (issue 741, 2026-12-25).
    animals: what a kids' map's animal says where it is (the desktop app's; on the site those alone whose every call
-     is the page's file, the cats), by its kind; one missing is silent, as a
+     is the page's file, the cats, the gulls, the whales), by its kind; one missing is silent, as a
      butterfly is: "loop" a sound all the while, "calls" now and then, "every" [s, s], "range" metres it is heard
      within, "ref" metres within which it is at its gain; "flap" a wing's downstroke as its wings drawn start down,
      "up" its upstroke's share of it as they start up (none without); a dragon's "fire" as it breathes it, heard
      at its gain within "fireRef" times the dragon's ref, heard within "fireRange" times its range, softer toward that
-     edge, and lowered by its size half as much (desktop/page/sounds.js fireHow).
+     edge, and lowered by its size half as much (desktop/page/sounds.js fireHow); a dolphin's "splash" as it falls back
+     into the water, a whale's "blow" as its spout rises.
      An animal larger than its kind's middle size is heard further and lower, as the square root of how many times
      larger it is (audio/sound.js soundBySize): the volcano's giant dragons from the road.
    things: the same for what stands on a map and sounds: a river, a pond, a geyser and its "burst", a windmill -- its
      "sail" as each sail drawn sweeps past the bottom, its "creak" once a turn --, a lava pool, a fumarole, a volcano; "leaves" the trees' rustle, as loud as the wind and the trees round the camera.
+   monsters: what a kids' route's monster is heard to do as it does it (audio/sound.js soundMoments), on the web too, each
+     [sound, gain, how many times as fast]: "out" and "in" as it breaks the water or the ground, its "cry" on its way
+     over the road, "lands" and a "step" as the land one's weight comes down -- within "range" metres, at its gain
+     within "ref" --; "deep" what it says out of sight: the land one tunnelling, the sea one to a rider under the water.
    tyres: the rider's own, by the bike chosen (the desktop app's, desktop/page/sounds.js; the maintainer, 2026-12-21):
      each bike's "rustle" and, a knobby tyre's, its knobs' "buzz" -- loops "period" seconds long with "margin" of them
      again on either side, made at "at" km/h --, played as much faster or slower as the speed is to "at" (the road's
@@ -118,6 +126,23 @@ const SOUND_TABLE = {
     "magpie": {"file": "magpie.mp3", "gain": 0.5},
     "eurasian-blackbird": {"file": "eurasian-blackbird.mp3", "gain": 0.8},
     "church-bell": {"file": "church-bell.mp3", "gain": 0.45},
+    "undersea": {"file": "undersea.mp3", "gain": 1},
+    "whale": {"file": "whale.mp3", "gain": 1},
+    "whale-moan": {"file": "whale-moan.mp3", "gain": 1},
+    "bubbles": {"file": "bubbles.mp3", "gain": 1},
+    "dolphin": {"file": "dolphin.mp3", "gain": 1},
+    "goat": {"file": "goat.mp3", "gain": 1},
+    "bat": {"file": "bat.mp3", "gain": 1},
+    "foghorn": {"file": "foghorn.mp3", "gain": 1},
+    "sea-rise": {"file": "sea-rise.mp3", "gain": 1, "peak": 0.9},
+    "sea-fall": {"file": "sea-fall.mp3", "gain": 1},
+    "sea-cry": {"file": "sea-cry.mp3", "gain": 1},
+    "land-burst": {"file": "land-burst.mp3", "gain": 1},
+    "land-roar": {"file": "land-roar.mp3", "gain": 1},
+    "land-thud": {"file": "land-thud.mp3", "gain": 1},
+    "land-dig": {"file": "land-dig.mp3", "gain": 1},
+    "splash": {"file": "splash.mp3", "gain": 1},
+    "blow": {"file": "blow.mp3", "gain": 1},
     "crickets": {"file": "crickets.mp3", "gain": 1, "pack": true},
     "frogs": {"file": "frogs.mp3", "gain": 1, "pack": true},
     "pond-night": {"file": "pond-night.mp3", "gain": 1, "pack": true},
@@ -258,7 +283,14 @@ const SOUND_TABLE = {
     "leafy-gorge": {"day": [["creek", 0.55], ["leaves", 0.5], ["wind", 0.2]], "night": [["creek", 0.5], ["leaves", 0.35], ["crickets", 0.25]], "spots": {"every": [14, 36], "day": ["magpie", "great-tit", "crow"], "night": ["owl"]}},
     "spruce-river": {"day": [["creek", 0.85], ["wind", 0.3]], "night": [["creek", 0.8], ["wind", 0.3]], "spots": {"every": [14, 36], "day": ["nutcracker", "great-tit", "raven"], "night": ["owl"]}},
     "spruces": {"day": [["wind", 0.6], ["creek", 0.25], ["leaves", 0.2]], "night": [["wind", 0.55], ["creek", 0.25]], "spots": {"every": [14, 36], "day": ["nutcracker", "great-tit", "raven"], "night": ["owl"]}},
-    "snow-height": {"day": [["wind-cold", 0.8], ["wind", 0.35]], "night": [["wind-cold", 0.8], ["wind", 0.35]], "spots": {"every": [20, 48], "day": ["raven", "pebbles"], "night": ["pebbles"]}}
+    "snow-height": {"day": [["wind-cold", 0.8], ["wind", 0.35]], "night": [["wind-cold", 0.8], ["wind", 0.35]], "spots": {"every": [20, 48], "day": ["raven", "pebbles"], "night": ["pebbles"]}},
+    "sunny-beach": {"day": [["waves", 1], ["wind", 0.25]], "night": [["waves", 0.9], ["crickets", 0.3]]},
+    "sea-bridge": {"day": [["wind", 0.6], ["waves", 0.35]], "night": [["wind", 0.5], ["waves", 0.35]], "spots": {"every": [25, 60], "day": ["foghorn"], "night": ["foghorn"]}},
+    "waste": {"day": [["wind-sand", 0.9], ["rumble", 0.25]], "night": [["wind-sand", 0.6], ["rumble", 0.25], ["crickets", 0.2]], "spots": {"every": [9, 24], "day": ["pebbles"], "night": ["pebbles", "coyote"]}},
+    "sea-rocks": {"day": [["waves", 0.5], ["shingle", 0.45], ["wind", 0.3]], "night": [["waves", 0.5], ["shingle", 0.4], ["wind", 0.3]], "spots": {"every": [14, 36], "day": ["foghorn", "pebbles"], "night": ["foghorn", "pebbles"]}},
+    "rock-tunnel": {"blend": 20, "day": [["drips", 1], ["waves", 0.12]], "spots": {"every": [9, 24], "day": ["pebbles"]}},
+    "undersea": {"blend": 25, "day": [["undersea", 1]], "spots": {"every": [5, 14], "day": ["bubbles"]}},
+    "rift": {"day": [["undersea", 0.8], ["rumble", 0.45]], "spots": {"every": [7, 18], "day": ["bubbles"]}}
   },
   "biomes": {
     "knights-meadow": "meadow", "dark-forest": "forest-dark", "stony-valley": "stony", "fire-fields": "fire", "dragon-s-lair": "lair",
@@ -267,8 +299,10 @@ const SOUND_TABLE = {
     "savanna": "savanna", "jungle": "jungle", "desert": "desert", "tulip-fields": "fields", "lavender-fields": "lavender", "land-of-ice": "ice",
     "taiga": "taiga", "bamboo-forest": "bamboo", "tropical-island": "beach", "australia": "australia", "prairie": "prairie", "home-steppe": "steppe",
     "lollipop-forest": "candy", "candy-tree-grove": "candy", "chocolate-river": "candy", "cotton-candy-valley": "cloud", "marshmallow-hills": "candy",
-    "valley-of-tea-geysers": "geysers", "gingerbread-village": "gingerbread", "sweet-drinks": "fizz", "ice-cream-mountains": "icecream"
+    "valley-of-tea-geysers": "geysers", "gingerbread-village": "gingerbread", "sweet-drinks": "fizz", "ice-cream-mountains": "icecream",
+    "sunny-beach": "sunny-beach", "bridge-over-the-abyss": "sea-bridge", "land-eater-s-waste": "waste", "rocky-shore": "sea-rocks", "undersea-tunnel": "sunny-beach"
   },
+  "through": {"rock": "rock-tunnel", "glass": "undersea", "tube": "rift"},
   "land": {"city": "town", "gorge": "mountain", "steppe": "steppe", "racetrack": "steppe", "built": "town"},
   "routes": {
     "kosmostantsiya": {"back": true, "zones": [
@@ -331,7 +365,23 @@ const SOUND_TABLE = {
     "parrot": {"calls": ["parrot"], "every": [6, 18], "range": 90, "ref": 6, "gain": 0.9},
     "eagle": {"calls": ["eagle"], "every": [15, 40], "range": 260, "ref": 25, "gain": 0.9},
     "hedgehog": {"calls": ["snuffle"], "every": [8, 20], "range": 14, "ref": 1, "gain": 0.8},
-    "mouse": {"calls": ["squeak"], "every": [6, 16], "range": 14, "ref": 1, "gain": 0.8}
+    "mouse": {"calls": ["squeak"], "every": [6, 16], "range": 14, "ref": 1, "gain": 0.8},
+    "gull": {"calls": ["gull"], "every": [14, 40], "range": 120, "ref": 8, "gain": 0.8},
+    "raven": {"calls": ["raven"], "every": [14, 40], "range": 180, "ref": 12, "gain": 0.8},
+    "bat": {"calls": ["bat"], "every": [8, 22], "range": 45, "ref": 4, "gain": 0.7},
+    "goat": {"calls": ["goat"], "every": [10, 30], "range": 130, "ref": 10, "gain": 0.9},
+    "dolphin": {"calls": ["dolphin"], "every": [14, 40], "splash": "splash", "range": 260, "ref": 20, "gain": 0.9},
+    "whale": {"calls": ["whale-moan"], "every": [20, 50], "blow": "blow", "range": 500, "ref": 35, "gain": 0.9},
+    "deepwhale": {"calls": ["whale", "whale-moan"], "every": [8, 20], "range": 260, "ref": 20, "gain": 0.9},
+    "buoy": {"calls": ["church-bell"], "every": [14, 40], "range": 240, "ref": 20, "gain": 0.6, "rate": 1.9},
+    "dustdevil": {"loop": "wind-sand", "range": 70, "ref": 6, "gain": 0.9},
+    "waterfall": {"loop": "river", "range": 110, "ref": 8, "gain": 1}
+  },
+  "monsters": {
+    "sea": {"range": 1400, "ref": 45, "in": ["sea-fall", 1, 1], "out": ["sea-rise", 1, 1], "cry": ["sea-cry", 1, 1],
+      "deep": {"calls": ["whale-moan"], "every": [8, 18], "range": 500, "ref": 45, "gain": 1, "rate": 0.6}},
+    "land": {"range": 1200, "ref": 40, "in": ["land-burst", 0.6, 0.85], "out": ["land-burst", 1, 1], "cry": ["land-roar", 1, 1], "lands": ["land-thud", 1, 1], "step": ["land-thud", 0.35, 1.2],
+      "deep": {"loop": "land-dig", "range": 500, "ref": 40, "gain": 0.9}}
   },
   "things": {
     "river": {"loop": "river", "range": 90, "ref": 6, "gain": 1},
@@ -343,6 +393,7 @@ const SOUND_TABLE = {
     "lavapool": {"loop": "lava", "range": 40, "ref": 3, "gain": 0.9},
     "fumarole": {"loop": "fumarole", "range": 50, "ref": 4, "gain": 0.9},
     "volcano": {"loop": "volcano", "range": 2600, "ref": 300, "gain": 1},
+    "deepvent": {"calls": ["bubbles"], "every": [4, 11], "range": 60, "ref": 5, "gain": 0.7},
     "leaves": {"bed": "leaves", "gain": 0.8}
   },
   "tyres": {"gain": 3.5, "at": 30, "louder": 1.2, "top": 60, "slow": 1, "ear": 5000, "period": 8, "margin": 1, "bikes": {

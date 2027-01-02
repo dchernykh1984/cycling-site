@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import * as THREE from '../../trainer/static/trainer/vendor/three/0.187.0/three.module.min.js';
@@ -241,7 +242,8 @@ test('the lamps glow by the night on auto, fully when on at noon too, and not at
 });
 
 test('each kids\' route has a lantern of its own, another a globe; every lantern has a body, a light and the place of it', () => {
-  const looks = Object.values(LANTERNS);
+  const looks = Object.values(LANTERNS), map = readFileSync(new URL('../../trainer/static/trainer/virtual-ride/maps/fairyland/map.js', import.meta.url), 'utf8');
+  assert.deepEqual(Object.keys(LANTERNS).sort(), JSON.parse(map.slice(map.indexOf('addMap(') + 7, map.lastIndexOf(')'))).routes.map(r => r.id).sort());
   assert.equal(new Set(looks).size, looks.length);
   assert.equal(lanternOf('candy-kingdom'), 'candy');
   assert.equal(lanternOf('a-kids-route-to-come'), 'globe');

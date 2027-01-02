@@ -33,9 +33,22 @@ OBJECTS = trainer_page.PAGE.parent / "virtual-ride" / "objects"
 # The kids' map's plants and animals (js/fairy.js), the ways its animals move and what one does as the rider comes
 FAIRY = trainer_page.PAGE.parent / "virtual-ride" / "fairy"
 MOVES = {"stand", "sleep", "walk", "hop", "circle", "swim", "fly", "flutter"}
+MOVES |= {
+    "rest",
+    "sway",
+    "bob",
+    "sail",
+    "leap",
+    "breach",
+    "roll",
+    "whirl",
+    "cruise",
+    "drift",
+}  # the sea's and its shores'
 REACTIONS = {"look", "wave", "flee", "takeoff", "cross"}
 # The empty steppe its routes lie in (scripts/virtual_ride/fairyland.py): no road, track or place on OpenStreetMap
 EMPTY_STEPPE = ((45.55, 45.80), (71.28, 71.85))
+ALAKOL_BAY = ((46.20, 46.30), (81.35, 81.42))  # the Sea of Monsters', laid by a script of its own
 COLOUR = r"^#[0-9a-f]{6}$"
 SQUARE = {"tarmac", "lawn", "slabs"}  # what a square or a car park is laid of, the rest a racetrack's
 EITHER = {"gravel"}  # a racetrack's, and a car park's where it has no asphalt
@@ -233,7 +246,7 @@ class MapsTests(SimpleTestCase):
                 self.assertIs(route["apart"], True, key)
                 parts = trainer_page.surroundings(path / f"{key}.js")
                 if "light" in route:  # a phone draws it without trouble: js/race.js heavyRoute says nothing of it
-                    self.assertLess(len(parts["buildings"]) + len(parts["roads"]), 400, key)
+                    self.assertLess(len(parts.get("buildings", [])) + len(parts.get("roads", [])), 400, key)
                 self.assertTrue(parts, key)
                 self.assertFalse(set(parts) & set(route), key)
 
@@ -759,12 +772,15 @@ class MapsTests(SimpleTestCase):
             for route in data["routes"]:
                 if "relief" not in route:
                     continue
-                self.assertIn("relief", data, route["id"])  # what the far land beyond it goes on as
                 grids = [route["relief"], *route["relief"].get("detail", [])]
+                # what the far land beyond it goes on as: its map's, or a made-up route's own, out to the haze
+                if "relief" not in data:
+                    self.assertIn("biomes", route, route["id"])
+                    self.assertGreater(_least_reach_km(route), 9, route["id"])
                 for finer, grid in enumerate(grids):
                     (north, dlat, rows), (west, dlon, cols) = grid["lat"], grid["lon"]
-                    outer = grids[0] if finer else data["relief"]
-                    self.assertTrue(dlat < 0 < dlon and dlon < outer["lon"][1], route["id"])
+                    outer = grids[0] if finer else data.get("relief", grid)
+                    self.assertTrue(dlat < 0 < dlon and (outer is grid or dlon < outer["lon"][1]), route["id"])
                     self.assertLessEqual(north, outer["lat"][0], route["id"])
                     self.assertGreaterEqual(west, outer["lon"][0], route["id"])
                     heights = grid.get("h") or []
@@ -1644,18 +1660,68 @@ def _added(what: str) -> set[str]:
     return {kind for path in FAIRY.glob("*.js") for kind in pattern.findall(path.read_text(encoding="utf-8"))}
 
 
+def _winged() -> set[str]:
+    """The kids' animals drawn with wings to beat."""
+    pattern = re.compile(r"^addAnimal\('(\w+)'(.*?)(?=^add|\Z)", re.MULTILINE | re.DOTALL)
+    files = (path.read_text(encoding="utf-8") for path in FAIRY.glob("*.js"))
+    return {kind for text in files for kind, build in pattern.findall(text) if "'wing" in build}
+
+
 def _kids() -> list[dict]:
     return [route for route in _routes() if "biomes" in route]
 
 
-def _generator():
-    """scripts/virtual_ride/fairyland.py, the kids' map's generator, as a module."""
-    path = trainer_page.PAGE.parents[3] / "scripts" / "virtual_ride" / "fairyland.py"
-    spec = importlib.util.spec_from_file_location("fairyland", path)
+def _hilly() -> list[dict]:
+    """The kids' routes laid by fairyland.py among its hills; the Sea of Monsters lies on a relief of its own."""
+    return [route for route in _kids() if "hills" in route]
+
+
+def _generator(name: str = "fairyland"):
+    """A generator of the kids' map as a module: scripts/virtual_ride/fairyland.py, or sea_of_monsters.py."""
+    path = trainer_page.PAGE.parents[3] / "scripts" / "virtual_ride" / f"{name}.py"
+    spec = importlib.util.spec_from_file_location(name, path)
     assert spec is not None and spec.loader is not None
     tool = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(tool)
     return tool
+
+
+def _length_km(route: dict) -> float:
+    pts = route["pts"]
+    return sum(_km({"lat": a[0], "lon": a[1]}, b) for a, b in itertools.pairwise([*pts, pts[0]]))
+
+
+def _least_reach_km(route: dict) -> float:
+    """How far past its road a route's own relief goes, at least, north, south, east and west of it."""
+    (north, dlat, rows), (west, dlon, cols) = route["relief"]["lat"], route["relief"]["lon"]
+    lats, lons = [p[0] for p in route["pts"]], [p[1] for p in route["pts"]]
+    km = 111.195 * math.cos(math.radians(lats[0]))
+    south, east = north + dlat * (rows - 1), west + dlon * (cols - 1)
+    return min(
+        (north - max(lats)) * 111.195, (min(lats) - south) * 111.195, (min(lons) - west) * km, (east - max(lons)) * km
+    )
+
+
+def _relief_at(grids: list[dict]):
+    """The height at a place, by the finest of a relief's details that has all four corners round it (js/maps.js)."""
+    laid = []
+    for grid in grids:
+        rows: dict[tuple[int, int], float] = {}
+        for row, column, first, *steps in grid["spans"]:
+            rows |= {(row, column + k): h for k, h in enumerate(itertools.accumulate(steps, initial=first))}
+        laid.append((grid["lat"], grid["lon"], rows))
+
+    def height(lat: float, lon: float) -> float:
+        for (north, dlat, _), (west, dlon, _), rows in laid:
+            y, x = (lat - north) / dlat, (lon - west) / dlon
+            i, j, u, v = int(y), int(x), x % 1, y % 1
+            four = [rows.get((i + a, j + b)) for a in (0, 1) for b in (0, 1)]
+            if None not in four:
+                a, b, c, d = four
+                return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v
+        raise AssertionError((lat, lon))
+
+    return height
 
 
 def _hills_of(route: dict, tool) -> tuple[list, list, list]:
@@ -1701,8 +1767,9 @@ def _reach(route: dict) -> list[float]:
 
 
 class KidsMapTests(SimpleTestCase):
-    """The kids' map (the maintainer, 2026-12-06): five imaginary loops of 10 to 15 km in the empty steppe, their
-    biomes stretches of them with their own ground, plants and animals, drawn anew each day -- and no other map's."""
+    """The kids' map (the maintainer, 2026-12-06): five imaginary loops of 10 to 15 km in the empty steppe, and a sixth
+    round a bay of Alakol (#814), their biomes stretches of them with their own ground, plants and animals, drawn anew
+    each day -- and no other map's."""
 
     def test_only_the_kids_map_grows_and_lives_anew_each_ride(self):
         # "no randomness in the maps there are: leave them as they are"
@@ -1710,7 +1777,7 @@ class KidsMapTests(SimpleTestCase):
             for route in data["routes"]:
                 if folder != "fairyland":
                     self.assertFalse({"biomes", "fun", "look"} & set(route), route["id"])
-        self.assertEqual(len(_kids()), 5)
+        self.assertEqual(len(_kids()), 6)
 
     def test_the_page_loads_every_file_of_the_kids_map_after_its_registry(self):
         files = trainer_page.local_files()
@@ -1719,9 +1786,9 @@ class KidsMapTests(SimpleTestCase):
         registry = files.index(trainer_page.PAGE.parent / "virtual-ride/js/fairy.js")
         self.assertTrue(all(files.index(path) > registry for path in listed))
 
-    def test_a_kids_route_is_a_loop_of_10_to_15_km_in_the_empty_steppe(self):
-        (south, north), (west, east) = EMPTY_STEPPE
+    def test_a_kids_route_is_a_loop_of_10_to_15_km_in_the_empty_steppe_or_by_an_empty_shore(self):
         for route in _kids():
+            (south, north), (west, east) = ALAKOL_BAY if route["id"] == "sea-of-monsters" else EMPTY_STEPPE
             pts = route["pts"]
             length = sum(_km({"lat": a[0], "lon": a[1]}, b) for a, b in itertools.pairwise([*pts, pts[0]]))
             self.assertTrue(10 <= length <= 15, (route["id"], length))
@@ -1742,7 +1809,7 @@ class KidsMapTests(SimpleTestCase):
         # the World's lands were level by their road, review, 2026-12-06); no hill tops the road -- its top 0.6 of its
         # radii off it at least
         tool = _generator()
-        for route in _kids():
+        for route in _hilly():
             road, hills, biome = _hills_of(route, tool)
             for j, share in enumerate(tool.SHAPES[route["id"]]["relief"]):
                 if share:
@@ -1760,7 +1827,7 @@ class KidsMapTests(SimpleTestCase):
         # a savanna, the steppe of home, a river (relief 0 in the generator): the hills come to under 1 m up to FLAT_M
         # to each side of its road
         tool = _generator()
-        for route in _kids():
+        for route in _hilly():
             road, hills, biome = _hills_of(route, tool)
             flat = [j for j, share in enumerate(tool.SHAPES[route["id"]]["relief"]) if share == 0]
             for i, p in enumerate(road):
@@ -1776,7 +1843,7 @@ class KidsMapTests(SimpleTestCase):
         # its puddle lies on level ground (the maintainer's daughter's bridge, 2026-12-06): the hills come to under 1 m
         # on the road 60 m before it, at it and 60 m after
         tool = _generator()
-        for route in _kids():
+        for route in _hilly():
             o = route["origin"]
             k = math.cos(math.radians(o["lat"]))
             road = [((lon - o["lon"]) * k, lat - o["lat"]) for lat, lon, *_ in route["pts"]]
@@ -1828,8 +1895,34 @@ class KidsMapTests(SimpleTestCase):
                     if animal.get("react") == "cross":  # it crosses from where it stands, to stand on the other side
                         self.assertEqual(animal["move"], ["stand"], route["id"])
                     self.assertIn(animal.get("in", "pond"), {"pond", "volcano"}, route["id"])
+                    self.assertEqual(animal.get("over", "road"), "road", route["id"])  # a flock crosses it, or not
+                    low, high = animal.get("h", (1, 2))  # how high one flies or swims: the least, the most
+                    self.assertLess(low, high, (route["id"], animal["k"]))
                 for plate in biome.get("plates", []):
                     self.assertEqual(set(plate["text"]), {"ru", "kk", "en"}, route["id"])
+
+    def test_what_flies_on_a_kids_route_has_wings(self):
+        # a pelican rose into the sky on its legs as the rider came near, lifted as if by a hand (#814)
+        animals = [a for route in _kids() for biome in route["biomes"] for a in biome.get("animals", [])]
+        flies = {a["k"] for a in animals if a.get("react") == "takeoff" or "fly" in a["move"]}
+        self.assertTrue(flies)
+        self.assertLessEqual(flies, _winged())
+
+    def test_a_kids_route_s_own_things_are_what_the_page_draws_and_its_monsters_keep_to_their_lands(self):
+        """js/maps.js "things", "monsters": a lighthouse or a wrecked tower where it stands; a monster over its own
+        biome's road, never over the mouth of a tunnel or beyond the water's edge (#814)."""
+        drawn = _added("Plant") | _added("Animal")
+        (route,) = [route for route in _kids() if "monsters" in route]
+        for kind, lat, lng, size, *_ in route["things"]:
+            self.assertIn(kind, drawn)
+            self.assertTrue(size > 0 and _km(route["origin"], (lat, lng)) < 4, (kind, lat, lng))
+        starts = [(biome["m"], biome["name"]["en"]) for biome in route["biomes"]]
+        homes = {"sea": "Bridge over the Abyss", "land": "Land Eater's Waste"}
+        self.assertEqual({monster["k"] for monster in route["monsters"]}, set(homes))
+        for monster in route["monsters"]:
+            over = {[name for m, name in starts if m <= at][-1] for at in (monster["from"], monster["to"])}
+            self.assertEqual(over, {homes[monster["k"]]})
+            self.assertGreater(monster["to"], monster["from"] + 300)
 
     def test_a_biome_s_eggs_say_how_many_lie_where_and_what_hatches_from_them(self):
         # Dragon Volcano's lair (the maintainer, 2026-12-07): how many lie at a time, how far past the road's edge, and
@@ -1861,6 +1954,33 @@ class KidsMapTests(SimpleTestCase):
             with mock.patch.object(tool, "MAP", copy), contextlib.redirect_stdout(io.StringIO()):
                 tool.main()
             self.assertEqual(copy.read_bytes(), kept.read_bytes())
+
+    def test_the_sea_of_monsters_script_lays_its_route_and_its_land_as_they_are_byte_for_byte(self):
+        tool, kept = _generator("sea_of_monsters"), trainer_page.MAPS / "fairyland"
+        with tempfile.TemporaryDirectory() as tmp:
+            copy = Path(tmp) / "map.js"
+            shutil.copy(kept / "map.js", copy)
+            with mock.patch.object(tool.kids, "MAP", copy), contextlib.redirect_stdout(io.StringIO()):
+                tool.main()
+            for name in ("map.js", "sea-of-monsters.js"):
+                self.assertEqual((Path(tmp) / name).read_bytes(), (kept / name).read_bytes(), name)
+
+    def test_the_sea_of_monsters_road_lies_on_its_land_and_hangs_only_where_it_is_told_to(self):
+        """js/maps.js "hung": over the strait by a bridge and over the rift in a tube; anywhere else the land comes to
+        the road, or it would run on a bank or in a cutting metres high."""
+        (route,) = [route for route in _kids() if "hung" in route]
+        step, heights = _length_km(route) * 1000 / len(route["pts"]), _relief_at(route["relief"]["detail"])
+        over = {True: [], False: []}
+        for i, (lat, lon, height) in enumerate(route["pts"]):
+            hung = any(a + 15 < i * step < b - 15 for a, b in route["hung"])
+            if hung or not any(a - 15 < i * step < b + 15 for a, b in route["hung"]):
+                over[hung].append((height - heights(lat, lon), i))
+        self.assertLess(max(abs(h) for h, _ in over[False]), 4.5, max(over[False]))  # a hairpin between its 12.5 m
+        self.assertGreater(min(over[True])[0], 0, min(over[True]))
+        self.assertGreater(max(over[True])[0], 150)  # the rift
+        for e in route["through"]:
+            self.assertTrue(0 <= e["from"] < e["to"] <= step * len(route["pts"]), e)
+            self.assertIn(e["k"], {"bridge", "rock", "glass"})
 
     def test_every_biome_has_a_sign_named_after_it_that_a_ride_may_start_at(self):
         sights = trainer_page.maps()["fairyland"]["landmarks"]

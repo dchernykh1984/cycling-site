@@ -8,10 +8,11 @@
    zone's over SOUND_BLEND_M either side of where it begins, the one falling as the other rises, and its calls now and
    then, left or right. The desktop app adds its own (desktop/page/sounds.js): a zone's night beds by the sky's clock,
    and what each thing on the map says where it stands -- a river, a geyser, a dragon -- from its sounds pack; an animal
-   whose voice the page carries, Kitty Town's cats, is heard where it walks on the site too (soundAnimals).
+   whose voice the page carries -- Kitty Town's cats, the Sea of Monsters' gulls and whales -- is heard where it is on
+   the site too (soundAnimals), and so are that sea's monsters (soundMonster).
    Web Audio plays it on its own thread: a few beds and calls at a time, the loudest of the things. A browser lets a page
    sound only once it is touched, so the page's sound is made on a touch with the volume above 0. */
-const SOUND_BLEND_M = 150; // a zone fades into the next over this either side of where it begins
+const SOUND_BLEND_M = 150; // a zone fades into the next over this either side of where it begins, or over its own "blend"
 const SOUND_LOOP_S = 3; // a bed's round overlaps the next by this, the one fading out as the other fades in
 const SOUND_FIRST_S = .4; // a bed's first round fades in over this, whenever its file comes
 const SOUND_FADE_S = .8; // the world's sounds rise as a ride starts and fall as it ends
@@ -43,8 +44,9 @@ const Sound = {
   scale: 1, // the route's scale (audio/zones.js routes)
   // the desktop app's: how much of the night it is (0 day, 1 night), its pack's file's address, and beds of its own with
   // their gains (the trees' rustle, by the wind and the trees round the camera); sources: the things that sound, on the
-  // web its cats alone (soundAnimals)
+  // web its animals alone, those whose voice the page carries (soundAnimals)
   night: () => 0, pack: null, sources: [], layers: new Map(),
+  monsters: [], // a kids' route's, heard on the web too (soundMonster)
   // the app's own sounds that follow the ride, step by step -- a hidden page's ticks too --, told whether a ride is heard
   // (its tyres); none on the web
   steps: []
@@ -116,22 +118,33 @@ function soundZonesAt(w, s) {
 // What of each zone a place on a loop hears, its zones [[metres where one begins, zone], ...], the first from 0, each to
 // the next: as much of each as of the road SOUND_BLEND_M either side of the place lies in it -- half and half where two
 // meet, the one falling as the other rises, and a stretch shorter than that never heard whole: a spring passed in
-// 100 m comes and goes
+// 100 m comes and goes. Where either of the two has a "blend" of its own, over the shorter: a tunnel's mouth is no border
+// of two meadows, and a border of two beside it is faded no further than up to that mouth
 function soundStretches(zones, L) {
-  const W = SOUND_BLEND_M, spans = [];
-  for (const lap of [-L, 0, L]) zones.forEach(([from, zone], k) => spans.push([from + lap, (k + 1 < zones.length ? zones[k + 1][0] : L) + lap, zone]));
+  const blend = zone => (SOUND_TABLE.zones[zone] || {}).blend || SOUND_BLEND_M, spans = [];
+  for (const lap of [-L, 0, L]) zones.forEach(([from, zone], k) => spans.push([from + lap, zone, Math.min(blend(zone), blend(zones[(k || zones.length) - 1][1]))]));
+  const fades = spans.map(([from, , wide], i) => [spans[i - 1], spans[i + 1]].reduce((W, by) => (by && by[2] < wide ? Math.min(W, Math.abs(by[0] - from)) : W), wide));
   return s => {
     const at = ((s % L) + L) % L, out = new Map();
-    spans.forEach(([from, to, zone]) => {
-      const heard = Math.min(to, at + W) - Math.max(from, at - W);
-      if (heard > 0) out.set(zone, (out.get(zone) || 0) + heard / (2 * W));
+    let past = 1; // how much of what is heard lies past where a zone begins: past the next one's beginning never more
+    spans.forEach(([, zone], i) => {
+      const [from] = spans[i + 1] || [Infinity], W = fades[i + 1] || 1, on = Math.min(past, Math.max(0, (at + W - from) / (2 * W)));
+      if (past > on) out.set(zone, (out.get(zone) || 0) + past - on);
+      past = on;
     });
     return [...out];
   };
 }
-// a kids' route: its biomes' zones
-function soundBiomeZones(T) {
-  return soundStretches(T.route.biomes.map(b => [b.m, SOUND_TABLE.biomes[soundSlug(b.name && b.name.en)] || SOUND_TABLE.land.steppe]), T.L);
+// a kids' route: its biomes' zones, and those of the tunnels its road goes through ("through", js/maps.js), from mouth to mouth
+function soundBiomeZones({ L, route }) {
+  const { biomes, land, through } = SOUND_TABLE;
+  let zones = route.biomes.map(b => [b.m, biomes[soundSlug(b.name && b.name.en)] || land.steppe]);
+  const lay = (zone, [from, to]) => {
+    const [, after] = zones.filter(([m]) => m <= to).pop();
+    zones = [...zones.filter(([m]) => m < from), [from, zone], [to, after], ...zones.filter(([m]) => m > to)];
+  };
+  (route.through || []).forEach(({ k, from, to, tube }) => { if (through[k]) lay(through[k], [from, to]); if (tube) lay(through.tube, tube); });
+  return soundStretches(zones, L);
 }
 // a real route's own zones by its table (audio/zones.js routes "zones"); ridden out and back ("back"), the way back's are
 // the way out's from the last to the first
@@ -270,7 +283,7 @@ function soundCall(name, share) {
   });
 }
 
-// ---- things, each where it stands, the loudest there heard: the desktop app's, and the web's cats ----
+// ---- things, each where it stands, the loudest there heard: the desktop app's, and the web's animals ----
 // A thing (Sound.sources): { at() -> { x, y, z } or null, range: metres it is heard within, ref: metres it is at its
 // gain within, gain, loop: a sound it makes all the while, calls: sounds it makes now and then, every: [s, s] between,
 // seed: its own, the same on every page }
@@ -334,7 +347,7 @@ const soundAway = p => { const c = camera.position; return Math.hypot(p.x - c.x,
 // quiet: a hidden page's, whose camera stands where it hid -- its things fade out rather than sound from there
 function soundThings(now, quiet) {
   const near = [], t = fairySiteNow() / 1000;
-  if (!quiet) Sound.sources.forEach(s => {
+  if (!quiet) Sound.monsters.concat(Sound.sources).forEach(s => {
     const p = s.at(SOUND_AT), d = p ? soundAway(p) : Infinity;
     if (d < s.range) near.push({ d, s, p: { x: p.x, y: p.y, z: p.z }, loud: (s.gain ?? 1) * soundEdge(d, s.range) * soundFall(d, s.ref) });
   });
@@ -396,6 +409,30 @@ function soundShot(name, p, gain, ref, s, rate = 1, beat = false, call = null) {
     src.connect(g); g.connect(panner); panner.connect(Sound.bus); src.start(0, late);
     const shot = { src, g, panner, s, beat, call, loud }; Sound.shots.add(shot);
     src.onended = () => { Sound.shots.delete(shot); g.disconnect(); panner.disconnect(); };
+  });
+}
+
+// ---- a kids' route's monsters (fairy/monsters.js; audio/zones.js "monsters"), on the web as in the app ----
+// What one does is known a round ahead (mnSaid): each moment is heard once, where it is, its sound begun as long before it
+// as its file takes to its loudest, by the clock every rider shares as an animal's call is (soundShot), its cry going with
+// it. Out of sight, under the ground or the water, it is a thing that sounds where it is ("deep") -- the sea's to a rider
+// under the water. From down there all it does is heard lower and quieter
+const SOUND_UNDER = { gain: .6, rate: .7 }, SOUND_DEEP_M = 4, SOUND_AHEAD_S = 15; // a moment's file fetched so long before it
+const soundUnder = () => camera.position.y < 0;
+function soundMonster(M) {
+  const def = SOUND_TABLE.monsters[M.kind], a = [], at = p => { [p.x, p.y, p.z] = mnAt(M, M.now, a); return p; };
+  const deep = () => M.now && mnAt(M, M.now, a)[3] < -SOUND_DEEP_M && (M.kind === 'land' || soundUnder());
+  return { ...def.deep, seed: M.place.seed, M, def, cry: { at, range: def.range }, at: p => (deep() ? at(p) : null) };
+}
+function soundMoments({ M, def, cry }) {
+  const by = soundUnder() ? SOUND_UNDER : { gain: 1, rate: 1 };
+  if (M.now) mnSaid(M).forEach(said => {
+    const [name, gain, rate] = def[said.say] || [];
+    if (!name || said.heard || soundAway(said) >= def.range) return;
+    const pace = rate * by.rate, due = said.t - (SOUND_TABLE.sounds[name].peak || 0) / pace;
+    if (due > M.now) { if (due < M.now + SOUND_AHEAD_S) soundLoad(name); return; }
+    said.heard = true;
+    soundShot(name, said, gain * by.gain, def.ref, said.say === 'cry' ? cry : { at: () => said, range: def.range }, pace, true, { at: world.fair.day / 1000 + due, loud: 1 });
   });
 }
 
@@ -490,7 +527,7 @@ function soundStep() {
   // a ride heard from its start: the menu's frames put the sound to sleep after Start's touch had woken it (review)
   if (riding && c.state === 'suspended') c.resume().catch(() => {});
   if (world !== Sound.world) { // another ride's world: none of the last one's goes on; heard at its route's scale
-    soundStopAll(); Sound.world = world;
+    soundStopAll(); Sound.world = world; Sound.monsters = ((world && world.fair && world.fair.monsters) || []).map(soundMonster);
     Sound.scale = world ? ((SOUND_TABLE.routes || {})[baseId(world.T.route)] || {}).scale || 1 : 1;
     if (!Sound.pack) Sound.sources = world ? soundAnimals(world) : [];
   }
@@ -513,7 +550,10 @@ function soundStep() {
   const night = Math.min(1, Math.max(0, Sound.night() || 0)), zones = soundZonesAt(world, inView().s);
   soundBeds(zones, night, now);
   soundSpots(zones, night, now);
-  if (Sound.sources.length || Sound.voices.size) { if (!document.hidden) soundListen(); soundThings(now, document.hidden); }
+  if (Sound.monsters.length || Sound.sources.length || Sound.voices.size) {
+    if (!document.hidden) { soundListen(); Sound.monsters.forEach(soundMoments); }
+    soundThings(now, document.hidden);
+  }
 }
 // what is heard now, for the tests: the beds with their gains, the calls and things sounding
 function soundState() {
