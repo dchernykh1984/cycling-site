@@ -8,28 +8,9 @@
 import { drawnLand, landGrid } from './rocks.js';
 
 const TILE_M = 3; // the asphalt photo's side on the road, metres -- as the route's own (desktop/page/surfaces.js)
-export const VERGE_M = 0.45, VERGE_DROP_M = 0.04, BANK_SLOPE = 1.6, BANK_MIN_M = 0.3, BANK_MAX_M = 14, BANK_UNDER_M = 0.25;
 // markings by the road's width, metres: none on a lane, edge lines from EDGES_FROM_M, a centre line from CENTRE_FROM_M
 export const EDGES_FROM_M = 5.5, CENTRE_FROM_M = 6.5;
 const ASPHALT = 0x5c5e61, RUT_M = 0.75; // a rut's middle from an unpaved road's own
-
-// A bank from a road's edge down to the land: the verge's outer point, level with the edge but for a hand's breadth,
-// then the bank's foot -- as far out as the verge stands over the land there times BANK_SLOPE, found in a few steps
-// since the land falls or rises on the way out -- a little under the land, so no line shows where they meet.
-// edge is { x, y, z }, out the unit way [x, z] from the road's middle, ground (x, z) => the land's height. No bank, both
-// at the edge itself, where it would lie over a cutting (hole (x, z) => whether the land is left out there): down
-// Central loop's tunnel ramps one stood out through the wall as a ledge (audit, 2026-12-24).
-export function bankOf(edge, out, ground, hole = () => false) {
-  const verge = { x: edge.x + out[0] * VERGE_M, y: edge.y - VERGE_DROP_M, z: edge.z + out[1] * VERGE_M };
-  let run = BANK_MIN_M;
-  for (let step = 0; step < 4; step++) {
-    const over = verge.y - ground(verge.x + out[0] * run, verge.z + out[1] * run);
-    run = Math.min(BANK_MAX_M, Math.max(BANK_MIN_M, over * BANK_SLOPE));
-  }
-  const fx = verge.x + out[0] * run, fz = verge.z + out[1] * run;
-  if (hole(verge.x, verge.z) || hole(fx, fz)) return { verge: edge, foot: edge };
-  return { verge, foot: { x: fx, y: Math.min(verge.y, ground(fx, fz) - BANK_UNDER_M), z: fz } };
-}
 
 // A strip's two ends closed, from edge to edge down to the land: a road stopping over the land was a tube to look into,
 // black inside (audit, 2026-12-24). The strip's points P (their colours C) go by sections of eight -- the edge, the verge
@@ -83,6 +64,7 @@ export function startSideRoads() {
   const EARTHY = 0.5; // a bank's top is half bare earth, half the land's own colour, which its foot is
 
   function dress(roads, ground, toneAt, walled) {
+    const stops = bankStops(world.T);
     const g = roads.geometry, p = g.attributes.position, uv = new Float32Array(p.count * 2), lane = new Float32Array(p.count * 3);
     const P = [], C = [], I = [], ends = [];
     for (const strip of roads.userData.strips) {
@@ -103,7 +85,7 @@ export function startSideRoads() {
         for (const [e, o] of [[l, r], [r, l]]) {
           const edge = { x: p.getX(e), y: p.getY(e), z: p.getZ(e) }, out = [(edge.x - p.getX(o)) / (wide || 1), (edge.z - p.getZ(o)) / (wide || 1)];
           const own = routeNearest(world.T, edge.x, edge.z), plain = (walled && strip.ramp) || own.d < wideHalf(world.T, own.s) + 0.3;
-          const { verge, foot } = plain ? { verge: edge, foot: edge } : bankOf(edge, out, ground, (x, z) => overHole(world.T, x, z));
+          const { verge, foot } = plain ? { verge: edge, foot: edge } : sideBank(edge, out, ground, (x, z) => overHole(world.T, x, z), stops); // js/surroundings.js
           // the verge gravel; the bank earth under it, turning into the land's own colour by its foot
           const tone = toneAt(foot.x, foot.z) || EARTH, top = tone.map((v, k) => v * (1 - EARTHY) + EARTH[k] * EARTHY);
           const at = P.length / 3;
@@ -147,6 +129,7 @@ export function startSideRoads() {
     // out of town a road up to a bridge climbs on an earth bank, as any road over the land here: the web's concrete
     // walls with their parapets, right for a city's flyover, stood metres tall beside a track in a mountain meadow
     const walled = !['gorge', 'steppe'].includes(world.T.route.scenery);
+    scenery.traverse(o => { if (o.isMesh && o.name === 'side banks') o.visible = false; }); // the web's, of a levelled road alone
     if (!walled) scenery.traverse(o => { if (o.isMesh && o.name === 'ramps') o.visible = false; });
     found.forEach(o => dress(o, ground, toneAt, walled));
   });

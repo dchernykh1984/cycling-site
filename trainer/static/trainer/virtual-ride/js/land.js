@@ -10,6 +10,7 @@ const FINE_REACH_M = 110, FINE_FULL_M = 55;
 // past the bench's edge the ground rises no steeper than CUT_SLOPE and falls no steeper than its banks (FILL_SLOPE).
 // The bench goes on past the shoulder by a fine cell: a cutting's foot runs from corner to corner of the cells, a saw's
 // teeth, which cut into the shoulder where it began at its edge
+const SIDE_LOOK_M = 8, SIDE_FROM = .05; // a side road's land looked at every so many metres: on one flatter than this it is raised by what it tilts, not cut in
 const MEET_M = [90, 320], BENCH_UNDER_M = .25, CUT_SLOPE = 2.4;
 const SHORE_LEAST_M = .3, SHORE_FALL = .7; // a sea road's ground: no lower than this over the sea; down to the sea steeper than a bank, by a wall or rocks
 // how far the bench reaches on the side of the road (x, z) is on, s along it: past the shoulder there, or a path, a fence or a
@@ -56,6 +57,7 @@ function cutLand(T, x, z, n, under, cover) {
   if (square) { const on = routeAcross(T, x, z); return lerp(on.y, to, clamp((on.d - halfAt(T, on.s)) / T.route.fine - 1, 0, 1)) - LEVEL_UNDER_M; }
   return clamp(to, level - e / (dry < 1 ? SHORE_FALL : FILL_SLOPE), level + e * CUT_SLOPE);
 }
+const sidePlaces = T => (T.route.roads || []).filter(r => !r.c && !r.onward).flatMap(r => along(r.pts.map(p => xzOf(T, p)), SIDE_LOOK_M).map(p => ({ ...p, w: r.w })));
 // The fine cells over the land's grid (pos, nx by nz cells): its ground, and itself as a grid of nx * k by nz * k cells --
 // getX, getY, getZ, setY and each, as sinkUnderRoad and the others take the land's own --, a corner in no fine cell read
 // off the coarse plane and never moved. shape: (x, z, n) => the terrain's height, n the road's nearest point
@@ -78,7 +80,16 @@ function fineGrid(T, pos, x0, z0, x1, z1, nx, nz, shape) {
         cut(ix, iz);
       }
   }
-  const coarse = groundOf(pos, x0, z0, x1, z1, nx, nz), H = new Float32Array(cells.length * m * m);
+  // and under a side road of asphalt on a slope, which is levelled into it (js/surroundings.js levelRoads): every cell a fine one under the
+  // road reaches into
+  const coarse = groundOf(pos, x0, z0, x1, z1, nx, nz), R = 1.5 * Math.max(cw, ch) / k;
+  sidePlaces(T).forEach(({ x, z, w }) => {
+    if (x < x0 + R || x > x1 - R || z < z0 + R || z > z1 - R) return;
+    if (Math.hypot(coarse(x + SIDE_LOOK_M, z) - coarse(x - SIDE_LOOK_M, z), coarse(x, z + SIDE_LOOK_M) - coarse(x, z - SIDE_LOOK_M)) < 2 * SIDE_LOOK_M * SIDE_FROM) return;
+    const reach = w / 2 + R;
+    for (let ix = Math.floor((x - reach - x0) / cw); ix <= Math.floor((x + reach - x0) / cw); ix++) for (let iz = Math.floor((z - reach - z0) / ch); iz <= Math.floor((z + reach - z0) / ch); iz++) if (ix >= 0 && iz >= 0 && ix < nx && iz < nz) cut(ix, iz);
+  });
+  const H = new Float32Array(cells.length * m * m);
   const xAt = fx => x0 + fx * cw / k, zAt = fz => z0 + fz * ch / k;
   const near = new Float32Array(H.length), along = new Float64Array(H.length); // how far each corner is from the road, and where along it
   cells.forEach(([ix, iz], p) => {
@@ -111,12 +122,14 @@ function fineGrid(T, pos, x0, z0, x1, z1, nx, nz, shape) {
   };
   // the corners by a cell left coarse on its plane again, whatever let them down (world.js settle): where the rink's level
   // ground at Medeu runs past the fine cells, a slit 21 m high stood open to the sky (2026-12-28)
-  const meet = () => grid.each(i => {
-    const fx = i % w, fz = Math.floor(i / w); if (fx % k && fz % k) return;
+  const meets = i => {
+    const fx = i % w, fz = Math.floor(i / w); if (fx % k && fz % k) return false;
     let fine = 0; places(i, () => { fine++; });
-    if (fine < (fx % k ? 1 : 2) * (fz % k ? 1 : 2)) grid.setY(i, coarse(xAt(fx), zAt(fz)));
-  });
-  return { grid, meet, ground, cells, patch, H, near, along, k, m, nx: nx * k, nz: nz * k, xAt, zAt, step: Math.min(cw, ch) / k };
+    return fine < (fx % k ? 1 : 2) * (fz % k ? 1 : 2);
+  };
+  const meet = () => grid.each(i => { if (meets(i)) grid.setY(i, coarse(xAt(i % w), zAt(Math.floor(i / w)))); });
+  const has = (x, z) => x > x0 && x < x1 && z > z0 && z < z1 && patch[Math.floor((x - x0) / cw) + nx * Math.floor((z - z0) / ch)] >= 0;
+  return { grid, meet, meets, has, ground, cells, patch, H, near, along, k, m, nx: nx * k, nz: nz * k, xAt, zAt, step: Math.min(cw, ch) / k };
 }
 // the fine cells as drawn, over the land's own mesh, whose cells under them are left out of it; colour: (x, z, h, n, steep,
 // out) => the land's colour there, steep its slope (js/land.js landColour). In meshes of NEAR_PIECE cells one after another

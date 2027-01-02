@@ -475,6 +475,16 @@ function buildWorld(route, seed) {
   if (fine) { settle(fine.grid, fine.nx, fine.nz); fine.meet(); }
   const ground = fine ? fine.ground : groundOf(pos, x0, z0, x1, z1, nx, nz);
   if (!gorge && !fair && water) channelRivers(T, water, ground);
+  T.underCuts = underCuts(T, W, route, ground); // the land over them left out (holesOf), the roads in them too
+  // the roads round the route as drawn, and the land cut down to those of asphalt: not where a road going on draws over
+  // its OpenStreetMap way's pieces, which left gaps by Medeu's start with no road in them (review, 2026-12-04)
+  const onward = (route.roads || []).filter(r => r.onward), byOnward = alongOnward(T, onward), met = (route.roads || []).filter(x => x.onward || !byOnward(x))
+    .flatMap(outOfCuttings(T, T.underCuts)) // not along an underpass's cutting
+    .map(x => reachRoute(T, x, !gorge && !steppe ? 5 : 2.5)); // on to the route's road where they stop in its pavement
+  T.levels = levelRoads(T, met, ground, (x, z) => !!fine && fine.has(x, z));
+  if (fine) cutToLevels(T, fine, x0, z0, x1, z1);
+  const drawn = met.flatMap(offSteep(T, ground));
+  T.roadsDrawn = drawn; // the app keeps its grass off these: it stood through a slip road's asphalt (review, 2026-12-26)
   if (route.hills) fairyShade(pos, cols, nx, nz, (x1 - x0) / nx, (z1 - z0) / nz); // its slopes a shade darker (js/fairy.js)
   const steepAt = (x, z) => Math.hypot(ground(x + cell, z) - ground(x - cell, z), ground(x, z + cell) - ground(x, z - cell)) / 2 / cell;
   const snowed = own && route.land.snow && new Float32Array(pos.count * 2), snowLies = [0, 0]; // js/land.js own.at
@@ -486,7 +496,6 @@ function buildWorld(route, seed) {
   }
   tg.setAttribute('color', new THREE.BufferAttribute(cols, 3)); tg.computeVertexNormals();
   if (snowed) tg.setAttribute('snowed', new THREE.BufferAttribute(snowed, 2));
-  T.underCuts = underCuts(T, W, route, ground); // the land over them left out (holesOf), the roads in them too
   const landMesh = new THREE.Mesh(tg, landMaterial(T, W)); landMesh.name = 'land'; grp.add(landMesh);
   if (fine) grp.add(...fineMesh(T, fine, landMesh, own.at, landMesh.material));
   const { follow } = landMesh.material; // a long route's land: the boxes left out of it by the camera (landMaterial)
@@ -553,7 +562,7 @@ function buildWorld(route, seed) {
   const roadMat = new THREE.MeshLambertMaterial({ map: rtex });
   // where the route turns back on its road, it is drawn as the road going on past the turn (addOnwardRoads), not as
   // the route's own line, which leaves the road's middle for the rider's lane there
-  const onward = (route.roads || []).filter(r => r.onward), covered = onwardCover(T, onward, W), onOnward = i => covered[i] === 1;
+  const covered = onwardCover(T, onward, W), onOnward = i => covered[i] === 1;
   T.onwardOn = covered; // the arches' too (landmarks.js archAt)
   T.onto = ontoOnward(T, covered);
   // a few points inside a turn the road on past it leaves uncovered, where OpenStreetMap's way bends off the route's
@@ -585,12 +594,7 @@ function buildWorld(route, seed) {
     });
   }
   // what lies beside the road on each side: as wide as the land the route leaves -- half the strip between a dual
-  // carriageway's two halves -- broken where a road round it meets it, as drawn: not where a road going on draws over
-  // its OpenStreetMap way's pieces, which left gaps by Medeu's start with no road in them (review, 2026-12-04)
-  const byOnward = alongOnward(T, onward), drawn = (route.roads || []).filter(x => x.onward || !byOnward(x))
-    .flatMap(outOfCuttings(T, T.underCuts)) // not along an underpass's cutting
-    .map(x => reachRoute(T, x, !gorge && !steppe ? 5 : 2.5)); // on to the route's road where they stop in its pavement
-  T.roadsDrawn = drawn; // the app keeps its grass off these: it stood through a slip road's asphalt (review, 2026-12-26)
+  // carriageway's two halves -- broken where a road round it meets it, as drawn
   const room = roomBeside(T, W), onRoad = roadsNear(T, drawn), o2 = {};
   cutBeside(T, cuttingLines(T), room); // the pavement short of every cutting's wall beside the route
   const wides = route.sides ? shouldersOf(T) : null, dual = otherOf(T); // as wide as each stretch says (js/roadside.js); a dual road's left: its median
@@ -714,7 +718,7 @@ function buildWorld(route, seed) {
   // the roads round the route, what crosses over it and under it, its own bridges and tunnels, lines and water
   // a bridge over the route first: the roads that lead to it climb onto its deck
   const decks = route.over ? overDecks(T, W, route.over) : [];
-  const crossings = route.roads ? addRoads(grp, T, W, drawn.filter(r => !r.onward), ground, decks) : [];
+  const crossings = route.roads ? addRoads(grp, T, W, drawn.filter(r => !r.onward), ground, decks, own && ((x, z, y, c) => palette.own(null, x, z, y, c))) : [];
   // marked as the route is where it goes on from
   if (route.marks) onward.forEach(r => { const i = drawnSampleAt(T, xzOf(T, r.pts[0])); addOnwardRoads(grp, T, W, [r], ground, marked.find(m => m.on(i)).mat); });
   else if (onward.length) addOnwardRoads(grp, T, W, onward, ground, roadMat);
@@ -821,11 +825,11 @@ function buildWorld(route, seed) {
   roadPlants(T, route, noTree, ground, trees, room);
   if (route.groves || route.lone) plantGroves(T, route, tooClose, (x, z) => noTree(x, z, 0, true), ground, trees);
   if (route.sides) offShoulders(T, trees, ground, noTree);
-  const [rock, lawn] = ['cut', 'lawn'].map(name => { const m = grp.children.find(m => m.name === name); return m ? surfaceOf(m.geometry.attributes.position.array, m.geometry.index.array) : () => null; }), bare = new Set();
+  const [rock, lawn, sideBanks] = ['cut', 'lawn', 'side banks'].map(name => { const m = grp.children.find(m => m.name === name); return m ? surfaceOf(m.geometry.attributes.position.array, m.geometry.index.array) : () => null; }), bare = new Set();
   const rise = (x, z, y, i, j) => Math.max(...[-1, 1].map(k => Math.abs(y - (rock(x + k * i, z + k * j) ?? y))));
   // more than one up for one along, either way: a stone stuck in the foot of a face; a stone hung on one half as steep (review, 2026-12-27)
   const steep = (x, z, y, k) => Math.hypot(rise(x, z, y, 1, 0), rise(x, z, y, 0, 1)) > (k === 'rock' ? .5 : 1);
-  const overLand = (x, z) => Math.max(...[bankTop, rock, lawn].map(top => top(x, z) ?? -Infinity)), fourWays = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  const overLand = (x, z) => Math.max(...[bankTop, rock, lawn, sideBanks].map(top => top(x, z) ?? -Infinity)), fourWays = [[1, 0], [-1, 0], [0, 1], [0, -1]];
   trees.forEach(t => {
     // where it is drawn: a mesh's numbers have 32 bits, 2 mm apart 17 km off -- a spruce on a bank's very edge was .65 m deep in it
     const x = Math.fround(t.x), z = Math.fround(t.z), y = overLand(x, z);
