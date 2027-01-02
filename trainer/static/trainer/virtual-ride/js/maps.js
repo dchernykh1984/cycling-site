@@ -50,7 +50,8 @@
 //   tunnels [[r0, i0, i1, r1, more, rise]] a stretch in a tunnel between i0 and i1, its ramps from r0 and to r1; more: other
 //                                         roofs over the same cutting, [[i0, i1], ...]; rise: the ground stands so many
 //                                         metres over the line between its ends, the road running on as it does there
-//   lines   [{ k, pts }]                  power lines (k "power" on towers, "minor" on poles) and railways ("rail")
+//   lines   [{ k, pts, c, lamp }]         power lines (k "power" on towers, "minor" on poles of the colour c) and railways ("rail");
+//                                         "lamp": true -- a street lamp on each of its poles where the route is lit, the app's
 //   water   [{ w, pts } | { area }]       rivers and canals; lakes and ponds as their shore's ring
 //   streets [[i, names | null]]           the streets it rides, each from its point i on, named under the map (null:
 //                                         no name there); scripts/virtual_ride/streets.py

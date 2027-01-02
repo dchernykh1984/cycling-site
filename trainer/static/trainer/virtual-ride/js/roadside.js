@@ -45,19 +45,19 @@ function markedRoad(T, route) {
              second's share of them (.27: a red island's white stripes; white paint on asphalt is about half); "flat": true:
              on asphalt of its own at the road's level, where a slip road leaves it and it has no shoulder, up to that road;
              "up", with pts: on a square's "tarmac" (js/racetrack.js "grounds"), so high over its land, w its widths evenly along it
-     posts   h metres high, every so many metres: c; arm: a street lamp's arm so many metres long toward the road at
+     posts   h metres high, every so many metres: c; bands: [[so high up, h, c], ...] round each, white on a red post; arm: a street lamp's arm so many metres long toward the road at
              its top, and the lamp's head (it gives no light: a lit road's lamps are the route's "lit", js/maps.js)
      chevrons a sharp bend's boards, end to end on posts, their tops h metres high (1.05): c, their arrows' colour and the
              ground's, red and white on every route; "way": one board across the road, its front to the riders going as the route's points run (1) or
-             back (-1), its back grey
-     path    a path w metres wide behind a kerb: c its asphalt's colour, bank its bank's where the ground beside it is not
+             back (-1), its back grey; "of": "hump": a yellow board before a hump in place of it, a warning over the limit of 30
+     path    a path w metres wide behind a kerb (kerb: two colours its stones are painted by turns): c its asphalt's colour, bank its bank's where the ground beside it is not
              bare -- a narrow one of a lawn's colours both is a kerb with the lawn right behind it. "lawn": true: the ground's
              own grass there in place of asphalt, level so far out or to the first road
      layby   a lay-by level with the road, from its asphalt out: of, what it is laid with (js/racetrack.js GROUND_LOOKS), or c
              its own colour; w its widths evenly along it. The road's shoulder goes on round it, and so does what stands by the
              road there, its off from the lay-by's edge: one rail runs along the road and round it
      paint   a band w metres wide painted on its shoulder, or on a racetrack's grounds along a line of its own: c (js/racetrack.js);
-             beside the road w may be two widths, at its start and at its end
+             w may be two widths, at its start and at its end; "mid": true: so wide to either side of its line, a hump's white teeth
      kerb    a racetrack's kerb w metres wide in slabs, a few centimetres high: c, their two colours and that of the ribs past them;
              "teeth": true: a row of triangles in place of the ribs
      rubber  tyre marks, a bundle w metres wide along a line of its own; dark: how dark, from 0 to 1 */
@@ -232,13 +232,13 @@ const FACE_M = 3, WALL_FACES = {
     }
     g.globalAlpha = 1;
   }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; },
-  // smooth and of one colour a bed read as a yellow pipe along Dulati Street (review, 2026-12-27)
   plaster: () => null, // smooth and pale, lit in its own shade by the bright ground as a village's houses are (js/homes.js)
   // a hedge's, clipped: the lighter leaves over the darker
   leaves: () => greys(256, 256, (g, w, h) => {
     const r = rng(59); g.fillStyle = '#6a6a6a'; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 7000; i++) { const v = 100 + i / 7000 * 130 + r() * 25 | 0, q = 2 + r() * 4; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(r() * (w - q), r() * (h - q), q, q * .7); }
   }),
+  // smooth and of one colour a bed read as a yellow pipe along Dulati Street (review, 2026-12-27)
   flowers: () => greys(256, 256, (g, w, h) => {
     const r = rng(41); g.fillStyle = '#5c7a44'; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 1500; i++) { const v = 175 + r() * 80 | 0, q = 3 + r() * 4; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(r() * (w - q), r() * (h - q), q, q * .8); }
@@ -300,27 +300,35 @@ const FLAT_UP_M = .1; // over a town road's bank, which begins 8 cm over the asp
 function edgePosts(bins, T, e, runs) {
   const bin = edgeBin(bins, 'posts', () => edgeMat()), c = new THREE.Color(e.c); // every: the runs' own step (addEdges)
   bin.posts = (bin.posts || []).concat(runs.flatMap(run => run.map(p => ({ ...p, h: e.h || .8, w: e.w || .14, c }))));
+  (e.bands || []).forEach(([up, h, colour]) => { const b = new THREE.Color(colour); runs.flat().forEach(p => bin.posts.push({ ...p, up, h, w: (e.w || .14) * 1.1, c: b })); });
   if (!e.arm) return;
   // flat and upright across the road, as one riding along it sees them
   const across = (p, thick, prof, colour) => edgeBand(bin, [p, { ...p, y: p.y - thick }], prof, colour), head = new THREE.Color(0x6f7679);
   runs.flat().forEach(p => { across(p, .09, [[0, e.h - .3], [-e.arm, e.h + .1]], c); across(p, .16, [[-e.arm, e.h + .16], [-e.arm - .6, e.h + .26]], head); });
 }
 const ARROW_M = .6, BOARD_SEEN_M = 15; // a board's arrow; how far before a board its riders see it straight on
+const HUMP_BOARD = { c: ['#f0b90e', '#c3262e'], w: 1, tall: 1.5, h: 2.5 }; // its colours, metres wide and tall, its top over the ground
+function humpPicture(g, w, h) {
+  const [ground, red] = HUMP_BOARD.c, shape = (c, pts) => { g.fillStyle = c; g.beginPath(); pts.forEach(([x, y]) => g.lineTo(x * w, y * h)); g.fill(); }, disc = (c, r, a = 0, b = 7, y = .78) => { g.fillStyle = c; g.beginPath(); g.arc(w / 2, h * y, r * w, a, b); g.fill(); };
+  g.fillStyle = ground; g.fillRect(0, 0, w, h); shape(red, [[.5, .05], [.94, .53], [.06, .53]]); shape('#f6f4ee', [[.5, .15], [.78, .475], [.22, .475]]);
+  disc('#1c1c1c', .15, Math.PI, 2 * Math.PI, .45); disc(red, .27); disc('#f6f4ee', .19);
+  g.fillStyle = '#1c1c1c'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${h * .17}px Golos Text, sans-serif`; g.fillText('30', w / 2, h * .785);
+}
 function edgeChevrons(bins, T, e, runs) {
-  const c = [].concat(e.c || ['#c3323b', '#f1f1ec']), bin = edgeBin(bins, 'chevrons ' + c.join(), () => edgeMat(greys(64, 64, (g, w, h) => {
+  const hump = e.of === 'hump', c = [].concat(e.c || ['#c3323b', '#f1f1ec']), bin = edgeBin(bins, 'chevrons ' + (hump ? e.of : c.join()), () => edgeMat(hump ? greys(128, 192, humpPicture) : greys(64, 64, (g, w, h) => {
     g.fillStyle = c[1]; g.fillRect(0, 0, w, h); g.fillStyle = c[0]; g.beginPath();
     [[.1, 0], [.5, 0], [.9, .5], [.5, 1], [.1, 1], [.5, .5]].forEach(([x, y]) => g.lineTo(x * w, y * h)); g.fill();
-  }))), white = new THREE.Color(1, 1, 1), grey = new THREE.Color(0x8d9296), h = e.h || 1.05, high = [[0, h - .5], [0, h]], posts = bin.posts = bin.posts || [];
+  }))), white = new THREE.Color(1, 1, 1), grey = new THREE.Color(0x8d9296), h = e.h || (hump ? HUMP_BOARD.h : 1.05), tall = hump ? HUMP_BOARD.tall : .5, high = [[0, h - tall], [0, h]], posts = bin.posts = bin.posts || [];
   runs.forEach(run => {
     if (!e.way) { edgeBand(bin, run, high, white, ARROW_M, .5); posts.push(...run.map(p => ({ ...p, h: h - .05, w: .07, c: grey, out: .06 }))); return; }
     // square to its riders BOARD_SEEN_M before it, from off out, its arrows towards the road: the boards along the road
     // pointed against the turn on the way back from the lake (review, 2026-12-27)
-    const p = run[0], q = run[run.length - 1], x = (p.x + q.x) / 2, z = (p.z + q.z) / 2, w = ARROW_M * Math.max(1, Math.round((q.s - p.s) / ARROW_M));
+    const p = run[0], q = run[run.length - 1], x = (p.x + q.x) / 2, z = (p.z + q.z) / 2, w = hump ? HUMP_BOARD.w : ARROW_M * Math.max(1, Math.round((q.s - p.s) / ARROW_M));
     const eye = sampleAt(T, clamp((p.s + q.s) / 2 - e.way * BOARD_SEEN_M, 0, T.L), {}), L = Math.hypot(x - eye.x, z - eye.z), dx = (x - eye.x) / L, dz = (z - eye.z) / L;
     const out = -dz * p.rx + dx * p.rz < 0 ? -1 : 1; // on their right, or on their left
-    const at = (a, back) => ({ x: x - dz * a * out + dx * back, z: z + dx * a * out + dz * back, y: p.y, rx: 0, rz: 0, s: w - a }), ends = back => [at(0, back), at(w, back)];
+    const at = (a, back) => ({ x: x - dz * a * out + dx * back, z: z + dx * a * out + dz * back, y: p.y, rx: 0, rz: 0, s: hump && out > 0 ? a : w - a }), ends = back => [at(0, back), at(w, back)];
     const [front, behind] = out > 0 ? [ends(0), ends(.03).reverse()] : [ends(0).reverse(), ends(.03)]; // each turned out (js/surroundings.js wallOf)
-    edgeBand(bin, front, high, white, ARROW_M, .5); edgeBand(edgeBin(bins, 'posts', () => edgeMat()), behind, high, grey);
+    edgeBand(bin, front, high, white, hump ? w : ARROW_M, tall); edgeBand(edgeBin(bins, 'posts', () => edgeMat()), behind, high, grey);
     (w > ARROW_M ? [.1, w - .1] : [w / 2]).map(a => at(a, .07)).forEach(o => { const y = Math.min(o.y, e.floor(o.x, o.z)); posts.push({ ...o, y, h: o.y + h - .05 - y, w: .07, c: grey }); });
   });
 }
@@ -425,7 +433,7 @@ function edgeCut(bins, T, e, runs) {
 }
 // paths lie PATH_UP_M over the road, and over a town's pavement where that is higher (e.lie, addEdges): under it Al-Farabi's
 // lawns and paths showed as one light pavement (2026-12-27)
-const PATH_UP_M = .1, PATH_OVER_M = .02, PATH_END_M = .6;
+const PATH_UP_M = .1, PATH_OVER_M = .02, PATH_END_M = .6, KERB_STONE_M = .75;
 // a run's two ends, each with the point PATH_END_M past it
 const endsOf = run => [[run[0], run[1]], [run[run.length - 1], run[run.length - 2]]].map(([p, q]) => {
   const L = Math.hypot(p.x - q.x, p.z - q.z) || 1; return [p, { ...p, x: p.x + (p.x - q.x) / L * PATH_END_M, z: p.z + (p.z - q.z) / L * PATH_END_M }];
@@ -433,7 +441,8 @@ const endsOf = run => [[run[0], run[1]], [run[run.length - 1], run[run.length - 
 function edgePath(bins, T, e, runs) {
   const w = e.w || 3, up = e.lie, bank = new THREE.Color(e.bank || 0x8b8574), bin = edgeBin(bins, 'path', () => edgeMat()), kerb = new THREE.Color(0xb4b2ab), asphalt = new THREE.Color(e.c || 0x55585c), line = new THREE.Color(MARK_WHITE), c = new THREE.Color();
   runs.forEach(run => {
-    edgeBand(bin, run, [[-.15, -.25], [-.15, up + .03], [0, up + .03]], kerb);
+    const stones = e.kerb ? edgeBin(bins, 'path ' + e.kerb.join(), () => edgeMat(greys(64, 8, railPaint(e.kerb, [1, 1])))) : bin;
+    edgeBand(stones, run, [[-.15, -.25], [-.15, up + .03], [0, up + .03]], e.kerb ? new THREE.Color(1, 1, 1) : kerb, 2 * KERB_STONE_M);
     if (e.lawn) { edgeLawn(bins, T, e, run); return; }
     // one with a lawn before it, a bank down to the ground under the lawn: where that ends at a side street its kerb stood bare, a wall half a metre high
     if (e.off > 1) edgeBand(bin, run, [[-1.05, up - .7], [-.15, up - .1]], bank);
@@ -494,7 +503,7 @@ function addEdges(grp, T, edges, ground, onRoad, turf, shoulderUp = 0) {
     }
     if (b.posts) {
       const im = new THREE.InstancedMesh(box, new THREE.MeshLambertMaterial(), b.posts.length);
-      b.posts.forEach((p, i) => { const a = p.out || 0; im.setMatrixAt(i, M.makeScale(p.w, p.h + .4, p.w).setPosition(p.x + p.rx * a, p.y - .4, p.z + p.rz * a)); im.setColorAt(i, p.c); });
+      b.posts.forEach((p, i) => { const a = p.out || 0; const low = p.up || -.4; im.setMatrixAt(i, M.makeScale(p.w, p.h + (p.up ? 0 : .4), p.w).setPosition(p.x + p.rx * a, p.y + low, p.z + p.rz * a)); im.setColorAt(i, p.c); });
       im.name = b.name === 'rails' ? 'railPosts' : 'edgePosts'; im.computeBoundingSphere(); grp.add(im);
     }
     if (b.at) {

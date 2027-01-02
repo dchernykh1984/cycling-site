@@ -97,6 +97,17 @@ test('a lit route\'s lamps stand just past its road\'s edge, facing it: across t
   assert.equal(lamps.length, 6, 'the way back adds none: 8 on the way out, less the tunnel\'s two');
 });
 
+test('a village\'s lamps hang on the poles of its wires, each facing the road; none on a line that has none, nor on a pole by no road', () => {
+  globalThis.proj = (lat, lon) => ({ x: lat, z: lon });
+  globalThis.nearest = (T, x, z) => ({ d: Math.abs(z), s: x });
+  globalThis.sampleAt = (T, s, o) => Object.assign(o, { x: s, y: 2, z: 0, rx: 0, rz: 1 });
+  globalThis.terrainH = () => 1;
+  globalThis.roadsNear = () => () => false;
+  const pole = [[10, 7], [50, -8], [90, 60], [130, 6]], lines = [{ k: 'minor', pts: pole, c: '#6f5640', lamp: true }, { k: 'minor', pts: [[30, 9]] }];
+  const lamps = lampPlaces({ T: { L: 200, origin: {}, route: { width: 7, lit: [{ to: 200 }], lines } } });
+  assert.deepEqual(lamps.map(l => [l.x, l.z, l.y, l.base, l.tx, l.tz, l.post]), [[10, 7, 2, 1, 0, -1, '#6f5640'], [50, -8, 2, 1, 0, 1, '#6f5640']]);
+});
+
 // (review, 2026-12-27: a post stood in the mouth of the side road by the small ring's bridge at km 18.2)
 test('a bridge\'s lamp stands in no road that comes in at its level, across the road instead, and stays over a street under it', () => {
   globalThis.sampleAt = (T, s, o) => Object.assign(o, { x: s, y: 2, z: 0, rx: 0, rz: 1 });

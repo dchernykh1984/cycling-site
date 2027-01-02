@@ -158,6 +158,12 @@ export function lampPlaces(w) {
       const base = deck ? o.y : terrainH(T, at.x, at.z), tall = cut ? Math.max(LAMP.pole, base - o.y + LAMP.over) : LAMP.pole;
       out.push({ x: at.x, z: at.z, y: o.y, base, tx: -o.rx * at.k, tz: -o.rz * at.k, kid: false, ...(at.past ? { past: at.past } : null), ...(tall > LAMP.pole ? { tall } : null), ...(post ? { post } : null), ...(twin ? { twin } : null), ...(baskets ? { baskets } : null) });
     }
+    // and on the poles of a village's wires ("lines" with "lamp": true, js/surroundings.js addLines), on each that stands there
+    for (const l of T.route.lines || []) if (l.lamp) for (const [lat, lon] of l.pts) {
+      const { x, z } = proj(lat, lon, T.origin), n = nearest(T, x, z); if (n.d > LAMP.past || n.d <= T.route.width / 2 + 3) continue;
+      sampleAt(T, n.s, o); const d = Math.hypot(o.x - x, o.z - z) || 1, base = terrainH(T, x, z);
+      out.push({ x, z, y: o.y, base, tx: (o.x - x) / d, tz: (o.z - z) / d, kid: false, post: l.c });
+    }
     // and along the road going on past where the route turns off it, as far as that is lit (js/surroundings.js): on its
     // "side", or side to side; none within LAMP.meet of the route's own, where the two rows meet (two posts stood 3 m
     // apart on the small ring and the Central loop: review, 2026-12-26)
