@@ -1,6 +1,6 @@
 'use strict';
 /* What stands at a viewpoint beside the road's lay-by there (js/roadside.js "edges"): a concrete slab level with the road where
-   the path down begins (lm.slab, its four corners), a steel handrail from it (lm.handrail: its two posts, then the place its
+   the path down begins (lm.slab, its four corners, clockwise from above), a steel handrail from it (lm.handrail: its two posts, then the place its
    bar comes down to), the path of trodden earth (lm.path, a line), gazebos (lm.gazebos, [latitude, longitude, metres square,
    the roof's colour] each, open to the road), what is left of an old building's footings (lm.footings, a line each) and
    bins (lm.bins). */
@@ -13,7 +13,8 @@ addObject('viewpoint', (G, lm, T, { land }) => {
   // the slab lies in the road's own plane, its body down in the bank
   const P = [], I = [], road = p => routeAcross(T, lm.x + p.x, lm.z + p.z).y + ROAD_LIFT_M + V.up, slab = lm.slab.map(at).map(p => ({ ...p, y: road(p), foot: Math.min(p.y, road(p)) - SIGHT_ROOT_M }));
   slab.forEach((p, i) => { const q = slab[(i + 1) % 4], n = P.length / 3; P.push(p.x, p.y, p.z, q.x, q.y, q.z, q.x, q.foot, q.z, p.x, p.foot, p.z); I.push(n, n + 1, n + 2, n, n + 2, n + 3); });
-  const top = P.length / 3; slab.forEach(p => P.push(p.x, p.y, p.z)); I.push(top, top + 1, top + 2, top, top + 2, top + 3);
+  // its top turned up: turned down, it shaded itself in stripes in the app
+  const n = P.length / 3; slab.forEach(p => P.push(p.x, p.y, p.z)); I.push(n, n + 2, n + 1, n, n + 3, n + 2);
   meshOf(G, P, I, new THREE.MeshLambertMaterial({ color: V.concrete, side: THREE.DoubleSide }), 'slab');
   // the path on the land, its middle a row of its own; the app keeps its grass off it as off a road
   const Q = [], J = []; band(Q, J, along(lm.path.map(at), V.step), V.path / 2, p => high(p.x, p.z) + V.up, p => high(p.x, p.z) + V.up); faceUp(Q, J);
