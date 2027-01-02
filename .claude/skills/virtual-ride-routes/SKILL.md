@@ -669,6 +669,12 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
     than the route's ground as there --, one on every route of the map that draws the road (half the side roads by Polis
     were asphalt with edge lines until 2026-12-27). A service road's zigzag becomes a ramp straight up the smoothed
     relief: cut it where it is steeper than a road can be.
+  - *A side road draped over the slope.* The page levels asphalt itself (`levelRoads`, `js/surroundings.js`): level
+    across, no steeper along than 12 % or than the relief over 100 m, half cut and half filled, at the height of what it
+    meets. A track (`c`) lies on the land as it is; where it would stand as a wall -- over 30 % along 20 m, or tilted
+    over 50 % -- it is left out, and no piece under 30 m is kept (the maintainer, 2026-12-31, #802). So tell a road's
+    kind truly, and lead its end on to the road it meets: three ended 10 to 13 m beside the asphalt. A turn made in one
+    point needs no arc of points: `roundTurns`.
   - *A slope's foot.* A dam's sloping face comes nearer the road at the road's level than its crest does, and stood 0.7 m
     over the asphalt's edge: measure what clears the road there, not at the top.
   - *What stood on the ground that was moved.* The dam's face was laid anew for the level ground at its foot, and its

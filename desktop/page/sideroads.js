@@ -1,7 +1,7 @@
 // The roads beside the route on medium and high (issue #618; the maintainer, 2026-12-13: the roads that meet the route
-// and run beside it looked poor, and hung in the air in places). The web lays each as a flat grey band on the land,
-// raised over the land's folds, tilted as the land is: across a slope its lower edge stands metres over the land with
-// nothing under it. Here each keeps its band where the web laid it and gets what a road has: asphalt's grain, edge
+// and run beside it looked poor, and hung in the air in places). The web lays each as a flat grey band: one of asphalt
+// levelled into the land, with a plain bank of its own ('side banks', hidden here), an unpaved one on the land, tilted
+// as that is (js/surroundings.js levelRoads). Here each keeps its band and gets what a road has: asphalt's grain, edge
 // lines and a centre line where it is wide enough for them, a gravel verge, and a bank from its edge down to the land.
 // The page keeps where each band's points are (js/surroundings.js addRoads: userData.strips); the land as drawn under
 // a point is read off the land's own grid (desktop/page/rocks.js). On low the roads are the web's.
