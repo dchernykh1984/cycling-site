@@ -73,7 +73,9 @@ _LANDS = """() => ROUTES.filter(r => r.of && r.biomes).map(back => {
     const were = towers(own).reverse();
     towers(back).forEach((m, i) => same('tower', place(A, were[i]), place(B, m)));
     const signs = nearLandmarks(B).filter(l => l.type === 'signpost').sort((a, b) => a.s - b.s);
-    return { id: back.id, wrong, lands: back.biomes.map(b => [b.name.en, b.m]),
+    // a land's sign stands 10 m into it; past a bridge 40, clear of its turrets, which hid the beach's
+    const into = b => (back.through || []).some(e => e.k === 'bridge' && Math.abs(e.to - b.m) < 1) ? 40 : 10;
+    return { id: back.id, wrong, lands: back.biomes.map(b => [b.name.en, b.m + into(b)]),
              signs: signs.map(l => [l.names.en, l.s, l.side]), points: routePoints(back).map(p => [p.names.en, p.m]) };
 })"""
 
@@ -106,7 +108,7 @@ def test_a_kids_map_s_lands_lie_where_they_lay_with_their_signs_at_their_new_beg
         assert [name for name, _ in lands] == [name for name, *_ in signs] == [name for name, _ in points], ring
         for (_, land), (_, sign, side), (_, point) in zip(lands, signs, points, strict=True):
             # the page finds a sight's place on the road 8 m at a time; a ride starts at it, metres past the start line
-            assert sign == pytest.approx(max(land + 10, 30), abs=9) and side == "right", ring
+            assert sign == pytest.approx(max(land, 30), abs=9) and side == "right", ring
             assert point == pytest.approx(sign - 20, abs=9), ring
 
 
