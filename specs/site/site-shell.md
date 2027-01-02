@@ -1079,7 +1079,8 @@ where that crosses the rift. Where the road hangs -- the bridge, the tube -- the
 (`hung`). Under the water the air is the sea's: its colour, closer fog, light from above, and the surface seen from
 below; out of the tunnel the ride's own light is back at once (`fairy/sea.js`). Gulls fly round the bridge, dolphins,
 flying fish and whales come up by it, puffins, goats and bats live in the rocks, and shoals, rays, sharks, jellyfish and
-deep whales swim round the glass, never through it.
+deep whales swim round the glass, never through it; on no day does one of them go through the giant, a rock, a tower or
+another that stands still.
 Two monsters live there, each 30 m high in the body (`fairy/monsters.js`; models of the site's own,
 `scripts/virtual_ride/build_monsters.py`, finer in the desktop app). The sea's swims mostly under the water, leaps over
 the bridge every 120 s and swims back beneath it. The land's crawls, digs itself in, tunnels under ground that heaves over
