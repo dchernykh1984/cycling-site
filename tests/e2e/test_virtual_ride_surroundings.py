@@ -1791,6 +1791,7 @@ def test_a_bank_closes_the_road_s_edge_where_the_land_lies_under_it(page: Page, 
         };
         // a bridge's and an underpass's edges open by design: the land falls away under them
         const bridges = (r.bridges || []).map(([a, b]) => [T.ptS[a] - 2, T.ptS[b] + 2]);
+        bridges.push(...(r.hung || []).map(([a, b]) => [a - 2, b + 2])); // a kids' map's over its sea, by metres
         const going = roadsNear(T, (T.onwardLines || []).map(l => ({ w: l.r.w, q: l.q })));
         const under = roadsNear(T, r.under);
         const o = {}, tally = { all: [0, 0], top: [0, 0] }; let first = null;
@@ -2303,7 +2304,8 @@ def test_no_crown_hangs_in_the_rider_s_lane(page: Page, live_server):
           const real = offShoulders; window.stood = []; offShoulders = (...a) => { real(...a); window.stood = a[1]; };
           buildWorld(r);
         }
-        if (!r.sides) return; // the older routes stand as they stood
+        // the older routes stand as they stood; a kids' map's plants keep off its road as planted (js/fairy.js)
+        if (!r.sides || r.biomes) return;
         const M = new THREE.Matrix4(), v = new THREE.Vector3(), c = [0, 1, 2].map(() => new THREE.Vector3()), over = [];
         // as wide as the app draws a crown, over every stretch near it of a road that is one
         const O = otherOf(T), high = stood.filter(t => !GROWS[t.k] || GROWS[t.k].trunk);
