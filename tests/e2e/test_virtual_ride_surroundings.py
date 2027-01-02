@@ -479,8 +479,8 @@ def test_a_bridge_over_the_route_clears_its_road_and_stands_beside_it(page: Page
           out.push(r.id + ': a pier ' + n.d.toFixed(1) + ' m from the route'); return;
         }
         // a flyover's bank is whole up to the wall where its deck begins -- by the big Granfondo ring one looked in
-        // between its side and that wall: from under the deck to the wall, a step on, to each side --
-        // (#802 review)
+        // between its side and that wall: from under the deck to the wall, a step on, to each side --, and its road is
+        // not drawn a second time on the land under it (#802 review)
         const land = drawnLand(kids), all = kids.filter(o => o.name === 'overpasses'), ray = new THREE.Raycaster();
         const cast = (x, y, z, ux, uz, far) => {
           ray.set(v.set(x, y, z), new THREE.Vector3(ux, 0, uz)); ray.far = far; return ray.intersectObjects(all)[0];
@@ -497,6 +497,8 @@ def test_a_bridge_over_the_route_clears_its_road_and_stands_beside_it(page: Page
             const held = k => cast(x, land(x - uz * k * h, z + ux * k * h) + .5, z, -uz * k, ux * k, h + 1);
             if (!wall || !held(1) || !held(-1)) out.push(`${r.id}: a flyover open by its bank, ${2 * i} m along it`);
           }
+          const under = ({ pts }) => along(pts.map(e => xzOf(T, e)), 4).every(e => nearestOn(q, e.x, e.z)?.d < b.w / 2);
+          if (r.roads.some(under)) out.push(r.id + ': a road lies under a flyover all its way');
         }
         """,
     )
