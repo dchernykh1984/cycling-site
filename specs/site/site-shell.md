@@ -1272,8 +1272,21 @@ border guards' checkpoint to within half a kilometre of the station as their fil
 white as the maintainer likes it; the last half kilometre, where no film goes, by the map and the relief. Its first six kilometres, Dulati
 Street, are drawn as the maintainer's film of a ride down it shows them (2026-12-27): its lawns, paths and kerbs, elms, orchards,
 rails, private houses under pitched roofs, bus stops; and so is the piece of Al-Farabi Avenue that film goes on by, on the
-Granfondo and, across the median, on the Small Ring, the loop from the street under it among them. No car stands or drives
-on a route (the maintainer, 2026-12-27). No street lamp shines outside a settlement (the maintainer, 2026-12-25: none
+Granfondo and, across the median, on the Small Ring, the loop from the street under it among them. The two Cyprus
+routes, of which there is no film, are drawn as street photos, the satellite and open building footprints show the place
+(the maintainer, 2027-01-01, issue #812: "a great many villages and houses, farms and gardens, and yours has none"): the
+plain by the sea with its villages of low plain houses, some of stone blocks, each floor's windows whole, greenhouses in bays
+of film, an abandoned village by the walls left of it (`js/homes.js`,
+`test_a_village_s_house_has_whole_windows_floor_by_floor_and_a_greenhouse_none`,
+`test_a_ruin_has_walls_and_no_roof_a_stone_house_its_blocks_and_bows_no_film`), orchards in rows, the farther the fewer and
+larger their trees (`test_an_orchard_is_thinner_behind_its_first_rows_and_a_wood_stands_in_none`), nothing growing in the sea;
+its wires on wooden poles, a village's lamps hung on them in the desktop app (`desktop/test/lamps.test.js`); a promenade's
+kerb of black and white and its red posts, a hump's teeth and its yellow boards, each to its own riders
+(`tests/e2e/test_virtual_ride_roadside.py`); its churches, springs and walls where they stand
+(`test_what_a_rider_passes_on_cyprus_stands_where_its_photos_show_it`); and away from the road the land in the colour of what
+covers it, a wood, scrub, an orchard, dry grass, in the app under crowns of its own where trees close over it
+(`test_a_far_slope_has_the_colour_of_what_covers_it_and_the_verge_its_stretch_s`, `desktop/test/soil.test.js`). No car
+stands or drives on a route (the maintainer, 2026-12-27). No street lamp shines outside a settlement (the maintainer, 2026-12-25: none
 on Olympus, the Polis ring and in Shirokaya Shchel between the villages, none on Ushkonyr but at the checkpoint): its
 `lit` stretches say where they do. A building is whole from every side (the maintainer, 2026-12-27: one looked up under the
 roof of a mosque on the way up to the Cosmostation): a sight's domes stand within its walls
