@@ -520,7 +520,7 @@ def test_the_ten_things_loudest_at_the_camera_sound_softer_toward_their_range_s_
 
 
 # a ride through Kitty Town on the site, its clock at a moment of ours from then on (ms of the day after this one): the
-# cats' calls of the next SECONDS, as each cat's own turns have them -- [its place among the animals, when, what]
+# cats' calls of the next SECONDS, as each cat's own turns have them: a list a cat of [when, what, how loud, how high]
 _KITTY_TOWN = """async () => {
     window.siteAt = (Math.floor(Date.now() / 86400e3) + 1) * 86400e3 + 36e6; fairySiteNow = () => siteAt;
     pickRoute('flower-kitties'); settings.mode = 'free'; settings.bots = 0; startRace();

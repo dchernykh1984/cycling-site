@@ -107,7 +107,7 @@ rides from one into the other. **A route is added with its sounds** -- a biome w
    and early summer alone; no bell but a church's by the road, no goats where no flock was seen.
 2. A new animal that makes a sound in nature goes into `animals`; a silent one (a butterfly, a snail, a giraffe, a
    kangaroo, a gummy bear) is left out, and is silent. A sleeper is silent whatever it is. Its `every`, `range` and
-   `ref` are set by a ride past it, 8 m off at 8 m/s: heard more often than not -- of Kitty Town's 44 cats one was heard
+   `ref` are set by a ride past it, 8 m off at 8 m/s: heard more often than not -- of a day's forty-odd cats one was heard
    in a whole ride, and the web, which has no things, had no cat's voice at all (the maintainer, issue #845). An animal
    its biome is about has its files among the web's: it is then heard where it walks on the site too (`soundAnimals`).
    Never among its zone's calls: the cats' were, and it was "just the background" meowing, no cat of those walking there

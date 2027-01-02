@@ -26,7 +26,7 @@ const SOUND_GONE_S = 2; // a thing's loop out of its range, faded, is let go aft
 const SOUND_QUIET_S = 2; // no ride heard and no moment sounding this long: the world's sounds let go, the sound asleep
 const SOUND_EVERY = [6, 20]; // seconds between a thing's calls where its table names none
 const SOUND_VARY = .06; // a call this much higher or lower than its recording: one recording, and no two calls the same
-const SOUND_LATE_S = .1; // a call begun longer ago than this is come in on, softly, where it has got to; a later frame's from its start
+const SOUND_LATE_S = .1; // a call begun longer ago than this is come in on softly, where it has got to; one begun since, from its own start
 const SOUND_ASK_AGAIN_S = 2; // a bed or a thing's loop whose file failed asks for it again this often (soundLoad: 30 s)
 // the world heard from a ride's countdown to its finish, quiet over its results (the slider is in neither the results
 // nor a pause there)
