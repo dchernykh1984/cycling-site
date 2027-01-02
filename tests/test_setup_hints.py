@@ -112,14 +112,14 @@ class MemberOrderTests(TestCase):
         self.assertIsNone(self._hint(user, NEWS))
 
     @override_settings(INTEGRATIONS_ENCRYPTION_KEY=Fernet.generate_key().decode())
-    def test_intervals_icu_is_offered_on_ones_own_plan_and_progress_until_connected(self):
+    def test_intervals_icu_is_offered_on_every_part_of_ones_own_training_until_connected(self):
         user = _complete(_member())
         coached = _member(username="anna", email="anna@example.com")
         ManagedMember.objects.create(manager=user, member=coached, accepted_at=timezone.now())
         plan, progress, records = (reverse(f"training_{part}") for part in ("plan", "progress", "records"))
         for url, key in (
             (plan, "intervals"), (progress, "intervals"), (f"{plan}?member={user.pk}", "intervals"),
-            (f"{progress}?member={coached.pk}", None), (records, None), (LIST, None),
+            (f"{progress}?member={coached.pk}", None), (records, "intervals"), (LIST, None),
         ):  # fmt: skip
             with self.subTest(url=url):
                 self.assertEqual(self._hint(user, url), key)
