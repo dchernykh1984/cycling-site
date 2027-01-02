@@ -135,6 +135,18 @@ VENTS = [
     (1838, 16, 1.1),
     (1850, -14, 1),
 ]
+# the beach past the glass's end, up to the start: what else grows in that land lives under water
+BEACH_AGAIN = [
+    ("rowboat", 3282, -13, 1, 70), ("driftwood", 3300, 13, 1.1, 20), ("palm", 3294, -19, 1.1, 0),
+    ("palm", 3308, -10, 0.9, 130), ("palm", 3314, 15, 1, 60), ("palm", 3326, -30, 1.2, 200),
+    ("palm", 3333, 10, 0.9, 300),
+    ("palm", 3346, -14, 1.05, 30), ("palm", 3350, 27, 1.15, 90), ("beachhut", 3336, -23, 1.05, 0),
+    ("umbrella", 3318, -16, 1.2, 0), ("deckchair", 3316, -14, 1.1, 180), ("deckchair", 3320, -14, 1.1, 170),
+    ("umbrella", 3338, 18, 1.1, 0), ("deckchair", 3336, 16, 1, 190), ("sandcastle", 3328, -10, 1.3, 0),
+    ("beachball", 3330, 11.5, 1.4, 0), ("surfboard", 3322, 9.5, 1.2, 10), ("surfboard", 3340, -10, 1.1, -20),
+    *(("dunegrass", 3302 + 5 * k, (-1) ** k * (9.5 + 5 * k % 13), 1 + k % 3 * 0.25, 40 * k) for k in range(12)),
+    *(("starfish", 3296 + 7 * k, (-1) ** k * (8.5 + 3 * k % 5), 1.1, 70 * k) for k in range(9)),
+]  # fmt: skip
 THINGS: list[Thing] = [
     ("lighthouse", "beach", 2792, 30, 1, 0),
     ("jetty", "beach", 640, 138, 1, 180),
@@ -158,6 +170,7 @@ THINGS: list[Thing] = [
         for off in (-9.5, 9.5)
     ),
     *(("deepvent", "tunnel", m, off, size, 0) for m, off, size in VENTS),
+    *((kind, "tunnel", m, off, size, turn) for kind, m, off, size, turn in BEACH_AGAIN),
 ]
 # in the sea off the southern cape: east, north, size
 STACKS: list[tuple[float, float, float]] = [
