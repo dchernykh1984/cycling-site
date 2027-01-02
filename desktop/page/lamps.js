@@ -110,8 +110,8 @@ export function litAlong(route, length) {
 }
 
 // the lamps' places in the scene: { x, y (the road's), z, tx, tz (towards the road), base (the ground's), kid, past
-// (how far past the road's edge it had to stand, where not at it), tall (its head over the road, where higher than a
-// street lamp's: on a cutting's wall) } -- a kids' route's lanterns; a lit route's lamps (its "lit") at its road's
+// (how far past the road's edge it had to stand, where not at it), tall (its head over the road, where not as high as its
+// kind's: on a cutting's wall, on a bridge's rail), bare (its light alone: the lamp is the route's own) } -- a kids' route's lanterns; a lit route's lamps (its "lit") at its road's
 // edge; else the map's own lamps beside the ridden route (the page's sampleAt, sampleOf, edgeOn, nearest, onRoadOf,
 // roadsNear, inRoad, cutGround, terrainH, mapOf, proj, poleStands; of a dual road's onOther, of a flyover's flyGround, of a cutting's walls
 // tunnelZones and wallAt; of a road going on past a turn alongRoadOn; of a square's asphalt onSquare)
@@ -119,12 +119,13 @@ export function lampPlaces(w) {
   const T = w.T, o = {}, out = [];
   if (w.fair) {
     for (const { s, side } of lanternsAlong(T.L)) {
-      // no post stands in the sea or the rock; a bridge's own lanterns stand on its rails, the light alone is theirs (fairy/sea.js)
+      // no post stands in the sea or the rock; a bridge's own lamps stand on its rails (fairy/sea.js), the light alone is
+      // theirs, at the nearest: between two of them it burnt a flag white and lit a tower's wall with no lamp by it (review)
       const own = (T.route.through || []).find(p => s > p.from - 3 && s < p.to + 3);
       if (own && own.k !== 'bridge') continue;
-      sampleAt(T, s, o);
-      const off = T.route.width / 2 + LANTERN.side, x = o.x + o.rx * off * side, z = o.z + o.rz * off * side;
-      out.push({ x, z, y: o.y, base: terrainH(T, x, z), tx: -o.rx * side, tz: -o.rz * side, kid: true, ...(own && { bare: true }) });
+      sampleAt(T, own ? own.from + Math.round((s - own.from) / SEA_LAMP.every) * SEA_LAMP.every : s, o);
+      const off = own ? SEA_LAMP.off : T.route.width / 2 + LANTERN.side, x = o.x + o.rx * off * side, z = o.z + o.rz * off * side;
+      out.push({ x, z, y: o.y, base: terrainH(T, x, z), tx: -o.rx * side, tz: -o.rz * side, kid: true, ...(own && { bare: true, tall: SEA_LAMP.up }) });
     }
     // and the light of the lamps in its tunnels' rock
     for (const p of T.route.through || []) if (p.k === 'rock') for (const s of rockLamps(p)) { sampleAt(T, s, o); out.push({ x: o.x, y: o.y, z: o.z, base: o.y, tx: o.rx, tz: o.rz, kid: true, bare: true }); }
@@ -256,7 +257,7 @@ export function startLamps(sky) {
     poles.castShadow = !!look;
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), P = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
     list.forEach((l, i) => {
-      const tall = look ? look.at[1] : l.tall || LAMP.pole, reach = look ? look.at[0] : LAMP.arm;
+      const tall = l.tall || (look ? look.at[1] : LAMP.pole), reach = look ? look.at[0] : LAMP.arm;
       const base = Math.min(l.base, l.y) - LAMP.sunk, top = l.y + tall;
       const hx = l.x + l.tx * reach, hz = l.z + l.tz * reach;
       Q.setFromAxisAngle(up, facing(l.tx, l.tz));

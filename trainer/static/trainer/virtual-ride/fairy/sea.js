@@ -74,6 +74,8 @@ function seaMonster(fair, grp, { k, from, to }) {
 
 // ---- the bridge ----
 const SEA_TOWER_M = 118, SEA_CABLE_LOW_M = 33, SEA_DECK_M = 4.75, SEA_CABLE_OFF_M = 5.7;
+// its lamps, on either rail: one every so many metres of it, metres off the road's middle and over the road (the app's light of theirs: desktop/page/lamps.js)
+const SEA_LAMP = { every: 24, off: 4.6, up: 1.43 };
 // its cables' height over the water, m metres from where it begins: from its ends up to the towers' tops and down between them
 function seaCable(T, p) {
   const at = seaAt(T), [t0, t1] = p.towers, L = p.to - p.from, top = SEA_TOWER_M - 5, ends = [at(p.from, 0, 2.6)[1], at(p.to, 0, 2.6)[1]];
@@ -99,7 +101,7 @@ function seaBridge(fair, grp, p) {
           if (m % 12) continue;
           const foot = at(p.from + m, s * SEA_DECK_M, 0), head = at(p.from + m, s * SEA_CABLE_OFF_M, 0); head[1] = cable(m);
           if (head[1] > foot[1] + 1.5) k.bar(foot, head, .09, .09, RED);
-          if (m % 24 === 0) k.glow(() => { const [x, y, z] = at(p.from + m, s * 4.6, 1.28); k.ball(.17, 0xffe2a0, x, y + .15, z, 1, 1.15, 1, 5); });
+          if (m % SEA_LAMP.every === 0) k.glow(() => k.ball(.17, 0xffe2a0, ...at(p.from + m, s * SEA_LAMP.off, SEA_LAMP.up), 1, 1.15, 1, 5));
         }
       });
     }, mats, [flags.geometry(true)]));
