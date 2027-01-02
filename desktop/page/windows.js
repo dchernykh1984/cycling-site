@@ -8,7 +8,7 @@
 const SHARE_LIT = 0.3, WARM = 'vec3(1.0, 0.78, 0.45)', GLOW = 0.95;
 // where a building's cap begins under its roof's edge and its plinth ends over its foot (which the page sinks 1.5 to
 // 2 m into the land), metres; a tower: taller than this, its walls glass, unless the route tells it a wall redder than blue
-export const CAP_M = 1.1, PLINTH_M = 2.7, TOWER_M = 47;
+export const CAP_M = 1.1, PLINTH_M = 2.7, TOWER_M = 47, STOREY_M = 2.4; // the last: a storey's least height
 // What each point of the page's buildings knows of its building, for the shader: [foot, roof's edge, 1 + a number of
 // its own under 1, by its place: one house has one front on every route that passes it; 2 + it for one of the houses "told", by
 // their first points, whose colour the route gives] -- 0 for a point of none. The page packs a map's buildings in one mesh (js/osm.js addOSMBuildings):
@@ -48,9 +48,11 @@ export const FRONT = `
   // a panel block's seams between its bays
   wall *= 1.0 - .2 * panels * max(step(cl, .012), step(.988, cl)) * fine;
   // its floors stand between its plinth and its roof's cap, as many as fit and all as tall: none is cut by either
-  float cap = bKnown * step(vBuild.y - ${CAP_M.toFixed(1)}, vWP.y), plinth = bKnown * step(vWP.y, vBuild.x + ${PLINTH_M.toFixed(1)});
-  float usable = max(vBuild.y - vBuild.x - ${(CAP_M + PLINTH_M).toFixed(1)}, 2.4);
-  float fh = mix(3.0, usable / max(1.0, floor(usable / 3.0 + .35)), bKnown), y0 = vWP.y - (vBuild.x + ${PLINTH_M.toFixed(1)}) * bKnown;
+  // of one low storey it has less of both, by slack: between a tall one's its windows were cut to slits (issue #802)
+  float slack = clamp(.5 * (${(CAP_M + PLINTH_M + STOREY_M).toFixed(1)} - vBuild.y + vBuild.x), 0.0, 1.0);
+  float cap = bKnown * step(vBuild.y - ${CAP_M.toFixed(1)} + slack, vWP.y), plinth = bKnown * step(vWP.y, vBuild.x + ${PLINTH_M.toFixed(1)} - slack);
+  float usable = max(vBuild.y - vBuild.x - ${(CAP_M + PLINTH_M).toFixed(1)} + 2.0 * slack, ${STOREY_M.toFixed(1)});
+  float fh = mix(3.0, usable / max(1.0, floor(usable / 3.0 + .35)), bKnown), y0 = vWP.y - (vBuild.x + ${PLINTH_M.toFixed(1)} - slack) * bKnown;
   float storey = floor(y0 / fh);
   fl = fract(y0 / fh);
   win = step(.2, fl) * step(fl, .7) * step(.18, cl) * step(cl, .74);
@@ -85,7 +87,7 @@ export const FRONT = `
   win *= 1.0 - front;
   // the roof's cap: a band of lighter stone, the shade it casts under it; the plinth: darker, to the ground
   diffuseColor.rgb = mix(diffuseColor.rgb, min(wall * 1.1 + .03, vec3(1.0)), cap);
-  diffuseColor.rgb *= 1.0 - .28 * bKnown * step(vBuild.y - ${(CAP_M + 0.22).toFixed(2)}, vWP.y) * (1.0 - cap);
+  diffuseColor.rgb *= 1.0 - .28 * bKnown * step(vBuild.y - ${(CAP_M + 0.22).toFixed(2)} + slack, vWP.y) * (1.0 - cap);
   diffuseColor.rgb = mix(diffuseColor.rgb, wall * .7, plinth);
 `.replace(/\n\s*\/\/[^\n]*/g, '').replace(/\s+/g, ' ');
 // a roof: bitumen's grey or iron's red brown by the building's number, its sheets' seams seen from near
