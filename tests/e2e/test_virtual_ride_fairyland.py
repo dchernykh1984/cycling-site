@@ -298,10 +298,10 @@ def test_an_animal_is_there_one_ride_and_not_another_and_moves_its_way(page: Pag
 
 @pytest.mark.django_db(transaction=True)
 def test_butterflies_and_bees_go_from_flower_to_flower_over_the_grass(page: Page, live_server):
-    """Issue 845: about one spot a metre up, Thumbelina's flew behind grass 4 to 7 m tall two thirds of the time. Now
-    each keeps over the tops of what grows under it, yet near enough to them to be seen, sits down on what blooms where
-    anything does, stays off the road and goes without a jump; over the desktop app's taller models of plants too, and
-    its wider lands leave its way as it is."""
+    """Issue 845: about one spot a metre up, Thumbelina's flew two thirds of the time lower than its grass, 4 to 7 m
+    tall. Now each keeps over the tops of what grows under it, yet near enough to them to be seen, sits down on what
+    blooms where anything does, stays off the road and goes without a jump; over the desktop app's taller models of
+    plants too, and its wider lands leave its way as it is."""
     _page(page, live_server)
     seen = page.evaluate(
         """() => {
