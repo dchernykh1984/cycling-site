@@ -625,7 +625,7 @@ function buildWorld(route, seed) {
     const side = k ? 1 : -1, e = edge(k, i), nx = o4.rx * side, nz = o4.rz * side, px = o4.x + nx * e, pz = o4.z + nz * e;
     const cx = Math.floor(px / ROUTE_CELL), cz = Math.floor(pz / ROUTE_CELL);
     let first = Infinity, inside = false;
-    for (let u = -cells; u <= cells; u++) for (let v = -cells; v <= cells; v++) for (const j of T.grid.get((cx + u) + ',' + (cz + v)) || []) {
+    for (let u = -cells; u <= cells; u++) for (let v = -cells; v <= cells; v++) for (const j of T.grid.get(cellKey(cx + u, cz + v)) || []) {
       if (j + 1 >= T.N || Math.abs(j - i) <= 1) continue; // its own band and its neighbours', which the line starts in
       // the same road ridden again, or a lane beside it, along it within its width: its edge this one's, no neighbour
       // (roomBeside's own) -- taken as one, the Cosmostation's shoulders went where its road is ridden twice

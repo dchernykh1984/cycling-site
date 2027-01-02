@@ -197,7 +197,7 @@ function otherWay(T, i) {
   routeGap(T, T.X[i], T.Z[i]); // lays the route's grid
   const gap = 2 * T.route.width + 20, rx = -T.TZ[i], rz = T.TX[i], cx = Math.floor(T.X[i] / ROUTE_CELL), cz = Math.floor(T.Z[i] / ROUTE_CELL);
   const o = { d: Infinity, lat: 0, y: 0, earlier: false, j: -1, f: 0 };
-  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const j of T.grid.get((cx + a) + ',' + (cz + b)) || []) {
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const j of T.grid.get(cellKey(cx + a, cz + b)) || []) {
     const along = Math.abs(T.D[i] - T.D[j]), back = Math.min(along, T.L - along);
     if (back <= gap || j + 1 >= T.N) continue;
     const dx = T.X[j + 1] - T.X[j], dz = T.Z[j + 1] - T.Z[j], f = clamp(((T.X[i] - T.X[j]) * dx + (T.Z[i] - T.Z[j]) * dz) / (dx * dx + dz * dz || 1), 0, 1);
@@ -441,7 +441,7 @@ function onRoadOf(T, x, z) {
   const near = sampleOf(T, n.s);
   if (!T.lane[near] && n.d < T.half[near] - .1) return true;
   const cx = Math.floor(x / ROUTE_CELL), cz = Math.floor(z / ROUTE_CELL);
-  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const j of T.grid.get((cx + a) + ',' + (cz + b)) || []) {
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const j of T.grid.get(cellKey(cx + a, cz + b)) || []) {
     if (!T.lane[j]) continue;
     const dx = x - T.X[j], dz = z - T.Z[j], along = dx * T.TX[j] + dz * T.TZ[j], lat = -dx * T.TZ[j] + dz * T.TX[j];
     if (Math.abs(along) <= 2.5 && lat > T.mid[j] - T.half[j] + .1 && lat < T.mid[j] + T.half[j] - .1) return true;
@@ -511,10 +511,26 @@ function coarseRuns(C) {
   return C.runs;
 }
 const runGap = (run, x, z) => Math.sqrt((run.x - x) * (run.x - x) + (run.z - z) * (run.z - z));
+// a cell of a grid as one whole number: looked up by a text of its two, nine for every place asked of, a long route's world
+// took a third longer to build (2027-01-02)
+const cellKey = (cx, cz) => (cx + 4096) * 8192 + cz + 4096;
+// The runs that can hold what is asked for from any place of its cell, kept by the cell: the nearest point of all (R none),
+// else every point within R
+const RUN_CELL = 256;
+function runsBy(C, x, z, R = 0) {
+  const by = C.by || (C.by = new Map()), cells = by.get(R) || by.set(R, new Map()).get(R), cx = Math.floor(x / RUN_CELL), cz = Math.floor(z / RUN_CELL), k = cellKey(cx, cz);
+  let near = cells.get(k);
+  if (!near) {
+    const mx = (cx + .5) * RUN_CELL, mz = (cz + .5) * RUN_CELL, half = RUN_CELL * .71, runs = coarseRuns(C); let reach = R;
+    if (!R) { reach = Infinity; for (const run of runs) reach = Math.min(reach, runGap(run, mx, mz) + run.r + half); }
+    cells.set(k, near = runs.filter(run => runGap(run, mx, mz) - run.r - half <= reach));
+  }
+  return near;
+}
 // the coarse points within R of (x, z), each with its distance, to fn
 function coarseWithin(T, x, z, R, fn) {
   const C = T.C;
-  for (const run of coarseRuns(C)) {
+  for (const run of runsBy(C, x, z, R)) {
     if (runGap(run, x, z) - run.r > R) continue;
     for (let i = run.from; i < run.to; i++) { const d = Math.sqrt((C.x[i] - x) * (C.x[i] - x) + (C.z[i] - z) * (C.z[i] - z)); if (d < R) fn(i, d); }
   }
@@ -525,7 +541,7 @@ function coarseWithin(T, x, z, R, fn) {
 // rode its steps (the maintainer, 2026-12-21: Granfondo's Al-Farabi past its turn "all bumps", its side roads crooked)
 function nearest(T, x, z) {
   const C = T.C, n = C.x.length, loop = !!T.route.loop; let best = 1e18, bi = 0;
-  const runs = coarseRuns(C); let reach = Infinity;
+  const runs = runsBy(C, x, z); let reach = Infinity;
   for (const run of runs) reach = Math.min(reach, runGap(run, x, z) + run.r); // some run lies whole within this
   for (const run of runs) {
     if (runGap(run, x, z) - run.r > reach) continue;
@@ -546,33 +562,41 @@ function nearest(T, x, z) {
   }
   return out;
 }
-// how far a point is from the route itself: nearest() measures to its coarse points, 32 m apart along it, which
-// puts a point on the road up to 16 m away. Within ROUTE_CELL of the route the route's own points say it exactly (a
-// grid of them, laid once per track); further out the coarse measure is near enough.
+// the route's own points in a grid, laid once per track: by the cell (T.grid), and by the cell with the eight round it (T.round)
 const ROUTE_CELL = 16;
-function routeGap(T, x, z) {
-  if (!T.grid) {
-    T.grid = new Map();
-    for (let i = 0; i < T.N; i++) { const k = Math.floor(T.X[i] / ROUTE_CELL) + ',' + Math.floor(T.Z[i] / ROUTE_CELL); if (!T.grid.has(k)) T.grid.set(k, []); T.grid.get(k).push(i); }
-  }
-  const cx = Math.floor(x / ROUTE_CELL), cz = Math.floor(z / ROUTE_CELL); let best = Infinity;
-  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const i of T.grid.get((cx + a) + ',' + (cz + b)) || []) best = Math.min(best, Math.hypot(T.X[i] - x, T.Z[i] - z));
-  return best <= ROUTE_CELL ? best : Math.min(best, nearest(T, x, z).d);
+function layGrid(T) {
+  T.grid = new Map(); T.round = new Map();
+  for (let i = 0; i < T.N; i++) { const k = cellKey(Math.floor(T.X[i] / ROUTE_CELL), Math.floor(T.Z[i] / ROUTE_CELL)); (T.grid.get(k) || T.grid.set(k, []).get(k)).push(i); }
+  const round = k => { const at = []; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) at.push(k + cellKey(a, b) - cellKey(0, 0)); return at; };
+  for (const own of T.grid.keys()) for (const k of round(own)) if (!T.round.has(k)) T.round.set(k, round(k).flatMap(c => T.grid.get(c) || []));
 }
 // the route's samples in the cells round (x, z): every one within ROUTE_CELL of it, and some a little farther
+const NONE_NEAR = [];
 function nearSamples(T, x, z) {
-  if (!T.grid) routeGap(T, x, z);
-  const cx = Math.floor(x / ROUTE_CELL), cz = Math.floor(z / ROUTE_CELL), out = [];
-  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) out.push(...T.grid.get((cx + a) + ',' + (cz + b)) || []);
-  return out;
+  if (!T.grid) layGrid(T);
+  return T.round.get(cellKey(Math.floor(x / ROUTE_CELL), Math.floor(z / ROUTE_CELL))) || NONE_NEAR;
+}
+// the first of them nearest to it, or -1: measured to the last digit only where it may be the nearest
+function nearSample(T, x, z) {
+  let best = Infinity, most = Infinity, at = -1;
+  for (const i of nearSamples(T, x, z)) {
+    const dx = T.X[i] - x, dz = T.Z[i] - z; if (dx * dx + dz * dz > most) continue;
+    const d = Math.hypot(dx, dz); if (d < best) { best = d; at = i; most = d * d * 1.000001; }
+  }
+  return at;
+}
+// how far a point is from the route itself: nearest() measures to its coarse points, 32 m apart along it, which
+// puts a point on the road up to 16 m away. Within ROUTE_CELL of the route the route's own points say it exactly (their
+// grid); further out the coarse measure is near enough.
+function routeGap(T, x, z) {
+  const i = nearSample(T, x, z), d = i < 0 ? Infinity : Math.hypot(T.X[i] - x, T.Z[i] - z);
+  return d <= ROUTE_CELL ? d : Math.min(d, nearest(T, x, z).d);
 }
 // the route's nearest point to (x, z) as routeGap finds it: { d: how far, y: its height, s: where along the route }
 function routeNearest(T, x, z) {
-  if (!T.grid) routeGap(T, x, z);
-  const cx = Math.floor(x / ROUTE_CELL), cz = Math.floor(z / ROUTE_CELL); let best = Infinity, bi = -1;
-  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const i of T.grid.get((cx + a) + ',' + (cz + b)) || []) { const d = Math.hypot(T.X[i] - x, T.Z[i] - z); if (d < best) { best = d; bi = i; } }
-  if (best <= ROUTE_CELL) return { d: best, y: T.Y[bi], s: T.D[bi] };
-  const n = nearest(T, x, z); return { d: Math.min(best, n.d), y: n.y, s: n.s };
+  const i = nearSample(T, x, z), d = i < 0 ? Infinity : Math.hypot(T.X[i] - x, T.Z[i] - z);
+  if (d <= ROUTE_CELL) return { d, y: T.Y[i], s: T.D[i] };
+  const n = nearest(T, x, z); return { d: Math.min(d, n.d), y: n.y, s: n.s };
 }
 // the names of the street the route rides at distance s, or null where the map has none
 function streetAt(T, s) {

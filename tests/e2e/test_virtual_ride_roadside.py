@@ -1082,6 +1082,31 @@ def test_a_village_s_wires_hang_on_their_poles_by_a_street_narrower_than_the_rou
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_road_is_as_near_a_place_as_all_of_its_points_say(page: Page, live_server):
+    # a place asks only the points of the cells round it, and of the whole road only the runs its own cell can have as
+    # its nearest: a world is built of millions of such questions (2027-01-02)
+    _road(page, live_server, "() => ({})")
+    wrong = page.evaluate("""() => {
+      const places = Array.from({ length: 1500 }, (_, k) => {
+        const i = k * 37 % T.N, far = [6, 40, 400, 6000][k % 4];
+        return [T.X[i] + (hash2(k, 1) - .5) * 2 * far, T.Z[i] + (hash2(k, 2) - .5) * 2 * far];
+      });
+      const ask = () => places.map(([x, z]) => {
+        const n = nearest(T, x, z), within = []; coarseWithin(T, x, z, 90, i => within.push(i));
+        return [n.d, n.y, n.s, ...within].join();
+      });
+      const quick = ask(), was = runsBy; runsBy = C => coarseRuns(C); const whole = ask(); runsBy = was;
+      const own = places.map(([x, z]) => Math.min(...Array.from(T.X, (X, i) => Math.hypot(X - x, T.Z[i] - z))));
+      const close = places.filter((_, k) => own[k] <= ROUTE_CELL);
+      const off = places.filter(([x, z], k) => own[k] <= ROUTE_CELL
+        && (routeGap(T, x, z) !== own[k] || routeNearest(T, x, z).d !== own[k]));
+      const other = quick.filter((v, k) => v !== whole[k]);
+      return [other.length, off.length, close.length > 300, new Set(quick).size > 1000];
+    }""")
+    assert wrong == [0, 0, True, True], wrong
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_house_s_porch_keeps_off_the_lane_before_it(page: Page, live_server):
     # 174 pieces of porches and balconies lay on the side roads of the two Cyprus routes (review, 2027-01-02)
     _road(page, live_server, "() => ({})")

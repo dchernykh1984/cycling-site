@@ -26,9 +26,9 @@ test('grass grows as thick as the land is green: whole on a slope\'s green, thin
 });
 
 test('the road is by a place when one of its points lies within a cell of it; far from it nothing is walked', () => {
-  const X = [0, 16, 32], Z = [0, 0, 0], grid = new Map([['0,0', [0]], ['1,0', [1]], ['2,0', [2]]]);
-  assert.equal(gapNear(grid, 16, X, Z, 20, 3), 5);
-  assert.equal(gapNear(grid, 16, X, Z, 20, 300), Infinity);
+  const X = [0, 16, 32], Z = [0, 0, 0];
+  assert.equal(gapNear([0, 1, 2], X, Z, 20, 3), 5);
+  assert.equal(gapNear([], X, Z, 20, 300), Infinity);
 });
 
 test('each layer\'s tufts are wider and fewer than the one\'s before, and the far one reaches 150 m and more on high', () => {
