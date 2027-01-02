@@ -932,25 +932,26 @@ describe('the app on a computer where nobody has signed in', () => {
       assert.match(readFileSync(signIn, 'utf8'), /\/virtual-ride\/app\/allow\/\?/);
       assert.equal(await app.evaluate(() => globalThis.askedBefore), false);
       // (the maintainer, 2027-01-02) signed in on the site alone, with "Allow" not pressed, its member found a Guest in the
-      // app and no word of why: back from the browser they are told, and may have the page again or give the sign-in up
-      const back = () => app.evaluate(({ BrowserWindow, dialog }) => new Promise(said => {
+      // app and no word of why: back from the browser they are told, and may have the page again
+      const back = (waitMs = 10000) => app.evaluate(({ BrowserWindow, dialog }, ms) => new Promise(said => {
         dialog.showMessageBox = (window, box) => new Promise(press => { globalThis.press = response => press({ response }); said([box.message, ...box.buttons]); });
         const [win] = BrowserWindow.getAllWindows();
         win.isFocused = () => true; // a runner's display gives no window the focus
         win.emit('blur'); win.emit('focus');
-        setTimeout(said, 10000, ['nothing said']);
-      }));
+        setTimeout(said, ms, ['nothing said']);
+      }), waitMs);
       rmSync(signIn);
-      assert.deepEqual(await back(), [words.waiting, words.openAgain, words.chooser.cancel]);
+      assert.deepEqual(await back(), [words.waiting, words.openAgain, words.later]);
       await app.evaluate(() => globalThis.press(0));
       for (let i = 0; i < 100 && !existsSync(signIn); i++) await new Promise(done => setTimeout(done, 50));
       const door = new URL('/', new URL(readFileSync(signIn, 'utf8')).searchParams.get('redirect_uri'));
       const waits = () => fetch(door).then(() => true, () => false); // whether the app still listens for the answer
       assert.equal(await waits(), true);
+      // (#861 review) "Later" closes the words alone, for a member gone back to press "Allow": it gave the sign-in up
       await back();
       await app.evaluate(() => globalThis.press(1));
-      for (let i = 0; i < 100 && await waits(); i++) await new Promise(done => setTimeout(done, 50));
-      assert.equal(await waits(), false);
+      assert.deepEqual(await back(3000), ['nothing said']);
+      assert.equal(await waits(), true);
     } finally { await app.close(); }
   });
 });
