@@ -27,7 +27,8 @@ test('a frame\'s time is the usual one, whatever a few pieces of road took to bu
 });
 
 test('a card that keeps up is left its whole picture, however long the world before the ride took', () => {
-  for (const ms of [17, 33]) assert.deepEqual(begun(new Pace(), 60, () => ms), [0], `${ms} ms`);
+  // 60 and 30 frames a second, and what screens of 50, 75 and 24 Hz show of a ride that keeps up with them
+  for (const ms of [17, 33.4, 40, 41.7]) assert.deepEqual(begun(new Pace(), 60, () => ms), [0], `${ms} ms`);
 });
 
 test('a picture too dear for its card is made cheaper till the ride runs, and no further', () => {

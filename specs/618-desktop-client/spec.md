@@ -605,7 +605,7 @@ opens on a list of the three and Guest, and each picks their own.
   - A card's process that fails is begun anew and the ride goes on. Where it fails on and on, the engine has the processor
     draw till the app is started anew. Failing so on the engine's own way, that start asks for the card all the same,
     and this way is kept whatever fails on it.
-- **FR-DSK-083**: On low, in the app alone, a ride drawn at under 25 frames a second MUST be made cheaper a step at a
+- **FR-DSK-083**: On low, in the app alone, a ride drawn at under 22 frames a second MUST be made cheaper a step at a
   time: its edges no longer smoothed, then the picture smaller, to half its width and height at the least, and
   stretched to the window (issue #864). A ride's first frames do not count: its world was built before them, and each
   thing in it is drawn for the first time. A step that makes the frames no shorter by a tenth is followed by one more:
