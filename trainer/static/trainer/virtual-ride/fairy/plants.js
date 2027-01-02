@@ -9,23 +9,23 @@ const PL_PETALS = [0xff6fa8, 0xff4f6d, 0xb06cf0, 0xffffff, 0xffd23f, 0xff9a3c, 0
 addPlant('grass', { size: [1.1, 1.9], tint: PL_GREENS, far: 160, build: k => { for (let i = 0; i < 6; i++) k.blade(.07, .35 + (i % 3) * .1, null, Math.cos(i * 2.4) * .08, Math.sin(i * 2.4) * .08, .5, i * 1.05); } });
 // the small ones drawn within 160 m, where they are more than specks: a frame of Flower Meadow drew 1.02 M triangles
 // (review, 2026-12-06)
-addPlant('flower', { size: [2.2, 3.2], tint: PL_PETALS, far: 160, lean: .2, clump: 9, build: k => {
+addPlant('flower', { bloom: true, size: [2.2, 3.2], tint: PL_PETALS, far: 160, lean: .2, clump: 9, build: k => {
   k.cyl(.015, .012, .3, 0x4c9a2a, 0, 0, 0, 3); k.leaf(.08, .16, 0x5fae36, 0, .08, 0, .7, .5); k.leaf(.08, .15, 0x5fae36, 0, .14, 0, .7, 3.4);
   for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; k.ball(.07, null, Math.sin(a) * .075, .32, Math.cos(a) * .075, 1, .3, 1.5, 4); }
   k.ball(.045, 0xffcf2e, 0, .335, 0, 1, .6, 1, 4);
 } });
-addPlant('tulip', { size: [2, 3], tint: [0xff3b5c, 0xff7ab2, 0xffd23f, 0xff8a3c, 0xc04de0, 0xffffff], far: 160, clump: 8, build: k => {
+addPlant('tulip', { bloom: true, size: [2, 3], tint: [0xff3b5c, 0xff7ab2, 0xffd23f, 0xff8a3c, 0xc04de0, 0xffffff], far: 160, clump: 8, build: k => {
   k.cyl(.012, .01, .38, 0x4c9a2a, 0, 0, 0, 3); k.leaf(.07, .22, 0x5fae36, 0, .02, 0, 1.1, 0); k.leaf(.07, .2, 0x5fae36, 0, .02, 0, 1.1, Math.PI);
   for (let i = 0; i < 5; i++) { const a = i * Math.PI * 2 / 5; k.ball(.045, null, Math.sin(a) * .03, .43, Math.cos(a) * .03, .8, 1.6, .8, 4); }
 } });
-addPlant('sunflower', { size: [.8, 1.2], far: 200, build: k => {
+addPlant('sunflower', { bloom: true, size: [.8, 1.2], far: 200, build: k => {
   k.cyl(.035, .025, 1.7, 0x4c9a2a); k.leaf(.2, .3, 0x5fae36, 0, .7, 0, .5, .4); k.leaf(.2, .28, 0x5fae36, 0, 1.1, 0, .5, 3.6);
   for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; k.ball(.09, 0xffc928, Math.sin(a) * .2, 1.75 + Math.cos(a) * .2, .03, .5, .5, .15, 4); }
   k.ball(.14, 0x6b3f1f, 0, 1.75, .05, 1, 1, .4, 6);
 } });
 addPlant('bush', { room: 0.8, size: [.7, 1.4], tint: PL_GREENS, far: 320, build: k => { k.ball(.55, null, 0, .45, 0, 1, .8, 1); k.ball(.4, null, .35, .4, .2); k.ball(.42, null, -.3, .38, -.15); } });
 // a bush of berries: raspberries, blueberries, currants -- each bush its own
-addPlant('berries', { room: 0.8, size: [1.2, 1.8], tint: [0xe0244f, 0x3f51d8, 0x8e1538, 0xff5a5f], far: 300, build: k => {
+addPlant('berries', { bloom: true, room: 0.8, size: [1.2, 1.8], tint: [0xe0244f, 0x3f51d8, 0x8e1538, 0xff5a5f], far: 300, build: k => {
   k.ball(.5, 0x3f8f2e, 0, .45, 0, 1, .85, 1, 6); k.ball(.36, 0x4c9a35, .32, .4, .18, 1, 1, 1, 6); k.ball(.38, 0x468f30, -.28, .38, -.16, 1, 1, 1, 6);
   for (let i = 0; i < 16; i++) { const a = i * 2.4, h = .25 + (i % 5) * .13, r = .5 - Math.abs(h - .45) * .4; k.ball(.075, null, Math.sin(a) * r, h, Math.cos(a) * r, 1, 1, 1, 4); }
 } });
@@ -171,16 +171,16 @@ addPlant('clover', { size: [.8, 1.4], far: 700, build: k => {
   k.cyl(.07, .06, 2, 0x5c9e34, 0, 0, 0, 5, .1, 0);
   for (let i = 0; i < 3; i++) k.leaf(.9, 1, 0x6cbf3f, 0, 2, 0, .15, i * Math.PI * 2 / 3);
 } });
-addPlant('clovertop', { size: [.8, 1.3], tint: [0xffffff, 0xf7b2d9, 0xe58fd0], far: 600, build: k => {
+addPlant('clovertop', { bloom: true, size: [.8, 1.3], tint: [0xffffff, 0xf7b2d9, 0xe58fd0], far: 600, build: k => {
   k.cyl(.06, .05, 2.6, 0x5c9e34); for (let i = 0; i < 14; i++) { const a = i * 2.4, h = (i % 4) * .1; k.cone(.06, .3, null, Math.sin(a) * .18, 2.5 + h, Math.cos(a) * .18, 4, Math.cos(a) * .9, -Math.sin(a) * .9); }
   k.ball(.25, null, 0, 2.75, 0);
 } });
-addPlant('dandelion', { size: [.8, 1.3], far: 800, build: k => {
+addPlant('dandelion', { bloom: true, size: [.8, 1.3], far: 800, build: k => {
   k.cyl(.07, .06, 4, 0x6aaf3a); for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8; k.ball(.22, 0xffd21f, Math.sin(a) * .45, 4.05 + Math.cos(a) * .1, Math.cos(a) * .45, .6, .6, 1.3, 4); }
   k.ball(.4, 0xffc400, 0, 4.1, 0, 1, .6, 1);
 } });
 addPlant('puff', { size: [.8, 1.3], far: 800, build: k => { k.cyl(.07, .06, 4.2, 0x6aaf3a); k.ball(.95, 0xf8f8f2, 0, 4.9, 0, 1, 1, 1, 10); k.ball(.2, 0xd8d2c0, 0, 4.9, 0); } });
-addPlant('daisy', { size: [.8, 1.4], far: 900, lean: .15, build: k => {
+addPlant('daisy', { bloom: true, size: [.8, 1.4], far: 900, lean: .15, build: k => {
   k.cyl(.08, .07, 3.6, 0x5c9e34); k.leaf(.5, 1.2, 0x5fae36, 0, .8, 0, .5, 1); k.leaf(.5, 1.1, 0x5fae36, 0, 1.6, 0, .5, 4);
   for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8; k.leaf(.32, .95, 0xffffff, Math.sin(a) * .3, 3.65, Math.cos(a) * .3, -.15, a); }
   k.ball(.38, 0xffcf1f, 0, 3.7, 0, 1, .45, 1);
@@ -338,7 +338,7 @@ addPlant('bamboo', { room: 0.8, size: [.8, 1.3], far: 900, lean: .12, build: k =
     [[.5, .3], [-.5, .4], [.4, -.4]].forEach(([dx, dz], i) => k.leaf(.18, .9, 0x689f38, x + dx * .6, h - .8 - i * 1.4, z + dz * .6, .9, Math.atan2(dx, dz)));
   });
 } });
-addPlant('lavender', { room: 0.6, size: [.8, 1.2], clump: 12, tint: [0x9575cd, 0x7e57c2, 0xb39ddb], far: 600, build: k => {
+addPlant('lavender', { bloom: true, room: 0.6, size: [.8, 1.2], clump: 12, tint: [0x9575cd, 0x7e57c2, 0xb39ddb], far: 600, build: k => {
   k.ball(.55, 0x6f8f4a, 0, .3, 0, 1, .55, 1, 5);
   for (let i = 0; i < 5; i++) { const a = i * 1.26, d = i ? .28 : 0; k.cone(.08, .7, null, Math.sin(a) * d, .5, Math.cos(a) * d, 3); }
 } });

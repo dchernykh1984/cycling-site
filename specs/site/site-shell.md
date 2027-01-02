@@ -1049,7 +1049,9 @@ on average and one at the least (one every 12 s was one or two a lap, hardly eve
 `tests/e2e/test_virtual_ride_fairyland.py`). Each biome's sign
 (`signpost`) names it and is a point a ride may start, finish or be timed at; the biome's name shows under the
 mini-map. Animals stand, sleep, walk, hop, circle, swim (on a pond), fly (a volcano's dragons round its crater, a giant leader over them breathing fire now and then) or
-flutter, and keep off the road and its shoulder; on the site's own two routes they also heed the rider -- stop to watch
+flutter -- a butterfly or a bee from flower to flower, over the tops of what grows there and near enough to them to be
+seen, sitting a moment on each (the maintainer, issue #845: about one spot a metre up, Thumbelina's were hidden in its
+grass) --, and keep off the road and its shoulder; on the site's own two routes they also heed the rider -- stop to watch
 them, wave, run off or take off and come down short of the road, or cross the road ahead from where they stand --, and
 go on from where they ended up. Every route there carries stars over the road, about one to 100 m, taken as the rider
 rides through them -- counted by the ride's steps, a hidden page's too, none for a start further on -- and shown under
