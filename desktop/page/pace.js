@@ -1,5 +1,5 @@
 // Low on a card too weak for it (issue #864): under 25 frames a second in a ride, the picture is made cheaper a step at a time -- its
-// edges no longer smoothed, then the picture smaller, stretched to the window --, and a step that has not helped is taken back: it is
+// edges no longer smoothed, then the picture smaller, stretched to the window --, and steps that have not helped are taken back: it is
 // not the card that holds that computer up. Medium and high are the member's own choice, and have low below them
 // shortcut: a picture made cheaper stays so till the app is started anew; look again for a dearer one once somebody is left with it
 export const STEPS = [{ samples: 4, size: 1 }, { samples: 0, size: 1 }, { samples: 0, size: .8 }, { samples: 0, size: .64 }, { samples: 0, size: .5 }];
@@ -14,23 +14,28 @@ export function usual(gaps) {
 // the step a ride is drawn at, by the moments its frames come at
 export class Pace {
   step = 0;
-  #before = 0; // what a frame took one step back, while the step just made is looked at
+  #was = null; // while cheaper steps are tried: the one left for them, and how long its frames took
   #gaps = []; #last = 0; #since = 0; #early = 0; #rest = 0;
 
   frame(now, riding) {
     const gap = now - this.#last; this.#last = now;
     // another ride, or this one after a pause, is looked at anew; a step not judged yet is taken back
-    if (!riding) { this.#early = EARLY; this.#rest = 0; if (this.#before) { this.step--; this.#before = 0; } }
+    if (!riding) { this.#early = EARLY; this.#rest = 0; if (this.#was) this.#back(); }
     // a look begins past a ride's first frames: the world built before them, each thing in it drawn for the first time
     if (!riding || this.#early-- > 0 || now < this.#rest) { this.#since = now; this.#gaps = []; return; }
     this.#gaps.push(gap);
     if (now - this.#since < LOOK_MS || this.#gaps.length < LOOK_FRAMES) return;
-    const ms = usual(this.#gaps), before = this.#before;
-    this.#since = now; this.#gaps = []; this.#before = 0;
-    // taken back, and tried again a minute on: a dearer place come to meanwhile hides what a step gives
-    if (before && ms > before * HELPED) { this.step--; this.#rest = now + AGAIN_MS; }
-    else if (ms > SLOW_MS && this.step < STEPS.length - 1) { this.step++; this.#before = ms; }
+    const ms = usual(this.#gaps), cheaper = this.step < STEPS.length - 1;
+    this.#since = now; this.#gaps = [];
+    if (this.#was && ms > this.#was.ms * HELPED) {
+      // one step more: smoothing may cost a card next to nothing where the picture's size costs it much. Nor has that helped: back, and
+      // tried again a minute on -- a dearer place come to meanwhile hides what they give
+      if (cheaper && this.step === this.#was.step + 1) this.step++;
+      else { this.#back(); this.#rest = now + AGAIN_MS; }
+    } else if (ms > SLOW_MS && cheaper) { this.#was = { step: this.step, ms }; this.step++; }
+    else this.#was = null;
   }
+  #back() { this.step = this.#was.step; this.#was = null; }
 }
 
 export function startPace() {
