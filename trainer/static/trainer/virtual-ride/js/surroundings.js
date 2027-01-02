@@ -420,18 +420,25 @@ function levelRoads(T, roads, ground, cuts) {
 const SIDE_CLEAR_M = .5, SIDE_CUT_M = 2.5;
 function cutToLevels(T, fine, x0, z0, x1, z1) {
   const { grid, nx, nz } = fine, w = nx + 1;
+  const down = (x, z, y) => {
+    if (fine.ground(x, z) <= y) return;
+    const fx = (x - x0) / (x1 - x0) * nx, fz = (z - z0) / (z1 - z0) * nz, ix = Math.floor(fx), iz = Math.floor(fz), u = fx - ix, v = fz - iz, B = ix + w * (iz + 1), D = ix + 1 + w * iz;
+    const three = (u + v <= 1 ? [[ix + w * iz, 1 - u - v], [B, v], [D, u]] : [[ix + 1 + w * (iz + 1), u + v - 1], [B, 1 - u], [D, 1 - v]]).map(([c, share]) => [c, share, grid.getY(c) - y]);
+    const sum = sign => three.reduce((s, [, share, up]) => s + share * Math.max(0, sign * up), 0), part = sum(-1) / sum(1);
+    for (const [c, , up] of three) if (up > 0 && !fine.meets(c)) grid.setY(c, y + up * part);
+  };
   for (const { r, q, ys, tilt, loose, yard } of T.levels.values()) if (!r.c && !yard) for (let i = 0, wide = r.w / 2 + SIDE_CLEAR_M, steps = Math.ceil(2 * wide), offs = Array.from({ length: steps + 1 }, (_, k) => (2 * k / steps - 1) * wide); i + 1 < q.length; i++) {
     const a = q[i], b = q[i + 1], L = Math.hypot(b.x - a.x, b.z - a.z) || 1, n = Math.ceil(L / SIDE_CUT_M);
     if ((loose[i] && loose[i + 1]) || (!fine.has(a.x, a.z) && !fine.has(b.x, b.z))) continue; // there it lies over the land whole (levelRoads)
     for (let j = 0; j < n + (i + 2 === q.length); j++) for (const off of offs) {
       const f = j / n, x = a.x + (b.x - a.x) * f - (b.z - a.z) / L * off, z = a.z + (b.z - a.z) * f + (b.x - a.x) / L * off;
-      const y = ys[i] + (ys[i + 1] - ys[i]) * f + (tilt[i] + (tilt[i + 1] - tilt[i]) * f) * clamp(2 * off / r.w, -1, 1) - .1;
-      if (fine.ground(x, z) <= y) continue;
-      const fx = (x - x0) / (x1 - x0) * nx, fz = (z - z0) / (z1 - z0) * nz, ix = Math.floor(fx), iz = Math.floor(fz), u = fx - ix, v = fz - iz, B = ix + w * (iz + 1), D = ix + 1 + w * iz;
-      const three = (u + v <= 1 ? [[ix + w * iz, 1 - u - v], [B, v], [D, u]] : [[ix + 1 + w * (iz + 1), u + v - 1], [B, 1 - u], [D, 1 - v]]).map(([c, share]) => [c, share, grid.getY(c) - y]);
-      const sum = sign => three.reduce((s, [, share, up]) => s + share * Math.max(0, sign * up), 0), part = sum(-1) / sum(1);
-      for (const [c, , up] of three) if (up > 0 && !fine.meets(c)) grid.setY(c, y + up * part);
+      down(x, z, ys[i] + (ys[i + 1] - ys[i]) * f + (tilt[i] + (tilt[i + 1] - tilt[i]) * f) * clamp(2 * off / r.w, -1, 1) - .1);
     }
+  }
+  // and to a lay-by: a slope right behind one came up through its outer metres, 1.1 m high by Medeu's 11.13 km (2027-01-02)
+  for (const e of T.route.edges || []) if (e.k === 'layby') for (let s = routeAt(T, e.from); s < routeAt(T, e.to); s++) {
+    const o = sampleAt(T, s, {}), half = halfAt(T, s), wide = laybyAt(T, s, e.side) + SIDE_CLEAR_M, n = Math.ceil(wide);
+    for (let k = 0; k <= n; k++) { const off = (half + wide * k / n) * e.side; down(o.x + o.rx * off, o.z + o.rz * off, o.y - .1); }
   }
 }
 // A dirt road as the pieces of it a road can lie on (DIRT_STEEP, DIRT_TILT), none left shorter than DIRT_LEAST_M; any other road whole
