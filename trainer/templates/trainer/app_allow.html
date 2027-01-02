@@ -19,8 +19,8 @@ The form posts back what the app asked, and "Allow" sends the app a one-time cod
       <p>{% if address_to_confirm %}{% blocktrans with email=address_to_confirm %}First confirm your email {{ email }}: open the link in our letter on this computer, and it brings you back here. No letter, or an old one? Send it again.{% endblocktrans %}{% else %}{% trans "First add your email and confirm it: the link in our letter brings you back here." %}{% endif %}</p>
       {% include "accounts/_confirm_email.html" %}
     </div>
-    {% elif phone %}
-    <p class="alert alert-warning" role="alert">{% trans "A phone cannot hand the sign-in over: the app is on the computer. Open this page there, or start the sign-in in the app again." %}</p>
+    {% elif handheld %}
+    <p class="alert alert-warning" role="alert">{% trans "This device cannot hand the sign-in over: the app is on the computer. Open this page there, or start the sign-in in the app again." %}</p>
     {% else %}
     {% comment %}Over the list, not under it: on a laptop the buttons were below the screen's edge, and a member signed in
     on the site never learnt that the app still waited (the maintainer, 2027-01-02).{% endcomment %}

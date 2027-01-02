@@ -108,8 +108,11 @@ def app_allow(request):
         # by the app's own address, from a page that stays and offers the loopback one too
         page |= {"link": f"{app_tokens.APP_SCHEME}:/callback?{answer}", "loopback": f"{back}?{answer}"}
         return render(request, "trainer/app_back.html", page)
-    # a letter's link read on a phone leads here too, and a phone has no way to the app on a computer
-    page |= {"phone": is_phone(request.headers.get("User-Agent", "")), "safari": _in_safari(request)}
+    # a letter's link read on a phone or a tablet leads here too, and they have no way to the app on a computer
+    # shortcut: an iPad's Safari names itself a Mac's and is offered "Allow"; a script counting its touch points, once
+    # somebody meets it
+    agent = request.headers.get("User-Agent", "")
+    page |= {"handheld": is_phone(agent) or "Android" in agent, "safari": _in_safari(request)}
     return render(request, "trainer/app_allow.html", page)
 
 
