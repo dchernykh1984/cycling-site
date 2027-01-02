@@ -531,6 +531,33 @@ def test_one_on_its_feet_stands_on_the_land_and_off_the_road(page: Page, live_se
 
 
 @pytest.mark.django_db(transaction=True)
+def test_an_animal_of_the_sea_s_route_that_stands_on_its_feet_is_of_one_piece(page: Page, live_server):
+    """A puffin's feet lay on the ground and its body hung a hand over them, a crab's legs lay beside it (review,
+    2027-01-03)."""
+    _page(page, live_server)
+    found = page.evaluate(
+        """() => {
+          const route = ROUTES.find(r => r.id === 'sea-of-monsters'), many = ['kite', 'dustdevil'];
+          const kinds = [...new Set(route.biomes.flatMap(b => b.animals || []).map(a => a.k))];
+          return kinds.filter(kind => !FAIRY_ANIMALS[kind].lives && !many.includes(kind)).map(kind => {
+            const k = fairyKit(0x888888);
+            FAIRY_ANIMALS[kind].build(k);
+            const boxes = Object.values(k.parts).flatMap(p => [...p.lit, ...p.tint, ...p.glow].map(g => {
+              g.computeBoundingBox();
+              return g.boundingBox.clone().translate(new THREE.Vector3(...p.at)).expandByScalar(.006);
+            }));
+            // what the first piece reaches from piece to piece
+            const held = new Set([0]);
+            held.forEach(i => boxes.forEach((b, n) => { if (boxes[i].intersectsBox(b)) held.add(n); }));
+            return [kind, boxes.length - held.size];
+          });
+        }"""
+    )
+    assert len(found) >= 10, found
+    assert not [(kind, apart) for kind, apart in found if apart], found
+
+
+@pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("way", ["sea-of-monsters", "sea-of-monsters-reverse"])
 def test_on_no_day_does_a_creature_of_the_sea_s_route_go_through_a_thing(page: Page, live_server, way: str):
     """Its animals stand where the day puts them: the giant swam through a rock with seals on it on each of eight days
