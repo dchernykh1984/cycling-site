@@ -962,7 +962,7 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
     comes out of the water there, with foam behind it.
   - *Colours told twice*: such a route's ground is drawn by its land's colours (`land.by`, the script's `GROUNDS`), not by
     its biomes' `ground`: change both.
-  - *A giant's way measured at one place* (this and the next three: the review): the sea's monster swam by the glass tunnel
+  - *A giant's way measured at one place* (this and the next four: the review): the sea's monster swam by the glass tunnel
     along a line taken at the bridge's middle, and in every other round went into the floor past the abyss, in one of
     twenty through the glass. A big thing's way is measured against road, floor and glass along its whole stretch, round
     after round.
@@ -974,6 +974,10 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
     says "ahead" (a plate's `"way"`), is looked at both ways round.
   - *A strip down the cliff*: where the land's cells left a notch under the verge, one row of the road's bank ran 20 m down
     to the leg below, its neighbours ending at the verge. By the sea a bank only closes the notch (`addFills`).
+  - *Water hidden, not left out*: where the glass tunnel comes out of the sea, lids no one sees hid the water in it; the camera
+    cut off the one next to the rider's eyes, and a band of water stood across the view for two seconds. What may not be seen
+    in a place is not laid there (`seaHollows`, `addSea`). Where the eyes go through a surface the ride is looked at metre by
+    metre, both ways, and what shows beyond it too: the shore's palms and the clouds came in all at once.
 
 ## Checks before calling a route done
 
