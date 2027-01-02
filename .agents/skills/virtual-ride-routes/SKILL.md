@@ -83,7 +83,7 @@ way only is seen from behind there.
   Its bridge is no narrower for it: the opening stays 2.5 m wide at the least, the stream on its floor.
 - **Trees where they grow.** OpenStreetMap's tree rows, woods, orchards and parks rather than random
   planting (a route's `trees` field), and the trees the place has: poplars and elms in the steppe,
-  firs in the gorges. A kind new to `GROWS` needs its picture in the desktop app too (`desktop-client`, Models).
+  firs in the gorges, where the poplars narrow as a pillar end at 1600 m (`POPLARS_TO_M`): people plant them. A kind new to `GROWS` needs its picture in the desktop app too (`desktop-client`, Models).
 - **Land cover.** Fields, steppe, grass, sand and paved areas from OSM `landuse`/`natural`, not one
   colour to the horizon.
 - **Lines seen from the road.** Railways and their level crossings, power lines, canals, walls and
@@ -331,11 +331,15 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   Cosmostation, 16.4 km; review, 2026-12-27): where a film or a photo has level ground, those points of the relief's
   detail go down to the road's height, and a test holds them there.
 - **A dam SRTM does not know, or knows.** SRTM is from 2000: a dam built since (Ayusai's, 2023) is missing from the
-  land -- draw its body, tapered at its ends onto the old valley (`taper`), its face kept off the route's road where
-  the road climbs it (`road`), and lying under each of that road's legs, compared leg by leg (`slope`, `crest`): an
-  even face that ran on past the lowest one was a bank 6 m high behind its blocks, where the film has level ground
-  (review, 2026-12-27); an older one (Big Almaty Lake's) is in SRTM, smoothed: its crest goes a few metres over
-  SRTM's or it is not seen.
+  land. One the route climbs is the land's own, not a body laid over it: a detail of the route's relief with `"fine":
+  true` (`js/maps.js`), its heights every 8 m worked out from the measured plan -- the level lines held (crest,
+  berms, the road less .25 m, the stairs' slopes), the rest evened between them. As a body its face ran on past the
+  lowest road, a bank 6 m high behind its blocks where the film has level ground (review, 2026-12-27), and its crest
+  lay 40 m from the real one, so that nobody read it as a dam (the maintainer, 2027-01-01). Open boxes, a chute, a slot
+  are a sight (`objects/spillway.js`) whose pad gives `boxes`, the land left out whole under it; its walls' tops come
+  from the land beside them, taken at each box's lower end, or they stand over the stair. What lies level with the
+  road beside it goes in under the asphalt's edge, as a lay-by does; the app's grass is kept off by `T.roadsDrawn`.
+  An older dam (Big Almaty Lake's) is in SRTM, smoothed: its crest goes a few metres over SRTM's or it is not seen.
 - **Coarse land on a long route.** 64 km out and back had the land in cells 50 by 85 m under a 260-cell cap: the
   serpentines lay on smooth mounds. The land keeps 40 m cells up to 200 000 points now; look at a serpentine from
   above after a change to the land.
@@ -668,8 +672,17 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   - *A slope's foot.* A dam's sloping face comes nearer the road at the road's level than its crest does, and stood 0.7 m
     over the asphalt's edge: measure what clears the road there, not at the top.
   - *What stood on the ground that was moved.* The dam's face was laid anew for the level ground at its foot, and its
-    spillway's steps leaned like ski jumps on it: look at all that stands on a changed piece of land. A step is `level`,
-    whatever lies under it.
+    spillway's steps leaned like ski jumps on it: look at all that stands on a changed piece of land.
+  - *A detail of the relief under the road.* The land round a road is lifted by as much as the road runs over its relief:
+    a `detail` that touched the relief under the road moved a river's bank 50 m off it by 0.9 m. Within 14 m of the road
+    it keeps the relief as it was.
+  - *A slab of plates lies in one plane.* A river's concrete bank (`objects/riverbank.js`) had its foot on the river's
+    floor, stepped at each sill, and its joints waved like cloth: the foot goes straight on under the floor.
+  - *Land left out along a bending line.* Square boxes laid end to end left wedges of land standing through the bank at its
+    bends and a slit past its end wall: each ends along the bank's own section there. Look at such a thing from above.
+  - *A river right by the road.* The land keeps a slope for the road, over cells 8 m wide: it lay on half the river at the
+    concrete bank's foot and once right across it. A trench with `steep` is cut up to the land under the road itself;
+    measure the land against the water across its whole width, not along its middle.
   - *The relief's hill under a yard.* Its points stand 45 m apart: a row of huts on level ground by the road stood half
     in mounds. Where the film shows a yard, set the points round it to the yard's height.
   - *A bridge's side across a mouth.* A side runs on 6 m past its bridge: it ends before the road that comes in there.
@@ -724,9 +737,27 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
     plants and the one rail told along that side go out round it by themselves, for their `off` counts from its outer edge.
   - *A rail goes on where the next begins*: two told to one place come to one line there by themselves; tell them so, not
     with a gap of a metre or a step sideways between them. A rail's `off` is the same all along its side.
+  - *A wall by the road is ONE edge of one height.* The avalanche walls after Kommunalnik were sixteen pieces read off a film,
+    1.3 to 4 m high by turns, the rock coming over the low ones: "gnawed in places" (the maintainer, issue #802). One `wall`
+    from end to end (`of` "cast": panels with joints and ties' holes), one `cut` behind it from end to end too, its foot a
+    metre past the wall's back; where the film shows its top in steps, the maintainer wants it level.
   - *What stands by a viewpoint is its own*: a slab, a handrail, a path, a gazebo each at its place read off the picture from
     above (`objects/viewpoint.js`). A roof of four slopes is four tipped slabs: a cone of four sides is cut finer by the
     app's higher looks and came out round.
+  - *A gorge's houses are of one storey.* Most of those the map tells no height of came out 6 m high with two rows of windows, the
+    huts and the yurts too (195 along the Cosmostation's gorge, issue #802): 2.7 to 3.4 m under a pitched `roof`. A round one gets
+    a cone by itself (`js/osm.js` `coneRoof`): a yurt or a tent is a white `hall` 2 m high; a shed under 15 sq m has no windows.
+  - *A thing seen small in a film is looked at close before it is named*: three "bus shelters" of the notes had waste bins in them.
+  - *How wide the road is, a small sight asks of the road* (`halfAt`), not of the route's `width`: a checkpoint's arms and booth
+    stood on the asphalt where it is 11 m wide. And a sight keeps trees and bushes off its own place alone, `r` metres round it: of
+    five gazebos told as one sight two had a spruce in them, so each is a sight of its own; the visitor centre, 46 m wide, was
+    told 3 m, and a tree stood in its wall, a bush on its boards. One test walks them all
+    (`test_the_small_things_by_the_cosmostation_s_road_stand_on_their_land_with_no_tree_in_them`): a ray down through each plant
+    meets none of the sight's meshes.
+  - *A bank right by the road is a `cut`*, never the relief's: beside the road the land is level for some 14 m. A stair goes up it
+    (`objects/stairs.js`), clear of it at both edges -- measured at its middle alone, half of each step was inside, as the bank
+    falls across it --, a hut stands on it (`house` with `up`); short of some 20 m its ends slope down all along it.
+  - *A pylon whose line nobody knows* stands alone: a `power` line of one point.
   - *The road itself first.* Where a thing will not stand right beside the road, lay the picture from above out straight along
     the route and look whether the road is where it should be: the Cosmostation's was 3 to 7 m off at six places.
   - *Snow by the road begins higher than up the slopes* (`land.snow`'s fourth number), the road's own ground under it, not

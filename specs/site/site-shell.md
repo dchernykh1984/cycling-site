@@ -958,7 +958,7 @@ is a loop, the road's width and lanes (one lane, a racetrack's, has no centre li
 (`city`, `gorge`, `steppe`, or `racetrack`: the steppe with no tree along its edges), its own buildings and
 trees when it has them (footprints with a height; rows and woods instead of trees scattered at random -- in a
 gorge only when its woods carry their leaves,
-spruces, broadleaved or mixed, the others spruces in the spruce belt -- all as OpenStreetMap maps them, none in a
+spruces, broadleaved or mixed, the others spruces in the spruce belt, no poplar over 1600 m -- all as OpenStreetMap maps them, none in a
 river or a lake, those within 150 m of the route planted first, up to 60 % of them; and the Cosmostation's spruce
 forest from where its steep climb begins past the small descent, 19.75 km on, up to the Alpen Rose, as the maintainer
 knows it), its traffic
@@ -982,7 +982,7 @@ a first visit, or a remembered route no map has any more, starts on the route it
 route's key is its own across every map and stays as it is: the members' saved rides and group races
 keep it. The objects the sights are built from are shared by every map, a file each in `objects/`,
 named after the object it adds (`addObject('<type>', build)`, `js/landmarks.js`), and listed by the
-page too; a new kind of sight is its object's file and that line. A sight on a road ridden there and back, told on each pass, is built once, as its first pass turns it -- a checkpoint's booth on that way's side (the maintainer, 2026-12-08: the Royal Tulip stood twice, a checkpoint had a booth on each side). A place's sign by the road is read on every pass, never in a mirror: its words are on both its faces, or it stands along the road, its face to it, as the kumis board on the way up to Ushkonyr (the maintainer, 2026-12-26; `tests/e2e/test_virtual_ride_sights.py`); the ride's own, a U-turn's, is for those coming to it. A building sight stands as one block or as its
+page too; a new kind of sight is its object's file and that line. A sight on a road ridden there and back, told on each pass, is built once, as its first pass turns it -- a checkpoint's arm on that way's side (the maintainer, 2026-12-08: the Royal Tulip stood twice, a checkpoint had a booth on each side). A place's sign by the road is read on every pass, never in a mirror: its words are on both its faces, or it stands along the road, its face to it, as the kumis board on the way up to Ushkonyr (the maintainer, 2026-12-26; `tests/e2e/test_virtual_ride_sights.py`); the ride's own, a U-turn's, is for those coming to it. A building sight stands as one block or as its
 OpenStreetMap parts, each its own height and colours (the Almaty Museum of Arts by Granfondo 2026's start). Every route's road stands on banks
 (the maintainer, 2026-12-01: on every route a rider looked under the road, its land laid 1.2 m under it): where the land
 beside it lies under it, a shelf runs from the road's edge as wide as its shoulder or pavement may be, 10 cm under the
@@ -1266,9 +1266,20 @@ it (`tests/test_virtual_ride_maps.py`); an old dusty asphalt has its own colour,
 (`desktop/test/sideroads.test.js`); a route's trees may have the leaves of its season (`leaves`). The
 way to the Cosmostation is drawn as the maintainer's films of a ride up to the Big Almaty Lake and down from it show it
 in early October (2026-12-26): its lines, shoulders, barriers, rock, pipes, houses and trees by stretches, the lower
-mudflow dam the road goes through by two openings, a lane to each, no rider in the wall between them, the new dam, the lake under its mountains, its two viewpoints
+mudflow dam the road goes through by two openings, a lane to each, no rider in the wall between them, the new dam below
+Ayusai -- the land's own shape, its stepped spillway open between two bands of boxes and two stairs with turquoise railings,
+the viewing terrace level with the road over it, the house, the pylons and the river's intake behind (issue #802;
+`test_the_new_dam_is_whole_with_its_spillway_stairs_and_terrace`) --, above Kommunalnik the river's far bank in two tiers of concrete,
+a wall over a slab of plates, three sills across the river at its foot
+(`test_the_rivers_far_bank_above_kommunalnik_stands_whole_in_concrete`), the two avalanche walls after it each whole and of one
+height (`test_the_avalanche_walls_above_kommunalnik_are_whole_and_of_one_height`), the lake under its mountains, its two viewpoints
 with their lay-bys -- after Kommunalnik's climb one of asphalt, over the lake one of gravel with the slab, the handrail and the
-gazebos by the path down (issue #809; `test_the_viewpoint_over_the_lake_lies_level_with_its_road_and_clear_of_it`) --, its road where
+gazebos by the path down (issue #809; `test_the_viewpoint_over_the_lake_lies_level_with_its_road_and_clear_of_it`) --, the gorge's
+houses of one storey under pitched roofs and its round yurts (`test_the_gorge_s_houses_are_low_and_its_yurts_round`), the small
+things by its road -- the eco-post's canopy on timber columns, the nature park's checkpoint with an arm over each half of the road,
+shelters for waste bins, gazebos, lattice pylons, the visitor centre's gravel car park and its crossing, a white stair on the slope
+past the lake, the border guards' boom between two walls in camouflage, their stair and hut on its bank (issue #802;
+`test_the_small_things_by_the_cosmostation_s_road_stand_on_their_land_with_no_tree_in_them`) --, its road where
 the picture from above has it (`test_the_cosmostation_s_road_lies_where_the_picture_from_above_has_it`); from the
 border guards' checkpoint to within half a kilometre of the station as their film of a ride down from it shows it
 (2026-12-28) -- its barriers, stony banks and screes, poles, bushes, grass up to 3000 m --, in the same autumn, the top
