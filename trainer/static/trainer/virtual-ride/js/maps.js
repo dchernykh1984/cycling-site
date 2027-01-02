@@ -139,7 +139,7 @@
 // icon: what stands on its sign, sign: the sign's colour, ground: [colours], verge: its shoulders' colour, plants:
 // [[kind, how many to 100 m, nearest and farthest metres off the road's edge, times its size], ...], animals: [{ k, n:
 // how many may be there, p: the chance each is, move: [ways], off: [metres], react, in: "pond" or "volcano", scale }],
-// plates: [{ m, side, text, c }], river: { off, w, c, cross: metres in, where it crosses the road }, ponds: [{ m, off,
+// plates: [{ m, side, text, c, way }], river: { off, w, c, cross: metres in, where it crosses the road }, ponds: [{ m, off,
 // r, lilies, giant, drink: 'lemonade', ice, lemons }], bridges: [{ m, len, rise, puddle: [across, along] }] -- the road
 // arched over a puddle or a river, seen and not felt --, geysers: { n, off }, windmills: { n, off }, clear: no cloud
 // overhead }], its clouds

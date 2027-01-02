@@ -1900,6 +1900,7 @@ class KidsMapTests(SimpleTestCase):
                     self.assertLess(low, high, (route["id"], animal["k"]))
                 for plate in biome.get("plates", []):
                     self.assertEqual(set(plate["text"]), {"ru", "kk", "en"}, route["id"])
+                    self.assertIn(plate.get("way", 1), (1, -1), route["id"])  # one of the two ways round, or both
 
     def test_what_flies_on_a_kids_route_has_wings(self):
         # a pelican rose into the sky on its legs as the rider came near, lifted as if by a hand (#814)
