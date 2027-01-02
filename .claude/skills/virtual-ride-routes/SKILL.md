@@ -962,6 +962,18 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
     comes out of the water there, with foam behind it.
   - *Colours told twice*: such a route's ground is drawn by its land's colours (`land.by`, the script's `GROUNDS`), not by
     its biomes' `ground`: change both.
+  - *A giant's way measured at one place* (this and the next three: the review): the sea's monster swam by the glass tunnel
+    along a line taken at the bridge's middle, and in every other round went into the floor past the abyss, in one of
+    twenty through the glass. A big thing's way is measured against road, floor and glass along its whole stretch, round
+    after round.
+  - *One on its feet is no flier*: gulls and ravens set to walk kept a flier's leave to be over anything and its speed --
+    up to 2 m over the sand, running at 6.5 m/s --, and goats stood on the serpentine's next leg. A kind is tried in each
+    way it moves.
+  - *The other way round* the bridge's towers were still told from its far end on, and its cables, hung from one to the next,
+    went 30 m under the water; a plate told of the bridge ahead past the bridge, by the finish. What is told from one end, or
+    says "ahead" (a plate's `"way"`), is looked at both ways round.
+  - *A strip down the cliff*: where the land's cells left a notch under the verge, one row of the road's bank ran 20 m down
+    to the leg below, its neighbours ending at the verge. By the sea a bank only closes the notch (`addFills`).
 
 ## Checks before calling a route done
 
