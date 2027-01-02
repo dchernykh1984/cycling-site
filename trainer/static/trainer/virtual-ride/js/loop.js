@@ -23,6 +23,10 @@ Object.assign(rideHooks, {
   // a sight, or a kids' map's plate, come up to: s metres along the lap
   sight: l => { me.sightsDue.push({ l, pass: sightNext(world.T, l, me.s).pass }); },
   finish: () => finishRace(),
+  // turned round on the road (js/turn-round.js): what was counted along the way left behind is over -- the lap's time, the
+  // segments under way, the sights ahead --; the site hears of it at once, and the page keeps its ride: one that goes off
+  // now comes back to the way ridden now (js/group-ride.js mpResume)
+  turned: () => { me.stats.routeLap = -1; Segs.turned(); sightsFrom(world.T, me.s); me.sightsDue = []; keptRideAt = 0; if (MP.status === 'on') mpSchedule(0); showTurn(); },
   crossing: (point, last, ago) => mpCrossing(point, last, ago),
   control: (i, s, ago) => controlPassed(i, s, ago),
   // and a kids' map's stars and plates (js/fairy.js)
@@ -70,7 +74,7 @@ function rideStep(now) {
   if (!world) return null;
   if (stood) standStill(gap);
   if (phase === 'race' && frozen) pausedT += gap; // a pause: out of the ride's own time, in its track's
-  const T = world.T, grade = gradeAt(T, me.s);
+  const T = world.T, grade = gradeAt(T, me.s) * slopeShare(me);
   // The devices as they read now, a pause's time too: the ride stands on it -- nothing ridden, nothing written --, and
   // its plates still show what the pedals, the meter and the strap give (the maintainer, 2026-12-12: a pause showed
   // zeros beside the step's last average). Only the demo, which rides by itself, stands with the ride
@@ -163,7 +167,7 @@ function frame(now) {
   if (appHooks.render) appHooks.render(u);
   else { renderer.setRenderTarget(rt); renderer.render(scene, camera); u.tD.value = rt.texture; renderer.setRenderTarget(null); renderer.render(postScene, postCam); }
   // интерфейс
-  hudAcc += dt; if (hudAcc > .1) { hudAcc = 0; updateHUD(step.shown, grade); }
+  hudAcc += dt; if (hudAcc > .1) { hudAcc = 0; updateHUD(step.shown, grade); showTurn(); }
   placeTags();
   toastTick(dt);
 }

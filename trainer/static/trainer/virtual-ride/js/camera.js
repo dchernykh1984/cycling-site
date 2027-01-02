@@ -13,6 +13,7 @@ const firstPerson = v => v === 'fpv' || v === 'steady';
 const RIDER_MIDDLE_M = 1.1;
 const BEHIND = { chase: { back: 6.5, up: 2.3, ahead: 7 } };
 BEHIND.near = { back: BEHIND.chase.back / 2, up: RIDER_MIDDLE_M + (BEHIND.chase.up - RIDER_MIDDLE_M) / 2, ahead: BEHIND.chase.ahead };
+const TURN_LOOK_M = 1.5; // and how far ahead of a rider turning round (js/turn-round.js)
 const nextView = v => VIEWS[(VIEWS.indexOf(v) + 1) % VIEWS.length];
 const _p2 = {}, _v3 = new THREE.Vector3();
 // A behind view's camera trails its place as a camera following the rider would, speed / CHASE_RATE m behind it; a new
@@ -32,7 +33,7 @@ function updateCamera(dt, cad, speed) {
   const T = world.T, own = me.vis || me;
   me.phase += (cad / 60) * Math.PI * 2 * dt;
   // the rider in view (js/watch.js): the camera rides with the one watched -- their place, their pedals, their speed
-  const R = inView(), watched = R !== me, vm = R.vis || R, o = riderPos(vm, _p0), a = sampleAt(T, vm.s + 9, _p1); // where the rider is drawn (js/pack.js)
+  const R = inView(), watched = R !== me, vm = R.vis || R, o = riderPos(vm, _p0), near = turning(vm); // where the rider is drawn (js/pack.js)
   const head = riderHeading(vm);
   if (watched) { cad = drawnCad(R.cad, R.P); speed = R.v; }
   // the steady first person sways not at all: no bob, no lean to either side, no roll. In a bend its eyes stay upright over
@@ -49,19 +50,19 @@ function updateCamera(dt, cad, speed) {
   if (BEHIND[viewMode]) {
     // вид сзади, ближний или дальний: камера едет за гонщиком по той же полосе
     const c = BEHIND[viewMode];
-    const b = sampleAt(T, vm.s - c.back * k, _p2), f = sampleAt(T, vm.s + c.ahead * k, _p1);
-    const bl = laneOf(vm, b, vm.s - c.back * k), fl = laneOf(vm, f, vm.s + c.ahead * k);
-    _v3.set(b.x + b.rx * bl, Math.max(b.y, o.y) + c.up * k + (Math.random() - .5) * .01 * rough * sw, b.z + b.rz * bl);
+    // turning round, it looks at the rider themselves: what lies 7 m ahead of them is behind its back by then
+    const b = riderPos(vm, _p2, vm.s - c.back * k), f = riderPos(vm, _p1, vm.s + (c.ahead - (c.ahead - TURN_LOOK_M) * near) * k);
+    _v3.set(b.px, Math.max(b.y, o.y) + c.up * k + (Math.random() - .5) * .01 * rough * sw, b.pz);
     if (!cam.cinit) { cam.follow.set(_v3.x - b.tx * speed / CHASE_RATE, _v3.y, _v3.z - b.tz * speed / CHASE_RATE); cam.cinit = true; } else cam.follow.lerp(_v3, 1 - Math.exp(-dt * CHASE_RATE));
-    _v2.set(f.x + f.rx * fl, f.y + 1.05 * k, f.z + f.rz * fl);
+    _v2.set(f.px, f.y + 1.05 * k, f.pz);
     _lp.copy(cam.follow); _m5.lookAt(_lp, _v2, camera.up); _lq.setFromRotationMatrix(_m5);
     flyTo(dt, Math.min(look.fov, 78), o, head, k, share);
   } else {
     const bob = (Math.sin(ph * 2) * .012 + (Math.random() - .5) * .006 * rough) * sw;
     const lat = Math.sin(ph) * .025 * sw * (cad > 0 ? 1 : 0);
     _lp.set(_eye.x + o.rx * lat, _eye.y + bob, _eye.z + o.rz * lat);
-    const al = laneOf(vm, a, vm.s + 9);
-    _v2.set(a.x + a.rx * al, a.y + h - .25, a.z + a.rz * al); // as far down the road at any height
+    const a = riderPos(vm, _p1, vm.s + 9 - 5 * near);
+    _v2.set(a.px, a.y + h - .25, a.pz); // as far down the road at any height
     _m4.lookAt(_lp, _v2, camera.up); _qd.setFromRotationMatrix(_m4);
     if (!cam.init) { cam.q.copy(_qd); cam.init = true; } else cam.q.slerp(_qd, 1 - Math.exp(-dt * 5));
     _e.set(Math.sin(ph * 2 + 1) * .006 * sw, 0, Math.sin(ph) * .018 * sw * (cad > 0 ? 1 : 0) - lean * share);

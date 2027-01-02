@@ -151,7 +151,7 @@ class VirtualRideTests(TestCase):
 
     def test_the_page_hears_every_event_of_the_ride(self):
         files = {path.name: path.read_text(encoding="utf-8") for path in trainer_page.local_files()}
-        sent = set(re.findall(r"\brideEvent\('(\w+)'", files["ride.js"]))
+        sent = set(re.findall(r"\brideEvent\('(\w+)'", files["ride.js"] + files["turn-round.js"]))
         hooks = re.search(r"^Object\.assign\(rideHooks, \{\n(.*?)^\}\);", files["loop.js"], re.DOTALL | re.MULTILINE)
         self.assertIsNotNone(hooks)
         heard = set(re.findall(r"^  (\w+):", hooks.group(1), re.MULTILINE))

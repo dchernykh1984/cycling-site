@@ -184,11 +184,12 @@ $('#btnAgain').onclick = () => { $('#resM').classList.add('hidden'); groupRide =
 $('#btnMenu').onclick = () => { startMenu(); renderMenu(); };
 $('#btnPhoto').onclick = snapshot; // a snapshot at once, the ride going on (js/shots.js)
 $('#btnView').onclick = () => setView(nextView(viewMode)); // first person, steady, near, far, first person again
+$('#btnTurn').onclick = askTurn; // round, where the road is ridden both ways (js/turn-round.js)
 $('#stepBack').onclick = () => planStepBy(-1); $('#stepNext').onclick = () => planStepBy(1); // a workout's steps
 // The letter a key stands for: its own where it types a Latin one, in either case -- Caps Lock, Shift --, else its
 // place's where it types another alphabet's (a Russian or a Kazakh layout); a sign is its own and never its place's --
 // a German + typed where [ ] stand, a Japanese [ typed where ] stands, pressed a gear (review, 2026-12-19)
-const KEY_PLACES = { KeyW: 'w', KeyS: 's', KeyV: 'v', KeyP: 'p', BracketLeft: '[', BracketRight: ']' };
+const KEY_PLACES = { KeyW: 'w', KeyS: 's', KeyV: 'v', KeyP: 'p', KeyU: 'u', BracketLeft: '[', BracketRight: ']' };
 const keyLetter = e => /^[a-z[\]]$/i.test(e.key) ? e.key.toLowerCase() : /^\p{L}$/u.test(e.key) ? KEY_PLACES[e.code] || null : null;
 // a window that holds the focus (aria-modal): Tab goes round its controls, not on to the page under it
 function tabRound(e, keys) {
@@ -235,6 +236,7 @@ window.addEventListener('keydown', e => {
   if (k === ']') $('#gUp').click(); if (k === '[') $('#gDown').click();
   if (k === 'v') $('#btnView').click();
   if (k === 'p' && !e.repeat) snapshot(); // P held takes one, not a burst (review)
+  if (k === 'u' && !e.repeat && !e.ctrlKey && !e.metaKey) askTurn(); // a browser's own Ctrl+U is its page's source
   // the power held (js/lock.js): E, as ERG, locks and lets go -- L is the app's headlight (review) --, + and - move
   // it; a key held moves it once, and a browser's own Ctrl/Cmd + and - (its zoom) not at all. The keys by their place,
   // not their letter: a Kazakh layout types other letters there, and Caps Lock another case (review, 2026-12-16)

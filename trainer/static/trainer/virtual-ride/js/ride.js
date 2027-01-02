@@ -15,7 +15,7 @@ const GO_SHOWN_S = .8;
 let pausedT = 0;
 let rideMode = 'race';  // режим текущего заезда: race | plan | free
 let rideWind = null; // the wind of the ride under way, { ms, from }: a group race's, else the rider's own when on
-// what the page does when something happens in the ride: go, lap, sight, finish, planStep, planSoon, planDone
+// what the page does when something happens in the ride: go, lap, sight, finish, turned, planStep, planSoon, planDone
 const rideHooks = {};
 function rideEvent(type, ...args) { const f = rideHooks[type]; if (f) f(...args); }
 // a ride begun s metres along, or come back to there: a sight to be told of more than SIGHT_LATE_M before s is passed
@@ -264,6 +264,8 @@ function controlPasses(from, to, dt) {
 // a browser frozen whole -- the lid closed, the system asleep: its time runs on, nothing ridden in it (standStill)
 const RIDE_STEP = .05, FROZEN_S = 5;
 function advanceRide(dt, inp, t) { const n = Math.max(1, Math.ceil(dt / RIDE_STEP)); for (let i = 0; i < n; i++) stepRide(dt / n, inp, t, dt * (n - 1 - i) / n); }
+// the lap of a ride without a finish, its first 0: by where the rider is on the route
+const lapHere = () => Math.floor((me.s - world.S0) / (world.FIN - world.S0));
 // one step of the ride, dt seconds at time t, `left` more of its frame after it: the countdown, the rider, the bots
 // and what the rider passes
 const _ry = {};
@@ -297,7 +299,7 @@ const ErgRest = {
 const DRAWN_CAD = 85;
 const drawnCad = (cad, P) => (cad > 0 ? cad : P > 0 ? DRAWN_CAD : 0);
 function stepRide(dt, inp, t, left = 0) {
-  const T = world.T, grade = gradeAt(T, me.s), level = s => T.Yroad ? trackAlong(T, T.Yroad, s) : sampleAt(T, s, _ry).y, y0 = level(me.s); // a bridge's arch no climb
+  const T = world.T, grade = gradeAt(T, me.s) * slopeShare(me), level = s => T.Yroad ? trackAlong(T, T.Yroad, s) : sampleAt(T, s, _ry).y, y0 = level(me.s); // a bridge's arch no climb
   airAround(me, y0); // in the countdown too: a smart trainer is set to the air at the start
   if (phase === 'countdown') {
     if (waitsForPedals()) { if (pedalling(inp)) cdT = 0; }
@@ -314,18 +316,19 @@ function stepRide(dt, inp, t, left = 0) {
   } else if (phase === 'race' || phase === 'done') {
     if (cdT > -GO_SHOWN_S) cdT -= dt;
     if (phase === 'race') {
-      raceT += dt; const s0 = me.s, d0 = me.stats.dist, ds = inp.direct ? directStep(me, inp.wheelKmh, dt) : stepRider(me, inp.P, grade, dt); me.s += ds; me.stats.dist += ds;
+      raceT += dt; const s0 = me.s, ds = heldToTurn(me, inp.direct ? directStep(me, inp.wheelKmh, dt) : stepRider(me, inp.P, grade, dt), dt); me.s += ds; me.stats.dist += ds;
       // The route's whole laps (js/race.js: the first from world.onceFromM metres into the ride, each world.onceLenM
       // long, a route's length between their starts): the ride's time on its route is the best of them, each timed
       // from the moment its line was passed inside a step to the moment its end was; kept with the ride's sums, which
       // a page come back mid-ride reads again. Only a step that itself passed a line counts: a ride come back past it
       // -- its distance moved there in one go, the rider standing -- has no moment it was passed at, and one another
       // browser began has no start here (mpResume, noRoute): no time on the route, where a guess took 2 s off for
-      // every metre past the line (review, 2026-12-13)
+      // every metre past the line (review, 2026-12-13). By the metre on the route, not by those ridden: a rider who turned
+      // round (js/turn-round.js) has ridden others, and the lap they turned in is no lap of it
       if (!me.stats.noRoute && world.onceLenM != null) {
         // metres past the route's line the ride first reaches, before the step and after it: lap k runs from k
         // lengths of the route to onceLenM further
-        const R = me.stats, L = world.T.L, pace = Math.max(me.v, .5), was = d0 - world.onceFromM, now = R.dist - world.onceFromM;
+        const R = me.stats, L = world.T.L, pace = Math.max(me.v, .5), line = world.S0 + world.onceFromM, was = s0 - line, now = me.s - line;
         const ended = Math.floor((now - world.onceLenM) / L), end = ended * L + world.onceLenM;
         // the lap whose start is timed (routeLap, from routeFrom): none of a ride begun further on until it passes
         // the line, the first of one begun at the line -- from its own start, above
@@ -352,7 +355,7 @@ function stepRide(dt, inp, t, left = 0) {
       if (rideMode === 'plan' || rideMode === 'free' || world.endless) {
         // тренировка по плану: маршрут крутится кругами, финиш — когда закончится последний шаг; a free ride and a ride
         // together lap it as long as their riders like
-        const lap = Math.floor(me.stats.dist / (world.FIN - world.S0));
+        const lap = lapHere();
         if (lap > me.lap) { me.lap = lap; rideEvent('lap', lap + 1); }
         if (rideMode === 'plan' && Work.active && Work.update(dt, inp.cad, inp.mode, inp.P, !!inp.gear, me.s - s0)) rideEvent('planDone');
       } else if (me.finishT == null && me.s >= world.FIN) { me.finishT = kept10(raceT); me.crossedT = raceT; rideEvent('finish'); }
@@ -360,7 +363,7 @@ function stepRide(dt, inp, t, left = 0) {
         const lap = Math.floor((me.s - world.S0 + (world.finBack || 0)) / T.L);
         if (lap > me.lap) { me.lap = lap; rideEvent('lap', lap + 1); }
       }
-      tellSights(T);
+      tellSights(T); stepTurn(me);
     } else { me.s += stepRider(me, 60, grade, dt); }
   }
   bots.forEach(b => {

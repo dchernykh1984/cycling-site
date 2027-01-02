@@ -240,7 +240,7 @@ function mpResume(s) {
   const T = world.T;
   sightsFrom(T, s);
   // its laps counted as the ride counts them, so none of those behind is said again
-  me.lap = rideMode !== 'race' || world.endless ? Math.floor(me.stats.dist / (world.FIN - world.S0))
+  me.lap = rideMode !== 'race' || world.endless ? lapHere()
     : world.FIN - world.S0 > T.L * 1.5 ? Math.floor((s - world.S0 + (world.finBack || 0)) / T.L) : 0;
   setTimeout(() => toast(t('toast.resumed', { km: fmt1((s - world.S0) / 1000) }), 5), 600);
 }
@@ -365,7 +365,7 @@ async function mpPoll() {
   const gid = riding ? (groupRide ? groupRide.gid : null) : (MP.crossings.length ? MP.crossings[0].gid : null);
   const sent = MP.crossings.filter(c => c.gid === gid).slice(0, 50), crossings = sent.map(c => ({ point: c.point, at_ms: c.at_ms, last: c.last }));
   const body = riding
-    ? { status: 'ride', route: world.route.id, mode: rideMode, group_id: groupRide ? groupRide.gid : null, distance_m: Math.round(me.s * 10) / 10, speed_ms: Math.round(clamp(me.v, 0, MAX_SPEED_MS) * 100) / 100, cadence_rpm: inp.cad == null ? null : Math.round(clamp(inp.cad, 0, 250)), power_w: Math.round(clamp(inp.P || 0, 0, 3000)), w_per_kg: mpWkg(inp), heart_rate_bpm: mpHr(), ridden_m: Math.round(Math.max(0, me.s - world.S0)), lane_m: Math.round(me.lane * 10) / 10, finished_s: me.finishT != null ? Math.round(me.finishT * 10) / 10 : null, cda: mpCda(), height_cm: inRange('#height', Math.round(settings.height || FIGURE_CM)), kit: ownKit(), bike_colour: rideColour(settings.bikeColour), helmet_colour: rideColour(settings.helmetColour), glasses_colour: rideColour(settings.glassesColour), gloves_colour: rideColour(settings.glovesColour), figure_female: riderIsFemale(), crossings, watch: hudSent(inp), watching: (Watch.asked || Watch.who) ? (Watch.asked || Watch.who).uid : null }
+    ? { status: 'ride', route: world.route.id, mode: rideMode, group_id: groupRide ? groupRide.gid : null, distance_m: Math.round(me.s * 10) / 10, speed_ms: Math.round(clamp(me.v, 0, MAX_SPEED_MS) * 100) / 100, cadence_rpm: inp.cad == null ? null : Math.round(clamp(inp.cad, 0, 250)), power_w: Math.round(clamp(inp.P || 0, 0, 3000)), w_per_kg: mpWkg(inp), heart_rate_bpm: mpHr(), ridden_m: Math.round(me.stats.dist), lane_m: Math.round(me.lane * 10) / 10, finished_s: me.finishT != null ? Math.round(me.finishT * 10) / 10 : null, cda: mpCda(), height_cm: inRange('#height', Math.round(settings.height || FIGURE_CM)), kit: ownKit(), bike_colour: rideColour(settings.bikeColour), helmet_colour: rideColour(settings.helmetColour), glasses_colour: rideColour(settings.glassesColour), gloves_colour: rideColour(settings.glovesColour), figure_female: riderIsFemale(), crossings, watch: hudSent(inp), watching: (Watch.asked || Watch.who) ? (Watch.asked || Watch.who).uid : null }
     : Object.assign({ status: 'lobby', route: routeSel }, sent.length ? { group_id: gid, crossings } : {});
   // the moment the state was read, on the site's clock: the others carry the rider on from it, the way there counted --
   // the ride's last step (js/loop.js lastWall), up to a frame before the call, a hidden page's tick (review, 2026-12-06)
@@ -811,6 +811,8 @@ const mpReckoned = (b, now) => b.sampleS + mpAhead(b.v, Math.max(0, (now - b.sam
 // A rider is drawn where they are reckoned to be, with what a new state moved that by fading out -- to a third in
 // MP_FADE_S: put there at once they jerked, and eased towards it they rode a quarter of a second of their speed behind
 // it, metres in a group (tmp/tasks.txt task 7). Further off than MP_SNAP_M, they are put there at once.
+// shortcut: one who turns round (js/turn-round.js) is so put on the road's other side, riding back; draw their turn, as the
+// rider's own, once people ride together on such roads often
 const MP_FADE_S = .5, MP_SNAP_M = 60;
 function mpStepRemote(b, dt, now = performance.now()) {
   b.off = (b.off || 0) * Math.exp(-dt / MP_FADE_S);

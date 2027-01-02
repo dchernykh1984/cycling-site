@@ -628,8 +628,10 @@ function roadLiftAt(T, s) {
   const f = clamp((s - T.D[lo]) / (T.D[hi] - T.D[lo] || 1), 0, 1), onto = T.onto ? T.onto[lo] + (T.onto[hi] - T.onto[lo]) * f : 0; // on a road going on past a turn (ontoOnward)
   return ROAD_LIFT_M + .01 * Math.max(T.over[lo], T.over[hi]) + onto;
 }
-// where a rider is on the map: py the height of the road they stand on, y the route's own (their track's)
-function riderPos(R, out, s = R.s) { const o = sampleAt(world.T, s, out), lane = laneOf(R, o, s); o.px = o.x + o.rx * lane; o.pz = o.z + o.rz * lane; o.py = o.y + roadLiftAt(world.T, s); return o; }
+// where a rider is on the map: py the height of the road they stand on, y the route's own (their track's); turning round
+// they leave the route's line for the other way's (js/turn-round.js)
+const riderPos = (R, out, s = R.s) => (R.round ? placeInTurn : placeOn)(R, out, s);
+function placeOn(R, out, s) { const o = sampleAt(world.T, s, out), lane = laneOf(R, o, s); o.px = o.x + o.rx * lane; o.pz = o.z + o.rz * lane; o.py = o.y + roadLiftAt(world.T, s); return o; }
 const _hb = {}, _hf = {};
 // the way a rider faces: along the line they ride, from a metre behind them to a metre ahead -- or, where those two
 // meet, the route's own way there
