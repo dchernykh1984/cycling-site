@@ -8,6 +8,7 @@ from typing import ClassVar
 
 from allauth.account import views as allauth_views
 from allauth.account.models import EmailAddress
+from allauth.account.utils import get_next_redirect_url
 from django import forms
 from django.conf import settings
 from django.contrib import messages
@@ -28,7 +29,9 @@ from django.views.generic import FormView, TemplateView
 from accounts import cabinet, deletion, managing, roles, service_accounts, transfers, virtual_members
 from accounts.access import (
     EMAIL_CONFIRMATION_REQUIRED_MESSAGE,
+    RESEND_COOLDOWN_SECONDS,
     ParticipantRequiredMixin,
+    confirm_email_context,
     needs_email_confirmation,
     redirect_to_profile_for_email_confirmation,
 )
@@ -37,10 +40,6 @@ from accounts.models import ManagedMember, User, VirtualMember
 from cycling_site.skins import registry
 from cycling_site.typed_date import TypedDateField, TypedDateInput
 
-# One minute. Long enough to stop a double click and a button that fires twice, short enough
-# that a reader waiting on a confirmation -- which locks them out of the site until it
-# arrives -- is not left staring at a disabled button.
-_RESEND_COOLDOWN_SECONDS = 60
 logger = logging.getLogger(__name__)
 
 
@@ -447,20 +446,10 @@ class ProfileView(TemplateView):
         context["email_confirmation_required_message"] = EMAIL_CONFIRMATION_REQUIRED_MESSAGE
         context["services"] = connected_services(user)
         context.update(_preferences_shown(user))
-        # allauth drops an unconfirmed address -- a guest's -- as soon as another is asked for, and
-        # user.email goes empty until that one is confirmed: the one asked for is shown meanwhile
-        waiting = EmailAddress.objects.filter(user=user, verified=False).order_by("pk")
-        context["pending_email"] = "" if user.email else (waiting.values_list("email", flat=True).last() or "")
-        cooldown_remaining = 0
-        sent_at = self.request.user.last_mail_action_at
-        if sent_at:
-            elapsed = (timezone.now() - sent_at).total_seconds()
-            remaining = _RESEND_COOLDOWN_SECONDS - elapsed
-            if remaining > 0:
-                cooldown_remaining = int(remaining)
-        context["resend_cooldown_seconds"] = cooldown_remaining
+        context.update(confirm_email_context(user))
+        context["pending_email"] = "" if user.email else context["address_to_confirm"]
         # The contact-owners button shares the same timestamp/cooldown (issue #122).
-        context["contact_cooldown_seconds"] = cooldown_remaining
+        context["contact_cooldown_seconds"] = context["resend_cooldown_seconds"]
         context["roles"] = role_ladder(user)
         if user.is_authenticated and not needs_email_confirmation(user):
             from trainer.records import profile_context
@@ -649,13 +638,14 @@ class PasswordResetView(allauth_views.PasswordResetView):
 class ResendEmailConfirmationView(LoginRequiredMixin, View):
     def post(self, request):
         user = request.user
+        back = get_next_redirect_url(request) or reverse("account_profile")  # the page that waits for the address
         if EmailAddress.objects.filter(user=user, verified=True).exists():
-            return redirect("account_profile")
+            return redirect(back)
         if not user.has_email_address():
             return redirect("account_email")
 
         now = timezone.now()
-        cutoff = now - timedelta(seconds=_RESEND_COOLDOWN_SECONDS)
+        cutoff = now - timedelta(seconds=RESEND_COOLDOWN_SECONDS)
         previous_sent_at = user.last_mail_action_at
         # Reserve the send slot atomically *before* sending, exactly like ContactOwnersView.
         # A check-then-send-then-save order lets concurrent resends from one guest all pass the
@@ -667,7 +657,7 @@ class ResendEmailConfirmationView(LoginRequiredMixin, View):
             .update(last_mail_action_at=now)
         )
         if not reserved:
-            return redirect("account_profile")
+            return redirect(back)
         user.last_mail_action_at = now
 
         # a sign-up through a service may leave several waiting: the letter goes to the one the profile shows
@@ -683,7 +673,7 @@ class ResendEmailConfirmationView(LoginRequiredMixin, View):
             # out of resending for the whole cooldown window.
             User.objects.filter(pk=user.pk, last_mail_action_at=now).update(last_mail_action_at=previous_sent_at)
             user.last_mail_action_at = previous_sent_at
-        return redirect("account_profile")
+        return redirect(back)
 
 
 class ApiTokenRegenerateView(LoginRequiredMixin, View):
@@ -708,7 +698,7 @@ def _mail_the_owners(request, subject: str, body: str, *, what: str) -> bool:
     """
     user = request.user
     now = timezone.now()
-    cutoff = now - timedelta(seconds=_RESEND_COOLDOWN_SECONDS)
+    cutoff = now - timedelta(seconds=RESEND_COOLDOWN_SECONDS)
     previous_sent_at = user.last_mail_action_at
     reserved = (
         User.objects.filter(pk=user.pk)

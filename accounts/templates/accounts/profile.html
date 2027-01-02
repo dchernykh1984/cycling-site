@@ -10,47 +10,8 @@
         {% if not has_verified_email %}
         <div class="alert alert-danger border-danger" role="alert">
             <p class="fw-bold mb-2">{{ email_confirmation_required_message }}</p>
-            {% if not services.has_email %}
-            <a href="{% url 'account_email' %}" class="btn btn-sm btn-danger">{% trans "Add email" %}</a>
-            {% else %}
-            <form method="post" action="{% url 'account_resend_confirmation' %}">
-                {% csrf_token %}
-                <button
-                    id="resend-btn"
-                    type="submit"
-                    class="btn btn-sm btn-danger"
-                    {% if resend_cooldown_seconds %}disabled{% endif %}
-                    data-cooldown="{{ resend_cooldown_seconds }}"
-                    data-label="{% trans 'Resend confirmation email' %}">
-                    {% trans "Resend confirmation email" %}
-                </button>
-            </form>
-            {% endif %}
+            {% include "accounts/_confirm_email.html" %}
         </div>
-        <script>
-        (function () {
-            var btn = document.getElementById('resend-btn');
-            if (!btn) return;
-            var remaining = parseInt(btn.dataset.cooldown, 10);
-            if (!remaining || remaining <= 0) return;
-            var label = btn.dataset.label;
-            function fmt(s) {
-                var m = Math.floor(s / 60), sec = s % 60;
-                return m + ':' + (sec < 10 ? '0' : '') + sec;
-            }
-            btn.textContent = label + ' (' + fmt(remaining) + ')';
-            var iv = setInterval(function () {
-                remaining -= 1;
-                if (remaining <= 0) {
-                    clearInterval(iv);
-                    btn.disabled = false;
-                    btn.textContent = label;
-                } else {
-                    btn.textContent = label + ' (' + fmt(remaining) + ')';
-                }
-            }, 1000);
-        })();
-        </script>
         {% endif %}
 
         {% comment %}Every section is a card that folds by its header (the maintainer, 2026-12-07): open until the member

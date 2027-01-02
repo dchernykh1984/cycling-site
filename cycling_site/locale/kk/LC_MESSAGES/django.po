@@ -6905,9 +6905,22 @@ msgstr "Заезд ашық тұрған қойындыға оралыңыз."
 msgid "Desktop app"
 msgstr "Компьютерге арналған қосымша"
 
+#: trainer/templates/trainer/app_allow.html
+#, python-format
+msgid "First confirm your email %(email)s: open the link in our letter on this computer, and it brings you back here. No letter, or an old one? Send it again."
+msgstr "Алдымен %(email)s электрондық поштаңызды растаңыз: біздің хаттағы сілтемені осы компьютерде ашыңыз, ол сізді осында қайтарады. Хат келмеді ме немесе ескі ме? Оны қайта жіберіңіз."
+
+#: trainer/templates/trainer/app_allow.html
+msgid "First add your email and confirm it: the link in our letter brings you back here."
+msgstr "Алдымен электрондық поштаңызды қосып, оны растаңыз: біздің хаттағы сілтеме сізді осында қайтарады."
+
 #: trainer/templates/trainer/app_allow.html trainer/app_views.py api/endpoints/virtual_ride.py
 msgid "Let the desktop app ride for you"
 msgstr "Компьютерге арналған қосымшаға сіздің атыңыздан жүруге рұқсат беру"
+
+#: trainer/templates/trainer/app_allow.html
+msgid "A phone cannot hand the sign-in over: the app is on the computer. Open this page there, or start the sign-in in the app again."
+msgstr "Телефоннан қосымшаға кіруді беру мүмкін емес: қосымша компьютерде. Бұл бетті сонда ашыңыз немесе қосымшада кіруді қайта бастаңыз."
 
 #: trainer/templates/trainer/app_allow.html trainer/app_views.py api/endpoints/virtual_ride.py
 msgid "This link is not the app's: open the sign-in from the app again."

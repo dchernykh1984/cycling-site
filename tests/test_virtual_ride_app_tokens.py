@@ -3,15 +3,19 @@ exchange, the token on the virtual ride's API alone with a member's powers, its 
 
 import base64
 import hashlib
+import re
 import secrets
 import uuid
 from datetime import timedelta
 from urllib.parse import parse_qs, urlencode, urlsplit
 
+from allauth.account.models import EmailAddress
 from django.conf import settings
+from django.core import mail
 from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.html import escape
 from django.utils.translation import gettext
 
 from accounts import roles
@@ -23,6 +27,10 @@ from trainer.models import AppCode, AppToken, GroupRide
 API = "/api/v1/virtual-ride"
 BACK = "http://127.0.0.1:52811/callback"
 INSTALLATION = "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d"
+IPHONE = (
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 27_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) "
+    "Version/27.2 Mobile/15E148 Safari/604.1"
+)
 
 
 def _member(name, role=User.Role.PARTICIPANT, **extra):
@@ -113,6 +121,16 @@ class AllowPageTests(TestCase):
         )
         self.assertEqual((refused["error"], refused["lang"]), (["access_denied"], ["ru"]))
 
+    def test_a_phone_is_told_the_app_is_on_the_computer(self):
+        # the confirmation letter, read on a phone, leads there too
+        page = self.client.get(self.url, _asked(self.challenge), headers={"user-agent": IPHONE})
+        self.assertNotContains(page, 'name="allow"')
+        said = gettext(
+            "A phone cannot hand the sign-in over: the app is on the computer. Open this page there, or start the "
+            "sign-in in the app again."
+        )
+        self.assertContains(page, said)
+
     def test_it_opens_in_the_reader_s_language_not_in_the_app_s(self):
         """An app on an English computer opened it in English for a member who reads the site in Russian (#822)."""
         asked = _asked(self.challenge)
@@ -149,12 +167,46 @@ class AllowPageTests(TestCase):
             sign_in = in_language(reverse("account_login"), lands)
             self.assertTrue(answer.redirect_chain[-1][0].startswith(sign_in), (language, answer.redirect_chain))
 
-    def test_a_guest_signs_in_first_and_an_unconfirmed_member_confirms_first(self):
-        guest = Client()
-        self.assertIn(reverse("account_login"), guest.get(self.url, _asked(self.challenge))["Location"])
-        unconfirmed = _member("new", role=User.Role.GUEST)
-        self.client.force_login(unconfirmed)
-        self.assertEqual(self.client.get(self.url, _asked(self.challenge)).status_code, 302)
+    def test_a_guest_signs_in_first(self):
+        self.assertIn(reverse("account_login"), Client().get(self.url, _asked(self.challenge))["Location"])
+
+    def _letter_leads_to(self) -> tuple[str, str]:
+        """The last letter's link and the page it goes on to."""
+        link = re.findall(r"https?://[^/\s]+(/\S+/confirm-email/\S+)", str(mail.outbox[-1].body))[0]
+        return urlsplit(link).path, parse_qs(urlsplit(link).query)["next"][0]
+
+    def test_an_unconfirmed_member_confirms_the_address_from_here_and_comes_back(self):
+        """They were sent to the profile, where nothing spoke of the app, and it stayed a Guest's (2027-01-02)."""
+        member = _member("new", role=User.Role.GUEST)
+        EmailAddress.objects.create(user=member, email=member.email, primary=True)
+        self.client.force_login(member)
+        here, again = f"{self.url}?{urlencode(_asked(self.challenge))}", reverse("account_resend_confirmation")
+        page = self.client.get(here)
+        self.assertNotContains(page, 'name="allow"')
+        self.assertContains(page, member.email)
+        self.assertContains(page, f'<input type="hidden" name="next" value="{escape(here)}">', html=True)
+        self.client.post(here, {**_asked(self.challenge), "allow": "1"})
+        self.assertFalse(AppCode.objects.exists())  # nor does a form from before give a code
+        sent = self.client.post(again, {"next": here}, follow=True)
+        self.assertRedirects(sent, here)
+        self.assertGreater(sent.context["resend_cooldown_seconds"], 0)  # the button counts down: the letter has gone
+        link, leads_to = self._letter_leads_to()
+        self.assertEqual(leads_to, here)
+        self.assertContains(self.client.post(link, {"next": here}, follow=True), 'name="allow"')
+
+    def test_a_member_without_an_address_adds_one_and_its_letter_leads_back(self):
+        member = User.objects.create_user(username="strava", email="", role=User.Role.GUEST)
+        self.client.force_login(member)
+        here = f"{self.url}?{urlencode(_asked(self.challenge))}"
+        self.assertContains(self.client.get(here), f'href="{reverse("account_email")}"')
+        self.client.post(reverse("account_email"), {"email": "later@example.com", "action_add": ""})
+        self.assertEqual(self._letter_leads_to()[1], here)
+
+    def test_a_guest_whose_address_is_confirmed_is_told_so_in_the_profile(self):
+        member = _member("demoted", role=User.Role.GUEST)
+        EmailAddress.objects.create(user=member, email=member.email, primary=True, verified=True)
+        self.client.force_login(member)
+        self.assertRedirects(self.client.get(self.url, _asked(self.challenge)), reverse("account_profile"))
 
 
 class ExchangeTests(TestCase):

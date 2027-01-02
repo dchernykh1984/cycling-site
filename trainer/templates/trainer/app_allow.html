@@ -14,6 +14,14 @@ The form posts back what the app asked, and "Allow" sends the app a one-time cod
     <p>{% blocktrans with name=request.user.public_display_name email=request.user.email %}You are signed in as <strong>{{ name }}</strong> ({{ email }}).{% endblocktrans %}
       <a href="{% url 'account_logout' %}?next={{ switch_url|urlencode }}">{% trans "Not you? Sign in as another member" %}</a></p>
     {% if asked.name %}<p>{% blocktrans with app=asked.name %}The app: {{ app }}.{% endblocktrans %}</p>{% endif %}
+    {% if confirm %}
+    <div class="alert alert-danger border-danger" role="alert">
+      <p>{% if address_to_confirm %}{% blocktrans with email=address_to_confirm %}First confirm your email {{ email }}: open the link in our letter on this computer, and it brings you back here. No letter, or an old one? Send it again.{% endblocktrans %}{% else %}{% trans "First add your email and confirm it: the link in our letter brings you back here." %}{% endif %}</p>
+      {% include "accounts/_confirm_email.html" %}
+    </div>
+    {% elif phone %}
+    <p class="alert alert-warning" role="alert">{% trans "A phone cannot hand the sign-in over: the app is on the computer. Open this page there, or start the sign-in in the app again." %}</p>
+    {% else %}
     {% comment %}Over the list, not under it: on a laptop the buttons were below the screen's edge, and a member signed in
     on the site never learnt that the app still waited (the maintainer, 2027-01-02).{% endcomment %}
     <form method="post" class="d-flex flex-wrap gap-2 mb-3">
@@ -22,6 +30,7 @@ The form posts back what the app asked, and "Allow" sends the app a one-time cod
       <button type="submit" name="allow" value="1" class="btn btn-primary">{% trans "Allow" %}</button>
       <button type="submit" name="deny" value="1" class="btn btn-outline-secondary">{% trans "Cancel" %}</button>
     </form>
+    {% endif %}
     <p>{% trans "The app will be able to:" %}</p>
     <ul>
       <li>{% trans "save, show and delete your virtual rides, and send them to Strava and intervals.icu;" %}</li>

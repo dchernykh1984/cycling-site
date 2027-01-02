@@ -5,6 +5,7 @@ import re
 from functools import wraps
 from urllib.parse import urlencode
 
+from allauth.account.models import EmailAddress
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -17,8 +18,14 @@ from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
-from accounts.access import needs_email_confirmation, redirect_to_profile_for_email_confirmation
+from accounts.access import (
+    confirm_email_context,
+    needs_email_confirmation,
+    redirect_to_profile_for_email_confirmation,
+)
+from accounts.adapters import SIGNED_UP_FROM
 from accounts.cabinet import Section
+from stats.robots import is_phone
 from trainer import app_tokens
 from trainer.models import AppToken
 
@@ -60,13 +67,25 @@ def _in_the_readers_language(view):
 @_in_the_readers_language
 @login_required
 def app_allow(request):
-    if needs_email_confirmation(request.user):
-        return redirect_to_profile_for_email_confirmation(request)
     asked = _asked(request.POST if request.method == "POST" else request.GET)
     if asked is None:
         return render(request, "trainer/app_allow.html", {"meta_title": _("Desktop app"), "refused": True}, status=400)
-    back = asked["redirect_uri"]
+    here = request.get_full_path()
+    page = {
+        "meta_title": _("Desktop app"),
+        "asked": asked,
+        # signing out, then in as another member, back to this very page
+        "switch_url": f"{reverse('account_login')}?{urlencode({'next': here})}",
+    }
+    if needs_email_confirmation(request.user):
+        if EmailAddress.objects.filter(user=request.user, verified=True).exists():
+            return redirect_to_profile_for_email_confirmation(request)  # a guest whose address is not what is missing
+        # asked for here: in the profile nothing spoke of the app, and the way back to it was lost
+        request.session[SIGNED_UP_FROM] = here  # an address added on its own page has its letter lead here too
+        page |= confirm_email_context(request.user) | {"confirm": True, "back": here}
+        return render(request, "trainer/app_allow.html", page)
     if request.method == "POST":  # the site's CSRF middleware has checked the form
+        back = asked["redirect_uri"]
         # the app answers this browser with a page of its own, in the language of this one
         known = {"state": asked["state"], "lang": get_language()}
         if "allow" not in request.POST:
@@ -79,16 +98,9 @@ def app_allow(request):
             name=asked["name"][:80],
         )
         return HttpResponseRedirect(f"{back}?{urlencode({'code': code, **known})}")
-    return render(
-        request,
-        "trainer/app_allow.html",
-        {
-            "meta_title": _("Desktop app"),
-            "asked": asked,
-            # signing out, then in as another member, back to this very page
-            "switch_url": f"{reverse('account_login')}?{urlencode({'next': request.get_full_path()})}",
-        },
-    )
+    # a letter's link read on a phone leads here too, and a phone has no way to the app on a computer
+    page["phone"] = is_phone(request.headers.get("User-Agent", ""))
+    return render(request, "trainer/app_allow.html", page)
 
 
 @login_required

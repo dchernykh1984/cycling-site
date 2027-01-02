@@ -6920,9 +6920,22 @@ msgstr "Вернитесь на вкладку с заездом."
 msgid "Desktop app"
 msgstr "Приложение для компьютера"
 
+#: trainer/templates/trainer/app_allow.html
+#, python-format
+msgid "First confirm your email %(email)s: open the link in our letter on this computer, and it brings you back here. No letter, or an old one? Send it again."
+msgstr "Сначала подтвердите e-mail %(email)s: откройте на этом компьютере ссылку из нашего письма, она вернёт вас сюда. Письма нет или оно старое? Отправьте его ещё раз."
+
+#: trainer/templates/trainer/app_allow.html
+msgid "First add your email and confirm it: the link in our letter brings you back here."
+msgstr "Сначала добавьте e-mail и подтвердите его: ссылка из нашего письма вернёт вас сюда."
+
 #: trainer/templates/trainer/app_allow.html trainer/app_views.py api/endpoints/virtual_ride.py
 msgid "Let the desktop app ride for you"
 msgstr "Разрешить приложению для компьютера ездить от вашего имени"
+
+#: trainer/templates/trainer/app_allow.html
+msgid "A phone cannot hand the sign-in over: the app is on the computer. Open this page there, or start the sign-in in the app again."
+msgstr "С телефона вход приложению не передать: оно на компьютере. Откройте эту страницу там или начните вход в приложении заново."
 
 #: trainer/templates/trainer/app_allow.html trainer/app_views.py api/endpoints/virtual_ride.py
 msgid "This link is not the app's: open the sign-in from the app again."
