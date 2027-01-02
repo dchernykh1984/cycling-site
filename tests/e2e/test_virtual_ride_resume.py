@@ -90,6 +90,34 @@ def test_a_rider_whose_page_went_off_stands_grey_leaving_no_wake_until_they_come
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_race_number_keeps_to_its_plate_and_to_its_rider(page: Page, live_server):
+    """(review, 2027-01-02) "100" ran past its plate's edges; a number changed on a rider gone grey threw; the rider's
+    own figure, made anew for other clothes, lost it."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_UNDER_WAY, None)
+    _back_in(page)
+    seen = page.evaluate(
+        """() => {
+            const wide = [], real = CanvasRenderingContext2D.prototype.fillText;
+            CanvasRenderingContext2D.prototype.fillText = function (text, x, y, most = Infinity) {
+                const room = this.canvas.width / this.getTransform().a;
+                wide.push([text, Math.min(most, this.measureText(text).width), room]);
+                real.call(this, text, x, y, most);
+            };
+            const m = makeRider(CHARS[0]);
+            ['7', '100', '3000', '88888'].forEach(bib => setBib(m, bib));
+            CanvasRenderingContext2D.prototype.fillText = real;
+            awayModel(m, true); setBib(m, '300'); awayModel(m, false);
+            const on = m.bibPlate.material !== AWAY_GREY && !!m.bibPlate.material.map;
+            me.bib = '12'; setPlayerChar(settings.char);
+            return { over: wide.filter(([, w, room]) => w > room - 20).map(([text]) => text), drawn: wide.length, on,
+                     own: !!playerAvatar.bibPlate };
+        }"""
+    )
+    assert seen == {"over": [], "drawn": 4, "on": True, "own": True}
+
+
+@pytest.mark.django_db(transaction=True)
 def test_the_ride_is_kept_as_it_is_ridden_and_forgotten_once_saved(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
     page.evaluate(_UNDER_WAY, None)

@@ -424,12 +424,15 @@ function addRiderModel(b, ch) { const m = makeRider(ch); riderModels.set(b, m); 
 // torso as the model draws it; none for an empty bib
 function setBib(model, bib) {
   if (!model) return;
-  if (model.bibPlate) { model.g.remove(model.bibPlate); model.bibPlate.material.map.dispose(); model.bibPlate.material.dispose(); model.bibPlate = null; }
+  if (model.bibPlate) {
+    const own = model.bibPlate.userData.own || model.bibPlate.material; // under the grey of one whose page went off (group-ride.js awayModel)
+    model.g.remove(model.bibPlate); own.map.dispose(); own.dispose(); model.bibPlate = null;
+  }
   if (!bib) return;
   const tex = canvasTex(256, 192, (c, w, h) => {
     c.fillStyle = '#fbfbf7'; c.fillRect(0, 0, w, h); c.strokeStyle = '#16191d'; c.lineWidth = 6; c.strokeRect(5, 5, w - 10, h - 10);
     c.fillStyle = '#16191d'; c.font = '700 ' + (String(bib).length > 3 ? 84 : 116) + 'px Unbounded, "Arial Black", sans-serif';
-    c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(bib), w / 2, h / 2 + 6);
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(bib), w / 2, h / 2 + 6, w - 28); // three digits run past the plate: squeezed into it
   });
   const plate = new THREE.Mesh(new THREE.PlaneGeometry(.24, .18), new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide }));
   const hip = new THREE.Vector3(0, 1.0, -.17), sh = new THREE.Vector3(0, 1.36, .23), d = sh.clone().sub(hip).normalize(), out = new THREE.Vector3(0, d.z, -d.y);
