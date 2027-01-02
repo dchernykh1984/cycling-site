@@ -20,6 +20,7 @@ PAGES = {
     "account_change_password": ("member", 3),
     "account_set_password": ("without", 2),
     "account_reset_password_from_key": ("guest", 2),
+    "account_reauthenticate": ("member", 1),
     "account_delete": ("member", 1),
 }
 #: how far to either side of the eye's middle, and up and down, a press still falls on it: a finger's 44 px
