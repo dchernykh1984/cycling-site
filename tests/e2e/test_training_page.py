@@ -799,7 +799,7 @@ def test_the_history_goes_on_past_the_years_just_read_and_says_what_came_in_one_
     def read(route: Route):
         year = int(route.request.url.rsplit("/", 1)[1])
         if year == this_year - 1 and refused and refused.pop():
-            return route.fulfill(status=503, json={"detail": "intervals.icu asks to wait"})
+            return route.fulfill(status=429, json={"detail": "Too many requests: wait a few minutes"})
         came = int(year not in asked)  # within the hour it is told as it was left
         asked.append(year)
         route.fulfill(json={"came": came, "already": 1 - came, "failed": [], "older": year > this_year - 2})
@@ -812,7 +812,7 @@ def test_the_history_goes_on_past_the_years_just_read_and_says_what_came_in_one_
     at = parts.evaluate(top)
     go.click()
     # a year refused was passed by, and the whole history told as read without it (review)
-    expect(page.locator(".alert-danger")).to_contain_text("asks to wait")
+    expect(page.locator(".alert-danger")).to_contain_text("Too many requests")
     expect(line).to_have_text(f"{this_year}: 1 new, 0 already here")
     page.evaluate("scrollTo(0, 0)")
     assert abs(parts.evaluate(top) - at) < 0.1  # a line of text shorter
@@ -829,7 +829,7 @@ def test_the_history_goes_on_past_the_years_just_read_and_says_what_came_in_one_
     refused.append(True)
     expect(go).to_be_enabled()
     go.press("Enter")
-    expect(page.locator(".alert-danger")).to_contain_text("asks to wait")
+    expect(page.locator(".alert-danger")).to_contain_text("Too many requests")
     page.get_by_role("link", name="Records").click()
     page.wait_for_url("**/training/records/")
     expect(page.locator("#training-main")).to_contain_text("Period")
@@ -850,7 +850,7 @@ def test_the_history_is_fetched_over_the_parts_goes_on_in_another_and_its_number
     def read(route: Route):
         if not route.request.url.endswith(f"/{this_year}"):
             if held and reading and reading.pop():  # the site reads it still, for the part left
-                return route.fulfill(status=429, json={"detail": "intervals.icu is being asked for this year"})
+                return route.fulfill(status=423, json={"detail": "intervals.icu is being asked for this year"})
             held.append(route)
         else:  # once one is held, read a moment ago in the part before
             route.fulfill(json={"came": 0 if held else 2, "already": 3 if held else 1, "failed": [], "older": True})

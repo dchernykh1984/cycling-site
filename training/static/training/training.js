@@ -1174,7 +1174,7 @@
           // the numbers it was read for, unless something is being filled in among them
           if (redraw && !filled()) return redraw(go);
         }, function (error) {
-          if (error.status !== 429) throw error;
+          if (error.status !== 423) throw error;
           return new Promise(function (on) { setTimeout(on, 2000); }).then(next); // it is being read for the part left
         });
       }()).catch(function (error) {
