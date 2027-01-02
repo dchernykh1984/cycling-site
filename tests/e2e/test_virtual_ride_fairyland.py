@@ -354,7 +354,7 @@ def test_an_animal_is_there_one_ride_and_not_another_and_moves_its_way(page: Pag
             // a butterfly sits on a flower up to five
             const moved = [.5, 1, 1.5, 2, 2.5, 3, ...(a.move === 'flutter' ? [5.5] : [])].some(t => away(t) > .05);
             if (!still.includes(a.move) && !moved) faults.push(what + a.move + ' stood');
-            if (a.move === 'fly' && p0.up < 5) faults.push(what + 'flew ' + p0.up.toFixed(1) + ' m up');
+            if (a.move === 'fly' && !(p0.up >= 5)) faults.push(what + 'flew ' + p0.up.toFixed(1) + ' m up'); // NaN too
             if (a.move === 'swim' && a.y == null) faults.push(what + 'swam off its pond');
             // and none in a house -- an elf stood inside its mushroom house (2026-12-06)
             const own = b => b.x === a.x && b.z === a.z; // a thing's own room
