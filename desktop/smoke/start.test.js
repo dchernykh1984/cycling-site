@@ -551,6 +551,24 @@ describe('low on a card too weak for it', () => {
   });
 });
 
+test('a Mac\'s card whose process fails on and on is asked for the other way at the next start, and that way is kept', { skip: process.platform !== 'darwin' && 'a Mac\'s alone' }, async () => {
+  const data = mkdtempSync(path.join(tmpdir(), 'virtual-ride-')), kept = () => JSON.parse(readFileSync(path.join(data, 'prefs.json'), 'utf8')).computer?.card?.way;
+  writeFileSync(path.join(data, 'prefs.json'), '{}');
+  const started = async check => {
+    const app = await electron.launch({ args: [path.resolve(here, '..'), '--mute-audio'], env: { ...process.env, VIRTUAL_RIDE_SITE: 'http://127.0.0.1:9', VIRTUAL_RIDE_USER_DATA: data, VIRTUAL_RIDE_ANSWERS: '0' } });
+    try { await (await app.firstWindow()).waitForFunction(() => window.appReady === true, null, { timeout: 60000 }); await check(app); } finally { await app.close(); }
+  };
+  // the process gone, and what the engine says it draws with from then on
+  const gone = (app, drawn) => app.evaluate(({ app }, drawn) => { app.getGPUFeatureStatus = () => ({ gpu_compositing: drawn }); app.emit('child-process-gone', {}, { type: 'GPU', reason: 'crashed' }); }, drawn);
+  await started(async app => {
+    await gone(app, 'enabled'); // begun anew, the card draws on
+    assert.equal(kept(), undefined);
+    await gone(app, 'disabled_software');
+    assert.equal(kept(), 1);
+  });
+  await started(async app => { await gone(app, 'disabled_software'); assert.equal(kept(), 1); });
+});
+
 describe('a ride under way and the menu', () => {
   let app, page;
 
