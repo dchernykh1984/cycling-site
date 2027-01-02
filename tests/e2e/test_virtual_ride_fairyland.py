@@ -21,6 +21,8 @@ def _page(page: Page, live_server) -> None:
     page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildWorld === 'function'")
     page.evaluate(_SCENE)
+    # the sea's land and floor come in a file apart: built without it, its world was one no rider sees (#814)
+    page.evaluate("() => Promise.all(ROUTES.filter(r => r.biomes && r.apart).map(r => surroundingsOf(r)))")
 
 
 def _riding(page: Page, route: str) -> None:
