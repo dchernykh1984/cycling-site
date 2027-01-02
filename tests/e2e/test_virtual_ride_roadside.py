@@ -770,10 +770,16 @@ def test_a_bush_s_leaves_end_at_the_asphalt_s_edge(page: Page, live_server):
 
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("off", [2.2, 5])
-def test_no_bush_grows_through_a_fence_of_boards(page: Page, live_server, off: float):
+@pytest.mark.parametrize(
+    ("of", "half"), [("k: 'fence', of: 'boards'", 0), ("k: 'wall', thick: .6", 0.3), ("k: 'hedge'", 0.5)]
+)
+def test_no_bush_grows_through_a_fence_of_boards_a_wall_or_a_hedge(
+    page: Page, live_server, off: float, of: str, half: float
+):
     """Leaves stuck out of the middle of a blue board fence on the way to the Cosmostation: the bushes of its stretch
-    stand where the fence does (review, 2026-12-27). Behind it where the road leaves them no room before it."""
-    fence = f"{{ k: 'fence', of: 'boards', side: 1, from: 5, to: 12, off: {off}, h: 1.7, c: '#33498f' }}"
+    stand where the fence does (review, 2026-12-27); out of the yards' walls on Polis (ticket 812). Behind it where the
+    road leaves them no room before it."""
+    fence = f"{{ {of}, side: 1, from: 5, to: 12, off: {off}, h: 1.7, c: '#33498f' }}"
     plants = "{ from: 2, to: 18, side: 1, grow: [['bush', 60, .5, 8, 1.4]] }"
     _road(page, live_server, f"() => ({{ edges: [{fence}], plants: [{plants}] }})")
     bushes = page.evaluate("""() => {
@@ -785,7 +791,7 @@ def test_no_bush_grows_through_a_fence_of_boards(page: Page, live_server, off: f
         });
     }""")
     by_it = [(at, leaves) for at, leaves, fenced in bushes if fenced]
-    assert len(by_it) > 50 and all(abs(at - off) > leaves - 0.1 for at, leaves in by_it), sorted(by_it)
+    assert len(by_it) > 50 and all(abs(at - off) > leaves + half - 0.1 for at, leaves in by_it), sorted(by_it)
     assert any(at < off for at, _ in by_it) == (off == 5), sorted(by_it)  # before it too, where there is room
     assert any(abs(at - off) < leaves - 0.1 for at, leaves, fenced in bushes if not fenced)  # past it as it was
 
