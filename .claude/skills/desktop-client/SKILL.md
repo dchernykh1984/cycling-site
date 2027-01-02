@@ -121,6 +121,10 @@ worked out anew every 40 m.
   (FR-DSK-080). The oldest macOS of the usual file is `MACOS` in `lib/updates.js` and in the site's `app-platform.js`,
   and in the release's notes (a test holds them together): raise it a release before an engine that needs a newer
   macOS, since an installed app picks its next file by the number it was built with.
+- What draws on a Mac (issue #864; `lib/card.js`, `startedAnew` in `main.js`): where the engine has the processor draw, the
+  app starts itself anew and asks for the card all the same. The processor's look: on low a frame in one or two seconds
+  and a freeze of up to ten at each new thing on the road. To see the app find the card, have Electron 32 refuse it:
+  `--gpu-blocklist-test-group=2`. GitHub's `macos-15-intel` has no card at all, only the processor.
 - The app updates itself (the maintainer, 2026-12-26; FR-DSK-061): the rules in `lib/updates.js`, the order in `main.js`
   (`update`, `handOver`, `finishUpdate`), the window `update.html`. The zip is unpacked into `.virtual-ride-*` beside the
   app; the new version, started from there, waits for the old one to go and takes its place. What the two say to each
