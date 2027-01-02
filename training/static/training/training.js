@@ -1165,7 +1165,7 @@
         return api('/sync/year/' + year, { method: 'POST', read: true }).then(function (found) {
           came += found.came;
           already += found.already;
-          line.style.minHeight = line.offsetHeight + 'px'; // a shorter text moves nothing under it
+          line.style.minHeight = line.getBoundingClientRect().height + 'px'; // a shorter text moves nothing under it
           line.textContent = [found.older ? '' : say('history_done'), found.older || came + already ? say('history_year', { year: year < newest ? year + ' \u2013 ' + newest : year, came: came, already: already }) : ''].join(' ').trim();
           year -= 1;
           if (found.older) return next();
