@@ -94,7 +94,7 @@ def test_riders_keep_to_the_side_their_country_drives_on_and_turn_back_the_same_
 def test_nothing_stands_in_the_middle_of_a_turning_circle(page: Page, live_server):
     # what stands along the road by its km follows the route's line, round a circle too: once riders turned the other
     # way about on Olympus, the last of the wall by its road stood in the circle's middle (2026-12-26). A block or a
-    # sign may stand on the asphalt's edge
+    # sign may stand on the asphalt's edge, but nothing grows on it (2027-01-02)
     faults = _faults(
         page,
         live_server,
@@ -113,8 +113,8 @@ def test_nothing_stands_in_the_middle_of_a_turning_circle(page: Page, live_serve
             if (o.isInstancedMesh && !inside(m.elements[12], m.elements[14], 20)) continue;
             for (let i = 0; i < p.count; i++) {
               v.fromBufferAttribute(p, i).applyMatrix4(m);
-              const c = inside(v.x, v.z, -2), up = c && v.y - c.y;
-              if (c && up > .3 && up < 4) { found.add(o.name || o.geometry.type); break; }
+              const grown = o.name === 'grown', c = inside(v.x, v.z, grown ? 0 : -2), up = c && v.y - c.y;
+              if (c && up > .3 && up < (grown ? 1.5 : 4)) { found.add(o.name || o.geometry.type); break; }
             }
           }
         });
