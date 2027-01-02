@@ -840,6 +840,12 @@ class MapsTests(SimpleTestCase):
         for lat, lon in turnings:
             with self.subTest(turning=(lat, lon)):
                 self.assertLess(min(math.hypot((p[1] - lon) * kx, (p[0] - lat) * 111195) for p in ends), 1)
+        # nor does the bend on to the bridge at 19.4 km turn by 31 degrees in one point
+        x, y = 76.992285 * kx, 43.0806 * 111195
+        bend = [p for p in line[:half] if math.hypot(p[0] - x, p[1] - y) < 16]
+        ways = [math.atan2(b[1] - a[1], b[0] - a[0]) for a, b in itertools.pairwise(bend)]
+        self.assertGreater(len(ways), 5)
+        self.assertLess(max(abs(math.degrees(b - a)) for a, b in itertools.pairwise(ways)), 25)
 
     def test_the_way_up_dulati_street_has_the_film_s_elms_private_houses_and_stops(self):
         # the maintainer's film of a ride down it (2026-12-27): it ran between bare lawns and flat-roofed boxes
