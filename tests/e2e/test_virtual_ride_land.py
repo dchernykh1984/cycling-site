@@ -169,6 +169,32 @@ def test_a_wood_and_a_field_lie_on_ground_of_their_own_colours_and_a_wood_of_lea
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_far_slope_has_the_colour_of_what_covers_it_and_the_verge_its_stretch_s(page: Page, live_server):
+    """By its height alone a hill dark with scrub and pine to its skyline was as pale as the plain under it."""
+    _page(page, live_server)
+    page.evaluate(HILL)
+    found = page.evaluate("""() => {
+      const r = ROUTES.find(x => x.id === 'hill-test'), own = r.land, c = new THREE.Color();
+      const look = cover => {
+        r.land = cover ? { ...own, cover } : own;
+        const T = buildWorld(r).T, ground = scenery.children.find(o => o.name === 'land').userData;
+        const at = (x, z) => { ground.colour(x, z, c); return [c.r, c.g, c.b]; };
+        const far = (...ll) => { const p = proj(...ll, T.origin); return [...at(p.x, p.z), nearest(T, p.x, p.z).d]; };
+        const o = sampleAt(T, T.L * .25, {});
+        return { scrub: far(43.3, 76.79), bare: far(43.27, 76.79), road: at(o.x + o.rx * 6, o.z + o.rz * 6) };
+      };
+      const plain = look(null), rows = Array.from({ length: 30 }, (_, i) => (i < 15 ? '5a10b' : '15.'));
+      const cover = { lat: [43.315, -.002, 30], lon: [76.76, .004, 15], c: ['#e0c030', '#102010'], runs: rows };
+      return { plain, covered: look(cover) };
+    }""")
+    plain, covered = found["plain"], found["covered"]
+    assert min(covered["scrub"][3], covered["bare"][3]) > 150, found
+    assert max(covered["scrub"][:3]) < 0.5 * max(plain["scrub"][:3]), found  # the dark one of the two
+    assert covered["bare"][:3] == pytest.approx(plain["bare"][:3]), found  # a cell of none
+    assert covered["road"] == pytest.approx(plain["road"]), found
+
+
+@pytest.mark.django_db(transaction=True)
 def test_snow_lies_by_height_whole_on_a_gentle_slope_and_broken_by_ribs_on_a_steep_one(page: Page, live_server):
     """The Cosmostation's mountains stood bare to their tops, their snow on the map's own far range alone (the
     maintainer's films, 2026-12-26)."""

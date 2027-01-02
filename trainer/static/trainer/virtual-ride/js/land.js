@@ -158,7 +158,7 @@ function fineMesh(T, fine, land, colour, material) {
 const PATCH_CELL_M = 20, PATCH_FROM_M = 9, PATCH_WHOLE_M = 30, PATCH_SHARE = .8, YARD = '#a59c8b';
 function groundPatches(T, land) {
   const rings = Object.entries(land.woods || {}).flatMap(([kind, c]) => (T.route.trees[kind] || []).map(ring => [c, ring])).concat(land.fields || [], (T.route.groves || []).filter(v => v.ground).map(v => [v.ground, v.pts]));
-  const names = [...new Set(rings.map(([c]) => c))], shades = [...names, YARD].map(c => new THREE.Color(c)), sum = new THREE.Color(), at = v => Math.floor(v / PATCH_CELL_M);
+  const names = [...new Set(rings.map(([c]) => c))], shades = [...names, YARD].map(c => new THREE.Color(c)), at = v => Math.floor(v / PATCH_CELL_M);
   const x0 = at(T.box.x0), z0 = at(T.box.z0), w = at(T.box.x1) - x0 + 1, h = at(T.box.z1) - z0 + 1, cells = new Uint8Array(w * h);
   rings.forEach(([c, places]) => {
     const n = names.indexOf(c) + 1, ring = places.map(p => proj(p[0], p[1], T.origin)), zs = ring.map(p => p.z);
@@ -174,11 +174,16 @@ function groundPatches(T, land) {
   (T.route.buildings || []).filter(b => b.kind === 'home').forEach(b => b.pts.forEach(q => {
     const p = proj(q[0], q[1], T.origin), i = at(p.x) - x0, j = at(p.z) - z0; if (i >= 0 && j >= 0 && i < w && j < h) cells[j * w + i] = shades.length;
   }));
-  // colours the ground at (x, z), d metres from the road's middle, by how much of the four cells round it each holds
-  return (x, z, d, out) => {
-    const share = PATCH_SHARE * smooth((d - PATCH_FROM_M) / (PATCH_WHOLE_M - PATCH_FROM_M)); if (share <= 0) return;
-    const fx = x / PATCH_CELL_M - .5 - x0, fz = z / PATCH_CELL_M - .5 - z0, i = Math.floor(fx), j = Math.floor(fz);
-    if (i < 0 || j < 0 || i > w - 2 || j > h - 2) return;
+  const laid = laidCells(cells, w, h, x0 * PATCH_CELL_M, z0 * PATCH_CELL_M, PATCH_CELL_M, PATCH_CELL_M, shades);
+  return (x, z, d, out) => laid(x, z, PATCH_SHARE * smooth((d - PATCH_FROM_M) / (PATCH_WHOLE_M - PATCH_FROM_M)), out);
+}
+// Cells of ground, w by h of them, dx by dz metres each from (x0, z0) on, a shade's number in each, nought for none:
+// (x, z, share, out) colours the ground there by how much of the four cells round it each shade holds
+function laidCells(cells, w, h, x0, z0, dx, dz, shades) {
+  const sum = new THREE.Color();
+  return (x, z, share, out) => {
+    const fx = (x - x0) / dx - .5, fz = (z - z0) / dz - .5, i = Math.floor(fx), j = Math.floor(fz);
+    if (share <= 0 || i < 0 || j < 0 || i > w - 2 || j > h - 2) return;
     let all = 0; sum.setRGB(0, 0, 0);
     for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
       const n = cells[(j + b) * w + i + a]; if (!n) continue;
@@ -187,6 +192,16 @@ function groundPatches(T, land) {
     }
     if (all) out.multiplyScalar(1 - all).add(sum);
   };
+}
+// What covers the land away from the road ("cover" of a route's "land", js/maps.js), read off the satellite's picture: by height
+// alone a hill dark with scrub and pine to its skyline was as pale as the plain under it. None by the road, whose stretches have
+// their own ground (landColour "by"), nor where the sea is
+const COVER_FROM_M = 30, COVER_WHOLE_M = 150, COVER_SHARE = .85;
+function landCover(T, { lat: [north, dla, rows], lon: [west, dlo, cols], c, runs }) {
+  const a = proj(north, west, T.origin), b = proj(north + dla, west + dlo, T.origin), cells = new Uint8Array(rows * cols);
+  runs.forEach((row, j) => { let at = j * cols; for (const [, n, kind] of row.matchAll(/(\d*)([.a-z])/g)) { const to = at + Number(n || 1); if (kind !== '.') cells.fill(kind.charCodeAt(0) - 96, at, to); at = to; } });
+  const laid = laidCells(cells, cols, rows, a.x, a.z, b.x - a.x, b.z - a.z, c.map(v => new THREE.Color(v)));
+  return (x, z, d, out) => laid(x, z, COVER_SHARE * smooth((d - COVER_FROM_M) / (COVER_WHOLE_M - COVER_FROM_M)), out);
 }
 // A route's land in its own colours ("land", js/maps.js): by height over the sea ("tones", the far relief's too), by the
 // road the stretch's own ("by"), and bare rock where it is steep; null for a route without. One with no tones has colours
@@ -212,7 +227,7 @@ function landColour(T, land) {
     } else if (list[i + 1]) out.lerp(get(list[i + 1]), clamp((v - key(list[i])) / (key(list[i + 1]) - key(list[i])), 0, 1));
     return out;
   };
-  const near = new THREE.Color(), rock = new THREE.Color(), FADE = 250, patches = (land.woods || land.fields) && groundPatches(T, land);
+  const near = new THREE.Color(), rock = new THREE.Color(), FADE = 250, patches = (land.woods || land.fields) && groundPatches(T, land), cover = land.cover && landCover(T, land.cover);
   const part = new THREE.Vector3(), share = s => mix(by, s, b => b.m, b => b.on, FADE, part).x;
   // "snow": over the stone in patches from its first height on, whole from its second, but none where it is too steep for
   // it: a range's ribs stand dark through it up to the tops. By the road itself -- by: 1 there, nought away from it -- from
@@ -242,6 +257,7 @@ function landColour(T, land) {
       mix(tones, h + fields * 260, t => t[0], t => t[1], 0, out);
       const road = 1 - smooth((n.d - 90) / 420);
       if (road > 0) out.lerp(mix(by, n.s, b => b.m, b => b.ground, FADE, near), road);
+      if (cover) cover(x, z, n.d, out);
       if (patches) patches(x, z, n.d, out);
       // a plain's spots far off, a cell each, are seen edge on, a pixel each: they drew a dashed line along the steppe's horizon
       const far = smooth((n.d - SPOTS_M) / SPOTS_M) * (1 - clamp(steep / .12, 0, 1));

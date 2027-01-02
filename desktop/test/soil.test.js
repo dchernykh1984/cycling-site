@@ -55,6 +55,15 @@ test('only a route with a land in its own colours is dressed: its ground, its ba
   assert.deepEqual([...GROUNDS], ['land', 'land near', 'fills', 'cut', 'lawn']);
 });
 
+test('where a land says what covers it, its dark colours are crowns seen from afar; no other land and no cutting has them', () => {
+  const { vertexShader, fragmentShader } = THREE.ShaderLib.lambert, land = { tones: [[0, '#8d8258']], cover: {} };
+  const { fragment } = withSoil(vertexShader, fragmentShader, false, land), at = fragment.indexOf('float wooded = ');
+  assert.ok(at > fragment.indexOf('float grain = ') && at < fragment.indexOf('diffuseColor.rgb *= grain;'), 'over the grain the land has');
+  const [, high, low] = fragment.match(/wooded = smoothstep\(([\d.]+), ([\d.]+), dot/).map(Number), light = c => new THREE.Color(c).convertLinearToSRGB().toArray().reduce((s, v, i) => s + v * [.3, .59, .11][i], 0);
+  assert.ok(light('#4a5a34') < low + .01 && light('#8a7f55') > high, 'scrub and pines, no dry grass'); // the page's colours are the shader's numbers as they are written
+  for (const [rock, of] of [[true, land], [false, { tones: land.tones }], [false, undefined]]) assert.ok(!withSoil(vertexShader, fragmentShader, rock, of).fragment.includes('wooded'));
+});
+
 test('the pictures\' makers are credited in the app', () => {
   const credits = readFileSync(new URL('../CREDITS.txt', import.meta.url), 'utf8');
   for (const source of ['https://polyhaven.com/a/withered_grass', 'https://polyhaven.com/a/rock_face_03']) assert.ok(credits.includes(source), source);

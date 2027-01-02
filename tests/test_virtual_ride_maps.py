@@ -454,6 +454,19 @@ class MapsTests(SimpleTestCase):
             self.assertTrue(all(re.fullmatch(COLOUR, colour) for colour in colours), route["id"])
             self.assertTrue(all(len(ring) > 2 for _, ring in fields), route["id"])
 
+    def test_what_covers_a_land_fills_its_cells(self):
+        """Away from the road a land has the colours of what covers it (js/land.js landCover): a row short of a cell
+        would draw every hill under it askew."""
+        covered = [(route["id"], route["land"]["cover"]) for route in _routes() if "cover" in route.get("land", {})]
+        self.assertTrue(covered)
+        for name, cover in covered:
+            rows = [re.findall(r"(\d*)([.a-z])", row) for row in cover["runs"]]
+            self.assertEqual(len(rows), cover["lat"][2], name)
+            self.assertEqual({sum(int(n or 1) for n, _ in row) for row in rows}, {cover["lon"][2]}, name)
+            self.assertTrue(all(re.fullmatch(COLOUR, colour) for colour in cover["c"]), name)
+            used = {ord(kind) - ord("a") for row in rows for _, kind in row if kind != "."}
+            self.assertEqual(used, set(range(len(cover["c"]))), name)
+
     def test_the_other_half_of_a_dual_road_is_said_from_place_to_place(self):
         # js/roadside.js "other": on the left of a one-way route, so many metres past its edge and so wide, or apart
         dual = [route for route in _routes() if "other" in route]
