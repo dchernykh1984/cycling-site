@@ -353,7 +353,7 @@ function edgeRail(bins, T, e, runs) {
       edgeBand(bin, run, [[0, foot + .34 * k], [0, foot + .34 * k + .32]], white, stripes[0] + stripes[1], .32);
       if (shines) run.forEach(p => { for (let j = 0; j < 2; j++) (bin.N = bin.N || []).push(-.3 * p.rx, .95, -.3 * p.rz); }); // a beam's ridges shine with the sky: a flat strip's shaded side was black, its white paint grey
     }
-    bin.posts = (bin.posts || []).concat(run.filter((_, i) => i % 2 === 0).map(p => ({ ...p, h: foot + .34 * n - .08, w: .12, c: grey, out: .08 })));
+    bin.posts = (bin.posts || []).concat(run.filter((_, i) => i % 2 === 0).map(p => ({ ...p, h: foot + .34 * n - .08, w: .12, c: grey, out: .1 }))); // behind it by more than half its corners' way across: no post is turned with the road
   });
 }
 // a face of broken rock: its foot under the shoulder, stepping back as it climbs, each corner pushed in and out by the

@@ -166,6 +166,11 @@ def test_what_runs_along_a_road_stands_on_its_side_between_its_two_points(page: 
           return { sides, s: range(all, 's'), off: range(all, 'off'), up: range(all, 'up'), n: all.length };
         });
       }
+      const rails = named('rails').flatMap(corners), M = new THREE.Matrix4();
+      out.behind = named('railPosts').flatMap(m => Array.from({ length: m.count }, (_, i) => {
+        m.getMatrixAt(i, M); const [wide] = M.elements, [x, , z] = M.elements.slice(12, 15);
+        return Math.min(...rails.map(r => Math.hypot(r[0] - x, r[2] - z))) - wide * Math.SQRT1_2;
+      }));
       return out;
     }""")
     where = {
@@ -187,6 +192,8 @@ def test_what_runs_along_a_road_stands_on_its_side_between_its_two_points(page: 
     # a rail of each look on its own side, its posts behind it
     assert sorted(rail["sides"] for rail in found["rails"]) == [[-1], [1]], found["rails"]
     assert all(0.4 < rail["up"][0] < rail["up"][1] < 0.9 for rail in found["rails"]), found["rails"]
+    # and wholly: no post is turned with the road, and where that runs askew its corner came through the rail in a line
+    assert min(found["behind"]) > 0, found["behind"]
     assert found["blocks"][0]["n"] == pytest.approx(60 / 3, abs=2)
     # its foot under the ground, its crest as high as said, a little more or less
     assert found["cut"][0]["up"][0] < 0 and 3.5 < found["cut"][0]["up"][1] < 8, found["cut"]
