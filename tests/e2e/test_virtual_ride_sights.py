@@ -113,8 +113,10 @@ def test_the_gate_is_shut_across_the_road_that_goes_on_and_leaves_the_route_s_fr
     else if (Math.hypot(b[0] - a[0], b[1] - a[1]) < road.w - 2) out.push('the bar is shorter than its road is wide');
     // the bar as drawn, seen from over it at three places between the gate's ends: it is as thin as a bar is
     const gate = G.children.find(o => o.name === 'gate'), down = new THREE.Vector3(0, -1, 0);
+    const asphalt = scenery.children.find(m => m.name === 'roads').geometry; // levelled into its slope (#802)
+    const top = surfaceOf(asphalt.attributes.position.array, asphalt.index.array);
     const ray = new THREE.Raycaster(), tops = [.25, .5, .75].map(f => {
-      const x = a[0] + (b[0] - a[0]) * f, z = a[1] + (b[1] - a[1]) * f, land = terrainH(T, x, z);
+      const x = a[0] + (b[0] - a[0]) * f, z = a[1] + (b[1] - a[1]) * f, land = top(x, z);
       const hits = [0, .03, -.03].flatMap(o => {
         ray.set(new THREE.Vector3(x + o, land + 4, z + o), down); return ray.intersectObject(gate, true);
       });
