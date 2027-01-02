@@ -1196,6 +1196,42 @@ main .article-body h3 {
     opacity: 0;
     cursor: pointer;
 }
+/* The eye at the end of a password field (_password_eye.html), a tap across 44 px on it; Edge's own would stand beside it */
+.password-field {
+    position: relative;
+    display: block;
+}
+/* its room, whatever padding a page or a skin gives the field */
+.password-field > input {
+    padding-inline-end: 3rem !important;
+}
+.password-field > input::-ms-reveal {
+    display: none;
+}
+.password-eye {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    width: 2.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--bs-body-color);
+}
+.password-eye::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: 50%;
+    height: 2.75rem;
+    transform: translateY(-50%);
+}
+.password-eye[aria-pressed="false"] .password-eye-off {
+    display: none;
+}
 /* Repeating an event (issue #613): the add page's "Repeat" rows, the repeat card's day and buttons, and the notices'
    buttons are tapped on phones -- 44 px whatever height the skin gives them. */
 .repeat-notices .btn, .repeat-rule .btn, .repeat-card .btn, .repeat-list .btn {

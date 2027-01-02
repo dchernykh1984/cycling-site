@@ -2132,6 +2132,10 @@ msgstr "Сілтеме көшірілді"
 msgid "Share"
 msgstr "Бөлісу"
 
+#: cycling_site/templates/_password_eye.html
+msgid "Show password"
+msgstr "Құпиясөзді көрсету"
+
 #: cycling_site/templates/_calendar_button.html:7
 #: cycling_site/templates/_calendar_button.html:12
 msgid "Add to calendar"
