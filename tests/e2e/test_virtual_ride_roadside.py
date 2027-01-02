@@ -1157,6 +1157,10 @@ def test_an_orchard_is_thinner_behind_its_first_rows_and_a_wood_stands_in_none(p
         assert [m / mean[0] for m in mean[1:]] == pytest.approx([1.5, 1.5], abs=0.15), mean
     rows = [len({round(z) for *_, z in trees}) for trees in (olives, pines)]
     assert rows[0] <= 19 and rows[1] > 60, rows
+    # nor far off, where one stands for nine: a hillside's bushes stood there like an orchard
+    deep = {round(z) for gap, *_, z in olives if gap >= 100}
+    aside = [min(abs(z - row) for row in deep) for gap, *_, z in pines if gap >= 100]
+    assert len([d for d in aside if d > 6]) > len(aside) / 3, (sorted(deep), sorted(aside))
 
 
 @pytest.mark.django_db(transaction=True)
