@@ -2,7 +2,9 @@
 /* Almaty: its routes and the sights along them -- a map, read by addMap (js/maps.js).
    Each route follows the streets its description names: OpenStreetMap's ways (Geofabrik's extract of 2026-11-23),
    on the side a rider keeps to, each corner rounded within the street; heights from SRTM 30 m (OpenTopoData),
-   smoothed over 150 m. The sights stand where OpenStreetMap has them. The land round them is SRTM 30 m (OpenTopoData)
+   smoothed over 150 m. Where the ways lie 3 to 7 m off the road seen from above, at six places of the Cosmostation's,
+   the route follows the road. The sights stand where OpenStreetMap has them, and what the films and the picture from
+   above show by the road (the viewpoint over the Big Almaty Lake) where they do. The land round them is SRTM 30 m (OpenTopoData)
    too: the city's grid a hundredth of a degree apart, finer ones on Kok-Tobe and by Sunkar, the hill's top 0.0003
    apart (its wheel stood in a 24 m dip between the coarser grid's points), and the Medeu gorge's a thousandth apart
    over the whole of its scenery -- its walls as they stand, fetched 2026-11-27. The Cosmostation's spruce forest from
