@@ -5487,6 +5487,10 @@ msgstr "Немесе басқа сервис арқылы кіріңіз"
 msgid "Google lets nobody sign in from a browser built into another app, such as a chat. Open this page in Chrome or Safari, or sign in another way."
 msgstr "Google басқа қосымшаға, мысалы чатқа, кіріктірілген браузерден кіргізбейді. Бұл бетті Chrome немесе Safari браузерінде ашыңыз немесе басқа тәсілмен кіріңіз."
 
+#: accounts/templates/accounts/profile.html
+msgid "Google lets nobody sign in from a browser built into another app, such as a chat: open this page in Chrome or Safari."
+msgstr "Google басқа қосымшаға, мысалы чатқа, кіріктірілген браузерден кіргізбейді: бұл бетті Chrome немесе Safari браузерінде ашыңыз."
+
 #: accounts/templates/accounts/profile.html:123
 msgid "Change email"
 msgstr "Email-ді өзгерту"

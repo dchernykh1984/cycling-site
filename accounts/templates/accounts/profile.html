@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load cabinet i18n event_photos_tags roles socialaccount tracking_tags calendar_tags %}
+{% load cabinet i18n event_photos_tags roles signin socialaccount tracking_tags calendar_tags %}
 
 {% block title %}{% trans "Profile" context "a member's own page" %}{% endblock %}
 
@@ -324,6 +324,9 @@
                             {% endif %}
                         </div>
                         {% empty %}
+                        {% google_refuses as refused %}{% if refused and provider.id == "google" %}
+                        <div class="small text-warning-emphasis mt-1">{% trans "Google lets nobody sign in from a browser built into another app, such as a chat: open this page in Chrome or Safari." %}</div>
+                        {% endif %}
                         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-1">
                             <div class="small text-muted">{% trans "Not connected." %}</div>
                             {% if provider.rides is not None and services.strava_connect %}

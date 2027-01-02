@@ -1,5 +1,6 @@
 """The sign-up page introduces the other ways in with a whole sentence, in every language."""
 
+from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import translation
@@ -54,3 +55,15 @@ class OtherWaysInTests(TestCase):
                 with self.subTest(agent=agent, page=name):
                     page = self.client.get(reverse(name), headers={"user-agent": agent})
                     self.assertContains(page, said, count=int(told))
+
+    def test_the_profile_says_it_too_beside_the_button_that_connects_google(self):
+        self.client.force_login(get_user_model().objects.create_user(username="rider", email="rider@example.com"))
+        said = gettext(
+            "Google lets nobody sign in from a browser built into another app, such as a chat: open this page in "
+            "Chrome or Safari."
+        )
+        built_in = "Mozilla/5.0 (iPhone; CPU iPhone OS 27_2 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148"
+        for agent, told in ((built_in, 1), (f"{built_in} Safari/604.1", 0)):
+            with self.subTest(agent=agent):
+                page = self.client.get(reverse("account_profile"), headers={"user-agent": agent})
+                self.assertContains(page, said, count=told)
