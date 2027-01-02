@@ -324,7 +324,8 @@ function addSea(grp, T, sea, pos, nx, nz, fine, ground, hollows = []) {
   const corner = (ix, iz) => { const k = ix + iz * w; if (!at.has(k)) at.set(k, lay(x0 + ix * cw, z0 + iz * ch)); return at.get(k); };
   // the block of cells round a hollow, half a cell clear of it at least, is one sheet with a hole in it, every corner of
   // theirs in it: no seam opens in the water. The cutter leaves out a corner that lies in one line with its neighbours: to it
-  // the block's sides bow in by a hand, and no corner within stands quite in its place.
+  // the block's sides bow in by a hand, and no corner within stands quite in its place. A sliver that comes
+  // out turned over where its corners really stand is turned back, face up
   // shortcut: one hollow to a block; two within a cell or two of each other need one block round both
   const holed = new Set();
   hollows.forEach(ring => {
@@ -338,8 +339,9 @@ function addSea(grp, T, sea, pos, nx, nz, fine, ground, hollows = []) {
       holed.add(ix + nx * iz); const x = x0 + ix * cw, z = z0 + iz * ch;
       if (ix > a && iz > d && !insideRing(ring, x, z) && ringGap(ring, x, z) > 1) inner.push([ix, iz, .1 * hash2(ix, iz), .1 * hash2(iz, ix)]);
     }
+    const up = (a, b, c) => (P[3 * b + 2] - P[3 * a + 2]) * (P[3 * c] - P[3 * a]) > (P[3 * b] - P[3 * a]) * (P[3 * c + 2] - P[3 * a + 2]);
     const ids = [...rim.map(([ix, iz]) => corner(ix, iz)), ...ring.map(q => lay(...q)), ...inner.map(([ix, iz]) => corner(ix, iz))], flat = ([ix, iz, dx, dz]) => new THREE.Vector2(x0 + ix * cw + dx, z0 + iz * ch + dz);
-    THREE.ShapeUtils.triangulateShape(rim.map(flat), [ring.map(q => new THREE.Vector2(...q)), ...inner.map(q => [flat(q)])]).forEach(([i, j, k]) => I.push(ids[i], ids[k], ids[j]));
+    THREE.ShapeUtils.triangulateShape(rim.map(flat), [ring.map(q => new THREE.Vector2(...q)), ...inner.map(q => [flat(q)])]).map(t => t.map(i => ids[i])).forEach(([i, j, k]) => I.push(i, ...(up(i, k, j) ? [k, j] : [j, k])));
   });
   for (let iz = 0; iz < nz; iz++) for (let ix = 0; ix < nx; ix++) {
     if (holed.has(ix + nx * iz) || cellLow(ix, iz) > 0) continue;
