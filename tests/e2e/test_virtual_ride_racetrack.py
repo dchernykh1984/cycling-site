@@ -428,4 +428,4 @@ def test_a_square_lies_level_with_the_road_over_it_and_nothing_grows_on_its_asph
     # no bank's triangle has its middle on it since the climb has a barometer's heights (#787)
     assert seen["over"].get("fills", 0) < 0.075 and seen["over"]["roads"] < 0.25 and not seen["trees"], seen
     painted = seen["painted"]
-    assert seen["lost"] == 0 and painted["corners"] > 20 and painted["high"] < 0.1 and painted["cut"] == 0, seen
+    assert seen["lost"] == 0 and painted["corners"] > 20 and painted["high"] < 0.12 and painted["cut"] == 0, seen

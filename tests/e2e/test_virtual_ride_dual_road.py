@@ -175,7 +175,9 @@ def test_under_a_flyover_of_the_route_s_own_the_land_and_its_streets_go_on_as_th
       };
       const columns = named('columns').flatMap(corners).map(by);
       return {
-        land: [100, 360, 700].map(s => beside(s, 6)), slope: [16, 45, 80].map(off => overSlope(360, off)),
+        land: [100, 360, 700].map(s => beside(s, 6)),
+        // by the street, whose own land is cut down to it (#802)
+        slope: [16, 45, 80].map(off => overSlope(345, off)),
         sides: reachOf(between(drawnOf('structures'), 300, 420)),
         // the street where it goes under both halves
         street: range(between(drawnOf('roads'), 300, 420).filter(p => (p.side < 0 ? p.off < 14 : p.off < 0)), 'up'),

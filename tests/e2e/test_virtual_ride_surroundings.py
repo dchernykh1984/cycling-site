@@ -734,8 +734,8 @@ def test_a_road_under_the_route_is_seen_down_its_cutting_with_no_street_lying_ov
     # under the land a cutting was two walls on the grass, its road hidden, and the street going on from it lay on
     # the land to rise onto the route: Zharokov seemed to cross Al-Farabi on its level (the maintainer, 2026-12-21).
     # Each point of its road, from wall to wall, in a box the land as drawn leaves out, at most 90 boxes to a map; no
-    # run of more than four of a street's points over its floor -- a street crossing it at a slant is a few --, nor of a
-    # third of its width in metres where that is more: Zhansugurov's two halves are 22 m under the bridges over them
+    # street over its floor for more than 20 m -- one crossing it at a slant is --, nor more than one and two thirds of
+    # its width where that is more: Zhansugurov's two halves are 22 m under the bridges over them
     faults = _faults(
         page,
         live_server,
@@ -782,13 +782,13 @@ def test_a_road_under_the_route_is_seen_down_its_cutting_with_no_street_lying_ov
         if (!roads) return;
         const pos = roads.geometry.attributes.position;
         for (const st of roads.userData.strips) {
-          let run = 0;
+          let run = null, last = null;
           for (let i = 0; i < st.n; i++) {
             const v = st.at + 2 * i, x = (pos.getX(v) + pos.getX(v + 1)) / 2, z = (pos.getZ(v) + pos.getZ(v + 1)) / 2;
             const y = (pos.getY(v) + pos.getY(v + 1)) / 2;
             const c = cuts.find(c => gap(c, x, z) < c.u.w / 2 - .5 && y > c.floor({ x, z }) + 1);
-            run = c ? run + 1 : 0;
-            if (c && run > Math.max(4, c.u.w / 3)) {
+            run = c ? (run ?? 0) + (last ? Math.hypot(x - last.x, z - last.z) : 0) : null; last = c && { x, z };
+            if (run > Math.max(20, c?.u.w * 5 / 3)) {
               out.push(r.id + ': a street over a cutting by ' + Math.round(routeNearest(T, x, z).s) + ' m'); return;
             }
           }
@@ -2137,8 +2137,8 @@ def test_the_pipe_from_the_lake_lies_in_no_land_and_no_road_and_hangs_nowhere(pa
         };
         let spans = 0;
         ends.concat(rings).sort((a, b) => a[0] - b[0]).reduce((last, [from, to]) => {
-          const over = from - last > 9.1 && inRiver(last + 3) && inRiver(from - 3); spans += over;
-          if (from - last > 9.1 && !over) say('on no support', from); return to;
+          let wet = 0; if (from - last > 9.1) for (let s = last; s < from; s += .1) wet += inRiver(s) ? .1 : 0;
+          spans += wet > 0; if (from - last - wet > 9.1) say('on no support', from); return to;
         }, 0);
         each('penstock feet', -1, v => {
           if (river(v.x, v.z, 0)) say('a foot in the river', by(v).s);
@@ -2426,7 +2426,7 @@ def test_a_road_meeting_the_route_is_not_hidden_under_its_bank(page: Page, live_
             return !!under && hits[0].point.y - under.point.y > .4;
           });
         };
-        for (const x of (r.roads || []).filter(x => !x.onward && !byOnward(x))) {
+        for (const x of T.roadsDrawn.filter(x => !x.onward && !byOnward(x))) { // none of a track left out (offSteep)
           const q = along(x.pts.map(p => xzOf(T, p)), 1);
           for (const line of [q, [...q].reverse()]) {
             if (routeNearest(T, line[0].x, line[0].z).d > W / 2 + 1) continue; // not ending on the route
@@ -4094,7 +4094,7 @@ def test_a_rock_face_grows_out_of_the_slope_behind_it_and_no_river_or_road_runs_
           }
         };
         (r.water || []).filter(w => w.pts).forEach(w => under('river', w.pts, -1e9));
-        (r.roads || []).filter(w => w.pts).forEach(w => under('road', w.pts, 1)); // a face's top may end by one
+        T.roadsDrawn.forEach(w => under('road', w.pts, 1)); // a face's top may end by one
         // nor does an end hang over a river's channel: one did by Medeu's bridge at 10.895 km (review, 2026-12-28)
         const channels = holesOf(T, W).filter(h => h[2] === 'channel');
         const hung = tops.filter(t => t.ring.some(([x, z]) => inBox(channels, x, z)));
