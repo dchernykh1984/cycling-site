@@ -59,6 +59,7 @@ button{cursor:pointer}
 .route b{overflow-wrap:anywhere}
 .field{display:grid;grid-template-columns:1fr minmax(0,170px);align-items:center;gap:10px;margin:10px 0;font-size:14px}
 .field label{color:var(--muted)}
+.hint + .field{margin-top:14px}.hint + .cols{margin-top:4px} /* the hint stays the field's above it (.chk below) */
 /* a place's name wants more than the 170 px. To 960 px -- nearly every phone, on its side too, less its screen's safe
    areas, most tablets upright, the site's frame in a window under 1200 px -- its list takes a line of its own under its
    label, as wide as its card. On a wider page it, and a kilometre's field, stand on one line with the choice before them, and the rows of
