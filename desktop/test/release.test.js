@@ -34,3 +34,12 @@ test('the oldest macOS of the usual file is the engine\'s own, one number for th
   assert.ok(scripts['dist:old-macos'].includes(' -c.electronVersion=$npm_package_config_oldMacosElectron '));
   for (const notes of languages) assert.match(notes, new RegExp(`macOS ${MACOS}.*macOS 10\\.15( to |\u2013)${MACOS - 1}\\b.*\`mac-x64-old-macos\``), notes.slice(0, 40));
 });
+
+test('the first start on a Mac is told in the open, by the names a Mac gives the button, and the command after it', () => {
+  // Apple's Russian for Open Anyway is another before macOS 15, and macOS has no Kazakh: its readers see the Russian or the English
+  const russian = ['Все равно открыть', 'Подтвердить вход'], names = [russian, [...russian, 'Open Anyway'], ['Open Anyway']];
+  for (const [i, notes] of languages.entries()) {
+    const open = notes.split('<details>')[0], command = open.indexOf('xattr -dr com.apple.quarantine "/Applications/VirtualRide.app"');
+    for (const name of names[i]) assert.ok(open.includes(name) && open.indexOf(name) < command, `${notes.slice(0, 40)}: ${name}`);
+  }
+});

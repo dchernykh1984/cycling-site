@@ -65,7 +65,8 @@ The questions and every answer are kept outside the repository with the working 
   - Versions by release-please, as for the referee apps; zip archives for the referee apps' five platforms -- Linux
     x64 and arm64, Windows x64 and arm64, macOS arm64 -- and for Intel Macs, macOS x64 (the maintainer, 2026-12-25),
     those with an old macOS having one of their own (the maintainer, 2027-01-01; issue #833).
-  - No code signing: on macOS `xattr -dr com.apple.quarantine` in the instructions, on Windows "Run anyway" -- once:
+  - No code signing: on macOS the system's own Open Anyway, or `xattr -dr com.apple.quarantine`, in the
+    instructions, on Windows "Run anyway" -- once:
     the app brings every newer version itself (the maintainer, 2026-12-26), and what an app downloads carries no
     browser's mark for the system to ask about.
   - The member's cabinet (virtual rides section) links to the releases, and the virtual ride page says, in one modest
@@ -604,7 +605,9 @@ opens on a list of the three and Guest, and each picks their own.
   - The profile is bound to a path, so it is offered again when the app is unpacked elsewhere.
   - The install notes give the manual steps.
 - **FR-DSK-066**: The install notes MUST say that Windows Smart App Control, when on, refuses an unsigned app with no
-  "Run anyway", and how to turn it off.
+  "Run anyway", and how to turn it off. Of a Mac they MUST tell the first start where nothing is folded away: the
+  system's own button first, by the name that Mac shows -- its Russian is another before macOS 15, and macOS has no
+  Kazakh --, then the command, with what its answers mean.
 - **FR-DSK-067**: A double click where the page has no control -- the scene, the loading screen, the menu outside its
   sections -- MUST turn the window full screen or back, as a video player's does and as the View menu's own item (the
   maintainer, 2026-12-16); a control, a section, a window over the page and the ride's own controls keep their double
