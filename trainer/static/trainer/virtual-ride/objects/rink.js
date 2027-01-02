@@ -9,7 +9,7 @@
 // an entry tower, its windows one brown strip, from which a wall comes down to the land
 const RINK_MAST = { h: 35, wide: [3, 1.4], panels: 6, steel: 0x9aa0a4 };
 const RINK_FRONT = { tower: [5, 51, 2.4], poles: 13, pole: 12, panel: 11, gallery: 6, entry: [6, 15, 5], white: 0xf1f1ec, pale: 0xd8d2c3, beige: 0xc9b795, grey: 0xc4c2bb, brown: 0x6d4a35, dark: 0x2f3437, red: '#c3262e',
-  name: ['МЕДЕУ', 'МҰЗ АЙДЫНЫ'] };
+  name: { ru: ['МЕДЕУ', 'КАТОК'], kk: ['МЕДЕУ', 'МҰЗ АЙДЫНЫ'], en: ['MEDEU', 'ICE RINK'] } };
 function rinkFront(G, lm, T, { figure, land }, top, edge, squares) {
   const F = lm.front, K = RINK_FRONT, at = p => { const q = proj(p[0], p[1], T.origin); return [q.x - lm.x, q.z - lm.z]; }, parts = [], foot = ([x, z]) => land(lm.x + x, lm.z + z) - G.position.y - 1;
   const ring = F.gallery.map(at); parts.push([blockOf(ring, -1.5, K.gallery - 1), K.pale], [blockOf(ring, K.gallery - 1, K.gallery), K.beige]);
@@ -36,7 +36,7 @@ function rinkFront(G, lm, T, { figure, land }, top, edge, squares) {
   });
   const words = printed(new THREE.MeshBasicMaterial({ alphaTest: .5, map: canvasTex(128, 512, (g, W, H) => {
     g.clearRect(0, 0, W, H); g.fillStyle = K.red; g.textAlign = 'center'; g.textBaseline = 'middle';
-    K.name.forEach((word, i) => { const px = i ? 40 : 76; g.font = `900 ${px}px Golos Text, sans-serif`; [...word].forEach((c, j) => g.fillText(c, W * (i ? .8 : .32), px * (.62 + j * (i ? 1.12 : 1.16)))); });
+    written(K.name).forEach((word, i) => { const px = i ? 40 : 76; g.font = `900 ${px}px Golos Text, sans-serif`; [...word].forEach((c, j) => g.fillText(c, W * (i ? .8 : .32), px * (.62 + j * (i ? 1.12 : 1.16)))); });
   }) }));
   [0, Math.PI].forEach(back => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w - .6, (w - .6) * 4), words), f = turn + back; m.position.set(tx + Math.sin(f) * (d / 2 + .08), h - 1 - (w - .6) * 2, tz + Math.cos(f) * (d / 2 + .08)); m.rotation.y = f; G.add(m); });
   squares([tx, tz], [ex, ez], K.gallery + .4, top - .5);
