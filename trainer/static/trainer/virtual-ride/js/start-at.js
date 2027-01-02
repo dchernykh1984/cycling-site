@@ -182,8 +182,8 @@ function renderFinishAt(r, room) {
   fillPoints($('#finishPoint'), offered, c.point);
   // a workout has none: what was chosen stands shut in its place -- its rows gone, the page slid under the section as the
   // mode changed, its top out of sight (the maintainer, 2027-01-02)
-  // shortcut: a sight's line below is longer in a free ride, and on a page narrower than a computer's the mode still
-  // moves the page by its one to three lines; hold the longest's room when somebody minds
+  // shortcut: the line below says more in a free ride or a race than in a workout, and on a page narrower than a
+  // computer's the mode still moves the page by one to three lines of it; hold the longest's room when somebody minds
   $('#finishAt').disabled = $('#finishKm').disabled = $('#finishPoint').disabled = !!room || plan;
   const hint = $('#finishHint'), span = startSpan(r);
   if (room) {
