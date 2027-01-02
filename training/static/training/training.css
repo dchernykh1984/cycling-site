@@ -73,4 +73,7 @@
   #training-main .table > :not(caption) > * > * { padding-inline: .25rem; letter-spacing: 0; }
   #training-main .table th { font-size: .75rem; text-transform: none; } /* a skin's capitals took 40 px more */
 }
-@media (max-width: 359.98px) { .training-tabs .btn { padding-inline: .25rem; } }
+@media (max-width: 359.98px) {
+  .training-tabs .btn { padding-inline: .25rem; }
+  #training-main form { flex-wrap: wrap; } /* the weight typed was not in sight beside its day and a Russian button (review) */
+}
