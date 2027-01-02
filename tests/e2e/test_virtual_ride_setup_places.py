@@ -122,7 +122,11 @@ def test_the_way_round_just_chosen_stays_where_it_was_pressed(page: Page, live_s
 # each window tall enough for the page's top and the mode's buttons at once; the second is as wide as the site's frame
 # in a browser under 1200 px, where the sight to finish at takes a line of its own
 @pytest.mark.django_db(transaction=True)
-@pytest.mark.parametrize(("size", "finish"), [((1440, 1800), "end"), ((936, 2400), "point")], ids=["app", "frame"])
+@pytest.mark.parametrize(
+    ("size", "finish"),
+    [((1440, 1800), "end"), ((936, 2400), "point"), ((360, 4600), "end")],
+    ids=["app", "frame", "phone"],
+)
 def test_changing_the_mode_slides_no_page(page: Page, live_server, size: tuple[int, int], finish: str):
     """From a workout back to a free ride the page slid down a row, its top hidden (the maintainer, 2027-01-02): the
     finish, gone in a workout, came back over the mode's buttons, and the one pressed keeps its place."""

@@ -702,7 +702,7 @@ const TEXT_EN = {
     "finish.bothTurnsLaps": "A lap takes both turns; the last one ends where you start.",
     "finish.beyond": "The route is {len} km: the finish is at its end.",
     "finish.free": "In a free ride the finish is an arch alone: the ride goes on past it.",
-    "finish.plan": "A workout has no finish: it ends with its last step.",
+    "finish.plan": "A workout ends with its last step.",
     "finish.room": "The ride you joined finishes everyone at km {km}.",
     "finish.roomEnd": "The ride you joined finishes at the route's end.",
     "arch.control": "CHECKPOINT",
