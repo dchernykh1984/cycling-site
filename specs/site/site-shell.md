@@ -511,10 +511,13 @@ overlapping the next by 3 s, faded at equal power, so that no seam is heard), fa
 either side of where it begins, the one falling as the other rises, and its calls now and then, left or right. Kitty
 Town's cats meow, purr and chirrup themselves, each from where it is, in its own time and at random, by the clock all
 riders share: riders in one place hear the same cat at the same moment, as they see it in the same place, on the site
-and in the app alike (the maintainer, 2027-01-02, issue #845). What is
+and in the app alike (the maintainer, 2027-01-02, issue #845); so do the Sea of Monsters' gulls, goats, bats, dolphins and
+whales, and its two monsters are heard as they are seen: breaking the water, crying over the road, falling back. What its
+road runs through -- rock, a tunnel of glass on the sea's floor, a tube over its rift -- is heard from mouth to mouth,
+faded at once where a land is over 150 m (issue #814). What is
 heard where is `audio/zones.js`'s, apart from the drawing: a sound and a map's look are changed apart. Nothing is made
 for a member whose volume is 0 -- not even the page's sound context -- and the world falls quiet as a ride ends. The
-web plays a zone's day and the cats; the desktop app adds its night by the sky's clock and each thing's sound where it stands
+web plays a zone's day and these animals; the desktop app adds its night by the sky's clock and each thing's sound where it stands
 (`specs/618-desktop-client/spec.md` FR-DSK-077). A ride's moments have a quiet sound each, on the web and in the app
 alike (the maintainer, 2026-12-19): the countdown's last three seconds and the start, a lap, a lap record -- the
 lap's own window saying a lap faster than its best before it, one that counts as the route's record has it (no demo
@@ -1023,10 +1026,10 @@ down the gullies first on a steep one, its ribs bare, lower on the sides that lo
 mountains so too (the maintainer's films of the Big Almaty Lake, 2026-12-26; `tests/e2e/test_virtual_ride_land.py`,
 `desktop/test/soil.test.js`). By the road itself it may begin higher, in patches over the road's own ground, and lie
 whole only at its whole height: on the way to the Cosmostation from 3000 m, up the slopes round it from 2750 m.
-**The kids' map.** (the maintainer, 2026-12-06) Fairyland, a tab of its own after the region's, carries five routes for
+**The kids' map.** (the maintainer, 2026-12-06) Fairyland, a tab of its own after the region's, carries six routes for
 children -- Dragon Volcano, Flowers and Kitties and Thumbelina, as they were asked for, and two of the site's own,
 (Around the World in twelve lands, the Candy Kingdom in nine, a new one every 1 to 1.4 km)
-Around the World and Candy Kingdom --, each an imaginary loop of 10 to 15 km laid in the empty steppe of Betpak-Dala,
+Around the World and Candy Kingdom --, and the Sea of Monsters, told of below; the five are each an imaginary loop of 10 to 15 km laid in the empty steppe of Betpak-Dala,
 where OpenStreetMap has no road, track or place, so a ride's track lands there on Strava, each in a shape of its own on
 the mini-map -- a volcano, a cat's head, a lily pad, two hemispheres, a heart; its heights are SRTM's at its origin with
 gentle hills of its own, and its loops and signs are laid by `scripts/virtual_ride/fairyland.py`. Round it the land
@@ -1065,8 +1068,30 @@ the map -- on a phone held sideways under the grade, the demo power panel lying 
 ride's results, and rainbows at new places each day. A plant keeps its spread on the ground off the shoulder --
 Thumbelina's giant grass and flowers may lean over the road high above it --; houses face the road, each at its door's ground on a plinth reaching the land behind it. Plants are drawn within their kind's distance of the camera, animals within theirs. Tests:
 `tests/test_virtual_ride_maps.py`, `tests/e2e/test_virtual_ride_fairyland.py`.
+**The Sea of Monsters.** (the maintainer, issue #814) The kids' sixth route, a loop of 13.4 km either way round on an
+empty shore of Alakol, no village or road within 8 km, its heights and its sea's floor made up
+(`scripts/virtual_ride/sea_of_monsters.py`). It goes one way over the water and back under it, through five lands: a
+beach with palms, huts and boats, down which the road runs gently into the sea; a suspension bridge, its deck 14 to 44 m
+over the water, over a rift 180 m deep; the waste of the land's eater, with the town it wrecked -- a fairy tale's, towers
+and small houses --; rocks, down which a serpentine goes through four tunnels, their lamps lit day and night, a parapet of
+stones where it has a drop beside it; and the sea's floor, 3.3 km in a tunnel of clear glass, a tube with the road in it
+where that crosses the rift. Where the road hangs -- the bridge, the tube -- the land under it keeps its own height
+(`hung`). Under the water the air is the sea's: its colour, closer fog, light from above, and the surface seen from
+below; out of the tunnel the ride's own light is back at once (`fairy/sea.js`). Gulls fly round the bridge, dolphins,
+flying fish and whales come up by it, puffins, goats and bats live in the rocks, and shoals, rays, sharks, jellyfish and
+deep whales swim round the glass, never through it.
+Two monsters live there, each 30 m high in the body (`fairy/monsters.js`; models of the site's own,
+`scripts/virtual_ride/build_monsters.py`, finer in the desktop app). The sea's swims mostly under the water, leaps over
+the bridge every 120 s and swims back beneath it. The land's crawls, digs itself in, tunnels under ground that heaves over
+it, leaps out over the road every 70 s and crawls on; it never touches water. Both go by the site's time alone, so whoever
+rides together sees one of each in one place. Alone, a leap comes 60 to 160 m ahead of the page's own rider; in a ride
+together, in a race, as another's ride is watched, and while the rider stands or is elsewhere, at places drawn from the
+time and the route. They never touch a rider, and the signs say they do not bite. By night the spots on their sides and
+the slits of their gills glow, as things on the kids' maps do; that stays (the maintainer, 2027-01-02). Tests:
+`desktop/test/monsters.test.js`, `tests/test_virtual_ride_maps.py`, `tests/e2e/test_virtual_ride_fairyland.py`,
+`tests/e2e/test_virtual_ride_sounds.py`.
 A ring that may be ridden either way round is offered both ways (the maintainer, 2026-12-27; `js/reverse.js`,
-`tests/e2e/test_virtual_ride_both_ways.py`): a loop whose map says `both_ways` -- the kids' five, Polis and Sokol, every
+`tests/e2e/test_virtual_ride_both_ways.py`): a loop whose map says `both_ways` -- the kids' six, Polis and Sokol, every
 road of them open both ways and every crossing passed the same going back -- has a choice of its direction over its start
 and its finish, forward or reverse, the line under it saying whether that is clockwise. The way back has no data of its
 own: the page works it out of the ring's -- its points from the last to the first, from the same start line; its streets,

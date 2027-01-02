@@ -47,11 +47,19 @@ rides from one into the other. **A route is added with its sounds** -- a biome w
     Whatever new moves and sounds -- hooves, a pump, a paddle -- is heard the same way, from what is drawn.
   - `zones`: `day` and `night` beds `[[sound, gain], ...]`, `spots` (calls) by day and by night, `every` [s, s].
     A zone's day is the web's own files -- the web has neither a sky clock nor the pack.
+    `blend`: metres it fades into its neighbours over, for a tunnel's mouth, passed at once.
   - `biomes`: a kids' biome's zone by its English name as a slug (`Knights' Meadow` -> `knights-meadow`).
+  - `through`: the zone of what a kids' road runs through -- rock, glass under the sea, a tube --, from mouth to mouth by
+    the route's own `through`, over its biome's. A land's border just outside a mouth fades no further than that mouth:
+    over its 150 m, the beach was still heard 110 m into the glass.
   - `land`: a real route's zone by its `scenery` -- a city's the town, a street's traffic recorded: a meadow's birds
     there were heard as a jungle (the maintainer, 2026-12-21) --; `built` the zone that rises with the road's
     buildings (a town's).
   - `animals` and `things`: what the desktop app hears where it stands (`desktop/page/sounds.js`).
+  - `monsters`: what a kids' route's giant is heard to do, on the web too (issue #814): each moment of its round -- out of the
+    water or the ground, its cry over the road, its weight coming down -- told ahead by its movement (`mnSaid`) and sounded
+    as a call of the shared clock (`soundMoments`), its file's `peak` on the moment; `deep`, what it says out of sight.
+    Whatever moves by the site's time and sounds is told so: never by watching, frame by frame, for it to happen.
   - `routes`: a route heard at a scale of its own -- Thumbelina's rider is a thumb tall: at `scale` 0.5 its zones'
     beds and calls (the web's too) and the app's things sound an octave lower and twice as slow, the things heard twice
     as far, and its own `animals` sound there alone (a butterfly's wings as something big's, a snail, a bumblebee).
@@ -111,7 +119,8 @@ rides from one into the other. **A route is added with its sounds** -- a biome w
    in a whole ride, and the web, which has no things, had no cat's voice at all (the maintainer, issue #845). An animal
    its biome is about has its files among the web's: it is then heard where it walks on the site too (`soundAnimals`).
    Never among its zone's calls: the cats' were, and it was "just the background" meowing, no cat of those walking there
-   (the maintainer, 2027-01-02).
+   (the maintainer, 2027-01-02; `test_no_animal_that_lives_in_a_kids_biome_is_called_by_its_zone`). A whole route's are set
+   by a lap reckoned at 8 m/s, its calls counted by kind and biome: 4 a minute under the Sea of Monsters to 29 on its rocks.
 3. A new thing that sounds (water, fire, a machine) goes into `things` and is read in `desktop/page/sounds.js`.
 4. New files: a recipe in `scripts/virtual_ride/sounds.py`, then `python scripts/virtual_ride/sounds.py <cache>
    --only <names>`, `--publish` for pack files (uploads to the release `desktop-pack-sources`, pins
@@ -145,10 +154,14 @@ rides from one into the other. **A route is added with its sounds** -- a biome w
   - Europe's and Asia's birds: `Audio files of <Genus species>`, asked for one by one -- Mysid's (public domain) and
     Amada44's (CC BY) are the cleanest. A file with no author on its page: its page's text says whose ("own recording"
     is its uploader's), else it is not used.
+  - `PDsounds.org` has water too: bubbles, a bathtub's splashes (slowed to .4, a giant's fall into the sea); `Foghorns`.
+    Nothing there on 2027-01-02 of puffins, seals, sea lions or ibexes: a herd of goats, the rest silent.
   - Not found free on 2026-12-19: a camel (silent), a zebra (a donkey's bray, its nearest kin, a little higher), a
     mouse's squeak (a guinea pig's, higher; a mouse's own are mostly beyond hearing), a macaw (all BY-SA). On
     2026-12-25: a skylark (all BY-SA), a cow, a dog's bark, a train passing (noise alone), a cuckoo without a hiss.
-- **The NPS sound gallery** (www.nps.gov/subjects/sound/gallery.htm): public domain, short clips (2-30 s) for calls.
+- **The NPS sound gallery** (www.nps.gov/subjects/sound/gallery.htm): public domain, short clips (2-30 s) for calls; an
+  avalanche, a rockslide, a bison and an alligator, slowed, are a giant. Glacier Bay's page
+  (www.nps.gov/glba/learn/nature/soundclips.htm) has its hydrophone's: the sea from under, humpbacks, ships, seals.
 - **Make what is noise**: wind, leaves, bamboo, fizz, cave drips, a wing's downstroke and a dragon's fire, a
   volcano's rumble, a windmill's sail and creak, ice cracking, chimes, a rider's tyres (Commons holds no tyre rolling;
   its bicycles are bells) -- but not a town: its made cars swelled as surf (2026-12-21), and a street's recording
@@ -163,7 +176,8 @@ rides from one into the other. **A route is added with its sounds** -- a biome w
 - `sounds.py` recipes: `parts` [{`src`, `at`: seconds, `"loud"` (round its loudest moment) or `"steady"` /
   `"steady2"` (its most even stretches, no handling noise), `dur`, `gain` dB, `speed` (slower is lower: a dragon's
   roar is a grizzly's at 0.62), `drive` (rounded hard: a beat too low for small speakers is heard in the overtones
-  that makes), `hp`/`lp` Hz, `place`, `pan`}] or `synth`.
+  that makes), `hp`/`lp` Hz, `place`, `pan`, `rise`/`fade`: seconds in and out}] or `synth`, which may be a part too: a
+  recorded splash over a made thud.
 - One format: MP3 at 44.1 kHz -- beds stereo at 96 kbit/s (30-40 s), calls and things mono at 64 kbit/s. Beds at
   -22 LUFS, calls at -18; the table's gains mix them. All the web's files are some 10 MB; a ride fetches its zones'.
   A tyre (`"kind": "tyre"`) is stereo and as loud as `sound_synth.tyre` made it -- a bike's rustle to its buzz, one

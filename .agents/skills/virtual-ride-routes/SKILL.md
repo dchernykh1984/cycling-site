@@ -140,6 +140,25 @@ way only is seen from behind there.
   marked `bloom: true` (`fairy/plants.js`), or nobody sits on it; one whose model in the app stands taller than the web's
   figure is told in `TALLER` (`desktop/page/props.js`), or they fly inside it there; a new insect that flutters needs
   nothing more.
+- **A kids' route may have a land of its own, made up** (the Sea of Monsters, issue #814;
+  `scripts/virtual_ride/sea_of_monsters.py` writes its entry and its surroundings, `fairyland.py` leaves it alone): a
+  `relief` and a `sea` by a function of the place. Its road may hang over that land (`hung`: the land under it keeps its own
+  height) and go through what `through` says -- a bridge on cables, rock, glass under the sea, a tube --, drawn by
+  `fairy/sea.js`, heard from mouth to mouth (the `virtual-ride-sounds` skill). What stands in one place whatever the day
+  -- a wrecked town, a lighthouse, a ship on the floor -- is one of its `things`; the rest is its biomes', drawn anew every
+  day. A new kind by the sea says where it `lives` (on the water, the floor, in the deep) and comes only where the water is
+  as deep as it needs; one that comes by the dozen is a `flock`, drawn in one call a shape. The measure of a biome: some
+  eleven kinds that stand and three that move, at least.
+- **A giant goes by the site's time alone** (`fairy/monsters.js`): where each part of it is, is a function of the moment, so
+  riders together see one, and a test may ask for any moment. In a ride alone its leap may be set just ahead of the page's
+  own rider; in anything shared never by who is near. It is over the road only in the air, metres clear of a rider, the
+  bridge and its cables, keeps to its room (`"monsters"`), and a land's one never touches the water.
+- **A creature's model is the site's own or freely licensed.** The two monsters are built by a script from a table of
+  numbers, the web's light figure and the app's finer model from the same one (`scripts/virtual_ride/build_monsters.py`).
+  Files with no author and no licence, as for a 3D printer, are looked at and measured, nothing of them goes into the
+  repository; nor does the name of a film or of anyone in it, in a word, a file or a commit.
+- **By night what is magic on a kids' map glows**: crystals, jellyfish, runes, the monsters' spots and the slits of their
+  gills (the maintainer, 2027-01-02: they stay).
 - **Footbridges as the city builds them.** One in a route's `over` is a plain deck; with a `kind` it is the city's
   own by its picture -- truss, arch, bow, cable or hanging (`objects/footbridge.js`).
 - **The real start and finish.** Where the event starts (a race's own track, its regulations), not the
@@ -924,6 +943,25 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   - *Asphalt is seldom grey*: Sokol's is a warm brown, its paddock paler, its run-offs green and blue, its kerbs red and white.
   - *Flat things flicker far off*: what lies on the land a few centimetres up takes `laidOver` with its layer.
   - *A race is not the circuit*: no banners, sponsors' names, tents, cars or people off its photos.
+
+- **Cliffs, tunnels and giants made up** (the Sea of Monsters, 2027-01-02; the author's eye and its own rides found these):
+  - *A drop beside the road reads as a black wedge*: all that is seen of the land past the shoulder is its shaded side. A
+    parapet of stones stands along it (`edges`), and the rock is of a lighter colour. Find where the land falls away by
+    reckoning the land's height a few metres off each edge all along the line, not by eye.
+  - *A thing set by one leg of a serpentine stood over another*: a waterfall's rocks covered half of the road one leg down.
+    A big thing is measured against the whole line: `test_nothing_that_grows_or_stands_on_a_kids_route_is_drawn_over_its_road`.
+    And a pirates' cave set 14 m from the lower leg hung half buried in the cliff between the two, its chest seen by nobody:
+    a big thing goes where the land rises by a metre at most across its foot and lies near the road's height, then is looked
+    at from the saddle.
+  - *Windows in a tunnel's wall* showed the whole mountain's thickness between them, dark triangles from the saddle: a run
+    of windows has one thin wall all along it.
+  - *Spray as white balls*: 140 opaque ones were discs from the saddle; 320 small ones, soft at the edge and half clear.
+  - *Each figure drawn by itself*: 540 draw calls a frame on the rocks, twice the other routes': a `flock`, one mesh for a
+    bridge.
+  - *There and not seen*: the sea's monster swimming back under the bridge was hardly noticed from the saddle: its back now
+    comes out of the water there, with foam behind it.
+  - *Colours told twice*: such a route's ground is drawn by its land's colours (`land.by`, the script's `GROUNDS`), not by
+    its biomes' `ground`: change both.
 
 ## Checks before calling a route done
 
