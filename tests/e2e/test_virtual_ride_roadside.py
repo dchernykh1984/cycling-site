@@ -1227,6 +1227,33 @@ def test_a_house_with_a_wing_has_its_heaters_on_its_roof(page: Page, live_server
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_canopy_is_a_roof_on_posts_open_from_every_side(page: Page, live_server):
+    """An old bus stop by Medeu's road is a white slab of concrete on round posts (the maintainer's film of it): it was
+    a box with no window."""
+    _road(
+        page,
+        live_server,
+        "ring => ({ buildings: [{ h: 3.5, kind: 'canopy', pts: ring([300, 60], [316, 60], [316, 65], [300, 65]) }] })",
+    )
+    found = page.evaluate("""() => {
+      const all = named('canopies'), ground = named('land')[0].userData.ground, ray = new THREE.Raycaster();
+      scenery.updateMatrixWorld(true);
+      const hits = (from, way) => {
+        ray.set(new THREE.Vector3(...from), new THREE.Vector3(...way)); ray.far = 60;
+        return ray.intersectObjects(all).length;
+      };
+      const y = ground(308, 62.5), p = all.flatMap(corners), across = x => hits([x, y + 1.6, 40], [0, 0, 1]);
+      return {
+        top: range(p, 1)[1] - y, size: [0, 2].map(k => range(p, k)[1] - range(p, k)[0]),
+        roof: hits([308, y + 9, 62.5], [0, -1, 0]), across: [303, 308, 313].map(across),
+        along: hits([280, y + 1.6, 62.5], [1, 0, 0]),
+      };
+    }""")
+    assert found["roof"] and found["along"] == 0 and 0 in found["across"], found  # seen through, along and across
+    assert 3.3 < found["top"] < 4.3 and found["size"] == pytest.approx([17, 6], abs=0.1), found
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_ruin_has_walls_and_no_roof_a_stone_house_its_blocks_and_bows_no_film(page: Page, live_server):
     """Polis's first climb passes an abandoned village its map had left out, Olympus's road the stone houses of Kedares
     (ticket 812). "kind": "ruin", "stone", "bows" (js/maps.js)."""
