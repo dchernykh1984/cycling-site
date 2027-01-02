@@ -90,6 +90,12 @@ CYPRUS = {
         "the tank-house of Alevga": (23_815, 7),
         "the ruins of Alevga": (23_890, 8),
     },
+    "olympus": {
+        "the graveyard of Fasoula": (9_572, -13),
+        "the church of St Anthony in Kedares": (24_692, -11),
+        "the timber pavilion of Troodos square": (52_293, -12),
+        "the CyBC television tower": (56_020, -319),
+    },
 }
 
 
@@ -953,6 +959,11 @@ class MapsTests(SimpleTestCase):
                     self.assertTrue(abs(at - metre) < 25 and abs(aside - off) < 2.5, (at, aside))
                     on = [road for road in routes[name]["roads"] if abs(_along(road, place)[1]) < road["w"] / 2]
                     self.assertFalse(on, "it stands on a road that meets the route")
+        olympus, street = routes["olympus"], []  # Kedares', narrow between its stone houses
+        for house in (b["pts"] for b in olympus["buildings"] if b.get("kind") == "stone"):
+            if 24_200 < _along(olympus, house[0])[0] < 26_000:
+                street.append(min((_along(olympus, p)[1] for p in house), key=abs))
+        self.assertTrue(sum(0 < off < 12 for off in street) > 5 and sum(-12 < off < 0 for off in street) > 5, street)
         ruins = [b["pts"][0] for b in routes["polis"]["buildings"] if b.get("kind") == "ruin"]
         ruins = [_along(routes["polis"], place)[0] for place in ruins]
         self.assertTrue(len(ruins) >= 10 and 23_600 < min(ruins) and max(ruins) < 24_200, ruins)

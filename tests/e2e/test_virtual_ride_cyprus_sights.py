@@ -328,6 +328,34 @@ def test_a_summit_s_lift_tower_and_radome_are_built_by_their_data(page: Page, li
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_great_mast_is_of_thick_bars_in_bands_narrowing_to_its_top(page: Page, live_server):
+    """The red and white lattice mast on the top of Olympus was a thin grey needle from the road (ticket 812)."""
+    _sights(page, live_server)
+    found = page.evaluate(
+        """() => {
+          const mast = sight({ type: 'mast', h: 60, wide: [6, 2], bands: ['#b5382d', '#eceae4', '#b5382d'] });
+          const tones = {}, c = new THREE.Color(), wide = [0, 0];
+          meshes(mast.G).forEach(m => {
+            const { position: p, color } = m.geometry.attributes;
+            for (let i = 0; i < p.count; i++) {
+              const y = p.getY(i), key = c.fromArray(color.array, 3 * i).getHexString();
+              (tones[key] = tones[key] || []).push(y);
+              if (Math.abs(y - 1) < 4) wide[0] = Math.max(wide[0], Math.abs(p.getX(i)));
+              if (Math.abs(y - 59) < 4) wide[1] = Math.max(wide[1], Math.abs(p.getX(i)));
+            }
+          });
+          return { high: new THREE.Box3().setFromObject(mast.G).max.y - mast.G.position.y, wide,
+            tones: Object.fromEntries(Object.entries(tones).map(([k, y]) => [k, [Math.min(...y), Math.max(...y)]])) };
+        }"""
+    )
+    assert found["high"] == pytest.approx(60, abs=0.5), found
+    assert found["wide"][0] == pytest.approx(3.1, abs=0.3) and found["wide"][1] < 1.6, found
+    low, high = found["tones"]["eceae4"]
+    # a band ends where a panel of the lattice does
+    assert set(found["tones"]) == {"b5382d", "eceae4"} and 18 < low < 22 and 38 < high < 43, found
+
+
+@pytest.mark.django_db(transaction=True)
 def test_no_sight_of_cyprus_stands_over_the_asphalt_and_no_two_are_told_together(page: Page, live_server):
     """Every sight of Cyprus's routes as the map has it: none of it over the route's asphalt at any height, the
     turning circle's at its end too, and no two told of closer than 250 m to each other along the road."""
