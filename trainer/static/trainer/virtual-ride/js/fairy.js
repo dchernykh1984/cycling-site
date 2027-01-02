@@ -15,12 +15,15 @@ const FAIRY_PLANTS = {}, FAIRY_ANIMALS = {}, FAIRY_MOVES = {};
 // room the metres it spreads round its foot, kept off the road's shoulder by as much; face, a house's: its front (+z)
 // to the road -- turned any way, many showed the road a blank back wall (review, 2026-12-06); float, a low cloud's:
 // metres its foot hangs over the highest ground under it, times its size; bloom: butterflies and bees stop at it
-// (fairyRound).
+// (fairyRound); lives, by a sea (js/maps.js "sea"): on dry land where it says nothing, "sea" afloat on it, its foot `sink`
+// metres under, "bed" on its floor, `tall` metres of water over it.
 function addPlant(kind, def) { FAIRY_PLANTS[kind] = def; }
 // An animal's model (fairy/animals.js): build(k) lays its shapes, the moving parts as k.part(name, x, y, z) -- wings,
 // legs, a tail, a head, an arm, by the start of their names --; colours the colour an animal takes, one at random;
 // size [least, most]; speed metres a second; far the metres it is drawn within; flap and step how fast its wings beat
-// and its legs swing.
+// and its legs swing; loop its round's [least, most] radius, long times the line it walks; flock: many at once, drawn
+// together (fairyFlocks); lives, by a sea: on dry land where it says nothing, "sea" on its water, `clear` metres off the
+// road over it, "bed" on its floor, "deep" between the two (fairyAfloat).
 function addAnimal(kind, def) { FAIRY_ANIMALS[kind] = def; }
 
 // One world a day (the maintainer, 2026-12-07): a route with biomes is drawn anew at midnight UTC, the same that day
@@ -73,10 +76,13 @@ function fairyKit(tint = null) {
   const put = (g, c, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => {
     if (g.index) g = g.toNonIndexed();
     M.compose(P.set(x - cur.at[0], y - cur.at[1], z - cur.at[2]), Q.setFromEuler(E.set(rx, ry, rz, 'YXZ')), S.set(sx, sy, sz)); g.applyMatrix4(M);
-    const n = g.attributes.position.count, A = new Float32Array(n * 3), own = c != null || tint != null;
-    C.set(c != null ? c : tint != null ? tint : 0xffffff);
-    for (let i = 0; i < n; i++) { A[3 * i] = C.r; A[3 * i + 1] = C.g; A[3 * i + 2] = C.b; }
-    g.setAttribute('color', new THREE.BufferAttribute(A, 3));
+    const own = c != null || tint != null || g.attributes.color; // a skin comes with its colours
+    if (!g.attributes.color) {
+      const n = g.attributes.position.count, A = new Float32Array(n * 3);
+      C.set(c != null ? c : tint != null ? tint : 0xffffff);
+      for (let i = 0; i < n; i++) { A[3 * i] = C.r; A[3 * i + 1] = C.g; A[3 * i + 2] = C.b; }
+      g.setAttribute('color', new THREE.BufferAttribute(A, 3));
+    }
     (glowing ? cur.glow : own ? cur.lit : cur.tint).push(g);
     return g;
   };
@@ -129,6 +135,18 @@ function fairyKit(tint = null) {
       const line = pts => pts.map(p => new THREE.Vector2(p[0], p[1])), s = new THREE.Shape(line(outline)); s.holes = holes.map(h => new THREE.Path(line(h)));
       return put(d ? new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }).translate(0, 0, -d / 2) : new THREE.ShapeGeometry(s), c, x, y, z, rx, ry, rz);
     },
+    // a skin over rings of as many points each, [x, y, z, f], one ring joined to the next: f is each point's place on
+    // the row of `colours` (0 the first, 1.5 halfway from the second to the third); smooth, or in facets where `flat`
+    skin: (rings, colours, flat) => {
+      const n = rings[0].length, pts = rings.flat(), row = colours.map(c => new THREE.Color(c)), faces = [];
+      for (let i = 0; i + n < pts.length; i += n) for (let j = 0; j < n; j++) { const a = i + j, b = i + (j + 1) % n; faces.push(a, b, b + n, a, b + n, a + n); }
+      let g = new THREE.BufferGeometry(); g.setIndex(faces);
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pts.flatMap(p => p.slice(0, 3)), 3));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(pts.flatMap(p => { const f = clamp(p[3], 0, row.length - 1), k = Math.floor(f); return C.copy(row[k]).lerp(row[k + 1] || row[k], f - k).toArray(); }), 3));
+      if (flat) g = g.toNonIndexed();
+      g.computeVertexNormals();
+      return put(g, null, 0, 0, 0);
+    },
     // a five-pointed star r across its points, d thick, standing up and facing along z
     star: (r, d, c, x = 0, y = 0, z = 0) => {
       const s = new THREE.Shape();
@@ -169,12 +187,13 @@ function fairyFigure(build, tint, mats) {
   g.userData.parts = named;
   return g;
 }
-// A material each for meshes, for instanced ones and for instanced ones with colours of their own, lit or glowing:
+// A material each for meshes, for instanced ones and for instanced ones with colours of their own, lit or glowing -- and for
+// lights, which the desktop app draws aglow at night (desktop/page/lamps.js):
 // three.js r128 keeps one shader per material whatever the mesh, and a shader made for instances' colours broke a
 // mesh of instances without them (none drawn, a TypeError each frame)
 function fairyMaterials() {
   const lit = () => new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), glow = () => new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
-  return { lit: lit(), glow: glow(), inst: lit(), instTint: lit(), instGlow: glow() };
+  return { lit: lit(), glow: glow(), light: glow(), inst: lit(), instTint: lit(), instGlow: glow() };
 }
 
 // ---- the world of a route with biomes, for one ride ----
@@ -236,6 +255,22 @@ function fairyWorld(T, route, seed) {
   return fair;
 }
 
+// A route's own things, each in its place whatever the day ("things": [[kind, latitude, longitude, size, the way its front
+// faces, degrees from the north], ...]): a town, a wreck, a lighthouse; kinds of plants, and of animals that stay there
+function fairyThing(fair, def, [, lat, lon, sc, way]) {
+  const { x, z } = proj(lat, lon, fair.T.origin), rot = Math.PI - way * Math.PI / 180, r = (def.room || 0) * sc;
+  const y = def.lives === 'sea' ? 0 : def.face ? fairyDoor(fair.stand, x, z, rot, r) : r ? fairyFoot(fair.stand, x, z, r * .6) : fair.stand(x, z);
+  return { x, y: y - (def.sink || 0) * sc, z, sc, rot };
+}
+// Whether a place `off` metres off the road's middle at s, `spare` metres round it, is kept free: the rock a road runs through
+// ("through") of anything, the ground or the water of a monster's rounds ("monsters": [{ k, from, to, room: [so far past
+// its leaps' stretch, from so far off the road, to so far] }, ...]) of anything big
+const FAIRY_ROCK_M = 13; // how far from the road's middle the skin of its rock reaches (fairy/sea.js)
+function fairyKept(route, s, off, spare, big) {
+  return (route.through || []).some(p => p.k === 'rock' && s > p.from - 4 && s < p.to + 4 && off - spare < FAIRY_ROCK_M)
+    || !!big && (route.monsters || []).some(({ from, to, room: [past, near, far] }) => s > from - past && s < to + past && off + spare > near && off - spare < far);
+}
+
 // The plants of every biome: each entry [kind, how many to 100 m of the route, nearest and farthest metres off the
 // road's edge, and times its size where its biome has it giant], placed at random within its stretch, off the road,
 // its shoulder, the sights and the water -- its river's too --; a kind that grows in clumps (its clump: how many) a
@@ -250,7 +285,9 @@ function fairyPlants(fair, grp, W, tooClose, stand, trees) {
     if (b.geysers) fairyGeysers(fair, grp, W, stand, b, b.m, s1);
     if (b.windmills) fairyWindmills(fair, grp, W, stand, b, b.m, s1);
   });
-  const { T, route, rnd, mats } = fair, B = route.biomes, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), col = new THREE.Color();
+  const { T, route, rnd, mats } = fair;
+  (route.things || []).forEach(thing => { const def = FAIRY_PLANTS[thing[0]] || FAIRY_ANIMALS[thing[0]], p = fairyThing(fair, def, thing); fair.bigs.push({ x: p.x, z: p.z, r: (def.room || 0) * p.sc }); });
+  const B = route.biomes, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), col = new THREE.Color();
   const o = {}, at = {}, chunks = new Map(), models = {}, bounds = {};
   // the desktop app's higher presets (appHooks.wide) carry what is seen across the land -- trees, boulders, houses, a
   // kind drawn FAIRY_SEEN_M off and further -- on past its band, to `wide` times as far off the road, short of the
@@ -288,13 +325,13 @@ function fairyPlants(fair, grp, W, tooClose, stand, trees) {
           const big = def.face || (def.room || 0) >= FAIRY_BIG_ROOM, gap = outer ? routeGap(T, x, z) : 0;
           if (outer && (gap < W / 2 + far || (big && gap - (def.room || 0) * sc < W / 2 + fairyHerdReach(b)) || [1, -1].some(sign => fairyInRiver(b, closest.s, sign * closest.d, 1.5 + (def.room || 0) * sc)))) continue;
           if (tooClose(x, z, W / 2 + Math.max(near, def.trunk ? 4 : 2.8, 2.8 + (def.room || 0) * sc))) continue;
-          let foot = def.room ? fairyFoot(stand, x, z, def.room * sc) : stand(x, z);
+          if (route.sea && (!fairyLives(def, stand, x, z, sc) || fairyInBig(fair, x, z, (def.room || 0) * sc) || fairyKept(route, closest.s, closest.d, (def.room || 0) * sc, big || def.trunk))) continue;
+          let foot = def.lives === 'sea' ? 0 : def.room ? fairyFoot(stand, x, z, def.room * sc) : stand(x, z);
           if (def.face) {
             // a house at its door's ground, its plinth (its model's, FAIRY_PLINTH_M deep) down to the ground behind it:
             // at the lowest ground round it, its door faced the road's bank or a slope up to it, buried up to 2.2 m
             // (review, 2026-12-06); where the land falls further than its plinth goes, no house
-            const f = def.room * sc, dx = Math.sin(rot), dz = Math.cos(rot);
-            const door = Math.max(stand(x + dx * f * .6, z + dz * f * .6), stand(x + dx * f, z + dz * f));
+            const door = fairyDoor(stand, x, z, rot, def.room * sc);
             if (door - foot > FAIRY_PLINTH_M * sc) continue;
             foot = door;
           }
@@ -319,6 +356,12 @@ function fairyPlants(fair, grp, W, tooClose, stand, trees) {
       }
     });
   });
+  (route.things || []).forEach(thing => {
+    const kind = thing[0], def = FAIRY_PLANTS[kind]; if (!def) return; // one that moves: fairyAnimals
+    const p = fairyThing(fair, def, thing), key = kind + ':' + Math.round(p.x / FAIRY_CHUNK_M) + ':' + Math.round(p.z / FAIRY_CHUNK_M);
+    if (!chunks.has(key)) chunks.set(key, { kind, list: [] });
+    chunks.get(key).list.push({ ...p, lean: 0, pick: hash2(p.x, p.z) });
+  });
   fair.grown = []; // for the insects to fly over (fairyRound)
   chunks.forEach(({ kind, list, outer }) => {
     const def = FAIRY_PLANTS[kind];
@@ -339,7 +382,7 @@ function fairyPlants(fair, grp, W, tooClose, stand, trees) {
     // a fixed 10 m round and 16 m up left a pyramid 34 m past it, gone at the screen's edge while in view (review,
     // 2026-12-06)
     const b = bounds[kind] || (bounds[kind] = fairyBounds(parts)), tilt = (def.lean || 0) / 2;
-    if (!def.trunk) fair.grown.push({ x: cx, z: cz, r, list, outer, hi: b.hi * (appHooks.taller[kind] || 1), reach: b.reach, bloom: def.bloom }); // among the trees, not over them
+    if (!def.trunk && !def.lives) fair.grown.push({ x: cx, z: cz, r, list, outer, hi: b.hi * (appHooks.taller[kind] || 1), reach: b.reach, bloom: def.bloom }); // among the trees, not over them, nor into the sea
     let y0 = Infinity, y1 = -Infinity, sc = 0; list.forEach(p => { y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); sc = Math.max(sc, p.sc); });
     const lo = y0 + (b.lo - tilt * b.reach) * sc, hi = y1 + (b.hi + tilt * b.reach) * sc, wide = r + (b.reach + tilt * Math.max(b.hi, -b.lo)) * sc;
     // its kind kept with it: the app swaps a fire field's meshes for its own (desktop/page/volcano.js), its sounds read it
@@ -355,6 +398,12 @@ function fairyPlants(fair, grp, W, tooClose, stand, trees) {
 // leader, circling over the others, fire: it breathes fire now and then }.
 function fairyAnimals(fair, grp, W, lms) {
   const { T, route, rnd, mats } = fair, B = route.biomes, o = {};
+  (route.things || []).forEach(thing => {
+    const def = FAIRY_ANIMALS[thing[0]]; if (!def) return;
+    const { rot, ...p } = fairyThing(fair, def, thing), g = fairyFigure(def.build, (def.colours || [null])[0], mats);
+    g.scale.setScalar(p.sc); g.name = 'animal'; g.userData.kind = thing[0]; grp.add(g);
+    fair.animals.push({ kind: thing[0], def, move: def.move, ph: 0, side: 1, T, ...p, dir: rot, len: 0, r: 0, g });
+  });
   B.forEach((b, k) => {
     const s0 = b.m, s1 = k + 1 < B.length ? B[k + 1].m : T.L, len = s1 - s0;
     // where an animal may live on or over: a pond of its stretch, the route's volcano wherever it stands
@@ -379,7 +428,7 @@ function fairyAnimals(fair, grp, W, lms) {
           Object.assign(a, { x: pond.x, z: pond.z, r: rr, ang, y: pond.water, dir: 0, len: 0 });
         } else if (home) Object.assign(a, { x: home.x, z: home.z, dir: 0, len: 0 }); // round a volcano's crater
         else {
-          Object.assign(a, { x: o.x + o.rx * off * side, z: o.z + o.rz * off * side, dir: Math.atan2(o.tx, o.tz) + turn + (rnd() < .5 ? 0 : Math.PI), len: 6 + rnd() * 14, r: 3 + rnd() * 8 });
+          Object.assign(a, { x: o.x + o.rx * off * side, z: o.z + o.rz * off * side, dir: Math.atan2(o.tx, o.tz) + turn + (rnd() < .5 ? 0 : Math.PI), len: (6 + rnd() * 14) * (def.long || 1), r: 3 + rnd() * 8 });
           a.lane = off * side; // how far right of the road's middle it stands, for one that crosses the road
         }
         // a flier over its own place; one of a volcano's over its crater, its smoke round it -- the route's description
@@ -398,8 +447,10 @@ function fairyAnimals(fair, grp, W, lms) {
           if (e.leader) { a.h = (home.h || 300) + 140 + rnd() * 30; a.swing = 20; a.r = (home.r || 600) * (.5 + rnd() * .15); a.speed = 7; a.leader = true; }
         } else if (def.fly) { a.h = def.fly[0] + rnd() * (def.fly[1] - def.fly[0]); a.r = def.loop ? def.loop[0] + rnd() * (def.loop[1] - def.loop[0]) : 30 + rnd() * 60; }
         else if (move === 'flutter') { if (!fairyRound(a, fair, W)) continue; }
-        else if (!pond) fairyKeepOff(a, T, W);
-        a.g = fairyFigure(def.build, colour, mats); a.g.scale.setScalar(sc); a.g.name = 'animal'; a.g.userData.kind = e.k;
+        else if (def.loop && !pond) a.r = def.loop[0] + (a.r - 3) / 8 * (def.loop[1] - def.loop[0]);
+        else if (!pond && !def.lives) fairyKeepOff(a, T, W);
+        if (route.sea && !home && !fairyAfloat(a, e, o, fair, W)) continue;
+        a.tint = colour; a.g = fairyFigure(def.build, colour, mats); a.g.scale.setScalar(sc); a.g.name = 'animal'; a.g.userData.kind = e.k;
         if (e.fire) a.fire = fairyFire(a.g);
         if (move === 'sleep') a.zzz = fairyZzz(a.g);
         grp.add(a.g); fair.animals.push(a);
@@ -467,6 +518,35 @@ function fairyRound(a, fair, W) {
 // the heading f of the way from one to another, the shorter way round
 const fairyTurn = (from, to, f) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * f;
 
+// The kinds that come in flocks (def.flock: a cliff's puffins, a tunnel's bats): each of their shapes is drawn for the
+// whole flock in one call, where the figures' own parts are, these unseen -- a figure at a time, three dozen puffins
+// were a hundred calls a frame
+function fairyFlocks(fair, grp) {
+  const flocks = new Map();
+  fair.animals.filter(a => a.def.flock).forEach(a => {
+    const shapes = [], key = `${a.kind} ${a.tint}`;
+    a.g.traverse(o => { if (o.isMesh) { shapes.push(o); o.visible = false; } });
+    if (!flocks.has(key)) flocks.set(key, []);
+    flocks.get(key).push({ g: a.g, shapes });
+  });
+  fair.flocks = [...flocks.values()].map(birds => ({ birds, batches: birds[0].shapes.map(shape => {
+    const batch = new THREE.InstancedMesh(shape.geometry, shape.material === fair.mats.glow ? fair.mats.instGlow : fair.mats.inst, birds.length);
+    batch.name = 'flock'; batch.userData.kind = birds[0].g.userData.kind; batch.frustumCulled = false; batch.visible = false; grp.add(batch); return batch;
+  }) }));
+}
+// those in the camera's view, each where its figure has just been posed
+function fairyFlocksDraw(fair) {
+  (fair.flocks || []).forEach(({ birds, batches }) => {
+    let n = 0;
+    birds.forEach(({ g, shapes }) => {
+      FAIRY_VIEW_S.center.copy(g.position); FAIRY_VIEW_S.radius = 2.5 * g.scale.x;
+      if (!g.visible || !FAIRY_VIEW.intersectsSphere(FAIRY_VIEW_S)) return;
+      g.updateMatrixWorld(true); shapes.forEach((shape, i) => batches[i].setMatrixAt(n, shape.matrixWorld)); n++;
+    });
+    batches.forEach(b => { b.count = n; b.visible = n > 0; b.instanceMatrix.needsUpdate = true; });
+  });
+}
+
 // A dragon's fire (fire: an entry's; the maintainer's daughter, 2026-12-06): flames out of its mouth, forward, a burst
 // of FAIRY_FIRE_ON_S every FAIRY_FIRE_S seconds, flickering, its head bowed as it breathes
 const FAIRY_FIRE_S = 9, FAIRY_FIRE_ON_S = 2.6, FAIRY_FIRE_M = 7;
@@ -495,6 +575,34 @@ function fairyFireTick(a, t) {
   a.g.userData.parts.head.rotation.x += .25 * grow; // bowed to breathe it
 }
 
+// Where a kind may be by a sea: dry land a little over the water, "sea" two metres deep and more, "bed" a floor with room
+// for it under the waves, no deeper than is seen
+const FAIRY_DRY_M = .5, FAIRY_DEEP_M = 70;
+function fairyLives(def, stand, x, z, sc) {
+  const y = stand(x, z);
+  return def.lives === 'sea' ? y < -2 : def.lives === 'bed' ? y < -1 - (def.tall || 1) * sc && y > -FAIRY_DEEP_M : y > FAIRY_DRY_M;
+}
+// An animal's place on a route with a sea, whether there is one: on the land; a flier over the highest land of its round,
+// or over the road by its entry ("over": "road"); one that lives at "sea" on its water all round, clear of the road; one in
+// the "deep" at its entry's height over the road there (h: [least, most]), over the tunnel the road runs in or clear of it,
+// clear of the floor and under the waves
+function fairyAfloat(a, e, o, fair, W) {
+  const { T } = fair, def = a.def, r = Math.max(1, a.r) * (def.fly || def.lives === 'deep' ? 1.3 : 1), ring = [[a.x, a.z]];
+  if (def.lives === 'bed') return fairyLives(def, fair.stand, a.x, a.z, a.sc);
+  if (!def.fly && !def.lives) return fair.stand(a.x, a.z) > FAIRY_DRY_M;
+  if (def.loop) for (let i = 0; i < 16; i++) ring.push([a.x + Math.sin(i * Math.PI / 8) * r, a.z + Math.cos(i * Math.PI / 8) * r]);
+  const low = Math.max(...ring.map(([x, z]) => fair.stand(x, z))), gap = Math.min(...ring.map(([x, z]) => routeGap(T, x, z)));
+  if (def.fly) { a.y = e.over === 'road' ? o.y : Math.max(0, low); return true; }
+  if (def.lives === 'sea') { a.y = 0; return low < -3 && gap > W / 2 + (def.clear || 8) && !fairyKept(fair.route, a.s, gap, r, def.clear); }
+  a.y = o.y; a.swing = .5;
+  const over = W / 2 + 2 + a.sc * (def.wide || 1);
+  a.h = e.h[0] + (e.h[1] - e.h[0]) * (a.ph / 100);
+  if (gap < over) a.h = Math.max(a.h, FAIRY_GLASS_M + a.sc * (def.wide || 1)); // it passes over the glass
+  a.h = Math.max(a.h, low + a.sc * (def.wide || 1) + .8 - a.y);
+  return a.y + a.h < -1.2 - a.sc * (def.wide || 1);
+}
+const FAIRY_GLASS_M = 7; // how high over its road a tunnel of glass reaches (fairy/sea.js), and a little
+
 // One that walks, hops or circles keeps off the road and its shoulder, a pond and a house, its own size to spare: its
 // circle or its line made shorter till every place on it does -- a cat's circle of up to 11 m, its centre a metre or two off the road,
 // crossed the road in each of ten rides (review, 2026-12-06) --, and where none does, it stands
@@ -504,12 +612,12 @@ function fairyKeepOff(a, T, W) {
 }
 // whether every place of its circle or its line keeps off the road and its shoulder, the ponds and the houses
 function fairyFits(a, T, W) {
-  const clear = (x, z) => routeGap(T, x, z) > W / 2 + 2.5 + .4 * a.sc && !fairyInPond(T.fair, x, z, .3 * a.sc) && !fairyInBig(T.fair, x, z, .3 * a.sc), line = f => [a.x + Math.sin(a.dir) * a.len * f, a.z + Math.cos(a.dir) * a.len * f];
+  const clear = (x, z) => routeGap(T, x, z) > W / 2 + 2.5 + .4 * a.sc && !(T.route.sea && T.fair.stand(x, z) < FAIRY_DRY_M) && !fairyInPond(T.fair, x, z, .3 * a.sc) && !fairyInBig(T.fair, x, z, .3 * a.sc), line = f => [a.x + Math.sin(a.dir) * a.len * f, a.z + Math.cos(a.dir) * a.len * f];
   // a circle as its move walks it, a metre round at least: checked at its own smaller radius, a gummy bear's came 0.3 m
   // onto the shoulder (2026-12-06)
   const R = Math.max(1, a.r);
   return a.move === 'circle' ? [0, 1, 2, 3, 4, 5, 6, 7].every(k => clear(a.x + Math.sin(k * Math.PI / 4) * R, a.z + Math.cos(k * Math.PI / 4) * R))
-    : a.move === 'walk' || a.move === 'hop' ? [-.5, -.25, 0, .25, .5].every(f => clear(...line(f))) : true;
+    : a.move === 'walk' || a.move === 'hop' || a.move === 'roll' ? [-.5, -.25, 0, .25, .5].every(f => clear(...line(f))) : true;
 }
 // where its moves have it at the time t, on its own clock: stopped while it watched the rider
 const fairyMove = (a, t) => (FAIRY_MOVES[a.move] || FAIRY_MOVES.stand)(a, t - (a.paused || 0));
@@ -638,7 +746,9 @@ function fairyFun(fair, grp, W, stand) {
     grp.add(im); fairyStarsDraw(fair, 0, null);
   }
   for (let i = 0; i < (fun.rainbows || 0); i++) {
-    const s = (i + .2 + rnd() * .6) * T.L / fun.rainbows; sampleAt(T, s, o);
+    let s = (i + .2 + rnd() * .6) * T.L / fun.rainbows; sampleAt(T, s, o);
+    // none over a bridge or in a tunnel: its feet stand on dry land
+    for (let n = T.L / 90; n > 0 && route.sea && Math.min(stand(o.x + o.rx * 12, o.z + o.rz * 12), stand(o.x - o.rx * 12, o.z - o.rz * 12)) < FAIRY_DRY_M; n--) { s = (s + 90) % T.L; sampleAt(T, s, o); }
     const R = W / 2 + 7, at = d => stand(o.x + o.rx * d, o.z + o.rz * d);
     // its feet on the land, no lower than the road's own: on a hill's downhill side its band came down to 1.8 m over
     // the rider's lane (review, 2026-12-06); where the land falls away, each band goes on down to it -- its foot hung
@@ -717,6 +827,8 @@ function fairyNearestOn(T, x, z, s, o) {
   for (let d = -40; d <= 40; d++) { sampleAt(T, s + d, o); const q = (o.x - x) ** 2 + (o.z - z) ** 2; if (q < best) { best = q; bs = s + d; } }
   return sampleAt(T, bs, o);
 }
+// the ground before the door of a house r metres round, turned by rot
+const fairyDoor = (stand, x, z, rot, r) => Math.max(...[.6, 1].map(k => stand(x + Math.sin(rot) * r * k, z + Math.cos(rot) * r * k)));
 // the lowest ground round a big thing's foot, r metres out: a house or a dune on a slope stands into it, not over it;
 // the highest with pick Math.max
 function fairyFoot(stand, x, z, r, pick = Math.min) {
@@ -1192,9 +1304,10 @@ function fairyTick(w, now) {
     let p = fairyMove(a, now);
     if (a.react) p = fairyReact(a, p, now, r);
     const y = a.y != null ? a.y : fairyStandOn(fair, p.x, p.z);
-    a.g.position.set(p.x, y + (p.up || 0), p.z); a.g.rotation.set(0, p.head, p.bank || 0, 'YXZ');
+    a.g.position.set(p.x, y + (p.up || 0), p.z); a.g.rotation.set(p.pitch || 0, p.head, p.bank || 0, 'YXZ');
     fairyPose(a, p, now);
   });
+  fairyFlocksDraw(fair);
   fairyEggsTick(fair, now, cx, cz);
   fair.ticks.forEach(o => o.userData.tick(now));
   if (fair.stars) {
@@ -1243,6 +1356,10 @@ function fairyPose(a, p, t) {
     else if (name.startsWith('tail')) n.rotation.y = Math.sin(t * 2.6 + a.ph) * .35;
     else if (name === 'armR') n.rotation.z = p.waving != null ? -2.4 + p.waving * .45 : 0;
     else if (name.startsWith('head')) n.rotation.x = Math.sin(t * 1.7 + a.ph) * .08;
+    else if (name.startsWith('swim')) n.rotation.y = Math.sin(t * 3 + a.ph + odd * 1.6) * .13; // a part of a shoal
+    else if (name.startsWith('fall')) n.position.y = -(t * 4 % .78); // water falling, its next drops in the last ones' places
+    else if (name.startsWith('foam')) n.scale.set(1 + Math.sin(t * 5 + odd * 3) * .1, 1 + Math.sin(t * 7 + odd * 2) * .3, 1);
+    else if (name === 'spout') { n.visible = p.spout > .02; n.scale.setScalar(Math.max(.02, p.spout || 0)); } // a whale's breath
     if (p.asleep && name.startsWith('wing')) n.rotation.z = -side * .7;
     if (p.asleep && name.startsWith('head')) n.rotation.x = .75;
   }

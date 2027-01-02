@@ -148,6 +148,11 @@
 // --, metres along its long axis and across it, the axis's bearing], ...]: the land rises into them past the road's
 // shoulder, js/fairy.js fairyLand). What grows where, and which animals are there, is drawn anew every day; a
 // route without biomes is built as it always was.
+// By a sea of its own (maps/fairyland's Sea of Monsters) an animal's entry may say "over": "road", flying over the road
+// itself, and "h": [least, most], metres over the road's level there for one that lives deep. "things" [[kind, latitude,
+// longitude, times its size, the way its front faces, degrees from the north], ...] stand in places of their own whatever
+// the day; "monsters" [{ k: "sea" | "land", from, to, room: [past the stretch, from, to] }] are its two giants
+// (fairy/monsters.js): the stretch of the road each leaps over, and the metres round it, off the road, kept free for it.
 // Where traffic keeps left, the map says "drive": "left" (Cyprus; the maintainer, 2026-12-26): on every route of it riders ride
 // on the left half of the road, by its left edge, and pass on the right.
 // A map's sky ("sky": { cumulus: { n, base: [lowest, highest metres over the sea], towers, byRoad }, altocumulus: { n,
