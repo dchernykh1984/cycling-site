@@ -488,6 +488,24 @@ def test_a_land_s_sign_stands_by_the_road_clear_of_the_bridge_either_way(page: P
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_beach_goes_on_from_the_glass_s_end_to_the_start(page: Page, live_server):
+    """All that grew in its land lived under water: its last 80 m, the way back's first, were bare sand (#814)."""
+    _page(page, live_server)
+    found = page.evaluate("""() => {
+      const r = ROUTES.find(x => x.id === 'sea-of-monsters'), { T, fair } = buildWorld(r, 5);
+      const end = r.through.find(p => p.k === 'glass').to - 20, M = new THREE.Matrix4(), on = new Set(); let n = 0;
+      fair.chunks.forEach(c => c.meshes.forEach((m, j) => {
+        for (let i = 0; m.isInstancedMesh && !j && i < m.count; i++) {
+          m.getMatrixAt(i, M); const q = routeNearest(T, M.elements[12], M.elements[14]);
+          if (q.s > end && q.d < 30) { n++; if (q.d < r.width / 2 + 2.5) on.add(c.kind); }
+        }
+      }));
+      return [n, [...on]];
+    }""")
+    assert found[0] > 30 and not found[1], found
+
+
+@pytest.mark.django_db(transaction=True)
 def test_one_on_its_feet_stands_on_the_land_and_off_the_road(page: Page, live_server):
     """By the Sea of Monsters goats stood on the next leg of the serpentine's road, and gulls and ravens up to two
     metres over the sand, the walking ones at their flight's 6.5 m/s (#814)."""
