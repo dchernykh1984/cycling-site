@@ -1082,6 +1082,29 @@ def test_a_village_s_wires_hang_on_their_poles_by_a_street_narrower_than_the_rou
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_village_s_wires_hang_over_the_roofs_of_its_houses(page: Page, live_server):
+    # ten spans of the two Cyprus routes went in at one wall of a house and out at the other (review, 2027-01-02)
+    _road(
+        page,
+        live_server,
+        """line => {
+          const pts = line([320, 56], [330, 56], [330, 65], [320, 65]);
+          const wires = [{ k: 'minor', pts: line([300, 60], [350, 60], [400, 60], [450, 60]) }];
+          return { lines: wires, buildings: [{ h: 7, kind: 'home', roof: '#a5573b', pts }] };
+        }""",
+    )
+    wire, roof, poles = page.evaluate("""() => {
+      const M = new THREE.Matrix4(), over = named('wires').flatMap(corners).filter(([x]) => x > 318 && x < 332);
+      const ridge = Math.max(...named('roofs').flatMap(corners).map(([, y]) => y)), [im] = named('poles');
+      const tall = Array.from({ length: im.count }, (_, i) => { im.getMatrixAt(i, M); return M.elements[5]; });
+      return [Math.min(...over.map(([, y]) => y)), ridge, tall.map(v => +v.toFixed(1))];
+    }""")
+    assert wire > roof + 0.4, (wire, roof)
+    # by taller poles at the span's ends; the next span's other pole is as it was
+    assert poles[0] == poles[1] > poles[2] == poles[3], poles
+
+
+@pytest.mark.django_db(transaction=True)
 def test_the_road_is_as_near_a_place_as_all_of_its_points_say(page: Page, live_server):
     # a place asks only the points of the cells round it, and of the whole road only the runs its own cell can have as
     # its nearest: a world is built of millions of such questions (2027-01-02)
