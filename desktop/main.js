@@ -80,11 +80,11 @@ const told = name => (process.argv.includes(name) ? process.argv.slice(process.a
 const finishing = told(FINISH);
 if (finishing) app.setPath('userData', finishing[0]);
 // a Mac's way to its card (lib/card.js), as kept for the computer: the engine takes its switches before it starts
-const ENGINE = process.versions.chrome, LAST_WAY = WAYS.length - 1;
-const cardWay = process.platform === 'darwin' ? wayKept(new Prefs(app.getPath('userData')).get('computer', 'card'), ENGINE) : LAST_WAY;
+const LAST_WAY = WAYS.length - 1;
+const cardWay = process.platform === 'darwin' ? wayKept(new Prefs(app.getPath('userData')).get('computer', 'card'), app.getVersion()) : LAST_WAY;
 for (const [name, value] of Object.entries(WAYS[cardWay])) app.commandLine.appendSwitch(name, value);
 // a card's process that fails is begun anew and the ride's picture goes on: after two failures in two minutes the engine left it
-// standing for good, as it does with a web page it does not trust. After the third the processor draws
+// standing for good, as it does with a web page it does not trust
 app.disableDomainBlockingFor3DAPIs();
 
 // a standard, secure scheme: the page's localStorage and IndexedDB work as on a site, and its modules load
@@ -726,11 +726,11 @@ async function sendWaiting() {
 }
 
 // A Mac's card (issue #864). This way has the processor draw: the next one is kept, for whenever the app next starts
-const keepNextWay = () => prefs.set('computer', 'card', { engine: ENGINE, way: cardWay + 1 });
+const keepNextWay = () => prefs.set('computer', 'card', { app: app.getVersion(), way: cardWay + 1 });
 // what draws in a window, by the name WebGL gives it; none where WebGL2 does not start
 const DRAWN_BY = `(gl => gl ? gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL) : 'none')(document.createElement('canvas').getContext('webgl2'))`;
 const DRAWN_MS = 10 * 1000;
-// starts the app anew on the next way where the processor draws in its window: once a way for each engine. Answers whether it does;
+// starts the app anew on the next way where the processor draws in its window: once a way for each version of it. Answers whether it does;
 // a window that does not say in time what draws in it holds nobody up
 async function startedAnew(win) {
   if (cardWay === LAST_WAY) return false;

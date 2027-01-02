@@ -599,9 +599,10 @@ opens on a list of the three and Guest, and each picks their own.
 - **FR-DSK-082**: On a Mac the app MUST draw with the graphics card wherever it can be had (issue #864: a frame in 1.2 s on
   a Catalina laptop that other programs draw smoothly on). The engine has the processor draw where the card is on its
   list of those not to be trusted, or where the card's Metal is older than it asks for and its OpenGL has failed.
-  - Before its first window shows, the app looks at what draws. The processor, and it starts itself anew, asking for the
-    card all the same; the processor still, and once more, back on the engine's own way, whose processor draws the
-    faster. What it came to is kept for the computer and this engine: the next start takes it at once.
+  - Before its first window shows, the app looks at what draws. The processor, and it starts itself anew, asking for
+    the card all the same; the processor still, and once more, back on the engine's own way, whose processor draws the
+    faster. What it came to is kept for the computer: the next start takes it at once. Each new version of the app asks
+    anew, so that a card not had at one bad start is not given up for good.
   - A card's process that fails is begun anew and the ride goes on. Where it fails on and on, the engine has the processor
     draw till the app is started anew. Failing so on the engine's own way, that start asks for the card all the same,
     and this way is kept whatever fails on it.

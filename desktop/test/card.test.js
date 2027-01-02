@@ -18,10 +18,10 @@ test('what draws is named without the engine\'s words round it, and the processo
     'ANGLE (Mesa, llvmpipe (LLVM 15.0.7, 256 bits), OpenGL 4.5)', 'ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11)']) assert.equal(byProcessor(said), true, said);
 });
 
-test('a way to a Mac\'s card is kept for the engine it was found with, and the last is the engine\'s own', () => {
-  assert.equal(wayKept(undefined, '128'), 0);
-  assert.equal(wayKept({ engine: '128', way: 1 }, '128'), 1);
-  assert.equal(wayKept({ engine: '128', way: 2 }, '156'), 0); // a new engine may take the card by itself
-  assert.equal(wayKept({ engine: '128', way: 9 }, '128'), 0); // kept by an app that had more ways
+test('a way to a Mac\'s card is kept by the version of the app that found it, and the last is the engine\'s own', () => {
+  assert.equal(wayKept(undefined, '0.57.0'), 0);
+  assert.equal(wayKept({ app: '0.57.0', way: 1 }, '0.57.0'), 1);
+  assert.equal(wayKept({ app: '0.57.0', way: 2 }, '0.58.0'), 0); // the processor is not for good
+  assert.equal(wayKept({ app: '0.57.0', way: 9 }, '0.57.0'), 0); // a file not as the app writes it
   assert.deepEqual([WAYS[0], WAYS.at(-1)], [{}, {}]);
 });
