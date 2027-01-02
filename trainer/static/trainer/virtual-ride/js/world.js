@@ -733,7 +733,8 @@ function buildWorld(route, seed) {
   // no tree under a road's bridge over the route: its crown came out of the deck (review, 2026-12-26)
   const underDeck = roadsNear(T, decks.filter(({ b }) => !b.foot && !b.kind).map(({ b, q }) => ({ w: b.w, q })));
   const platforms = lms.flatMap(l => l.stops ? busstopPlaces(T, l) : []);
-  const wet = wetAt(T), taken = (x, z, rad, house, told) => routeGap(T, x, z) < rad || (!told && (onSquare(T, x, z, 0, true) || lms.some(l => Math.hypot(l.x - x, l.z - z) < l.r + rad * .5))) || underDeck(x, z, 3) || platforms.some(p => Math.hypot(p[0] - x, p[1] - z) < BUSSTOP_W) || house(x, z) || onRoad(x, z, 1.5) || onOther(T, x, z, 1, true) || wet(x, z) || inCutting(T, x, z, 1);
+  // by the sea nothing grows lower over it than its shore: orchards told by a satellite's cells ran on into the water
+  const wet = wetAt(T), taken = (x, z, rad, house, told) => routeGap(T, x, z) < rad || (!told && (onSquare(T, x, z, 0, true) || lms.some(l => Math.hypot(l.x - x, l.z - z) < l.r + rad * .5))) || underDeck(x, z, 3) || platforms.some(p => Math.hypot(p[0] - x, p[1] - z) < BUSSTOP_W) || house(x, z) || onRoad(x, z, 1.5) || onOther(T, x, z, 1, true) || wet(x, z) || (!!route.sea && ground(x, z) < SHORE_LEAST_M) || inCutting(T, x, z, 1);
   const tooClose = (x, z, rad) => taken(x, z, rad, osmB ? osmB.hit : () => false);
   // where a route's data plants along its road ("plants"): off the houses themselves, not off the circle round each -- a
   // block 100 m long left its whole street without a tree. told: one the data sets down alone stands in a sight's room
