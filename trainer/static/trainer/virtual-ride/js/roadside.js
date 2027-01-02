@@ -535,9 +535,10 @@ function besideRoad(T, fences) {
 }
 // what a list says of the first pass of a road, on the way back over it too, its sides changed round
 function bothWays(T, out) {
+  T.passes = T.passes || Int32Array.from(T.again, (again, i) => (again ? firstPassAt(T, T.X[i], T.Z[i]) : i)); // found once for all its lists: each place is a look through the whole route
   for (let i = 0; i < T.N; i++) {
     if (!T.again[i]) continue;
-    const j = firstPassAt(T, T.X[i], T.Z[i]), along = T.TX[i] * T.TX[j] + T.TZ[i] * T.TZ[j] > 0;
+    const j = T.passes[i], along = T.TX[i] * T.TX[j] + T.TZ[i] * T.TZ[j] > 0;
     [0, 1].forEach(k => { out[k][i] = out[along ? k : 1 - k][j]; });
   }
   return out;
