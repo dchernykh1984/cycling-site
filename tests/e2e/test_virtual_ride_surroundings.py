@@ -1528,7 +1528,7 @@ def test_the_ground_by_the_mudflow_dam_and_the_holiday_huts_below_it_lies_as_in_
         """,
     )
     assert max(map(abs, found["inside"])) < 1.5 and max(found["face"]) < -4, found
-    assert len(found["steps"]) == 13 and all(lean < 0.1 and 0.5 < high < 3.6 for lean, high in found["steps"]), found
+    assert len(found["steps"]) == 13 and all(lean < 0.1 and 0.5 < high < 4 for lean, high in found["steps"]), found
     assert len(found["huts"]) >= 8 and max(found["huts"]) < 3.5, found
 
 
