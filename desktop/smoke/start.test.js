@@ -866,6 +866,23 @@ describe('a ride with the headlight', () => {
     });
     assert.ok(seen.points > 20 && seen.highest < -4, JSON.stringify(seen)); // js/world.js RIVER_UNDER_M, 4.5 m
   });
+
+  test('the Sea of Monsters is drawn with no program of the card\'s broken', async () => {
+    // (review, 2027-01-02) a light meant for a village's windows broke the material half of that map's things share: its
+    // palms, gulls and lighthouse were gone, their shadows alone on the sand, and no test saw it
+    await page.evaluate(() => { if (phase !== 'menu') startMenu(); pickRoute('sea-of-monsters'); startRace(); });
+    await page.waitForFunction(() => phase === 'countdown' && !!world && world.route.id === 'sea-of-monsters', null, { timeout: 240000 });
+    const seen = await page.evaluate(async () => {
+      await new Promise(done => setTimeout(done, 1000)); // the app's own frame has gone over the new map's materials
+      renderer.compile(scene, camera); // what is out of sight too
+      const programs = renderer.info.programs;
+      programs.forEach(p => p.getUniforms()); // a program is found whole or broken as it is first used
+      const broken = programs.filter(p => p.diagnostics && !p.diagnostics.runnable).map(p => p.cacheKey.slice(0, 200));
+      startMenu();
+      return { high: quality() === 'high', many: programs.length > 20, broken };
+    });
+    assert.deepEqual(seen, { high: true, many: true, broken: [] });
+  });
 });
 
 describe('the app with members kept on this computer', () => {
