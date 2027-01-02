@@ -825,6 +825,13 @@ function wholeOf(parts) {
   const g = joined(parts.map(p => p[0])); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
   return new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
 }
+// a building's block by its plan, a ring of [x, z], from y0 to y1; and a wall or a slab w thick from a to b, its foot at y0, its
+// top at ya over a and at yb over b
+const blockOf = (ring, y0, y1) => new THREE.ExtrudeGeometry(new THREE.Shape(ring.map(([x, z]) => new THREE.Vector2(x, -z))), { depth: y1 - y0, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, y0, 0);
+function slabOf([ax, az], [bx, bz], w, y0, ya, yb) {
+  const L = Math.hypot(bx - ax, bz - az), side = new THREE.Shape([[0, y0], [L, y0], [L, yb], [0, ya]].map(([x, y]) => new THREE.Vector2(x, y)));
+  return new THREE.ExtrudeGeometry(side, { depth: w, bevelEnabled: false }).translate(0, 0, -w / 2).rotateY(Math.atan2(az - bz, bx - ax)).translate(ax, 0, az);
+}
 // one further from the road than this is a single lump down to the ground, no trunk: a forest's tens of thousands
 const FAR_TREE_M = 150;
 function farShape(g) {
