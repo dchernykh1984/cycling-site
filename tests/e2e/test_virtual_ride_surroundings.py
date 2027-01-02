@@ -2538,6 +2538,31 @@ def test_a_rider_round_a_turn_on_the_road_rides_on_its_road(page: Page, live_ser
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_bank_closes_the_road_s_edge_beside_a_street_s_mouth_too(page: Page, live_server):
+    """Where a street lies centimetres under the road's very edge and no pavement is drawn, the bank ended at that edge:
+    the land stood open a metre under it by the big Granfondo ring's 9070 m (review, 2027-01-03)."""
+    _trainer_in_its_menu(page, live_server)
+    drops = page.evaluate(
+        """async () => {
+          const r = ROUTES.find(r => r.id === 'granfondo-big'); await surroundingsOf(r);
+          const { T } = buildWorld(r), o = {}, out = [];
+          const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0);
+          scenery.updateMatrixWorld(true);
+          const ground = ['fills', 'roads', 'road', 'shoulders', 'land', 'land near', 'side banks'];
+          const all = scenery.children.filter(m => m.isMesh && ground.includes(m.name));
+          for (let i = sampleOf(T, 9070) - 1; i <= sampleOf(T, 9070) + 1; i++) for (const past of [.1, .3]) {
+            sampleAt(T, T.D[i], o);
+            const d = -edgeOn(T, 0, i) - past;
+            ray.set(new THREE.Vector3(o.x + o.rx * d, o.y + 15, o.z + o.rz * d), down);
+            out.push([Math.round(T.D[i]), past, +(o.y - ray.intersectObjects(all)[0].point.y).toFixed(2)]);
+          }
+          return out;
+        }"""
+    )
+    assert all(drop < 0.5 for *_, drop in drops), drops
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_road_going_on_past_a_turn_has_the_shoulders_of_the_route_s_road(page: Page, live_server):
     # the route's shoulders and banks ended square at a turn on the road, and the road going on lay bare beside the
     # land: Medeu's start stood on a pedestal (the maintainer, 2026-12-04). Over its first 200 m, every 8 m, a shoulder
