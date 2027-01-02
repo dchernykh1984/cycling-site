@@ -167,7 +167,7 @@ _SHEETS = """() => {
     renderer.setRenderTarget(null); return px[0] > 200 && px[1] < 50;
   }));
   const { reversedDepthBuffer: turned, logarithmicDepthBuffer: log } = renderer.capabilities;
-  return { seen, ways: [turned, log], float: rt.depthTexture.type === THREE.FloatType };
+  return { seen, ways: [turned, log], float: rt.depthTexture.type === THREE.FloatType, samples: rt.samples };
 }"""
 
 
@@ -186,3 +186,5 @@ def test_what_is_nearer_hides_what_is_farther_by_either_depth_a_browser_has(page
     assert drawn["seen"] == [True] * 6, drawn
     assert sum(drawn["ways"]) == 1 and (reversible or drawn["ways"] == [False, True]), drawn
     assert drawn["float"], drawn  # the drivers here keep 32 bits whatever is asked, a card with 24 loses the far sheets
+    # the web smooths its edges on any card: only the app's low leaves that out (#864)
+    assert drawn["samples"] == 4, drawn
