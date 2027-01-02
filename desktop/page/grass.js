@@ -99,6 +99,10 @@ export function coverOf(kind, [r, g, b]) {
 // a flower's colour by its place: daisies most, some yellow, a few violet
 export const FLOWERS = [0xf6f4ea, 0xf6f4ea, 0xf2d23c, 0xf2d23c, 0xa87ad8];
 
+// what grows on a route's land, null for nothing: a kids' map's meadow, whatever its land is drawn with; else, by a gorge
+// or a steppe, as the land's own colours have it ("own") or the scenery
+export const growthOf = (fair, scenery, owned) => (fair ? 'fair' : scenery !== 'gorge' && scenery !== 'steppe' ? null : owned ? 'own' : scenery);
+
 export function startGrass() {
   const THREE = window.THREE, layers = LAYERS[quality()];
   if (!layers) return { count: () => 0 };
@@ -217,8 +221,7 @@ export function startGrass() {
       built = world; tiles = []; spare = [];
       if (!world || !world.T || !scenery) return;
       const T = world.T;
-      kind = world.fair ? 'fair' : T.route.scenery === 'gorge' || T.route.scenery === 'steppe' ? T.route.scenery : null;
-      if (!kind) return;
+      kind = growthOf(world.fair, T.route.scenery); if (!kind) return;
       let land = null; const over = []; // what lies over the land by the road: its banks and cuttings, a kids' road's verges
       scenery.traverse(o => { if (o.isMesh && o.name === 'land') land = o; if (o.isMesh && (o.name === 'fills' || (world.fair && o.name === 'shoulders'))) over.push(topOf(o)); });
       grid = land && landGrid(land);
@@ -227,7 +230,7 @@ export function startGrass() {
       const seen = (mapOf(T.route).landmarks || []).filter(l => l.lat != null && l.lon != null).map(l => Object.assign(proj(l.lat, l.lon, T.origin), { r: (l.r || 8) + 2 }));
       const off = asphaltOf(T, turningCircles(T, T.route), otherOf(T), i => edgeOn(T, 0, i), seen);
       roads = roadsNear(T, off.roads); sights = off.places; wet = wetAt(T);
-      owned = land.userData.colour ? land.userData : null; if (owned && kind !== 'fair') kind = 'own';
+      owned = land.userData.colour ? land.userData : null; kind = growthOf(world.fair, T.route.scenery, owned);
       ponds = world.fair && world.fair.ponds ? world.fair.ponds.map(p => ({ x: p.x, z: p.z, r: p.r + 0.5 })) : [];
       const drawn = drawnLand(land);
       ground = (x, z) => { let y = drawn(x, z); for (const top of over) { const v = top(x, z); if (v != null && v > y) y = v; } return y; };

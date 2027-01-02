@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 // the page's seeded numbers, which the module's tuft is cut with as it loads nothing of the page
-import { LAYERS, asphaltOf, bandOf, cellRandom, coverOf, gapNear, greenOf, grownAt, isGrass, tilesNear } from '../page/grass.js';
+import { LAYERS, asphaltOf, bandOf, cellRandom, coverOf, gapNear, greenOf, grownAt, growthOf, isGrass, tilesNear } from '../page/grass.js';
 
 test('a place\'s tuft is the place\'s own: the same number for the same cell, spread evenly over the land', () => {
   assert.equal(cellRandom(12, -7), cellRandom(12, -7));
@@ -23,6 +23,13 @@ test('grass grows as thick as the land is green: whole on a slope\'s green, thin
   const fading = greenOf(0.375, 0.405, 0.315);
   assert.ok(fading > 0 && fading < 1, String(fading));
   assert.deepEqual([isGrass(0.24, 0.33, 0.21), isGrass(0.51, 0.48, 0.42)], [true, false]);
+});
+
+test('a kids\' map grows its own meadow, on land drawn in the route\'s own colours too, as the Sea of Monsters\' is; a real one by its land and its scenery', () => {
+  const land = { colour: () => null };
+  assert.deepEqual([growthOf({}, 'steppe'), growthOf({}, 'steppe', land)], ['fair', 'fair']);
+  assert.deepEqual([growthOf(null, 'gorge'), growthOf(undefined, 'steppe', null), growthOf(null, 'gorge', land)], ['gorge', 'steppe', 'own']);
+  assert.deepEqual([growthOf(null, 'racetrack'), growthOf(null, undefined, land)], [null, null]);
 });
 
 test('the road is by a place when one of its points lies within a cell of it; far from it nothing is walked', () => {
