@@ -653,7 +653,7 @@ function nearLandmarks(T) {
   const out = [];
   // a map's own sights: two maps may show one each; one of some routes alone (a U-turn's sign) on those only
   LANDMARKS.filter(lm => lm.city === T.route.city && (!lm.routes || lm.routes.includes(baseId(T.route)))).forEach(lm => {
-    const land = landOf(T.route, lm), q = land ? rightOfRoad(T, landSignM(land), T.route.width / 2 + LAND_SIGN.off) : proj(lm.lat, lm.lon, T.origin); let best = 1e18, bi = 0;
+    const land = landOf(T.route, lm), q = land ? rightOfRoad(T, landSignM(T.route, land), T.route.width / 2 + LAND_SIGN.off) : proj(lm.lat, lm.lon, T.origin); let best = 1e18, bi = 0;
     for (let i = 0; i < T.N; i += 2) { const dx = T.X[i] - q.x, dz = T.Z[i] - q.z, d = dx * dx + dz * dz; if (d < best) { best = d; bi = i; } }
     // on a road ridden there and back, the first pass: the Cosmostation's Flow Park, on the left on the way up, was
     // told on the right at the end of the lap
