@@ -570,6 +570,7 @@ class MapsTests(SimpleTestCase):
 
         faces = {"wall": named("WALL_FACES"), "fence": named("FENCES"), "hedge": {"flowers"} & named("WALL_FACES")}
         faces["layby"] = _ground_looks()
+        faces["chevrons"] = {"hump"}  # a board before a hump
         self.assertLessEqual({"stone", "ashlar", "flowers", "tyres", "mural"}, faces["wall"])
         self.assertLessEqual({"sheet", "mesh", "bars", "boards"}, faces["fence"])
         for route in _routes():
@@ -640,14 +641,14 @@ class MapsTests(SimpleTestCase):
 
     def _band(self, edge, what):
         # a racetrack's: paint and a kerb on the road's shoulder, never on the road itself, or, as its tyre marks do,
-        # along a line of their own; paint may widen or narrow from its start to its end, by the road alone
+        # along a line of their own; paint may widen or narrow from its start to its end, to a point too: a hump's teeth
         wide = edge["w"] if isinstance(edge["w"], list) else [edge["w"]]
         if edge["k"] == "layby":  # laid out of the road's edge and back to it
             self.assertTrue("of" in edge and len(wide) > 2 and edge["off"] == wide[0] == wide[-1] == 0, what)
             self.assertGreater(min(wide[1:-1]), 0, what)
             return
-        self.assertTrue(min(wide) > 0 and edge.get("off", 0) >= 0, what)
-        self.assertTrue(len(wide) == 1 or (edge["k"] == "paint" and "pts" not in edge), what)
+        self.assertTrue(min(wide) >= 0 < max(wide) and edge.get("off", 0) >= 0, what)
+        self.assertTrue(len(wide) == 1 or edge["k"] == "paint", what)
         if edge["k"] == "rubber":
             self.assertTrue(0 < edge.get("dark", 1) <= 1 and "pts" in edge, what)
         else:  # a kerb's slabs of two colours by turns, and the paint behind them

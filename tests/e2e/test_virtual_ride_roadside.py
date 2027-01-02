@@ -61,6 +61,9 @@ ROAD = """more => {
   window.range = (all, key) => [Math.min(...all.map(p => p[key])), Math.max(...all.map(p => p[key]))];
 }"""
 
+# a hump's boards: the side of the road, the point they stand at, which way their riders go
+HUMPS = [[1, 4, 1], [-1, 7, 1], [1, 10, -1], [-1, 13, -1]]
+
 
 def _near(value):
     return pytest.approx(value, abs=0.012)
@@ -292,6 +295,67 @@ def test_a_bend_s_board_has_its_front_to_the_riders_of_its_way_and_its_arrows_to
         assert (board["before"], board["past"]) == ("chevrons", "posts"), found
         assert board["tip"] == pytest.approx(1), found
         assert board["up"] == [pytest.approx(1, abs=0.1), pytest.approx(1.5, abs=0.1)], found
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_hump_s_board_is_read_by_its_riders_on_either_side_of_the_road(page: Page, live_server):
+    """Before each hump of Polis's sea road stands a yellow board (ticket 812). Its "30" stood mirrored on the right."""
+    board = "k: 'chevrons', of: 'hump', off: 2"
+    edges = [f"{{ {board}, side: {side}, from: {at}, to: {at}.01, way: {way} }}" for side, at, way in HUMPS]
+    _road(page, live_server, f"() => ({{ edges: [{', '.join(edges)}] }})")
+    found = page.evaluate(
+        """humps => {
+      const [m] = named('chevrons'), uv = m.geometry.attributes.uv, all = corners(m);
+      return humps.map(([side, at, way]) => {
+        const s = routeAt(T, at), mine = all.map((p, i) => ({ ...by(p), p, i })).filter(q => Math.abs(q.s - s) < 3);
+        const o = sampleAt(T, s, {}), on = way > 0 ? 1 : -1; // o.rx, o.rz: to the right of one riding as the points run
+        const right = q => ((q.p[0] - o.x) * o.rx + (q.p[2] - o.z) * o.rz) * on;
+        const mid = mine.reduce((a, q) => a + right(q), 0) / mine.length;
+        const ends = [-1, 1].map(k => mine.find(q => Math.sign(right(q) - mid) === k)).map(q => uv.getX(q.i));
+        // it stands square to its riders some metres before it, not to the road
+        const wide = Math.max(...mine.flatMap(a => mine.map(b => Math.hypot(a.p[0] - b.p[0], a.p[2] - b.p[2]))));
+        return { side: mine.map(q => q.side), up: range(mine, 'up'), wide, ends };
+      });
+    }""",
+        HUMPS,
+    )
+    for (side, *_), board in zip(HUMPS, found, strict=True):
+        assert set(board["side"]) == {side} and board["wide"] == pytest.approx(1, abs=0.05), found
+        assert board["up"] == [pytest.approx(1, abs=0.15), pytest.approx(2.5, abs=0.15)], found
+        assert board["ends"] == pytest.approx([0, 1]), found  # its picture from its riders' left to right
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_kerb_is_painted_by_turns_a_post_has_its_bands_and_a_tooth_its_point(page: Page, live_server):
+    """Polis's promenade has a black and white kerb and red posts with white bands, its humps have white teeth."""
+    _road(
+        page,
+        live_server,
+        """line => ({ edges: [
+          { k: 'path', side: 1, from: 5, to: 7, off: .1, w: 2, c: '#999999', kerb: ['#1f2022', '#efeee8'] },
+          { k: 'posts', side: 1, from: 9, to: 10, off: 1, h: .9, every: 10, c: '#c0392b',
+            bands: [[.3, .1, '#ffffff'], [.6, .1, '#ffffff']] },
+          { k: 'paint', pts: line([700, 20], [701, 20]), w: [.4, 0], c: '#eeeeee', mid: true },
+        ] })""",
+    )
+    found = page.evaluate("""() => {
+      const M = new THREE.Matrix4(), S = new THREE.Vector3(), c = new THREE.Color(), posts = named('edgePosts')[0];
+      const at = corners(posts).map((p, i) => {
+        posts.getMatrixAt(i, M); posts.getColorAt(i, c); return [by(p).up, S.setFromMatrixScale(M).y, c.getHexString()];
+      });
+      const kerb = named('path').filter(m => m.material.map), long = range(corners(kerb[0]).map(by), 's');
+      const tooth = named('paint').flatMap(corners), span = z => Math.max(...z) - Math.min(...z);
+      const stones = span(Array.from(kerb[0].geometry.attributes.uv.array).filter((_, i) => i % 2 === 0));
+      const wide = x => span(tooth.filter(p => Math.abs(p[0] - x) < .1).map(p => p[2]));
+      return { posts: at, kerbs: kerb.length, stones, long, tooth: [700, 701].map(wide) };
+    }""")
+    white = [(up, h) for up, h, colour in found["posts"] if colour == "ffffff"]
+    red = [h for _, h, colour in found["posts"] if colour == "c0392b"]
+    assert len(white) == 2 * len(red) > 8 and {round(h, 2) for _, h in white} == {0.1}, found
+    assert min(red) == pytest.approx(1.3, abs=0.01), found  # into the ground too
+    metres = found["long"][1] - found["long"][0]
+    assert found["kerbs"] == 1 and found["stones"] == pytest.approx(metres / 1.5, rel=0.1), found  # each colour .75 m
+    assert found["tooth"] == [pytest.approx(0.8, abs=0.02), pytest.approx(0, abs=0.02)], found
 
 
 @pytest.mark.django_db(transaction=True)

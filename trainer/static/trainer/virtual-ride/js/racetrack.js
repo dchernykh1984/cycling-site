@@ -91,9 +91,12 @@ const paintUp = p => PAINT_UP_M + (p.level ? 0 : LEVEL_UNDER_M);
 const overRoad = (T, e, runs) => (e.pts ? runs.map(run => run.map(p => { const n = routeAcross(T, p.x, p.z); return n.d < LEVEL_FROM_M ? { ...p, y: Math.max(p.y, n.y - LEVEL_UNDER_M) } : p; })) : runs);
 function edgePaint(bins, T, e, runs) {
   const bin = edgeBin(bins, 'paint', () => laidOver(edgeMat(), 4)), c = new THREE.Color(e.c);
-  const [a, b] = [].concat(e.w, e.w), s0 = e.pts ? 0 : routeAt(T, e.from), L = e.pts ? 1 : routeAt(T, e.to) - s0; // one that widens or narrows along the road
+  const [a, b] = [].concat(e.w, e.w), s0 = e.pts ? 0 : routeAt(T, e.from), s1 = e.pts ? null : routeAt(T, e.to); // one that widens or narrows along its way
   const up = p => e.up || paintUp(p); // "up": so high over the land there, a crossing's stripes on a road's own asphalt
-  overRoad(T, e, runs).forEach(run => edgeBand(bin, run, p => [[0, up(p)], [lerp(a, b, (p.s - s0) / L), up(p)]], c));
+  overRoad(T, e, runs).forEach(run => {
+    const L = (s1 ?? run[run.length - 1].s) - s0;
+    edgeBand(bin, run, p => { const w = lerp(a, b, (p.s - s0) / L); return [[e.mid ? -w : 0, up(p)], [w, up(p)]]; }, c);
+  });
 }
 // a lay-by's ground, as high as the road's asphalt, going down under its edge: no line of the shoulder is seen between them,
 // and the edge is the asphalt's own -- laid over it, the gravel's shorter pieces cut teeth in it round a bend

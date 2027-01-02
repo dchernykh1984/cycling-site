@@ -1396,7 +1396,7 @@ function addLines(G, T, lines, ground) {
     stands.forEach((p, i) => {
       const nb = stands[Math.min(stands.length - 1, i + 1)], pb = stands[Math.max(0, i - 1)];
       p.rot = Math.atan2(nb.x - pb.x, nb.z - pb.z);
-      (power ? towers : poles).push(p);
+      p.c = l.c; (power ? towers : poles).push(p);
     });
     // a span over the route's road keeps its wires LINE_CLEAR_M over it: the stands either side rise as it asks --
     // a gorge's line from the valley's floor up across a road on its side hung 4.7 m over it
@@ -1434,9 +1434,9 @@ function addLines(G, T, lines, ground) {
   seg(wires, 0x3d4045, 'wires'); seg(rails, 0x5a5550, 'rails');
   const stand = (list, geo, sx, sy, colour, name, lattice) => {
     if (!list.length) return;
-    const im = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ color: colour, wireframe: !!lattice }), list.length), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(sx, sy, sx), V = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+    const own = list.some(p => p.c), tone = new THREE.Color(), im = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ color: own ? 0xffffff : colour, wireframe: !!lattice }), list.length), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(sx, sy, sx), V = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
     // a stand risen for a span over the road: a tower or a pole taller, an arm higher
-    list.forEach((p, i) => { Q.setFromAxisAngle(up, p.rot); V.set(p.x, p.y - ROOT_M + (sy === 1 ? p.lift || 0 : 0), p.z); S.set(sx, sy === 1 ? 1 : sy + (p.lift || 0), sx); M.compose(V, Q, S); im.setMatrixAt(i, M); });
+    list.forEach((p, i) => { Q.setFromAxisAngle(up, p.rot); V.set(p.x, p.y - ROOT_M + (sy === 1 ? p.lift || 0 : 0), p.z); S.set(sx, sy === 1 ? 1 : sy + (p.lift || 0), sx); M.compose(V, Q, S); im.setMatrixAt(i, M); if (own) im.setColorAt(i, tone.set(p.c || colour)); });
     im.name = name; G.add(im);
   };
   // a lattice tower as a slim four-sided spire with its cross-arm; a pole as a post with its own
