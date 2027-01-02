@@ -30,6 +30,9 @@ INSTALLATION = "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d"
 MAC = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit"
 SAFARI = f"{MAC}/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15"
 CHROME = f"{MAC}/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+ANDROID_TABLET = (
+    "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+)
 IPHONE = (
     "Mozilla/5.0 (iPhone; CPU iPhone OS 27_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) "
     "Version/27.2 Mobile/15E148 Safari/604.1"
@@ -157,15 +160,17 @@ class AllowPageTests(TestCase):
                 page = self.client.get(self.url, _asked(self.challenge, link=link), headers={"user-agent": agent})
                 self.assertContains(page, "Chrome", count=told)
 
-    def test_a_phone_is_told_the_app_is_on_the_computer(self):
-        # the confirmation letter, read on a phone, leads there too
-        page = self.client.get(self.url, _asked(self.challenge), headers={"user-agent": IPHONE})
-        self.assertNotContains(page, 'name="allow"')
+    def test_a_phone_or_a_tablet_is_told_the_app_is_on_the_computer(self):
+        # the confirmation letter, read there, leads to this page too
         said = gettext(
-            "A phone cannot hand the sign-in over: the app is on the computer. Open this page there, or start the "
+            "This device cannot hand the sign-in over: the app is on the computer. Open this page there, or start the "
             "sign-in in the app again."
         )
-        self.assertContains(page, said)
+        for agent in (IPHONE, ANDROID_TABLET):
+            with self.subTest(agent=agent):
+                page = self.client.get(self.url, _asked(self.challenge), headers={"user-agent": agent})
+                self.assertNotContains(page, 'name="allow"')
+                self.assertContains(page, said)
 
     def test_it_opens_in_the_reader_s_language_not_in_the_app_s(self):
         """An app on an English computer opened it in English for a member who reads the site in Russian (#822)."""

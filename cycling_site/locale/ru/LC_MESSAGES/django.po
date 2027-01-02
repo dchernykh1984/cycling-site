@@ -6938,8 +6938,8 @@ msgid "Let the desktop app ride for you"
 msgstr "Разрешить приложению для компьютера ездить от вашего имени"
 
 #: trainer/templates/trainer/app_allow.html
-msgid "A phone cannot hand the sign-in over: the app is on the computer. Open this page there, or start the sign-in in the app again."
-msgstr "С телефона вход приложению не передать: оно на компьютере. Откройте эту страницу там или начните вход в приложении заново."
+msgid "This device cannot hand the sign-in over: the app is on the computer. Open this page there, or start the sign-in in the app again."
+msgstr "С этого устройства вход приложению не передать: оно на компьютере. Откройте эту страницу там или начните вход в приложении заново."
 
 #: trainer/templates/trainer/_safari_warns.html
 msgid "If Safari says \"This Connection Is Not Secure\", press \"Continue\": it is the app itself that answers, on this computer. If that does not help, make Chrome the default browser and sign in from the app again."

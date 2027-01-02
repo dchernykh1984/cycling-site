@@ -6923,8 +6923,8 @@ msgid "Let the desktop app ride for you"
 msgstr "Компьютерге арналған қосымшаға сіздің атыңыздан жүруге рұқсат беру"
 
 #: trainer/templates/trainer/app_allow.html
-msgid "A phone cannot hand the sign-in over: the app is on the computer. Open this page there, or start the sign-in in the app again."
-msgstr "Телефоннан қосымшаға кіруді беру мүмкін емес: қосымша компьютерде. Бұл бетті сонда ашыңыз немесе қосымшада кіруді қайта бастаңыз."
+msgid "This device cannot hand the sign-in over: the app is on the computer. Open this page there, or start the sign-in in the app again."
+msgstr "Бұл құрылғыдан қосымшаға кіруді беру мүмкін емес: қосымша компьютерде. Бұл бетті сонда ашыңыз немесе қосымшада кіруді қайта бастаңыз."
 
 #: trainer/templates/trainer/_safari_warns.html
 msgid "If Safari says \"This Connection Is Not Secure\", press \"Continue\": it is the app itself that answers, on this computer. If that does not help, make Chrome the default browser and sign in from the app again."
