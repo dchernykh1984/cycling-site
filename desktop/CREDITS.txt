@@ -16,7 +16,11 @@ Fonts (SIL Open Font Licence 1.1)
 Map data
 - OpenStreetMap contributors (ODbL 1.0) -- https://www.openstreetmap.org/copyright: the roads, the buildings and the
   street lamps the maps are drawn from
+- Microsoft GlobalMLBuildingFootprints (ODbL 1.0) -- https://github.com/microsoft/GlobalMLBuildingFootprints: the houses
+  of Cyprus's routes OpenStreetMap has not
 - SRTM 30 m through OpenTopoData: the heights
+- Mapillary contributors (CC BY-SA 4.0) -- https://www.mapillary.com: the street photos Cyprus's routes were drawn with an
+  eye on; none of them is here
 
 Textures
 - Asphalt 02, Rob Tuytel, Poly Haven (CC0 1.0) -- https://polyhaven.com/a/asphalt_02: the road's grain on medium and
