@@ -63,11 +63,13 @@ test('a map\'s lamps stand where it has them beside the ridden route, facing the
 test('no lantern of a kids\' route stands in the rock or the sea it runs through; where its bridge and its tunnels have lamps of their own, their light alone', () => {
   globalThis.sampleAt = (T, s, o) => Object.assign(o, { x: s, y: 2, z: 0, rx: 0, rz: 1 });
   globalThis.terrainH = () => -30;
-  globalThis.rockLamps = p => [p.from + 8, p.to - 8]; // fairy/sea.js
+  globalThis.rockLamps = p => [p.from + 8, p.to - 8]; globalThis.SEA_LAMP = { every: 24, off: 4.6, up: 1.43 }; // fairy/sea.js
   const through = [{ k: 'bridge', from: 100, to: 300 }, { k: 'rock', from: 400, to: 500 }, { k: 'glass', from: 600, to: 900 }];
   const lamps = lampPlaces({ T: { L: 1000, route: { width: 6, through } }, fair: {} }), on = p => lamps.filter(l => l.x > p.from && l.x < p.to).map(l => !!l.bare);
   assert.deepEqual(through.map(on), [[true, true, true, true, true], [true, true], []]);
   assert.ok(lamps.filter(l => !l.bare).length >= 6, 'posts on the land between them');
+  // the bridge's light where its own lamps stand on the rails, not between two of them (review)
+  lamps.filter(l => l.x >= 100 && l.x <= 300).forEach(l => assert.deepEqual([(l.x - 100) % 24, Math.abs(l.z), l.tall, l.bare], [0, 4.6, 1.43, true]));
 });
 
 test('a lit route has a lamp every so many metres of each stretch, side to side -- on the right of a one-way road --, ever further apart where it fades', () => {
