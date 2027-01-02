@@ -576,11 +576,13 @@ function fairyFireTick(a, t) {
 }
 
 // Where a kind may be by a sea: dry land a little over the water, "sea" two metres deep and more, "bed" a floor with room
-// for it under the waves, no deeper than is seen
-const FAIRY_DRY_M = .5, FAIRY_DEEP_M = 70;
+// for it under the waves, no deeper than is seen; on land no steeper than this rise over a metre: out of the cliff a
+// cushion of thrift stuck like a shelf
+const FAIRY_DRY_M = .5, FAIRY_DEEP_M = 70, FAIRY_LEVEL = .7;
 function fairyLives(def, stand, x, z, sc) {
   const y = stand(x, z);
-  return def.lives === 'sea' ? y < -2 : def.lives === 'bed' ? y < -1 - (def.tall || 1) * sc && y > -FAIRY_DEEP_M : y > FAIRY_DRY_M;
+  if (def.lives) return def.lives === 'sea' ? y < -2 : y < -1 - (def.tall || 1) * sc && y > -FAIRY_DEEP_M;
+  return y > FAIRY_DRY_M && fairyFoot(stand, x, z, .5, Math.max) - fairyFoot(stand, x, z, .5) < FAIRY_LEVEL;
 }
 // An animal's place on a route with a sea, whether there is one: on the land; a flier over the highest land of its round,
 // or over the road by its entry ("over": "road"); one that lives at "sea" on its water all round, clear of the road; one in

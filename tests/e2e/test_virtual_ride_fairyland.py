@@ -189,6 +189,28 @@ def test_a_plant_grows_only_in_a_biome_that_has_it_and_off_the_road(page: Page, 
 
 
 @pytest.mark.django_db(transaction=True)
+def test_what_grows_by_the_sea_stands_on_level_ground_not_out_of_the_cliff(page: Page, live_server):
+    """A cushion of thrift stuck out of the rock like a shelf, its shadow on the cliff under it (#814)."""
+    _page(page, live_server)
+    stood = page.evaluate(
+        """() => {
+          const { fair } = buildWorld(ROUTES.find(r => r.id === 'sea-of-monsters'), 5);
+          const m = new THREE.Matrix4(), out = [];
+          fair.chunks.filter(c => c.kind === 'thrift').forEach(c => {
+            for (let i = 0; i < c.meshes[0].count; i++) {
+              c.meshes[0].getMatrixAt(i, m); const [x, , z] = m.elements.slice(12, 15);
+              const y = [0, 1, 2, 3, 4, 5, 6, 7].map(k => k * Math.PI / 4)
+                .map(a => fair.stand(x + Math.sin(a) / 2, z + Math.cos(a) / 2));
+              out.push(Math.max(...y) - Math.min(...y)); // over a metre of ground
+            }
+          });
+          return [out.length, Math.max(...out)];
+        }"""
+    )
+    assert stood[0] > 100 and stood[1] < 0.71, stood
+
+
+@pytest.mark.django_db(transaction=True)
 def test_nothing_that_grows_or_stands_on_a_kids_route_is_drawn_over_its_road(page: Page, live_server):
     """Each plant and each thing of its own by its shape as drawn: the rocks of a waterfall set beside one leg of a
     serpentine covered half of the road over it (#814)."""
