@@ -317,18 +317,23 @@ function roadLine(T, r) {
 // it would stand as a wall: steeper along than DIRT_STEEP over DIRT_BY_M, or tilted more than DIRT_TILT across ("better without them")
 const SIDE_GRADE = .12, SIDE_BY_M = 100, SIDE_EVEN_M = 15, SIDE_UNDER_M = .03, DIRT_RISE = .2, DIRT_STEEP = .3, DIRT_BY_M = 20, DIRT_TILT = .5, DIRT_LEAST_M = 30;
 // Each road's level: its rows q, how far along each is (cum), its height there (ys) and how much higher its right edge lies than
-// its middle (tilt) -- nought but on a road it meets; of a dirt road, held: the rows where that is so, rise: how low it may lie elsewhere
+// its middle (tilt) -- nought but on a road it meets; loose: the rows that lie on the land as it is, rise: how low a dirt road may lie there
 // -- cuts(x, z): whether the land there can be cut down to a road; elsewhere, on land all but level, the road lies over it whole
 function levelRoads(T, roads, ground, cuts) {
   const levels = new Map(), cells = new Map(), CELL = 16, NEXT_M = ROAD_STEP_M + 1, at = v => Math.floor(v / CELL);
-  const laid = (x, z, m) => { // the height of the asphalt road (x, z) lies on, or within m of
-    let best = null;
-    for (const [l, i] of cells.get(cellKey(at(x), at(z))) || []) {
-      const a = l.q[i], b = l.q[i + 1], dx = b.x - a.x, dz = b.z - a.z, f = clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1), 0, 1), d = Math.hypot(a.x + dx * f - x, a.z + dz * f - z);
-      if (d < l.r.w / 2 + m && (!best || d < best.d)) best = { d, y: l.ys[i] + (l.ys[i + 1] - l.ys[i]) * f - SIDE_UNDER_M };
-    }
-    return best && best.y;
+  const here = (x, z) => cells.get(cellKey(at(x), at(z))) || [], off = ([l, i], x, z) => { // how far (x, z) is from that stretch of it, and how far along
+    const a = l.q[i], b = l.q[i + 1], dx = b.x - a.x, dz = b.z - a.z, f = clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1), 0, 1);
+    return [Math.hypot(a.x + dx * f - x, a.z + dz * f - z), f];
   };
+  const laid = (x, z, m) => { // the height of the levelled road (x, z) lies on, or within m of
+    let best = Infinity, y = null;
+    for (const e of here(x, z)) {
+      const [l, i] = e; if (!l.ys || l.r.c || l.yard) continue;
+      const [d, f] = off(e, x, z); if (d < l.r.w / 2 + m && d < best) { best = d; y = l.ys[i] + (l.ys[i + 1] - l.ys[i]) * f - SIDE_UNDER_M; }
+    }
+    return y;
+  };
+  const onYard = (x, z) => here(x, z).some(e => e[0].yard && off(e, x, z)[0] < e[0].r.w / 2);
   const own = (x, z, m) => { // the same of the route's road and of one going on past its turn
     const n = routeNearest(T, x, z);
     if (pastRoad(T, x, z, n) < m && n.s <= T.L && flyGround(T, n.s) == null) {
@@ -344,10 +349,23 @@ function levelRoads(T, roads, ground, cuts) {
   const among = roads.filter(r => !r.onward && r.pts.length > 1);
   among.forEach((r, k) => {
     const q = roadLine(T, r), cum = [0]; for (let i = 1; i < q.length; i++) cum.push(cum[i - 1] + Math.hypot(q[i].x - q[i - 1].x, q[i].z - q[i - 1].z));
-    levels.set(r, { r, q, cum, lift: .02 + (k % 5) * .015 }); // two roads that meet never flicker
+    const l = { r, q, cum, lift: .02 + (k % 5) * .015 }, m = r.w + NEXT_M; levels.set(r, l); // two roads that meet never flicker
+    for (let i = 0; i + 1 < q.length; i++) for (let cx = at(Math.min(q[i].x, q[i + 1].x) - m); cx <= at(Math.max(q[i].x, q[i + 1].x) + m); cx++)
+      for (let cz = at(Math.min(q[i].z, q[i + 1].z) - m); cz <= at(Math.max(q[i].z, q[i + 1].z) + m); cz++) { const key = cellKey(cx, cz); (cells.get(key) || cells.set(key, []).get(key)).push([l, i]); }
   });
+  // strips side by side, each over the next one's edge for most of its way, are a yard or a car park: it lies on the land whole, as the land
+  // is; so does a strip painted plain grey, a petrol station's. Levelled one by one they lay in steps and humps (2027-01-02)
+  for (const l of levels.values()) l.yard = (!!l.r.c && new THREE.Color(l.r.c).getHSL({}).s < .04) || l.q.filter((p, i) => {
+    const s = l.q[Math.max(0, i - 1)], e = l.q[Math.min(l.q.length - 1, i + 1)], D = Math.hypot(e.x - s.x, e.z - s.z) || 1;
+    return here(p.x, p.z).some(([o, j]) => {
+      if (o === l) return false;
+      const a = o.q[j], dx = o.q[j + 1].x - a.x, dz = o.q[j + 1].z - a.z, L = Math.hypot(dx, dz) || 1, f = ((p.x - a.x) * dx + (p.z - a.z) * dz) / L / L;
+      return f > .02 && f < .98 && Math.abs((p.x - a.x) * dz - (p.z - a.z) * dx) / L < (l.r.w + o.r.w) / 2 - 1 && Math.abs((e.x - s.x) * dx + (e.z - s.z) * dz) / L / D > .95;
+    });
+  }).length > l.q.length / 2;
   for (const r of among.filter(r => !r.c).sort((a, b) => b.w - a.w).concat(among.filter(r => r.c))) {
     const l = levels.get(r), { q, cum, lift } = l, n = q.length, L = cum[n - 1], half = r.w / 2, meets = (x, z, m) => (r.c ? null : own(x, z, m)) ?? laid(x, z, m);
+    if (l.yard) { l.ys = q.map(() => null); l.loose = q.map(() => true); l.tilt = q.map(() => 0); l.rise = null; continue; }
     const edge = (i, k) => { const a = q[Math.max(0, i - 1)], b = q[Math.min(n - 1, i + 1)], d = Math.hypot(b.x - a.x, b.z - a.z) || 1; return [q[i].x - (b.z - a.z) / d * half * k, q[i].z + (b.x - a.x) / d * half * k]; };
     // on the route's road by any of its breadth, as it is drawn there (addRoads), on another's by its middle: strips of a car park side by side are each level
     const on = q.map((p, i) => laid(p.x, p.z, 0) != null || (!r.c && own(p.x, p.z, half) != null && [0, -1, 1].some(k => own(...edge(i, k), 0) != null))), held = q.map((p, i) => (on[i] || on[i - 1] || on[i + 1] ? meets(p.x, p.z, half + NEXT_M) : null));
@@ -358,11 +376,13 @@ function levelRoads(T, roads, ground, cuts) {
       return v;
     };
     if (r.c) {
-      l.held = held.map(y => y != null);
-      l.rise = l.held.includes(true) ? step(held.map(y => y ?? -Infinity), q.map(() => DIRT_RISE), -1, Math.max) : null;
+      l.loose = held.map(y => y == null);
+      l.rise = l.loose.includes(false) ? step(held.map(y => y ?? -Infinity), q.map(() => DIRT_RISE), -1, Math.max) : null;
       l.ys = held;
       continue;
     }
+    l.loose = q.map((p, i) => [[p.x, p.z], edge(i, -1), edge(i, 1)].some(e => onYard(...e)));
+    l.loose.forEach((on, i) => { if (on) { held[i] = ground(q[i].x, q[i].z) + lift; l.tilt[i] = 0; } });
     for (const i of [0, n - 1]) held[i] = held[i] ?? ground(q[i].x, q[i].z) + lift; // an end that meets nothing comes out on its land, not over it
     // its land's height so far along it, past its ends straight on
     const land = q.map((p, i) => held[i] ?? ground(p.x, p.z)), past = (i, j, d) => { const D = Math.hypot(q[i].x - q[j].x, q[i].z - q[j].z) || 1; return ground(q[i].x + (q[i].x - q[j].x) / D * d, q[i].z + (q[i].z - q[j].z) / D * d); };
@@ -379,8 +399,6 @@ function levelRoads(T, roads, ground, cuts) {
     const low = step(held.map(y => y ?? -Infinity), most, -1, Math.max), high = step(held.map(y => y ?? Infinity), most, 1, Math.min);
     l.ys = held.map((y, i) => y ?? clamp((over[i] + under[i]) / 2, low[i], high[i]));
     q.forEach((p, i) => { if (held[i] == null && !cuts(p.x, p.z)) for (const k of [-1, 0, 1]) l.ys[i] = Math.max(l.ys[i], ground(...edge(i, k)) + lift); });
-    for (let i = 0; i + 1 < n; i++) for (let cx = at(Math.min(q[i].x, q[i + 1].x) - 2 * half - NEXT_M); cx <= at(Math.max(q[i].x, q[i + 1].x) + 2 * half + NEXT_M); cx++)
-      for (let cz = at(Math.min(q[i].z, q[i + 1].z) - 2 * half - NEXT_M); cz <= at(Math.max(q[i].z, q[i + 1].z) + 2 * half + NEXT_M); cz++) { const key = cellKey(cx, cz); (cells.get(key) || cells.set(key, []).get(key)).push([l, i]); }
   }
   return levels;
 }
@@ -391,9 +409,9 @@ function levelRoads(T, roads, ground, cuts) {
 const SIDE_CLEAR_M = .5, SIDE_CUT_M = 2.5;
 function cutToLevels(T, fine, x0, z0, x1, z1) {
   const { grid, nx, nz } = fine, w = nx + 1;
-  for (const { r, q, ys, tilt } of T.levels.values()) if (!r.c) for (let i = 0, wide = r.w / 2 + SIDE_CLEAR_M, steps = Math.ceil(2 * wide), offs = Array.from({ length: steps + 1 }, (_, k) => (2 * k / steps - 1) * wide); i + 1 < q.length; i++) {
+  for (const { r, q, ys, tilt, loose, yard } of T.levels.values()) if (!r.c && !yard) for (let i = 0, wide = r.w / 2 + SIDE_CLEAR_M, steps = Math.ceil(2 * wide), offs = Array.from({ length: steps + 1 }, (_, k) => (2 * k / steps - 1) * wide); i + 1 < q.length; i++) {
     const a = q[i], b = q[i + 1], L = Math.hypot(b.x - a.x, b.z - a.z) || 1, n = Math.ceil(L / SIDE_CUT_M);
-    if (!fine.has(a.x, a.z) && !fine.has(b.x, b.z)) continue; // there it lies over the land whole (levelRoads)
+    if ((loose[i] && loose[i + 1]) || (!fine.has(a.x, a.z) && !fine.has(b.x, b.z))) continue; // there it lies over the land whole (levelRoads)
     for (let j = 0; j < n + (i + 2 === q.length); j++) for (const off of offs) {
       const f = j / n, x = a.x + (b.x - a.x) * f - (b.z - a.z) / L * off, z = a.z + (b.z - a.z) * f + (b.x - a.x) / L * off;
       const y = ys[i] + (ys[i + 1] - ys[i]) * f + (tilt[i] + (tilt[i + 1] - tilt[i]) * f) * clamp(2 * off / r.w, -1, 1) - .1;
@@ -408,10 +426,10 @@ function cutToLevels(T, fine, x0, z0, x1, z1) {
 // A dirt road as the pieces of it a road can lie on (DIRT_STEEP, DIRT_TILT), none left shorter than DIRT_LEAST_M; any other road whole
 function offSteep(T, ground) {
   return r => {
-    const l = T.levels.get(r); if (!l || !r.c) return [r];
-    const { q, cum, held, rise } = l, n = q.length, L = cum[n - 1];
+    const l = T.levels.get(r); if (!l || !r.c || l.yard) return [r];
+    const { q, cum, loose, rise } = l, n = q.length, L = cum[n - 1];
     const lies = (x, z, i) => { // as addRoads lays it: down from the route's height, or an asphalt road's, to the land
-      if (held[i]) return l.ys[i];
+      if (!loose[i]) return l.ys[i];
       const g = Math.max(ground(x, z), rise ? rise[i] : -Infinity), at = routeNearest(T, x, z), past = pastRoad(T, x, z, at);
       if (past > 22 || at.s > T.L) return g;
       const y = routeAcross(T, x, z, at).y; return past < .3 ? y : Math.max(y + (g - y) * past / 22, g);
@@ -432,7 +450,7 @@ function offSteep(T, ground) {
       let b = a; while (b + 1 < n && !off[b]) b++;
       if (cum[b] - cum[a] >= DIRT_LEAST_M) {
         const cut = v => v && v.slice(a, b + 1), piece = { ...r, pts: cut(q).map(p => { const ll = unproj(p.x, p.z, T.origin); return [ll.lat, ll.lon]; }) };
-        T.levels.set(piece, { r: piece, q: cut(q), cum: cut(cum).map(d => d - cum[a]), lift: l.lift, ys: cut(l.ys), tilt: cut(l.tilt), held: cut(held), rise: cut(rise) });
+        T.levels.set(piece, { r: piece, q: cut(q), cum: cut(cum).map(d => d - cum[a]), lift: l.lift, ys: cut(l.ys), tilt: cut(l.tilt), loose: cut(loose), rise: cut(rise) });
         out.push(piece);
       }
       a = b;
@@ -481,7 +499,7 @@ function addRoads(G, T, W, roads, ground, decks = [], paint = null) {
   // track's edge and left a black gap to the deck on its other side (audit, 2026-12-24)
   const corner = (d, x, z) => { const k = (x - d.x) * d.nx + (z - d.z) * d.nz < 0 ? -1 : 1; return { x: d.x + d.nx * k, z: d.z + d.nz * k }; };
   roads.forEach((r, k) => {
-    const level = T.levels.get(r), { q, cum, lift } = level, flat = !r.c, up = ramps[k];
+    const level = T.levels.get(r), { q, cum, lift } = level, flat = !r.c && !level.yard, up = ramps[k];
     // a slip road that runs into the route's own road comes down to it over its last 30 m, from a ramp too; a ramp
     // elsewhere keeps its height, beside the route's edge as well -- a deck's end may stand a metre off it
     const joins = [q[0], q[q.length - 1]].map(p => pastRoad(T, p.x, p.z, routeNearest(T, p.x, p.z)) < 3 && !atDeck(p));
@@ -514,7 +532,7 @@ function addRoads(G, T, W, roads, ground, decks = [], paint = null) {
       return past < .3 || by(onIt, i) ? top - .05 : Math.max(top + (y - top) * clamp(past / 22, 0, 1), past > ROAD_JOIN_M ? y : -Infinity);
     };
     const heightBy = (p, i) => {
-      const n = routeNearest(T, p.x, p.z), lies = flat || level.held[i] ? level.ys[i] + level.tilt[i] * acrossAt(p, i) : level.rise ? level.rise[i] : -Infinity, land = flat ? lies : Math.max(onLand(p, i) + lift, lies), g = Math.max(land, up ? up[i] : -Infinity), past = pastRoad(T, p.x, p.z, n);
+      const n = routeNearest(T, p.x, p.z), loose = level.loose[i], lies = !loose ? level.ys[i] + level.tilt[i] * acrossAt(p, i) : level.rise ? level.rise[i] : -Infinity, land = loose || r.c ? Math.max(onLand(p, i) + lift, lies) : lies, g = Math.max(land, up ? up[i] : -Infinity), past = pastRoad(T, p.x, p.z, n);
       // what it meets is the route itself: not the valley drawn on past its finish, nor -- beside it -- its road down a
       // tunnel's ramp between walls, which a street beside keeps the ground over; on the route's road, under it
       // -- nor a flyover's road over the street under it
@@ -533,7 +551,7 @@ function addRoads(G, T, W, roads, ground, decks = [], paint = null) {
       // where it opens into a square, down under that one's tarmac, and by it on its land, not up to the route beside it: its
       // mouth stood half a metre over the yard (Medeu, 2026-12-28)
       if (onSquare(T, p.x, p.z)) return ground(p.x, p.z);
-      if (onSquare(T, p.x, p.z, SQUARE_OFF_M) || (flat && !up)) return g; // levelled from the route's height on (levelRoads)
+      if (onSquare(T, p.x, p.z, SQUARE_OFF_M) || (flat && !up && !loose)) return g; // levelled from the route's height on (levelRoads)
       return Math.max(y + (g - y) * clamp(past / 22, 0, 1), past > ROAD_JOIN_M ? land : -Infinity);
     };
     // beside a tunnel's ramp a street runs up to its wall, never over its cutting: narrower where its edge would be
@@ -557,7 +575,7 @@ function addRoads(G, T, W, roads, ground, decks = [], paint = null) {
     band(P, I, q, half, height);
     // the banks of a levelled road, where its edge stands over the land
     if (flat && paint) for (const side of [0, 1]) {
-      const at = q.map((_, i) => 3 * (strips[strips.length - 1].at + 2 * i + side)), none = q.map((_, i) => (up && up[i] > -Infinity) || by(onRoute, i));
+      const at = q.map((_, i) => 3 * (strips[strips.length - 1].at + 2 * i + side)), none = q.map((_, i) => level.loose[i] || (up && up[i] > -Infinity) || by(onRoute, i));
       const high = at.map((e, i) => !none[i] && ground(P[e], P[e + 2]) <= P[e + 1] - SIDE_BANK_LEAST_M);
       let was = null;
       at.forEach((e, i) => {
@@ -1085,7 +1103,7 @@ function underOnward(T, i, off) {
 const RAMP_GRADE = .06, TOUCH_M = 2.5;
 function rampsOf(T, roads, decks, ground) {
   const levels = roads.map(r => T.levels && T.levels.get(r)), lines = roads.map((r, k) => (levels[k] ? levels[k].q : roadLine(T, r))), out = roads.map(() => null);
-  const under = (k, i) => (levels[k] && !roads[k].c ? levels[k].ys[i] : ground(lines[k][i].x, lines[k][i].z));
+  const under = (k, i) => (levels[k] && !roads[k].c && !levels[k].yard ? levels[k].ys[i] : ground(lines[k][i].x, lines[k][i].z));
   // the highest ramp yet that set off from each road's end: a lower one from the same end has nothing to add, and a
   // road between two bridges takes the ramp of each, from its own end
   const best = new Map(), queue = decks.filter(d => !d.b.foot).flatMap(d => [d.q[0], d.q[d.q.length - 1]].map(p => ({ x: p.x, z: p.z, y: p.y })));
