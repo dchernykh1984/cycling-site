@@ -594,6 +594,14 @@ opens on a list of the three and Guest, and each picks their own.
     browser put it -- the window says why and offers the newest release's page.
 - **FR-DSK-078**: The setup page's last line MUST name the app's version, in the app alone, the same on every system:
   a Mac's menu names it, nothing in the app did on Windows and Linux (the maintainer, 2026-12-25).
+- **FR-DSK-082**: On a Mac the app MUST draw with the graphics card wherever it can be had (issue #864: a frame in 1.2 s on
+  a Catalina laptop that other programs draw smoothly on). The engine has the processor draw where the card is on its
+  list of those not to be trusted, or where the card's Metal is older than it asks for and its OpenGL has failed.
+  - Before its first window shows, the app looks at what draws. The processor, and it starts itself anew, asking for the
+    card all the same; the processor still, and once more, back on the engine's own way, whose processor draws the
+    faster. What it came to is kept for the computer and this engine: the next start takes it at once.
+  - A card's process that fails is begun anew and the ride goes on. After the third failure in a run the processor draws,
+    and the app's next start takes the next way.
 - **FR-DSK-079**: The app's menu -- the accounts, the language, the view, an update put off -- MUST be in sight on every
   system, but in a full screen: on Windows and Linux it was behind Alt, and nothing said so (the maintainer,
   2026-12-26).

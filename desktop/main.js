@@ -11,6 +11,7 @@ import { app, BrowserWindow, Menu, dialog, ipcMain, net, protocol, safeStorage, 
 
 import { ADD, Accounts, GUEST, partitionOf, startRows } from './lib/accounts.js';
 
+import { WAYS, wayKept } from './lib/card.js';
 import { Copies } from './lib/copies.js';
 import { QuietSearch, chosenAtOnce, searchNames, stickAtOnce } from './lib/devices.js';
 import { Rides } from './lib/rides.js';
@@ -23,6 +24,7 @@ import { CSP, DEVICES, allowPermission, asMember, externalFor, isOwn, isOwnPage,
 import { reconcile } from './lib/language.js';
 import { LANGUAGES, Prefs, startQuality, systemLanguage } from './lib/prefs.js';
 import { HOST, locate, typeOf } from './lib/serve.js';
+import { byProcessor } from './page/card.js';
 import { LANGUAGE_NAMES, TEXT } from './text.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -77,6 +79,13 @@ const FINISH = '--finish-update', FAILED = '--update-failed';
 const told = name => (process.argv.includes(name) ? process.argv.slice(process.argv.indexOf(name) + 1) : null);
 const finishing = told(FINISH);
 if (finishing) app.setPath('userData', finishing[0]);
+// a Mac's way to its card (lib/card.js), as kept for the computer: the engine takes its switches before it starts
+const ENGINE = process.versions.chrome, LAST_WAY = WAYS.length - 1;
+const cardWay = process.platform === 'darwin' ? wayKept(new Prefs(app.getPath('userData')).get('computer', 'card'), ENGINE) : LAST_WAY;
+for (const [name, value] of Object.entries(WAYS[cardWay])) app.commandLine.appendSwitch(name, value);
+// a card's process that fails is begun anew and the ride's picture goes on: after two failures in two minutes the engine left it
+// standing for good, as it does with a web page it does not trust. After the third the processor draws
+app.disableDomainBlockingFor3DAPIs();
 
 // a standard, secure scheme: the page's localStorage and IndexedDB work as on a site, and its modules load
 protocol.registerSchemesAsPrivileged([
@@ -716,6 +725,21 @@ async function sendWaiting() {
   try { rides.retryRefused(owner); await rides.sendAll(owner, sendRide(owner, RIDE_SEND_MS), id => inFlight.has(id)); } finally { sending = false; }
 }
 
+// A Mac's card (issue #864). This way has the processor draw: the next one is kept, for whenever the app next starts
+const keepNextWay = () => prefs.set('computer', 'card', { engine: ENGINE, way: cardWay + 1 });
+// what draws in a window, by the name WebGL gives it; none where WebGL2 does not start
+const DRAWN_BY = `(gl => gl ? gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL) : 'none')(document.createElement('canvas').getContext('webgl2'))`;
+const DRAWN_MS = 10 * 1000;
+// starts the app anew on the next way where the processor draws in its window: once a way for each engine. Answers whether it does;
+// a window that does not say in time what draws in it holds nobody up
+async function startedAnew(win) {
+  if (cardWay === LAST_WAY) return false;
+  const name = await Promise.race([win.webContents.executeJavaScript(DRAWN_BY), pause(DRAWN_MS, '')]);
+  if (name !== 'none' && !byProcessor(name)) return false;
+  keepNextWay(); app.relaunch(); app.exit();
+  return true;
+}
+
 // Who rides (US2): the app starts on a choice of the members signed in on this computer, Guest and adding an account, in
 // that order (lib/accounts.js startRows) -- a child does not ride as the parent who rode last --, with nobody signed in
 // yet too: Guest and adding an account alone (the maintainer, 2026-12-25). The app's own list, the one who rode last
@@ -735,7 +759,7 @@ function pickAtStart(then) {
     webPreferences: { preload: path.join(here, 'chooser.cjs'), sandbox: true, contextIsolation: true, nodeIntegration: false },
   });
   asking.setMenuBarVisibility(false);
-  asking.once('ready-to-show', () => asking && asking.show());
+  asking.once('ready-to-show', async () => { if (!await startedAnew(asking).catch(() => false) && asking) asking.show(); });
   // by its account, not its place: a second press of one basket, come while the first was asked about, named the next one
   const rowOf = id => rows.find(row => String(row.id) === id);
   const show = () => asking && asking.webContents.send('chooser:list', rows.map(row => ({
@@ -805,6 +829,9 @@ else {
     rides = new Rides(app.getPath('userData'), SITE);
     copies = new Copies(app.getPath('userData'), SITE);
     dropLeft();
+    // after the third failure the processor draws till the app is started anew: on the next way to a Mac's card then
+    let failures = 0;
+    app.on('child-process-gone', (_event, { type, reason }) => { if (type === 'GPU' && reason !== 'clean-exit' && ++failures === 3 && cardWay < LAST_WAY) keepNextWay(); });
     pickAtStart(add => {
       setMenu();
       const rider = open(accounts.current);
