@@ -190,6 +190,7 @@ def words() -> dict[str, str]:
         "history_why": _("The power curves of past years need the whole history from intervals.icu."),
         "history_year": _("%(year)s: %(came)s new, %(already)s already here"),
         "history_done": _("The whole history is here."),
+        "history_kept": _("Read less than an hour ago: press again later for newer rides."),
         "week_read": _("From intervals.icu: %(came)s new rides."),
         # what fills a part with nothing in it yet (FR-712-073): read by the member and by their mentor alike
         "empty_w_per_kg": _(

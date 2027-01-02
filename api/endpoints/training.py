@@ -519,6 +519,7 @@ class SyncOut(Schema):
     already: int  # rides read before
     failed: list[str]
     older: bool | None = None  # a year's read: intervals.icu has activities before it (the button goes on)
+    kept: bool = False  # a year read within the hour: told as it was left, intervals.icu not asked
 
 
 class PlannedOut(Schema):

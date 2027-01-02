@@ -185,7 +185,8 @@ def year(user, which: int) -> dict:
         try:
             found = _year(user, which)
             # kept once it is read, not as its read begins: one for a part since left, then failing, was lost (review)
-            cache.set(slot, {**found, "came": 0, "already": found["came"] + found["already"]}, YEAR_WINDOW_S)
+            left = {**found, "came": 0, "already": found["came"] + found["already"], "kept": True}
+            cache.set(slot, left, YEAR_WINDOW_S)
         finally:
             cache.delete(f"{slot}:read")
     if not found["older"]:
