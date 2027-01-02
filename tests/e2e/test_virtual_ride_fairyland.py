@@ -531,6 +531,98 @@ def test_one_on_its_feet_stands_on_the_land_and_off_the_road(page: Page, live_se
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("way", ["sea-of-monsters", "sea-of-monsters-reverse"])
+def test_on_no_day_does_a_creature_of_the_sea_s_route_go_through_a_thing(page: Page, live_server, way: str):
+    """Its animals stand where the day puts them: the giant swam through a rock with seals on it on each of eight days
+    looked at, a ship through a stack, puffins stood in the rock over a tunnel and on a cliff's face, a tumbleweed
+    rolled through a house, a butterfly flew under the slope between its flowers (review, 2027-01-03); gulls flew
+    through the bridge's towers and the lighthouse, ravens through the broken ones."""
+    _page(page, live_server)
+    found = page.evaluate(
+        """id => {
+          // the day's creatures on the land the route's world was built with
+          const plants = fairyPlants, animals = fairyAnimals, kept = {};
+          fairyPlants = (...a) => { kept.plants = a; return plants(...a); };
+          fairyAnimals = (...a) => { kept.lms = a[3]; return animals(...a); };
+          const { fair, T, route } = buildWorld(ROUTES.find(r => r.id === id), 1), W = route.width;
+          [fairyPlants, fairyAnimals] = [plants, animals];
+          const out = [], seen = {}, [, , , tooClose, stand] = kept.plants;
+          const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+          const things = route.things.map(t => {
+            const def = FAIRY_PLANTS[t[0]] || FAIRY_ANIMALS[t[0]], p = fairyThing(fair, def, t);
+            const top = p.y + fairyBounds(fairyModel(def.build)[0]).hi * p.sc;
+            return { k: t[0], x: p.x, z: p.z, r: (def.room || 0) * p.sc, top, bed: def.lives === 'bed' };
+          }).filter(b => !b.bed && b.r > 1);
+          // what stands high: the lighthouse, the town's towers, and the legs of the bridge's
+          const high = things.filter(b => b.top - stand(b.x, b.z) > 8 && !FAIRY_PLANTS[b.k]?.lives), o = {};
+          route.through.filter(p => p.k === 'bridge').forEach(p => p.towers.forEach(m => [-1, 1].forEach(side => {
+            sampleAt(T, p.from + m, o);
+            high.push({ x: o.x + o.rx * side * 7.6, z: o.z + o.rz * side * 7.6, r: 5, top: SEA_TOWER_M });
+          })));
+          const inRock = p => {
+            const n = routeNearest(T, p.x, p.z);
+            return n.d < 11 && route.through.some(q => q.k === 'rock' && n.s > q.from && n.s < q.to);
+          };
+          const steep = p => {
+            const at = [[.5, 0], [-.5, 0], [0, .5], [0, -.5]].map(([x, z]) => stand(p.x + x, p.z + z));
+            return Math.max(...at) - Math.min(...at);
+          };
+          for (let day = 1; day <= 12; day++) {
+            const world = { ...fair, seed: day, rnd: rng(day), chunks: [], animals: [], ticks: [], bigs: [] };
+            T.fair = world;
+            plants(world, new THREE.Group(), W, tooClose, stand, []);
+            animals(world, new THREE.Group(), W, kept.lms);
+            const amiss = (what, a) => out.push([day, a.kind, what, Math.round(a.s)]);
+            const firm = world.animals.filter(a => ['sealrock', 'buoy'].includes(a.kind));
+            world.animals.forEach(a => { seen[a.kind] = (seen[a.kind] || 0) + 1; });
+            // the giant's back near the surface, forty rounds of it
+            const own = fair.monsters.find(m => m.kind === 'sea'), place = { ...own.place, seed: day, rider: null };
+            for (let n = 0; n < 40; n++) {
+              const M = { ...own, place, rounds: new Map(), leaps: new Map(), a: [], b: [], now: n * 120 };
+              const { at } = mnRound(M, n);
+              for (let i = 0; i < at.length; i += 15) {
+                const p = { x: at[i], z: at[i + 2] };
+                if (at[i + 3] < -24 || at[i + 3] > 4) continue;
+                firm.filter(a => far(a, p) < 8).forEach(a => amiss('in the giant', a));
+              }
+            }
+            world.animals.forEach(a => {
+              const round = a.def.loop ? 2 * Math.PI * a.r / (a.speed || a.def.speed) : 180, way = [];
+              for (let k = 0; k < 90; k++) way.push(fairyMove(a, k * round / 90));
+              const through = way.find(p => things.some(b => far(b, p) < b.r * .8));
+              if (a.def.lives === 'sea' && (a.def.clear || !a.def.loop)) {
+                if (through) amiss('through a thing', a);
+                const into = firm.some(b => b !== a && way.some(p => far(b, p) < 2 * b.sc));
+                if (into) amiss('through a rock or a buoy', a);
+              } else if (a.def.lives === 'deep') {
+                const glass = p => {
+                  const n = routeNearest(T, p.x, p.z), y = a.y + p.up - n.y;
+                  return n.d < 4.4 && y > -1 && y < 6.2;
+                };
+                if (way.some(glass)) amiss('in the glass', a);
+              } else if (a.move === 'flutter') {
+                if (a.round.some(p => p.y < stand(p.x, p.z) - .1)) amiss('under the ground', a);
+              } else if (a.move === 'fly') {
+                const into = p => high.some(b => a.y + p.up < b.top && far(b, p) < b.r * .6);
+                if (way.some(into)) amiss('through a tower', a);
+              } else if (!a.def.lives && !a.def.room) {
+                if (way.some(inRock)) amiss('in the rock', a);
+                if (steep(a) > FAIRY_LEVEL + .05) amiss('on a cliff', a);
+                if (a.move === 'roll' && through) amiss('through a thing', a);
+              }
+            });
+          }
+          return [out, seen];
+        }""",
+        way,
+    )
+    amiss, seen = found
+    assert not amiss, (len(amiss), amiss[:12])
+    fewest = {"sealrock": 48, "buoy": 60, "sailship": 24, "whale": 12, "puffin": 150, "goat": 40, "tumbleweed": 80}
+    assert all(seen.get(kind, 0) >= n for kind, n in fewest.items()), seen
+
+
+@pytest.mark.django_db(transaction=True)
 def test_butterflies_and_bees_go_from_flower_to_flower_over_the_grass(page: Page, live_server):
     """Issue 845: about one spot a metre up, Thumbelina's flew two thirds of the time lower than its grass, 4 to 7 m
     tall. Now each keeps over the tops of what grows under it, yet near enough to them to be seen, sits down on what

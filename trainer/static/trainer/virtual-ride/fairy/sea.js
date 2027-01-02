@@ -82,6 +82,8 @@ function seaCable(T, p) {
   const side = (y, f, long) => y + (top - y) * f - long * .24 * f * (1 - f); // f: 0 at its end, 1 at the tower
   return m => m < t0 ? side(ends[0], m / t0, t0) : m > t1 ? side(ends[1], (L - m) / (L - t1), L - t1) : SEA_CABLE_LOW_M + (top - SEA_CABLE_LOW_M) * ((2 * m - t0 - t1) / (t1 - t0)) ** 2;
 }
+// where the legs of its towers stand, for what swims and flies by (js/fairy.js fairyAfloat)
+const seaLegs = T => T.route.through.filter(p => p.k === 'bridge').flatMap(p => p.towers.flatMap(m => [-1, 1].map(s => { const [x, , z] = seaAt(T)(p.from + m, s * 8.3, 0); return { x, z, r: 5, top: SEA_TOWER_M }; })));
 function seaBridge(fair, grp, p) {
   const { T, mats } = fair, at = seaAt(T), cable = seaCable(T, p), L = p.to - p.from, STEEL = 0xe9e4d6, RED = 0xd8452f, GOLD = 0xf2c14e, STONE = 0xd9ccb2, TEAL = 0x2f8f9f;
   const bright = [0xff5a5f, 0x2f9be0, 0xffc928, 0x3fbf7f, 0xff8a3c, 0xb06cf0].map(c => new THREE.Color(c).toArray());

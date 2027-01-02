@@ -286,7 +286,8 @@ function fairyPlants(fair, grp, W, tooClose, stand, trees) {
     if (b.windmills) fairyWindmills(fair, grp, W, stand, b, b.m, s1);
   });
   const { T, route, rnd, mats } = fair;
-  (route.things || []).forEach(thing => { const def = FAIRY_PLANTS[thing[0]] || FAIRY_ANIMALS[thing[0]], p = fairyThing(fair, def, thing); fair.bigs.push({ x: p.x, z: p.z, r: (def.room || 0) * p.sc }); });
+  (route.things || []).forEach(thing => { const def = FAIRY_PLANTS[thing[0]] || FAIRY_ANIMALS[thing[0]], p = fairyThing(fair, def, thing); fair.bigs.push({ x: p.x, z: p.z, r: (def.room || 0) * p.sc, top: fairyTop(def, p.y, p.sc) }); });
+  if (route.through) fair.bigs.push(...seaLegs(T)); // and a bridge's towers
   const B = route.biomes, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), col = new THREE.Color();
   const o = {}, at = {}, chunks = new Map(), models = {}, bounds = {};
   // the desktop app's higher presets (appHooks.wide) carry what is seen across the land -- trees, boulders, houses, a
@@ -628,8 +629,8 @@ const FAIRY_GLASS_M = 7, FAIRY_ROCK_TOP_M = 13; // how high over its road a tunn
 // circle or its line made shorter till every place on it does -- a cat's circle of up to 11 m, its centre a metre or two off the road,
 // crossed the road in each of ten rides (review, 2026-12-06) --, and where none does, it stands
 function fairyKeepOff(a, T, W) {
-  for (let k = 0; k < 8 && !fairyFits(a, T, W); k++) { a.r *= .7; a.len *= .7; }
   if (T.route.sea && !fairyBears(a, T.fair, a.x, a.z)) return; // no place for it at all (fairyAfloat)
+  for (let k = 0; k < 8 && !fairyFits(a, T, W); k++) { a.r *= .7; a.len *= .7; }
   if (!fairyFits(a, T, W)) a.move = 'stand';
 }
 // whether every place of its circle or its line keeps off the road and its shoulder, the ponds and the houses
@@ -980,9 +981,9 @@ const fairyInPond = (fair, x, z, spare) => !!fair && fair.ponds.some(pd => Math.
 const FAIRY_BIG_ROOM = 3;
 // how far the land may fall under a house from its door's ground: its model's plinth goes half a metre further
 const FAIRY_PLINTH_M = 2;
-function fairyInBig(fair, x, z, spare) { return fair.bigs.some(b => Math.hypot(x - b.x, z - b.z) < b.r + spare); }
 // how high a big thing stands by its kind's "tall", one on the sea's floor a metre without it; of any other it is not known
 const fairyTop = (def, y, sc) => (def.tall || def.lives === 'bed' ? y + (def.tall || 1) * sc : Infinity);
+function fairyInBig(fair, x, z, spare) { return fair.bigs.some(b => Math.hypot(x - b.x, z - b.z) < b.r + spare); }
 // A biome's tea geysers (b.geysers: { n, off: [nearest, farthest metres off the road's edge] }; the maintainer's
 // daughter, 2026-12-06): a mound of caramel round a pool of tea, its tea bursting up now and then and falling back, its
 // steam puffing -- each where the ride's seed puts it, its own time between bursts
