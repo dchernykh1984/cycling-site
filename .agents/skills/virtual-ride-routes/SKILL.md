@@ -955,6 +955,9 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
     at from the saddle.
   - *Windows in a tunnel's wall* showed the whole mountain's thickness between them, dark triangles from the saddle: a run
     of windows has one thin wall all along it.
+  - *A day's own luck hid a fault*: the rainbows are set anew each day, and on one day in five one stood inside a tunnel. Four
+    reviews and a film of the whole ride saw a single day. What is placed by the day's seed is tried over hundreds of days
+    both ways (`test_a_rainbow_by_the_sea_stands_over_the_open_road_on_any_day`), and the film is taken on other days too.
   - *Spray as white balls*: 140 opaque ones were discs from the saddle; 320 small ones, soft at the edge and half clear.
   - *Each figure drawn by itself*: 540 draw calls a frame on the rocks, twice the other routes': a `flock`, one mesh for a
     bridge.
