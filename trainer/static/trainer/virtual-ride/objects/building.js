@@ -25,11 +25,12 @@ function rotunda(T, lm, base) {
   const m = wholeOf(parts); m.position.set(q.x - lm.x, 0, q.z - lm.z); return m;
 }
 addObject('building', (G, lm, T, { sink }) => {
-  const pos = [], col = [], tiles = { P: [], N: [], C: [] }, c = new THREE.Color(), base = -2 - sink;
+  const pos = [], col = [], tiles = { P: [], N: [], C: [] }, c = new THREE.Color(), base = -2 - sink, tower = lm.rotunda && proj(lm.rotunda.at[0], lm.rotunda.at[1], T.origin);
   const push = (x, y, z) => { pos.push(x, y, z); col.push(c.r, c.g, c.b); };
   const block = ({ outline, h: top, c: walls, roof, gable, from: foot = base }) => {
     let ring = outline.map(p => { const q = proj(p[0], p[1], T.origin); return [q.x - lm.x, q.z - lm.z]; });
     if (ring.length > 2 && ring[0][0] === ring[ring.length - 1][0] && ring[0][1] === ring[ring.length - 1][1]) ring.pop();
+    if (tower) ring = ring.filter(p => Math.hypot(p[0] + lm.x - tower.x, p[1] + lm.z - tower.z) > lm.rotunda.r + 1); // its rounded corner is the tower's: beside that one's wall stood a second
     let area = 0; ring.forEach((p, i) => { const q = ring[(i + 1) % ring.length]; area += p[0] * q[1] - q[0] * p[1]; });
     if (area > 0) ring = ring.reverse(); // the way round that turns the walls' faces outwards, as js/osm.js draws them
     c.set(walls);
@@ -65,9 +66,13 @@ addObject('building', (G, lm, T, { sink }) => {
   x2.fillStyle = '#1d2329'; x2.fillRect(0, 0, cv.width, cv.height);
   x2.fillStyle = '#fff'; x2.font = '600 120px Golos Text, sans-serif'; x2.textAlign = 'center'; x2.textBaseline = 'middle'; x2.fillText(written(lm.sign), cv.width / 2, cv.height / 2 + 6);
   const tex = new THREE.CanvasTexture(cv), board = new THREE.Mesh(new THREE.BoxGeometry(32, 6, .6), [0, 1, 2, 3].map(() => new THREE.MeshLambertMaterial({ color: 0x1d2329 })).concat([new THREE.MeshBasicMaterial({ map: tex }), new THREE.MeshBasicMaterial({ map: tex })]));
-  // over the outline's corner nearest the route, eight metres in from it, and clear of its round tower, which stands at a corner: the board ran into it
+  // over the outline's corner nearest the route, a little in from it, then along its own width to where the whole of it stands over the roof and
+  // clear of its round tower, which stands at a corner: the board ran into it, and past the next corner it hung 9 m out in the air
   const o = sampleAt(T, routeNearest(T, lm.x, lm.z).s, {}), rx = o.x - lm.x, rz = o.z - lm.z;
-  const q = lm.rotunda && proj(lm.rotunda.at[0], lm.rotunda.at[1], T.origin), clear = p => !q || Math.hypot(p[0] + lm.x - q.x, p[1] + lm.z - q.z) > lm.rotunda.r + 24; // half its width and those eight
-  const [ex, ez] = ring.filter(clear).reduce((a, p) => Math.hypot(p[0] - rx, p[1] - rz) < Math.hypot(a[0] - rx, a[1] - rz) ? p : a), l = Math.hypot(ex, ez) || 1;
-  board.position.set(ex - ex / l * 8, top + 4, ez - ez / l * 8); board.rotation.y = Math.atan2(rx - board.position.x, rz - board.position.z); G.add(board);
+  const [ex, ez] = ring.reduce((a, p) => Math.hypot(p[0] - rx, p[1] - rz) < Math.hypot(a[0] - rx, a[1] - rz) ? p : a), l = Math.hypot(ex, ez) || 1;
+  board.position.set(ex - ex / l * 5, top + 4, ez - ez / l * 5); board.rotation.y = Math.atan2(rx - board.position.x, rz - board.position.z); G.add(board);
+  const ux = Math.cos(board.rotation.y), uz = -Math.sin(board.rotation.y), { x: px, z: pz } = board.position;
+  const over = d => [-16, -12, -8, -4, 0, 4, 8, 12, 16].filter(u => { const x = px + ux * (d + u), z = pz + uz * (d + u); return insideRing(ring, x, z) && !(tower && Math.hypot(x + lm.x - tower.x, z + lm.z - tower.z) < lm.rotunda.r + 1); }).length;
+  const by = Array.from({ length: 81 }, (_, i) => (i & 1 ? 1 : -1) * ((i + 1) >> 1)).reduce((a, d) => (over(d) > over(a) ? d : a));
+  board.position.x += ux * by; board.position.z += uz * by;
 });
