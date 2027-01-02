@@ -393,6 +393,10 @@ worked out anew every 40 m.
   alone: Electron finds its helper apps by it.
 - Of two merges one after the other only the later is released (`desktop-release.yml` cancels the earlier run); a
   word a person reads in release notes is one line per paragraph -- GitHub breaks a release's text at every newline.
+- The release's notes name a system's buttons as that system does, version by version: macOS's Russian for Open Anyway
+  is another before macOS 15, and macOS has no Kazakh, so the Kazakh notes give its Russian and English (2027-01-02:
+  they named buttons no Mac has). Apple's guide mh40616 has a page for each version and language; a Mac's own words
+  stand in `CoreServicesUIAgent.app`'s `.loctable` files.
 - Only the ten newest releases of the app stay, and the ten newest builds of each system: each release deletes the older
   ones (`keep-ten-builds`; issue #835). A release whose tag does not begin with `desktop-v` is never deleted: one that
   must stay, as the packs' do, is named otherwise, and made with `--latest=false`: the app's button of the download
