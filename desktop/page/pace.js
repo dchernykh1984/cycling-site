@@ -3,7 +3,7 @@
 // not the card that holds that computer up. Medium and high are the member's own choice, and have low below them
 // shortcut: a picture made cheaper stays so till the app is started anew; look again for a dearer one once somebody is left with it
 export const STEPS = [{ samples: 4, size: 1 }, { samples: 0, size: 1 }, { samples: 0, size: .8 }, { samples: 0, size: .64 }, { samples: 0, size: .5 }];
-const SLOW_MS = 1000 / 25, LOOK_MS = 3000, LOOK_FRAMES = 5, EARLY = 3, HELPED = .9;
+const SLOW_MS = 1000 / 25, LOOK_MS = 3000, LOOK_FRAMES = 5, EARLY = 3, HELPED = .9, AGAIN_MS = 60000;
 
 // how long a frame takes here: the mean of the middle half, whatever the longest built of the road ahead or drew for the first time
 export function usual(gaps) {
@@ -19,14 +19,15 @@ export class Pace {
 
   frame(now, riding) {
     const gap = now - this.#last; this.#last = now;
-    if (!riding) { this.#early = EARLY; this.#rest = 0; }
+    if (!riding) this.#early = EARLY;
     // a look begins past a ride's first frames: the world built before them, each thing in it drawn for the first time
     if (!riding || this.#early-- > 0 || now < this.#rest) { this.#since = now; this.#gaps = []; return; }
     this.#gaps.push(gap);
     if (now - this.#since < LOOK_MS || this.#gaps.length < LOOK_FRAMES) return;
     const ms = usual(this.#gaps), before = this.#before;
     this.#since = now; this.#gaps = []; this.#before = 0;
-    if (before && ms > before * HELPED) { this.step--; this.#rest = Infinity; /* no other in this ride */ }
+    // taken back, and tried again a minute on: a dearer place come to meanwhile hides what a step gives
+    if (before && ms > before * HELPED) { this.step--; this.#rest = now + AGAIN_MS; }
     else if (ms > SLOW_MS && this.step < STEPS.length - 1) { this.step++; this.#before = ms; }
   }
 }

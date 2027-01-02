@@ -41,3 +41,11 @@ test('a picture too dear for its card is made cheaper till the ride runs, and no
 test('a step that has not helped is taken back: it is not the card that holds the ride up', () => {
   assert.deepEqual(begun(new Pace(), 50, () => 60), [0, 1, 0]);
 });
+
+test('a step hidden by a dearer place come to meanwhile is tried again a minute on, and stays', () => {
+  let dear = 1;
+  const takes = step => { if (step) dear = 2; return [60, 30, 20, 13, 8][step] * dear; };
+  assert.deepEqual(begun(new Pace(), 60, takes), [0, 1, 0]);
+  dear = 1;
+  assert.deepEqual(begun(new Pace(), 120, takes), [0, 1, 0, 1, 2]);
+});
