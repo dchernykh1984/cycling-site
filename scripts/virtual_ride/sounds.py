@@ -455,8 +455,8 @@ SOUNDS: dict[str, dict[str, Any]] = {
         "parts": [part("bees-cologne", 20, "steady2", hp=50, lp=1800)],
     },
     "song": {"kind": "call", "parts": [part("bunting", 4, "loud")]},
-    # nine tenths of a purr lie under 80 Hz, which neither a phone nor a laptop plays, and a room's hum was louder than the
-    # meow in it: nothing of either was heard on a ride (the maintainer, issue #845)
+    # nine tenths of a purr lie under 80 Hz, which neither a phone nor a laptop plays, and a room's hum was louder than
+    # the meow in it: nothing of either was heard on a ride (the maintainer, issue #845)
     "purr": {"kind": "call", "parts": [part("purr", 6, 0, drive=4, hp=400)]},
     "meow": {"kind": "call", "parts": [part("meow", 1.2, 0, hp=400)]},
     "chirrup": {"kind": "call", "parts": [part("cooing-cat", 0.62, 22.42, hp=250)]},
