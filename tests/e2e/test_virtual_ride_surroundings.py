@@ -3275,6 +3275,30 @@ def test_a_gorge_s_river_comes_down_to_the_route_s_bridge_evenly(page: Page, liv
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_river_told_to_run_under_its_road_does_and_falls_as_evenly(page: Page, live_server):
+    # by the map's heights, a point each 100 m, Medeu's stood level 5 m over its road and then fell 7 m in 20 (#802)
+    faults = _faults(
+        page,
+        live_server,
+        """
+        T.rivers?.forEach((river, w) => {
+          if (!w.below) return;
+          out.push('seen:' + r.id);
+          const beside = river.map(q => routeNearest(T, q.x, q.z));
+          const over = Math.max(...river.map((q, i) => beside[i].d < 60 ? q.y - beside[i].y : -Infinity));
+          if (over > .05 - w.below) out.push(`${r.id}: its river ${over.toFixed(1)} m over its road`);
+          river.slice(5).forEach((q, i) => {
+            const fall = river[i].y - q.y;
+            if (beside[i + 5].d < 60 && fall > STEEPEST * 30)
+              out.push(`${r.id}: its river falls ${fall.toFixed(1)} m in 30 at ${Math.round(beside[i].s)} m`);
+          });
+        });
+        """.replace("STEEPEST", "0.2"),
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_river_in_pieces_on_the_map_runs_as_one(page: Page, live_server):
     # the map cuts Granfondo's Big Almatinka in two at Al-Farabi's bridge, and draws its bed as an outline a kilometre
     # long: the piece under the bridge ran 3 m under the road, the one before it and the flat sheet of the outline level

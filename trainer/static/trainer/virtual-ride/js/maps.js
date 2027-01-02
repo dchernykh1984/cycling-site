@@ -53,7 +53,8 @@
 //                                         metres over the line between its ends, the road running on as it does there
 //   lines   [{ k, pts, c, lamp }]         power lines (k "power" on towers, "minor" on poles of the colour c) and railways ("rail");
 //                                         "lamp": true -- a street lamp on each of its poles, the app's, on a route that has "lit"
-//   water   [{ w, pts } | { area }]       rivers and canals; lakes and ponds as their shore's ring
+//   water   [{ w, pts } | { area }]       rivers and canals; lakes and ponds as their shore's ring; "below": a river that runs so many
+//                                         metres under the road beside it, as evenly as the road climbs, whatever the relief says
 //   streets [[i, names | null]]           the streets it rides, each from its point i on, named under the map (null:
 //                                         no name there); scripts/virtual_ride/streets.py
 // Its road bridges, ramps and cuttings' walls are of the colour "concrete" says, its kerbs' faces of "kerb"'s (none without it).
