@@ -510,26 +510,46 @@ const ask = options => (answers.length ? answers.shift() : dialog.showMessageBox
 // The sign-in through the site, in the system browser; the member's token kept encrypted -- or, on a computer
 // without a keychain, only if the member agrees (FR-DSK-012)
 // A second press while a round is open shows its allow page again -- a tab closed, the wrong account in the browser --
-// instead of nothing until the round's ten minutes are out (review, 2026-12-12)
-let signingIn = false, allowPage = null;
-const openAllow = url => shell.openExternal(url).catch(() => dialog.showMessageBox({ type: 'warning', message: TEXT[language()].failed.replace('{why}', TEXT[language()].whyNot.browser) }));
+// instead of nothing until the round's hour is out (review, 2026-12-12)
+let signingIn = false, allowPage = null, round = null;
+let away = false; // whether its rider has left the app since the page was last opened
+const openAllow = url => {
+  away = false;
+  // a test names a file to write the address to instead of opening a browser
+  if (process.env.VIRTUAL_RIDE_OPEN_FILE) { writeFileSync(process.env.VIRTUAL_RIDE_OPEN_FILE, url); return; }
+  shell.openExternal(url).catch(() => dialog.showMessageBox({ type: 'warning', message: TEXT[language()].failed.replace('{why}', TEXT[language()].whyNot.browser) }));
+};
+// A member back in the app with the browser's part not over is told what is left to do there (the maintainer, 2027-01-02):
+// signed in on the site alone, they found a Guest in the app, and nothing spoke of the button still to press
+const BACK_MS = 1000; // its own address brings the app to the front a moment before the answer in it is read
+let saying = null;
+function sayWaiting(win) {
+  if (saying || !allowPage || !away || win.isDestroyed() || !win.isFocused()) return;
+  const words = TEXT[language()], box = saying = new AbortController();
+  dialog.showMessageBox(win, { type: 'info', message: words.waiting, detail: words.waitingHow, buttons: [words.openAgain, words.chooser.cancel], defaultId: 0, cancelId: 1, noLink: true, signal: box.signal }).then(({ response }) => {
+    saying = null;
+    if (box.signal.aborted) return;
+    if (response === 0) startSignIn(); else round.abort();
+  });
+}
 // Safari brings a sign-in back by the app's own address (lib/signin.js APP_SCHEME), which a Mac hands over as an event
 let cameBack = () => {};
 app.on('open-url', (event, address) => { event.preventDefault(); cameBack(address); });
 async function startSignIn() {
   if (signingIn) { if (allowPage) openAllow(allowPage); return; }
-  signingIn = true; allowPage = null;
+  signingIn = true; allowPage = null; round = new AbortController();
   const words = TEXT[language()];
   const page = text => `<!doctype html><meta charset="utf-8"><title>Virtual Ride</title><p style="font:16px sans-serif;margin:2em">${text}</p>`;
   try {
     const got = await signIn({
       site: SITE, lang: language(), installation: accounts.installation, name: `Virtual Ride, ${process.platform}`,
-      // a test names a file to write the address to instead of opening a browser
-      open: url => { allowPage = url; return process.env.VIRTUAL_RIDE_OPEN_FILE ? writeFileSync(process.env.VIRTUAL_RIDE_OPEN_FILE, url) : openAllow(url); },
+      open: url => { allowPage = url; openAllow(url); },
       // in the language of the site's page it follows
       answered: (error, lang) => { const said = TEXT[LANGUAGES.includes(lang) ? lang : language()]; return page(error ? said.refused : said.back); },
       // a built app alone: one run from its folder is Electron to the Mac, and has no address of its own
       byLink: process.platform === 'darwin' && app.isPackaged ? take => { cameBack = take; } : null,
+      heard: () => { allowPage = null; if (saying) saying.abort(); },
+      signal: round.signal,
       // the exchange through Chromium's network, as every other call: the system's proxy and certificates (review)
       post: async (url, body) => {
         const answer = await net.fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body), redirect: 'error', credentials: 'omit' });
@@ -746,7 +766,8 @@ function open(owner) {
   const contents = win.webContents; // held: a window gone has none to ask for
   contents.on('did-start-navigation', ({ isMainFrame, isSameDocument }) => { if (isMainFrame && !isSameDocument) quiet.drop(contents); }); // a frame of the page's own is no page anew
   contents.on('destroyed', () => quiet.drop(contents));
-  win.on('focus', () => win.webContents.send('desktop:focus'));
+  win.on('focus', () => { win.webContents.send('desktop:focus'); setTimeout(() => sayWaiting(win), BACK_MS); });
+  win.on('blur', () => { away = true; });
   win.loadURL(pageAddress());
   return win;
 }

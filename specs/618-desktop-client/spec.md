@@ -304,6 +304,8 @@ opens on a list of the three and Guest, and each picks their own.
     Safari stops at that. The code is the loopback address's whichever way it comes back, and the app takes an answer of
     this round's state alone: any website may open it by its address. An app without an address of its own comes back by
     the loopback one, its member told beforehand what Safari may show. Other browsers come back by the loopback one.
+  - While the browser has the sign-in, a member back in the app MUST be told what is left to do there, "press Allow in
+    the browser", and offered the page again or to give the sign-in up. The app waits an hour.
   - The page MUST accept only a loopback redirect (`http://127.0.0.1:<port>/callback` or `http://[::1]:<port>/callback`).
   - "Allow" MUST be a POST with CSRF protection.
   - The redirect MUST be parsed strictly: an exact host and path, no user part (`http://127.0.0.1:1@evil.example/`),

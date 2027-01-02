@@ -142,17 +142,18 @@ test('a sign-in cancelled, answered for another request, never answered or refus
 });
 
 test('a Mac\'s Safari brings the sign-in back by the app\'s own address, the loopback one refused there (2027-01-02)', async () => {
-  let take = null, sent = null, asked = null;
+  let take = null, sent = null, heard = 0, asked = null;
   const got = await signIn({
     site: 'https://site.example', lang: 'en', installation: 'install-1', name: 'Virtual Ride', answered: () => 'ok',
-    byLink: into => { take = into; },
-    post: async (url, body) => { sent = body; return { token: 'tok', id: 5, user_id: 9, name: 'Anna' }; },
+    byLink: into => { take = into; }, heard: () => heard++,
+    post: async (url, body) => { assert.equal(heard, 1); sent = body; return { token: 'tok', id: 5, user_id: 9, name: 'Anna' }; },
     open: async address => {
       asked = new URL(address).searchParams;
       const state = asked.get('state');
       // any website may open the app so: what does not answer this round is not ours, and does not cut it off
       for (const other of ['code=theirs&state=another', 'error=access_denied', `state=${state}`]) take(`${APP_SCHEME}:/callback?${other}`);
       take(`${APP_SCHEME}:/elsewhere?code=theirs&state=${state}`);
+      assert.equal(heard, 0);
       take(`${APP_SCHEME}:/callback?code=the-code&state=${state}&lang=en`);
       take(`${APP_SCHEME}:/callback?code=again&state=${state}&lang=en`);
     },
@@ -163,6 +164,14 @@ test('a Mac\'s Safari brings the sign-in back by the app\'s own address, the loo
   assert.equal(sent.redirect_uri, asked.get('redirect_uri')); // the code is the loopback address's all the same
   const { build } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
   assert.deepEqual(build.mac.protocols.flatMap(p => p.schemes), [APP_SCHEME]);
+});
+
+test('a sign-in given up in the app ends at once, as one cancelled on the site', async () => {
+  const given = new AbortController();
+  await assert.rejects(signIn({
+    site: 'https://site.example', lang: 'en', installation: 'install-1', name: 'Virtual Ride', answered: () => 'ok', signal: given.signal,
+    open: address => { assert.equal(new URL(address).searchParams.has('link'), false); given.abort(); },
+  }), /^Error: access_denied$/);
 });
 
 test('an account and its token are the site\'s that issued them: an app talking to another sends it nowhere', () => {

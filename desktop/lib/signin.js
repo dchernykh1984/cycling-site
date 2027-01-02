@@ -29,14 +29,16 @@ export function callbackOf(address, state) {
 
 // The whole round: open(allowUrl) shows the site's page; resolves to { token, id, user_id, name } or rejects
 // with an Error whose message names what went wrong ('state', 'access_denied', 'timeout', 'exchange').
-// byLink(take), where the app has an address of its own: take(address) is given each the system opens the app by
-export function signIn({ site, lang, installation, name, open, answered, byLink = null, waitMs = 10 * 60 * 1000, post = defaultPost }) {
+// byLink(take), where the app has an address of its own: take(address) is given each the system opens the app by;
+// heard() is called once the browser's part is over, before the code is exchanged; signal gives the round up. It waits an
+// hour: an e-mail confirmed or a forgotten password reset on the way took its member past the ten minutes it was
+export function signIn({ site, lang, installation, name, open, answered, byLink = null, heard = () => {}, signal = null, waitMs = 60 * 60 * 1000, post = defaultPost }) {
   const { verifier, challenge } = pkce(), state = randomBytes(16).toString('base64url');
   return new Promise((resolve, reject) => {
     let ended = false;
     const end = async back => {
       if (ended) return;
-      ended = true; clearTimeout(timer); server.close();
+      ended = true; clearTimeout(timer); server.close(); heard();
       if (back.error) { reject(new Error(back.error)); return; }
       try {
         const got = await post(`${site}/api/v1/virtual-ride/app/token`, { code: back.code, code_verifier: verifier, redirect_uri: redirect, installation });
@@ -52,6 +54,7 @@ export function signIn({ site, lang, installation, name, open, answered, byLink 
     });
     // any website may open the app by its address: what does not answer this round's state is not ours, and ends nothing
     if (byLink) byLink(address => { const back = callbackOf(address, state); if (!['bad', 'state'].includes(back.error)) end(back); });
+    if (signal) signal.addEventListener('abort', () => end({ error: 'access_denied' }));
     let redirect = '', timer = null;
     // bound to this computer's loopback address alone: nothing else on the network can answer for the site
     server.listen(0, '127.0.0.1', () => {
