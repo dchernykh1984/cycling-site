@@ -33,3 +33,24 @@ class OtherWaysInTests(TestCase):
                 self.assertNotContains(page, theirs)
                 if language != "en":
                     self.assertNotEqual(ours, "Or sign in with another service", "no translation")
+
+    def test_a_browser_built_into_another_app_is_told_that_google_turns_it_away(self):
+        # a link in a chat opens in the chat's own browser, where Google answers "disallowed_useragent"
+        android, iphone = "Mozilla/5.0 (Linux; Android 10; K", "Mozilla/5.0 (iPhone; CPU iPhone OS 27_2 like Mac OS X)"
+        chrome, webkit = "AppleWebKit/537.36 (KHTML, like Gecko)", "AppleWebKit/605.1.15 (KHTML, like Gecko)"
+        agents = {
+            f"{android}; wv) {chrome} Version/4.0 Chrome/159.0.0.0 Mobile Safari/537.36": True,
+            f"{iphone} {webkit} Mobile/15E148": True,
+            f"{android}) {chrome} Chrome/159.0.0.0 Mobile Safari/537.36": False,
+            f"{iphone} {webkit} Version/27.2 Mobile/15E148 Safari/604.1": False,
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0": False,
+        }
+        said = gettext(
+            "Google lets nobody sign in from a browser built into another app, such as a chat. Open this page in "
+            "Chrome or Safari, or sign in another way."
+        )
+        for agent, told in agents.items():
+            for name in ("account_login", "account_signup"):
+                with self.subTest(agent=agent, page=name):
+                    page = self.client.get(reverse(name), headers={"user-agent": agent})
+                    self.assertContains(page, said, count=int(told))

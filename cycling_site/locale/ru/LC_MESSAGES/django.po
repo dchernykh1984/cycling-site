@@ -5492,6 +5492,10 @@ msgstr "Удалить секцию %(number)s"
 msgid "Or sign in with another service"
 msgstr "Или войдите через другой сервис"
 
+#: accounts/templates/socialaccount/snippets/login.html
+msgid "Google lets nobody sign in from a browser built into another app, such as a chat. Open this page in Chrome or Safari, or sign in another way."
+msgstr "Google не пускает из браузера, встроенного в другое приложение, например в чат. Откройте эту страницу в Chrome или Safari либо войдите другим способом."
+
 #: accounts/templates/accounts/profile.html:123
 msgid "Change email"
 msgstr "Изменить e-mail"

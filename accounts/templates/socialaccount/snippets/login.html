@@ -1,9 +1,11 @@
 {% load i18n %}
 {% load allauth %}
 {% load socialaccount %}
+{% load signin %}
 {% comment %}allauth's own snippet with a heading of our own: its "Or use a third-party" stops halfway
 in its Russian and has no Kazakh at all, so the sign-up and sign-in pages read it half-finished or in
-English. The same markup otherwise -- keep it in step with allauth's when allauth changes it.{% endcomment %}
+English. The same markup otherwise, but for the words on Google -- keep it in step with allauth's when allauth changes
+it.{% endcomment %}
 {% get_providers as socialaccount_providers %}
 {% if socialaccount_providers %}
     {% if not SOCIALACCOUNT_ONLY %}
@@ -13,6 +15,10 @@ English. The same markup otherwise -- keep it in step with allauth's when allaut
             {% translate "Or sign in with another service" %}
         {% endelement %}
     {% endif %}
+    {% google_refuses as refused %}
+    {% for provider in socialaccount_providers %}{% if refused and provider.id == "google" %}
+    <p class="alert alert-warning" role="alert">{% trans "Google lets nobody sign in from a browser built into another app, such as a chat. Open this page in Chrome or Safari, or sign in another way." %}</p>
+    {% endif %}{% endfor %}
     {% include "socialaccount/snippets/provider_list.html" with process="login" %}
     {% include "socialaccount/snippets/login_extra.html" %}
 {% endif %}
