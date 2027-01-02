@@ -650,6 +650,9 @@ def test_a_call_under_way_as_the_rider_comes_near_is_heard_from_where_it_has_got
     assert page.evaluate(level) > 1.5 * edge > 0
     page.evaluate("() => { siteAt -= 30000; soundTick(); siteAt += 30000; soundTick(); }")  # its clock put right
     assert page.evaluate("told") == 1
+    # one just begun is heard from its own beginning: cut into by a frame or two, it clicked
+    page.evaluate("() => { siteAt = (soundTurn(cat, siteAt / 1000 + 60).at + .05) * 1000; soundTick(); }")
+    page.wait_for_function("window.purr[1] === 0", polling=100)
 
 
 @pytest.mark.django_db(transaction=True)
