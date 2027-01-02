@@ -326,10 +326,12 @@ function seaUnder(fair, grp, p) {
   const lives = kind => (FAIRY_PLANTS[kind] || FAIRY_ANIMALS[kind] || { lives: 'works' }).lives, wet = [], dry = [];
   [...fair.chunks, ...fair.animals].forEach(c => { const l = lives(c.kind); if (l === 'bed' || l === 'deep') wet.push(c); else if (!l) dry.push(c); });
   const hide = c => { if (c.g) c.g.visible = false; else c.meshes.forEach(m => { m.visible = false; }); };
+  let clouds; // laid after it
   roof.userData.tick = t => {
     const vm = inView().vis || inView(), s = ((vm.s % T.L) + T.L) % T.L, glass = s > p.from - 30 && s < p.to + 30, y = camera.position.y, under = glass && y < 0;
     roof.visible = wall.visible = under; wall.position.set(camera.position.x, -60, camera.position.z); tops.forEach(m => { m.visible = !under; }); if (roof.userData.abyss) roof.userData.abyss.visible = under;
     if (under) dry.forEach(hide); else if (!glass) wet.forEach(hide);
+    clouds = clouds || grp.getObjectByName('clouds').children; clouds.forEach(m => { m.visible = !under; }); // teal in the water's fog, in the blue sky over the tunnel's top where it comes out (review)
     const sunk = glass ? clamp((.35 - y) / 1.3, 0, 1) : 0, inRock = rocks.reduce((k, q) => Math.max(k, clamp(Math.min(s - q.from, q.to - s) / 9, 0, 1)), 0);
     if (!sunk && !inRock) { seaDry(); return; }
     // the water's own fog and light, deeper blue the deeper, dark by night as the day's own is; or the lamps' of a tunnel in the rock
