@@ -161,6 +161,7 @@ SOURCES = {
     "bunting": commons("0/0c/Yellowstone_sound_library_-_Lazuli_Bunting_-_001.mp3", PD, YS),
     "magpie": commons("8/84/Yellowstone_sound_library_-_Pica_hudsonia_-_001.mp3", PD, YS),
     "meow": commons("c/c0/Maullido_de_gata_hembra_joven.ogg", CC0, "George Miquilena"),
+    "cooing-cat": commons("5/59/Gurren_einer_Katze.ogg", PD, "Mattes"),
     "elephant": commons(
         "4/40/Elephant_voice_-_trumpeting.ogg", CC0, "\u0ba4\u0b95\u0bb5\u0bb2\u0bc1\u0bb4\u0bb5\u0ba9\u0bcd"
     ),
@@ -454,8 +455,11 @@ SOUNDS: dict[str, dict[str, Any]] = {
         "parts": [part("bees-cologne", 20, "steady2", hp=50, lp=1800)],
     },
     "song": {"kind": "call", "parts": [part("bunting", 4, "loud")]},
-    "purr": {"kind": "call", "parts": [part("purr", 6, 0)]},
-    "meow": {"kind": "call", "parts": [part("meow", 1.2, 0)]},
+    # nine tenths of a purr lie under 80 Hz, which neither a phone nor a laptop plays, and a room's hum was louder than the
+    # meow in it: nothing of either was heard on a ride (the maintainer, issue #845)
+    "purr": {"kind": "call", "parts": [part("purr", 6, 0, drive=4, hp=400)]},
+    "meow": {"kind": "call", "parts": [part("meow", 1.2, 0, hp=400)]},
+    "chirrup": {"kind": "call", "parts": [part("cooing-cat", 0.62, 22.42, hp=250)]},
     "quack": {"kind": "call", "parts": [part("ducks", 2, "loud")]},
     "trumpet": {"kind": "call", "parts": [part("elephant", 1.4, 0)]},
     # a zebra barks between a bark and a bray: a donkey's, its nearest kin with a free recording, a little higher
@@ -603,7 +607,10 @@ def take_of(cache: Path, p: dict) -> np.ndarray:
     take = pick(decode(fetch(cache, p["src"])), p["dur"] * p.get("speed", 1), p["at"])
     if p.get("speed", 1) != 1:
         take = soxr.resample(take, RATE * p["speed"], RATE)
-    take = _filter(take.astype(np.float64), p.get("hp"), p.get("lp")) * 10 ** (p.get("gain", 0) / 20)
+    take = take.astype(np.float64)
+    if p.get("drive"):  # rounded hard: a beat too low for small speakers is heard in the overtones that makes
+        take = np.tanh(p["drive"] * take / np.max(np.abs(take)))
+    take = _filter(take, p.get("hp"), p.get("lp")) * 10 ** (p.get("gain", 0) / 20)
     if p.get("rotate"):  # the same stretch from another moment: the other side of a mono recording's stereo
         take = _rotate(take, int(p["rotate"] * RATE))
     return take

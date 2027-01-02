@@ -520,6 +520,35 @@ def test_the_ten_things_loudest_at_the_camera_sound_softer_toward_their_range_s_
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_cat_ridden_past_is_heard_from_the_road_more_often_than_not(page: Page, live_server):
+    """(the maintainer, issue #845: "the kitties must purr and meow, and they do not") In the app one cat of Kitty
+    Town's forty called beside the road on a whole ride, the rest at the edge of a range where nothing is heard; the web
+    had no cat's voice at all."""
+    _trainer_in_its_menu(page, live_server)
+    assert page.evaluate(_ZONES, ["flower-kitties", [8400]]) == [{"cat-town": 1}]
+    share = page.evaluate(
+        """() => {
+            // a cat 8 m from the rider's line, ridden past at 8 m/s, over and over: does it call where it is heard --
+            // as loud as the one of a whole ride was, 6 m off
+            const def = SOUND_TABLE.animals.cat, c = camera.position, PASSES = 1000, called = soundShot;
+            const far = p => Math.hypot(p.x - c.x, p.z - c.z);
+            let heard = 0, at = 0;
+            soundShot = (name, p, gain, ref) => { at = Math.max(at, gain * soundFall(far(p), ref)); };
+            c.set(0, 2, 0);
+            for (let k = 0, now = 0; k < PASSES; k++, now += 60) {
+                const cat = { ...def, x: 100, at: p => { p.x = cat.x; p.y = 2; p.z = 8; return p; } };
+                Sound.sources = [cat]; at = 0;
+                for (; cat.x > -100; cat.x -= .8, now += .1) soundThings(now, false);
+                if (at >= .4) heard++;
+            }
+            soundShot = called; Sound.sources = [];
+            return heard / PASSES;
+        }"""
+    )
+    assert share > 0.5, share
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_device_whose_link_drops_in_a_ride_is_heard_and_again_as_it_comes_back_bluetooth_or_ant(
     page: Page, live_server
 ):

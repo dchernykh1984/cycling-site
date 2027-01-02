@@ -698,7 +698,7 @@
       ]
     },
     "sounds": {
-      "version": 7,
+      "version": 8,
       "files": [
         {
           "name": "baby-roar.mp3",
@@ -901,14 +901,6 @@
           "credit": "Yellowstone sound library - Common Loon - 001.mp3, NPS & MSU Acoustic Atlas, Yellowstone sound library, LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Common_Loon_-_001.mp3 -- cut, mixed and made as loud as the others"
         },
         {
-          "name": "meow.mp3",
-          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-meow-e04481768557.mp3",
-          "sha256": "e0448176855798e3552eeafd9d0b236397e648faefce649d96f524cbcda13b16",
-          "licence": "CC0-1.0",
-          "source": "https://commons.wikimedia.org/wiki/File:Maullido_de_gata_hembra_joven.ogg",
-          "credit": "Maullido de gata hembra joven.ogg, George Miquilena, CC0-1.0, https://commons.wikimedia.org/wiki/File:Maullido_de_gata_hembra_joven.ogg -- cut, mixed and made as loud as the others"
-        },
-        {
           "name": "nightjar.mp3",
           "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-nightjar-53c9d7a314bb.mp3",
           "sha256": "53c9d7a314bb6f5ac4c0486dbdf068d00d898a41f6b3b4cc6d531a7c89748475",
@@ -955,14 +947,6 @@
           "licence": "CC-BY-3.0",
           "source": "https://commons.wikimedia.org/wiki/File:Nature_sounds_ambience_in_a_Dordogne_pond.ogg",
           "credit": "Nature sounds ambience in a Dordogne pond.ogg, Glaneur de sons, CC-BY-3.0, https://commons.wikimedia.org/wiki/File:Nature_sounds_ambience_in_a_Dordogne_pond.ogg -- cut, mixed and made as loud as the others"
-        },
-        {
-          "name": "purr.mp3",
-          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-purr-1ccf98b77d01.mp3",
-          "sha256": "1ccf98b77d0166384ad55be8f172369de603c2849f685955c4570ff74edd896c",
-          "licence": "LicenseRef-Public-Domain",
-          "source": "https://commons.wikimedia.org/wiki/File:Purr_%2810_sec_loopable%29.ogg",
-          "credit": "Purr (10 sec loopable).ogg, Insanejeff at English Wikipedia, LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:Purr_%2810_sec_loopable%29.ogg -- cut, mixed and made as loud as the others"
         },
         {
           "name": "quack.mp3",

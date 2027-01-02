@@ -103,7 +103,10 @@ rides from one into the other. **A route is added with its sounds** -- a biome w
    the season the route is drawn in: cicadas in September, not in April; a blackbird's or a chaffinch's song in spring
    and early summer alone; no bell but a church's by the road, no goats where no flock was seen.
 2. A new animal that makes a sound in nature goes into `animals`; a silent one (a butterfly, a snail, a giraffe, a
-   kangaroo, a gummy bear) is left out, and is silent. A sleeper is silent whatever it is.
+   kangaroo, a gummy bear) is left out, and is silent. A sleeper is silent whatever it is. Its `every`, `range` and
+   `ref` are set by a ride past it, 8 m off at 8 m/s: heard more often than not -- of Kitty Town's 44 cats one was heard
+   in a whole ride, and the web, which has no things, had no cat's voice at all (the maintainer, issue #845). So an
+   animal its biome is about is among its zone's calls too, its files the web's.
 3. A new thing that sounds (water, fire, a machine) goes into `things` and is read in `desktop/page/sounds.js`.
 4. New files: a recipe in `scripts/virtual_ride/sounds.py`, then `python scripts/virtual_ride/sounds.py <cache>
    --only <names>`, `--publish` for pack files (uploads to the release `desktop-pack-sources`, pins
@@ -154,7 +157,8 @@ rides from one into the other. **A route is added with its sounds** -- a biome w
 
 - `sounds.py` recipes: `parts` [{`src`, `at`: seconds, `"loud"` (round its loudest moment) or `"steady"` /
   `"steady2"` (its most even stretches, no handling noise), `dur`, `gain` dB, `speed` (slower is lower: a dragon's
-  roar is a grizzly's at 0.62), `hp`/`lp` Hz, `place`, `pan`}] or `synth`.
+  roar is a grizzly's at 0.62), `drive` (rounded hard: a beat too low for small speakers is heard in the overtones
+  that makes), `hp`/`lp` Hz, `place`, `pan`}] or `synth`.
 - One format: MP3 at 44.1 kHz -- beds stereo at 96 kbit/s (30-40 s), calls and things mono at 64 kbit/s. Beds at
   -22 LUFS, calls at -18; the table's gains mix them. All the web's files are some 10 MB; a ride fetches its zones'.
   A tyre (`"kind": "tyre"`) is stereo and as loud as `sound_synth.tyre` made it -- a bike's rustle to its buzz, one
@@ -167,7 +171,9 @@ rides from one into the other. **A route is added with its sounds** -- a biome w
 - Credits: `sounds.py` writes `audio/CREDITS.txt` (each file and its sources; the page's credits line links it) and
   the sounds section of `desktop/CREDITS.txt` (every source: the app's Credits menu opens that file) -- a CC BY
   author named where a reader reads it.
-- Checked by signal: a mono recording's two channels alike make no stereo (lay two stretches, or one turned round,
+- Checked by signal: a call is heard by what of it lies over some 200 Hz -- a phone and a laptop play next to nothing
+  under that: nine tenths of a purr lay under 80 Hz, and a room's hum was louder than the meow in it (issue #845);
+  a mono recording's two channels alike make no stereo (lay two stretches, or one turned round,
   panned apart); a crackle's sharp peaks are rounded rather than the whole made quieter; an MP3 is read back and
   made again quieter where its peaks would clip; a bed's level along its whole length -- its layers ending before it
   leave a hole at its end --, how far it swells and whether at a pace (waves laid over themselves 13 s on beat every
