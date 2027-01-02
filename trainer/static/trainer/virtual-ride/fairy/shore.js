@@ -85,7 +85,7 @@ addPlant('brokenhouse', { face: true, room: 3.1, size: [.95, 1.3], tint: SH_PLAS
   [[1.6, 0, 2.6, .5], [2.8, 0, .8, .7], [2.6, 0, 1.9, .4], [.9, 0, 3, .35]].forEach(([x, y, z, r], i) => k.box(r, r * .7, r * .9, null, x, y, z, i, .2, .3));
 } });
 // a round tower bitten off, its pointed roof knocked askew on it
-addPlant('brokentower', { room: 4.6, size: [.85, 1.25], tint: SH_PLASTER, far: 2200, sink: .6, build: k => {
+addPlant('brokentower', { tall: 12, room: 4.6, size: [.85, 1.25], tint: SH_PLASTER, far: 2200, sink: .6, build: k => {
   k.cyl(2, 1.75, 6.5, null, 0, 0, 0, 12);
   [[0, 2.6], [.55, 2.1], [1.1, 1.2], [1.65, .5], [4.9, .9], [5.5, 1.9]].forEach(([a, h]) => k.box(.95, h, .4, null, Math.sin(a) * 1.6, 6.3, Math.cos(a) * 1.6, a));
   k.disc(1.5, SH_DARK, 0, 6.52, 0, 12); k.torus(1.84, .14, 0x8a7f72, 0, 4.4, 0, Math.PI * 2, Math.PI / 2, 0, 0, 14);
@@ -149,7 +149,7 @@ addPlant('cragrock', { room: 2.4, size: [.7, 2], tint: [0x8d7b6a, 0x7d6e60, 0x9a
 } });
 
 // ---- what stands in a place of its own (js/fairy.js a route's "things") ----
-addPlant('lighthouse', { room: 5, size: [1, 1], far: 4000, sink: 1, build: k => {
+addPlant('lighthouse', { tall: 31, room: 5, size: [1, 1], far: 4000, sink: 1, build: k => {
   k.cyl(5.4, 4.8, 2.4, SH_STONE, 0, 0, 0, 14); k.cyl(3.3, 3, 4, 0xf7f4ea, 0, 2, 0, 16);
   for (let i = 0; i < 5; i++) k.cyl(3 - i * .24, 2.76 - i * .24, 4, i % 2 ? 0xf7f4ea : 0xd8352a, 0, 6 + i * 4, 0, 16);
   k.cyl(2.5, 2.5, .3, 0x3a3f44, 0, 26, 0, 16); k.torus(2.45, .05, 0x3a3f44, 0, 27.2, 0, Math.PI * 2, Math.PI / 2, 0, 0, 16); for (let i = 0; i < 12; i++) k.cyl(.04, .04, 1, 0x3a3f44, Math.sin(i * .5236) * 2.45, 26.2, Math.cos(i * .5236) * 2.45, 4);
@@ -166,7 +166,7 @@ addPlant('jetty', { lives: 'sea', room: 3, size: [1, 1], far: 1200, build: k => 
   [[-3.1, 20, 0xe53935], [3.2, 30, 0x2f9be0], [-3.1, 34, 0xffb300]].forEach(([x, z, c]) => { const at = k.parts['']; shHull(k, 4.6, 1.8, .8, [c, 0xffffff, c], .35, z); const g = at.lit.slice(-2); g.forEach(m => m.translate(x, 0, 0)); });
 } });
 // the town's clock, stopped at the minute the land eater came: its tower cracked and leaning
-addPlant('clocktower', { face: true, room: 4, size: [1, 1], far: 2600, sink: .8, build: k => {
+addPlant('clocktower', { tall: 28, face: true, room: 4, size: [1, 1], far: 2600, sink: .8, build: k => {
   k.box(7.6, 4.1, 7.6, SH_STONE, 0, -2.5); k.box(5.6, 13, 5.6, 0xd9c4a0, .2, 1.4, 0, 0, 0, -.035); k.box(6.3, .5, 6.3, SH_STONE, .7, 14.2, 0, 0, 0, -.035); k.box(5.6, 5.4, 5.6, 0xcbb088, .72, 14.7, 0, 0, 0, -.035);
   k.cyl(1.95, 1.95, .2, 0xf7f1dc, .85, 17.4, 2.72, 20, Math.PI / 2); k.torus(1.95, .16, 0x5d4330, .85, 17.4, 2.92, Math.PI * 2, 0, 0, 0, 20); for (let i = 0; i < 12; i++) k.box(.12, .34, .1, 0x3a3029, .85 + Math.sin(i * .5236) * 1.6, 17.23 + Math.cos(i * .5236) * 1.6, 2.95);
   k.bar([.85, 17.4, 3], [.2, 18.1, 3], .16, .08, 0x1d1b1a); k.bar([.85, 17.4, 3], [1.9, 18.2, 3], .1, .08, 0x1d1b1a);
