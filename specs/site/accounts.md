@@ -71,6 +71,8 @@ once; confirming the address unlocks everything that writes.
 4. **Given** a provider returns a verified e-mail, **Then** the member becomes a participant at
    once; an unverified or missing e-mail leaves them a guest, and the address -- typed on the form that asks for it
    when the provider gives none, as Strava -- gets the confirmation mail of 1, leading back as in 3 (2026-12-26).
+   Google signs nobody in from a browser built into another app, a chat's: there the sign-in and the sign-up pages say
+   so over the providers' buttons (2027-01-02; `tests/test_signup_page.py`).
 5. **Given** a guest asks for the confirmation again, **Then** one mail goes out at most once a
    minute, to the address the profile shows even if a provider gave several (2026-12-27); a guest with no address, whom a
    provider gave none, is offered "Add email" in its place (2026-12-27; `accounts/0038` took out the empty ones the button had

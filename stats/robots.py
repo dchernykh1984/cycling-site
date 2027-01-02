@@ -121,3 +121,9 @@ def _name(user_agent: str) -> str:
 def is_phone(user_agent: str) -> bool:
     """A phone, as browsers say it: "Mobi" in the User-Agent, which tablets leave out."""
     return "mobi" in user_agent.lower()
+
+
+def is_built_in(user_agent: str) -> bool:
+    """A browser built into another app, a chat's or a mail's: Android's web view says "; wv)", and Apple's leaves out
+    the "Safari/" that every browser of its own on those devices has."""
+    return "; wv)" in user_agent or ("AppleWebKit/" in user_agent and "Safari/" not in user_agent)
