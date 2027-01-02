@@ -10,6 +10,7 @@ import { startGrass } from './grass.js';
 import { startHeadlight } from './headlight.js';
 import { startKits } from './kits.js';
 import { startLamps } from './lamps.js';
+import { startPace } from './pace.js';
 import { startPortal } from './portal.js';
 import { startPost } from './post.js';
 import { startProps } from './props.js';
@@ -52,6 +53,7 @@ window.appGround = startGround(); // a kids' map's land a surface: grain, patche
 window.appSoil = startSoil(); // the grain of grass and rock on a land in its route's own colours
 window.appSideRoads = startSideRoads(); // the roads beside the route: asphalt, lines, a verge and a bank down to the land
 window.appPost = startPost(window.appSky);
+window.appPace = startPace(); // low made cheaper on a card too weak for it
 window.appWindows = startWindows(window.appSky);
 startTrees();
 startWater(window.appSky);

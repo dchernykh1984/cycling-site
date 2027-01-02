@@ -518,6 +518,39 @@ describe('the app with no site', () => {
   });
 });
 
+describe('low on a card too weak for it', () => {
+  let app, page;
+  before(async () => {
+    const data = mkdtempSync(path.join(tmpdir(), 'virtual-ride-'));
+    writeFileSync(path.join(data, 'prefs.json'), JSON.stringify({ computer: { quality: 'low' } }));
+    app = await electron.launch({
+      args: [path.resolve(here, '..'), '--mute-audio', ...(process.platform === 'linux' ? ['--use-angle=swiftshader-webgl', '--enable-unsafe-swiftshader'] : [])],
+      env: { ...process.env, VIRTUAL_RIDE_SITE: 'http://127.0.0.1:9', VIRTUAL_RIDE_USER_DATA: data, VIRTUAL_RIDE_ANSWERS: '0' },
+    });
+    page = await app.firstWindow();
+    await page.waitForFunction(() => typeof phase !== 'undefined' && phase === 'menu' && window.appReady === true, null, { timeout: 60000 });
+  });
+  after(async () => { await app.close(); });
+
+  // a ride whose frames take as long as `takes` says of the picture's points and smoothing, in place of the card's own work
+  const ride = takes => page.evaluate(async takes => {
+    const wait = new Function('samples', 'size', `return ${takes}`), sharp = Math.min(window.devicePixelRatio || 1, 1.6);
+    appHooks.render = () => { const end = performance.now() + wait(rt.samples, renderer.getPixelRatio() / sharp); while (performance.now() < end); };
+    settings.mode = 'free'; settings.bots = 0; startRace();
+  }, takes).then(() => page.waitForFunction(() => phase === 'countdown' && !!world, null, { timeout: 60000 }));
+  const drawn = () => page.evaluate(() => [rt.samples, +(renderer.getPixelRatio() / Math.min(window.devicePixelRatio || 1, 1.6)).toFixed(2), rt.width === renderer.domElement.width]);
+
+  test('a picture as smooth as the web\'s at first is made cheaper till the ride runs, and no further', async () => {
+    // (issue #864) an old Mac's card, its frames as long as the points it draws
+    assert.deepEqual(await drawn(), [4, 1, true]);
+    await ride('samples ? 100 : 48 * size * size');
+    await page.waitForFunction(() => window.appPace.step() === 2, null, { timeout: 40000 });
+    assert.deepEqual(await drawn(), [0, 0.8, true]);
+    await page.waitForTimeout(4000); // one look more: it runs
+    assert.deepEqual(await drawn(), [0, 0.8, true]);
+  });
+});
+
 describe('a ride under way and the menu', () => {
   let app, page;
 

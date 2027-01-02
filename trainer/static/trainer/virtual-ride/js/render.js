@@ -64,7 +64,7 @@ function onResize() {
   const opts = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
   // multisampled, as r128's WebGLMultisampleRenderTarget; its depth is nobody's once the frame is drawn, so it is not kept
   const depth = { depthTexture: new THREE.DepthTexture(v.x, v.y, THREE.FloatType), resolveDepthBuffer: false, storeMultisampledDepthBuffer: false };
-  rt = new THREE.WebGLRenderTarget(v.x, v.y, Object.assign({ samples: 4 }, depth, opts));
+  rt = new THREE.WebGLRenderTarget(v.x, v.y, Object.assign({ samples: appHooks.samples }, depth, opts));
   postMat.uniforms.uRes.value.set(v.x, v.y);
   bars.position.set(0, -.36 - (w < h ? .04 : 0), -.5);
   drawProfileBase();
