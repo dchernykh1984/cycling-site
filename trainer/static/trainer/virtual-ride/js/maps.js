@@ -115,6 +115,9 @@
 //           each in its own place. Kinds: "p" a poplar, "d" a broadleaf, "s" a spruce and roadside.js's GROWS; its woods'
 //           rings (trees) go by GROWS's names too
 // and a house of its own may have a pitched roof's colour ("roof", js/osm.js), h then its walls' height.
+// A kids' route among its relief's: "hung" [[from, to], ...] the metres where its road hangs over land of its own, and
+// "through" [{ k, from, to, ... }] what it runs through there (fairy/sea.js): a "bridge" on cables from its towers ("towers":
+// metres from its beginning), a tunnel in the "rock", one of "glass" on the sea's floor, a "tube" between two metres of it.
 // A racetrack (scenery "racetrack") lies on ground levelled round its road, its cells "fine": "grounds", what is laid on
 // it -- gravel, asphalt, painted run-offs --, and "track", its stands, pits, gantries and marshals' posts (js/racetrack.js).
 // On any other route "grounds" are the squares and car parks its road runs over or by, "tarmac" level with the road and "lawn"
