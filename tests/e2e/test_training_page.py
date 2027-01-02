@@ -814,6 +814,8 @@ def test_the_history_goes_on_past_the_years_just_read_and_says_what_came_in_one_
     # a year refused was passed by, and the whole history told as read without it (review)
     expect(page.locator(".alert-danger")).to_contain_text("Too many requests")
     expect(line).to_have_text(f"{this_year}: 1 new, 0 already here")
+    page.evaluate("scrollTo(0, 0)")
+    assert parts.bounding_box() == at  # a line of text shorter
     go.press("Enter")
     years = f"The whole history is here. {this_year - 2} \u2013 {this_year}"
     expect(line).to_have_text(f"{years}: 2 new, 1 already here")
@@ -824,6 +826,15 @@ def test_the_history_goes_on_past_the_years_just_read_and_says_what_came_in_one_
     assert asked[-3:] == [this_year, this_year - 1, this_year - 2] and len(asked) == 7
     page.evaluate("scrollTo(0, 0)")
     assert parts.bounding_box() == at
+    refused.append(True)
+    expect(go).to_be_enabled()
+    go.press("Enter")
+    expect(page.locator(".alert-danger")).to_contain_text("Too many requests")
+    page.get_by_role("link", name="Records").click()
+    page.wait_for_url("**/training/records/")
+    expect(page.locator("#training-main")).to_contain_text("Period")
+    expect(go).to_be_enabled()  # refused, it goes on by itself nowhere
+    assert len(asked) == 8
 
 
 @pytest.mark.django_db(transaction=True)
@@ -915,6 +926,13 @@ def test_as_the_history_comes_its_button_at_the_foot_of_progress_stays_and_nothi
     assert page.evaluate("document.documentElement.scrollHeight") > foot
     assert go.evaluate(top) == was
     expect(volume).to_be_focused()  # the keyboard was sent to the button
+    go.click()
+    while len(years) < 3:
+        page.wait_for_timeout(20)
+    data.locator("form input[type=number]").fill("71.5")
+    years[2].fulfill(json={"came": 0, "already": 3, "failed": [], "older": False})
+    expect(go).to_be_enabled()
+    expect(data.locator("form input[type=number]")).to_have_value("71.5")
 
 
 @pytest.mark.django_db(transaction=True)

@@ -1160,12 +1160,12 @@
     var line = past.querySelector('p'), go = past.querySelector('button'), left = 'training-history-' + [C.me, C.intervals].join('-');
     function read() {
       var newest = new Date().getFullYear(), year = newest, came = 0, already = 0, before = failure();
-      line.style.minHeight = line.offsetHeight + 'px';
       sessionStorage.setItem(left, '1');
       return (function next() {
         return api('/sync/year/' + year, { method: 'POST', read: true }).then(function (found) {
           came += found.came;
           already += found.already;
+          line.style.minHeight = line.offsetHeight + 'px'; // a shorter text moves nothing under it
           line.textContent = [found.older ? '' : say('history_done'), found.older || came + already ? say('history_year', { year: year < newest ? year + ' \u2013 ' + newest : year, came: came, already: already }) : ''].join(' ').trim();
           year -= 1;
           if (found.older) return next();
