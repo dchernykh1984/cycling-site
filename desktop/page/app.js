@@ -10,6 +10,7 @@ import { startGrass } from './grass.js';
 import { startHeadlight } from './headlight.js';
 import { startKits } from './kits.js';
 import { startLamps } from './lamps.js';
+import { startMonsters } from './monsters.js';
 import { startPace } from './pace.js';
 import { startPortal } from './portal.js';
 import { startPost } from './post.js';
@@ -37,6 +38,7 @@ window.appPuffs = startPuffs(); // smoke and flame as puffs that rise and thin: 
 startScenery(); // first of all: how wide the scenery stands is read as a world is built
 startCreatures(); // first: the kids' creatures are cut as their world is built
 startDragons(); // and its dragons dressed as the creatures pack's models
+startMonsters(); // and the sea's two giants in finer models of their own
 window.appProps = startProps(); // and its cupcakes, cactuses and palms as the pack's
 startKits(); // and the riders' kits painted finer, before any rider is made
 window.appRiders = startRiders(); // and near the camera a rider a figure on a road bike, once the models have come

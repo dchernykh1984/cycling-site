@@ -57,6 +57,9 @@ Models of the riders of the high preset (CC BY 4.0, https://creativecommons.org/
   the riders' figures; changed: smoothed, sat on the bike and set pedalling, dressed part by part in a kit, a helmet,
   glasses and a ponytail added (scripts/virtual_ride/build_rider.py)
 
+Models made by the site itself, under the app's own code's licence
+- The two monsters of the Sea of Monsters (scripts/virtual_ride/build_monsters.py)
+
 Models of the creatures pack (downloaded for the high preset; CC BY 4.0, https://creativecommons.org/licenses/by/4.0/;
 changed: textures made smaller and packed with the model into one file)
 - "Flint Maw", Spinnee -- https://sketchfab.com/3d-models/flint-maw-f301bd397cd6492b9df719313ecc51fe: the volcano's
