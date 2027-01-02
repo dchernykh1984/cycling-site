@@ -1078,7 +1078,7 @@ def test_a_village_s_wires_hang_on_their_poles_by_a_street_narrower_than_the_rou
         }""",
     )
     stand = page.evaluate("() => named('poles').flatMap(corners).map(([x]) => Math.round(x / 60))")
-    assert stand == [3, 6, 8, 10], stand  # the last one stands on the asphalt, which is 7 m wide there
+    assert stand == [3, 6, 8, 10], stand  # the last is half a metre from the asphalt, 7 m wide there
 
 
 @pytest.mark.django_db(transaction=True)
