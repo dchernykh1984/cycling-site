@@ -76,7 +76,7 @@ def training(request, part: str = "plan"):
             "edits_ready": at_least(request.user, EDIT_READY_WORKOUTS),
             # the field that fills a workout's steps in from words (FR-712-018): the longest text it takes, or nothing
             "words_max": assistant.MAX_TEXT if assistant.offered(request.user) else None,
-            "intervals": connection is not None,
+            "intervals": connection and connection.pk,
             # where the member themselves connects it: another's is not theirs to connect
             "connect": f"{reverse('account_profile')}#service-intervals" if mine else None,
             "ftp": ftp.reference(member),  # the shares of FTP of a workout looked at are told in watts with it

@@ -1154,7 +1154,8 @@
   // for: over the parts, a line more with every year moved the page under its reader. A year read within the hour is told
   // at once, so pressed again, or gone on with in another part, it starts where it was
   if (past) (function () {
-    var line = past.querySelector('p'), go = past.querySelector('button'), left = 'training-history-' + (C.member || 'own');
+    // whose rides are read and for whom: another account signed in in the same tab goes on with nothing of theirs (review)
+    var line = past.querySelector('p'), go = past.querySelector('button'), left = 'training-history-' + [C.me, C.intervals].join('-');
     function read() {
       var newest = new Date().getFullYear(), year = newest, came = 0, already = 0, before = failure();
       line.style.minHeight = line.offsetHeight + 'px';

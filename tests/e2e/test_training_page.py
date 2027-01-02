@@ -926,7 +926,7 @@ def test_progress_opens_at_its_top_though_the_history_ends_before_its_numbers_ar
     page.route("**/api/v1/training/sync/week", lambda r: r.fulfill(json=nothing))
     page.route("**/api/v1/training/sync/year/*", lambda r: r.fulfill(json={**nothing, "older": False}))
     _open(page, live_server, member, "progress/")
-    page.evaluate("left => sessionStorage.setItem(left, '1')", "training-history-own")
+    page.evaluate("left => sessionStorage.setItem(left, '1')", f"training-history-{member.pk}-{connection.pk}")
     page.route("**/api/v1/training/sync/week", lambda route: week.append(route))
     with page.expect_response("**/api/v1/training/sync/year/*"):
         page.reload()
@@ -935,6 +935,30 @@ def test_progress_opens_at_its_top_though_the_history_ends_before_its_numbers_ar
     expect(go).to_be_enabled()
     expect(go).not_to_be_in_viewport()
     assert page.evaluate("scrollY") == 0
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_history_left_half_read_goes_on_for_nobody_else_signed_in_in_the_tab(page: Page, live_server, member):
+    """(#834 review) Another account's years were read with no press of theirs."""
+    from tests.test_virtual_ride_intervals import _connected
+
+    other = User.objects.create_user(
+        username="other", email="other@example.com", password="pw", api_token=uuid.uuid4(), role=member.role
+    )  # fmt: skip
+    EmailAddress.objects.create(user=other, email=other.email, verified=True, primary=True)
+    _connected(member), _connected(other)
+    years = list[Route]()
+    page.route("**/api/v1/training/sync/year/*", lambda route: years.append(route))
+    _open(page, live_server, member)
+    go = page.get_by_role("button", name="Fetch the whole history")
+    go.click()
+    while not years:
+        page.wait_for_timeout(20)
+    _open(page, live_server, other)
+    expect(go).to_be_enabled()
+    _open(page, live_server, member)
+    expect(go).to_be_disabled()
+    assert [r.request.url.rsplit("/", 1)[1] for r in years] == [str(timezone.localdate().year)] * 2
 
 
 @pytest.mark.django_db(transaction=True)
