@@ -48,6 +48,7 @@ function seaWorks(fair, grp, W) {
 
 // ---- the monsters over it (fairy/monsters.js) ----
 const SEA_MONSTER_M = 2600; // how far off one is drawn
+const SEA_RIFT_M = 120; // it goes by the tunnel over the rift, this far and more from its ends: past them the floor lies as high as the tunnel's road
 // the page's own rider, near whom a monster leaps: only where no one else is to see the same one -- alone, not in a
 // group's ride or race, nor while another's ride is watched
 const seaRider = T => (phase === 'race' && me && !groupRide && !Watch.who ? { m: ((me.s % T.L) + T.L) % T.L, v: me.v } : null);
@@ -56,11 +57,13 @@ function seaMonster(fair, grp, { k, from, to }) {
   const T = fair.T, line = m => sampleAt(T, m, {}), mid = line((from + to) / 2), through = way => fair.route.through.find(p => p.k === way);
   const place = { seed: fair.seed, from, to, line, rider: () => seaRider(T), air: scene.fog };
   if (k === 'sea') {
-    const bridge = through('bridge'), glass = through('glass'), cable = seaCable(T, bridge); let near = Infinity;
-    for (let s = glass.from; s < glass.to; s += 10) {
-      const p = line(s), dx = p.x - mid.x, dz = p.z - mid.z, along = Math.abs(dx * mid.tx + dz * mid.tz), off = dx * mid.rx + dz * mid.rz;
-      if (along < near) { near = along; place.tube = { side: Math.sign(off), off: Math.abs(off), h: p.y }; }
+    const bridge = through('bridge'), cable = seaCable(T, bridge), [a, b] = through('glass').tube, beside = [];
+    for (let s = a + SEA_RIFT_M; s <= b - SEA_RIFT_M; s += 10) {
+      const p = line(s), dx = p.x - mid.x, dz = p.z - mid.z, off = dx * mid.rx + dz * mid.rz;
+      beside.push({ m: (from + to) / 2 + dx * mid.tx + dz * mid.tz, side: Math.sign(off), off: Math.abs(off), h: p.y });
     }
+    const nearest = m => beside.reduce((p, q) => (Math.abs(q.m - m) < Math.abs(p.m - m) ? q : p));
+    place.tube = { side: beside[0].side, by: nearest };
     Object.assign(place, { top: m => Math.max(line(m).y + 24, cable(m - bridge.from) + 10), ground: () => 0 });
   } else Object.assign(place, { top: m => line(m).y + 20, ground: (x, z) => fair.stand(x, z) });
   const g = monsterAtLarge(k, place, fair.mats), { tick } = g.userData;

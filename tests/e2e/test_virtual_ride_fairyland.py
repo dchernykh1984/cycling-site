@@ -258,6 +258,28 @@ def test_nothing_that_grows_or_stands_on_a_kids_route_is_drawn_over_its_road(pag
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_sea_s_giant_goes_by_the_tunnel_over_its_rift_not_through_the_glass_nor_the_floor(page: Page, live_server):
+    """Its way by the glass was measured at the bridge's middle alone: in every other round its belly went 30 m into the
+    floor past the rift's end, in one of twenty its side through the glass (#814)."""
+    _page(page, live_server)
+    seen = page.evaluate(
+        """() => ROUTES.filter(r => (r.monsters || []).some(m => m.k === 'sea')).map(r => {
+          const { T, fair } = buildWorld(r, 5), sea = fair.monsters.find(M => M.kind === 'sea'), tunnel = [], at = [];
+          const glass = r.through.find(p => p.k === 'glass'), { every } = MN_ROUNDS.sea;
+          for (let s = glass.from; s < glass.to; s += 16) tunnel.push(sampleAt(T, s, {}));
+          let over = Infinity, off = Infinity;
+          for (let t = 500 * every; t < 540 * every; t += 1) {
+            const [x, y, z] = mnAt(sea, t, at); // its belly, its back 30 m over it
+            over = Math.min(over, y - fair.stand(x, z));
+            for (const p of tunnel) if (y < p.y + 6 && y + 30 > p.y) off = Math.min(off, Math.hypot(p.x - x, p.z - z));
+          }
+          return [r.id, Math.round(over), Math.round(off)];
+        })"""
+    )
+    assert len(seen) == 2 and all(over > 0 and off > 40 for _, over, off in seen), seen
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_plant_of_many_colours_has_its_part_that_takes_them(page: Page, live_server):
     # a lollipop with its sweet commented out took none of its colours: a white stick (review, 2026-12-06)
     _page(page, live_server)

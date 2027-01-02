@@ -75,7 +75,7 @@ test('the app\'s models are light, and each part of theirs hangs where the web\'
 // two places to go round in: a bridge over water, its deck and cables as the route's are to be, and a road over uneven ground
 const ground = (x, z) => 50 - .02 * z + 1.2 * Math.sin(x / 40) * Math.cos(z / 55), deck = m => 29 + .0155 * m, along = y => m => ({ x: 0, y: y(m), z: -m, rx: 1, rz: 0 });
 const PLACES = {
-  sea: { seed: 814, from: -300, to: 300, line: along(deck), top: m => Math.max(deck(m) + 24, 44 + 84 * (m / 632) ** 2), ground: () => 0, tube: { side: 1, off: 850, h: -30 } },
+  sea: { seed: 814, from: -300, to: 300, line: along(deck), top: m => Math.max(deck(m) + 24, 44 + 84 * (m / 632) ** 2), ground: () => 0, tube: { side: 1, by: m => ({ m, off: 850, h: -30 }) } },
   land: { seed: 814, from: 0, to: 1300, line: along(m => ground(0, -m)), top: m => ground(0, -m) + 20, ground },
 };
 // a monster in its place, put where it is at a time, and what of it is then over the road: how low and how high, over the road
