@@ -1278,7 +1278,9 @@ routes, of which there is no film, are drawn as street photos, the satellite and
 plain by the sea with its villages of low plain houses, some of stone blocks, each floor's windows whole, greenhouses in bays
 of film, an abandoned village by the walls left of it (`js/homes.js`,
 `test_a_village_s_house_has_whole_windows_floor_by_floor_and_a_greenhouse_none`,
-`test_a_ruin_has_walls_and_no_roof_a_stone_house_its_blocks_and_bows_no_film`), orchards in rows, the farther the fewer and
+`test_a_ruin_has_walls_and_no_roof_a_stone_house_its_blocks_and_bows_no_film`), no house in a ruin or on a side road, nor its
+porch (`test_no_village_house_of_cyprus_stands_in_a_ruin_or_on_a_side_road`, `test_a_house_s_porch_keeps_off_the_lane_before_it`),
+orchards in rows, the farther the fewer and
 larger their trees (`test_an_orchard_is_thinner_behind_its_first_rows_and_a_wood_stands_in_none`), nothing growing in the sea;
 its wires on wooden poles by its street, however narrow (`test_a_village_s_wires_hang_on_their_poles_by_a_street_narrower_than_the_route`),
 a village's lamps hung on them in the desktop app (`desktop/test/lamps.test.js`); a promenade's

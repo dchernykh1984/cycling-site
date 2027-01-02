@@ -943,7 +943,7 @@ class MapsTests(SimpleTestCase):
             return any(math.hypot((p[1] - place[1]) * kx, (p[0] - place[0]) * 111195) < 300 for p in sea)
 
         stand = Counter(b.get("kind") for b in route["buildings"] if near(b["pts"][0]))
-        self.assertTrue(stand["home"] > 2200 and stand["greenhouse"] > 45, stand)
+        self.assertTrue(stand["home"] > 2100 and stand["greenhouse"] > 45, stand)
         self.assertGreater(sum(near(grove["pts"][0]) for grove in route["groves"]), 700)
 
     def test_what_a_rider_passes_on_cyprus_stands_where_its_photos_show_it(self):
@@ -963,10 +963,31 @@ class MapsTests(SimpleTestCase):
         for house in (b["pts"] for b in olympus["buildings"] if b.get("kind") == "stone"):
             if 24_200 < _along(olympus, house[0])[0] < 26_000:
                 street.append(min((_along(olympus, p)[1] for p in house), key=abs))
-        self.assertTrue(sum(0 < off < 12 for off in street) > 5 and sum(-12 < off < 0 for off in street) > 5, street)
+        self.assertTrue(sum(0 < off < 12 for off in street) > 4 and sum(-12 < off < 0 for off in street) > 4, street)
         ruins = [b["pts"][0] for b in routes["polis"]["buildings"] if b.get("kind") == "ruin"]
         ruins = [_along(routes["polis"], place)[0] for place in ruins]
         self.assertTrue(len(ruins) >= 10 and 23_600 < min(ruins) and max(ruins) < 24_200, ruins)
+
+    def test_no_village_house_of_cyprus_stands_in_a_ruin_or_on_a_side_road(self):
+        # six whole houses stood in Alevga's ruins, and side roads ran through 110 of both routes' (review, 2027-01-02)
+        def cell(place):
+            return [round(5000 * k) for k in place]
+
+        for route in (r for r in _routes() if r["id"] in CYPRUS):
+            passed = {}  # the places a metre apart at the most along every side road, by the cell they lie in
+            for road in route["roads"]:
+                for a, b in itertools.pairwise(road["pts"]):
+                    n = math.ceil(math.dist(a[:2], b[:2]) * 111320) or 1
+                    for i in range(n + 1):
+                        place = [p + (q - p) * i / n for p, q in zip(a[:2], b[:2], strict=True)]
+                        passed.setdefault(tuple(cell(place)), []).append(place)
+            ruins = [b["pts"] for b in route["buildings"] if b.get("kind") == "ruin"]
+            for house in (b["pts"] for b in route["buildings"] if b.get("kind") not in (None, "ruin")):
+                low, high = (cell([f(p[k] for p in house) for k in (0, 1)]) for f in (min, max))
+                near = itertools.product(range(low[0], high[0] + 1), range(low[1], high[1] + 1))
+                self.assertFalse([p for at in near for p in passed.get(at, ()) if _within(p, house)], route["id"])
+                middle = [sum(p[k] for p in house) / len(house) for k in (0, 1)]
+                self.assertFalse([ruin for ruin in ruins if _within(middle, ruin)], route["id"])
 
     def test_the_way_up_dulati_street_has_the_film_s_elms_private_houses_and_stops(self):
         # the maintainer's film of a ride down it (2026-12-27): it ran between bare lawns and flat-roofed boxes

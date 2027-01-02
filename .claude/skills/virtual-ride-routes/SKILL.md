@@ -181,7 +181,9 @@ way only is seen from behind there.
     Polis's wall of icons 5.4 km from its place.
 - **Houses OpenStreetMap lacks**: Microsoft's open footprints (GlobalMLBuildingFootprints, ODbL, credited like the map's).
   Polis's plain had 552 houses on the map and 3144 with them. They give an outline and no height, and a greenhouse or a shed as a
-  house: lay them over the satellite. Keep every house the map has, add an outline that overlaps none.
+  house: lay them over the satellite. Keep every house the map has, add an outline that overlaps none, no ruin and no side
+  road either: a village's lane is as narrow as its houses leave it (6 m had been guessed), and a house still on one is moved
+  off it by 3 m at the most or left out. Roads ran through 110 of Cyprus's (review, 2027-01-02).
 - Tools that answered: `api.openstreetmap.org/api/0.6/map.json?bbox=...` when Overpass is at
   capacity; `api.opentopodata.org/v1/srtm30m` takes 100 points a request, one request a second, 1000 a
   day; `fitdecode` reads a FIT file (positions are semicircles: times 180 / 2^31).
