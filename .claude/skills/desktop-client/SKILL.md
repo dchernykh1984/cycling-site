@@ -440,6 +440,14 @@ worked out anew every 40 m.
   button that searches did nothing). So each device is asked for in an empty hidden frame of its own (`js/bluetooth.js`
   `askFor`, `leave`), made before the press that needs it, and no wait for a device goes without an end (`TRY_MS`). A
   frame loading is no page loading: what the app does as a page goes hangs on its main frame's navigation.
+- The app finds a route's meshes by their names (`land`, `glass`, `rails`, `bridge`, ...) and patches their materials. A
+  new map's mesh of such a name is caught by a patch meant for another thing, and a kids' map draws half its figures with
+  one material: the ribs of a tunnel, `glass` by name, got the light of a building's windows, the program did not compile,
+  and the palms, gulls and lighthouse of the whole route were gone, only their shadows there (#814, 2027-01-02; nothing
+  fails, the console alone tells). After a rebase over others' work in shared code a new route is looked at in the app on
+  High once more, from its start to its finish.
+- Land the sun only skims shades itself in teeth on High: its shadow is cast from a little behind it, by a
+  `customDepthMaterial` with `polygonOffset` (`desktop/page/monsters.js`), the more the softer a shadow's edge.
 - Ubuntu 24.04's AppArmor stops Electron's sandbox: the launcher offers a profile; CI lifts the restriction.
 - "Save to a file" in a ride's results (the maintainer, 2026-12-14) is the page's own: a FIT activity built from the
   ride's track, message for message the site's (`js/strava.js` rideFit, `trainer/fit.py`: a change to one goes to the
