@@ -34,7 +34,7 @@ deleting their own account against branch feat/delete-own-account on 2026-12-29
 `tests/test_sign_in_limits.py`, `tests/test_admin_sign_in.py`, `tests/test_account_mail_safety.py`,
 `tests/test_account_mail_language.py`, `tests/test_signup_goes_back.py`, `tests/test_sign_in_kept.py`, `tests/test_profile_sections.py`, `tests/test_cabinet_sections.py`,
 `tests/e2e/test_cabinet_sections.py`, `tests/test_quick_repeat.py`, `tests/e2e/test_quick_repeat.py`,
-`tests/test_account_deletion.py`, `tests/e2e/test_account_deletion.py`
+`tests/test_account_deletion.py`, `tests/e2e/test_account_deletion.py`, `tests/e2e/test_password_eye.py`
 **Related**: [setup hints](site-shell.md), [skins](skins.md), [registrations](registrations.md), [ratings](ratings.md) (the agents' service account, marked by an owner)
 
 ## Overview
@@ -630,6 +630,11 @@ an account of their own, or to another mentor, staying without one (8 and 9 belo
     left to run the site.
   - The privacy policy and the terms say so in the reader's language ([site shell](site-shell.md), FR-SHL-002): a new
     kind of data kept of a member goes with the account, or the policy says that it stays -- a test fails until then.
+- **FR-ACC-024**: Every password field of the site -- signing in and up, a password changed, set or reset, an account
+  deleted -- ends in an eye (`_password_eye.html`, issue #838): a press shows what is typed there, the next hides it, the
+  caret staying where it was. Shown, it is hidden again as the form is sent or the page left: a browser keeps what is
+  sent from a field of text among the words typed there. Without scripts the fields have no eye. The key of
+  intervals.icu is no password and is shown as typed.
 
 ## Key Entities
 

@@ -39,14 +39,16 @@ def test_the_password_deletes_the_account_and_a_wrong_one_or_cancel_does_not(pag
     page.get_by_role("link", name="Cancel").click()
     expect(page).to_have_url(f"{live_server.url}/en/accounts/profile/")
     _button(page).click()
-    page.get_by_label("Password").fill("another")
+    page.get_by_label("Password", exact=True).fill("another")
     page.get_by_role("button", name="Delete account").click()
     expect(page.get_by_text("Incorrect password.")).to_be_visible()
     # what is wrong is read out with the field
-    expect(page.get_by_label("Password")).to_have_accessible_description(re.compile(r"Incorrect password\."))
+    expect(page.get_by_label("Password", exact=True)).to_have_accessible_description(
+        re.compile(r"Incorrect password\.")
+    )
     assert _there(member)
 
-    page.get_by_label("Password").fill(PASSWORD)
+    page.get_by_label("Password", exact=True).fill(PASSWORD)
     page.get_by_role("button", name="Delete account").click()
     expect(page.get_by_text("Your account is deleted.")).to_be_visible()
     assert not _there(member)

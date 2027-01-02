@@ -2138,6 +2138,10 @@ msgstr "Ссылка скопирована"
 msgid "Share"
 msgstr "Поделиться"
 
+#: cycling_site/templates/_password_eye.html
+msgid "Show password"
+msgstr "Показать пароль"
+
 #: cycling_site/templates/_calendar_button.html:7
 #: cycling_site/templates/_calendar_button.html:12
 msgid "Add to calendar"
