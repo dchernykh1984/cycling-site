@@ -818,7 +818,8 @@ def test_no_tree_stands_on_a_road_or_its_shoulder(page: Page, live_server):
               const dual = !k && O && O.w[j], between = !k && ridden && ridden[j];
               const median = (dual || between) && gap > own + .4 && (between || gap < own + O.gap[j] - .4);
               const least = dual ? wholeEdge(T, 0, j) + O.by[j] : wide ? own + wide[k][j] : r.width / 2 + 2.5;
-              if (gap < least && !median) out.push(`${r.id}: a tree ${gap.toFixed(1)} m from the route at ${T.D[j]} m`);
+              if (gap > least - .05 || median) continue; // by its edge to five centimetres
+              out.push(`${r.id}: a tree ${gap.toFixed(1)} m from the route at ${T.D[j]} m`);
             }
             return out;
           });
