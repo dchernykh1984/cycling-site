@@ -195,6 +195,21 @@ describe('the app with no site', () => {
     assert.deepEqual(await chosen(''), [false, false, false]); // dark again
   });
 
+  test('a race\'s number is on the rider\'s model through grey, a new number and a change of clothes (#845)', async () => {
+    await page.waitForFunction(() => appRiders.on(), null, { timeout: 120000 });
+    const seen = await page.evaluate(() => {
+      const m = makeRider(CHARS[0]), out = { model: !!m.real }, worn = (model, bib) => model.real.number.visible && model.real.number.material === bib && !!bib;
+      setBib(m, '100'); out.given = worn(m, m.bibPlate.material);
+      awayModel(m, true); out.grey = worn(m, AWAY_GREY);
+      setBib(m, '300'); awayModel(m, true); awayModel(m, false); out.back = worn(m, m.bibPlate.material); // given while its rider stood grey
+      const rider = me; me = { bib: '300' };
+      setPlayerChar(settings.char); out.dressed = worn(playerAvatar, playerAvatar.bibPlate && playerAvatar.bibPlate.material);
+      me = rider; setPlayerChar(settings.char); freeRiderModel(m);
+      return out;
+    });
+    assert.deepEqual(seen, { model: true, given: true, grey: true, back: true, dressed: true });
+  });
+
   test('the kits\' list shows each kit on the model, as the turning figure over it does, and the models\' shapes stay', async () => {
     // (the maintainer, 2026-12-19) the list's pictures were the page's figures beside the model; a picture drawn and
     // given back gives back its model's own pictures alone: its shapes, every rider's, given back with it, the turning
