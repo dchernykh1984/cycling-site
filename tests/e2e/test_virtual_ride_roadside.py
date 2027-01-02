@@ -1261,6 +1261,7 @@ def test_a_hedge_is_of_leaves_and_a_yard_s_plastered_wall_is_lit_as_its_house_is
         live_server,
         """() => ({ edges: [
           { k: 'hedge', side: 1, from: 3, to: 5, off: 2, h: 1.3, c: '#3c5729' },
+          { k: 'hedge', side: -1, from: 3, to: 5, off: 2, h: 1.5, of: 'blossom', c: '#d98aa6' },
           { k: 'wall', side: 1, from: 6, to: 8, off: 2, h: .9, of: 'plaster', c: '#e6dfd0' },
           { k: 'wall', side: 1, from: 9, to: 11, off: 2, h: .9, c: '#e6dfd0' },
         ], buildings: [
@@ -1269,14 +1270,19 @@ def test_a_hedge_is_of_leaves_and_a_yard_s_plastered_wall_is_lit_as_its_house_is
     )
     found = page.evaluate("""() => {
       const key = m => m.material.customProgramCacheKey(), [homes] = named('homes'), walls = named('wall');
-      const [hedge] = named('hedge'), leaves = hedge.material.map.image;
-      const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
-      const px = Array.from(leaves.getContext('2d').getImageData(0, 0, leaves.width, leaves.height).data);
+      const [hedge, bloom] = named('hedge'), mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+      const picture = i => Array.from(i.getContext('2d').getImageData(0, 0, i.width, i.height).data);
+      const px = picture(hedge.material.map.image);
+      const petals = picture(bloom.material.map.image) // what is redder than it is green
+        .flatMap((v, i, a) => (i % 4 ? [] : [v > a[i + 1]]));
       const green = mean(Array.from(hedge.geometry.attributes.color.array).filter((_, i) => i % 3 === 1));
       const lit = mean(px.filter((_, i) => i % 4 === 1)) / 255 * green / new THREE.Color('#3c5729').g;
-      return [!!hedge.material.map, walls.map(m => key(m) === key(homes)).sort(), lit];
+      const [r, , b] = bloom.geometry.attributes.color.array, tint = r / b;
+      return [!!hedge.material.map, walls.map(m => key(m) === key(homes)).sort(), lit, mean(petals.map(Number)), tint];
     }""")
-    assert found == [True, [False, True], pytest.approx(1, abs=0.12)]  # of its own colour, its leaves and all
+    assert found[:3] == [True, [False, True], pytest.approx(1, abs=0.12)]  # of its own colour, its leaves and all
+    assert 0.1 < found[3] < 0.5, found  # one in flower has green leaves between its flowers
+    assert found[4] == pytest.approx(1, abs=0.01)  # and its picture is not coloured over by theirs
 
 
 @pytest.mark.django_db(transaction=True)

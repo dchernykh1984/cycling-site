@@ -572,9 +572,13 @@ class MapsTests(SimpleTestCase):
     def test_an_edge_says_what_its_kind_is_drawn_by(self):
         def named(what: str) -> set[str]:
             body = re.findall(rf"\b{what} = {{\n(.*?)^}};", _roadside(), re.M | re.S)[0]
-            return set(re.findall(r"^  (\w+): (?:\(\)|colours) =>", body, re.M))
+            return set(re.findall(r"^  (\w+): (?:\(\)|\w+) =>", body, re.M))
 
-        faces = {"wall": named("WALL_FACES"), "fence": named("FENCES"), "hedge": {"flowers"} & named("WALL_FACES")}
+        faces = {
+            "wall": named("WALL_FACES"),
+            "fence": named("FENCES"),
+            "hedge": {"flowers", "blossom"} & named("WALL_FACES"),
+        }
         faces["layby"] = _ground_looks()
         faces["chevrons"] = {"hump"}  # a board before a hump
         self.assertLessEqual({"stone", "ashlar", "flowers", "tyres", "mural"}, faces["wall"])

@@ -34,7 +34,7 @@ function markedRoad(T, route) {
              ends; level: its top even, h over the highest ground under it, and its foot deeper, as a spillway's step
      fence   h metres high: c, colours it changes between; of: "sheet" of ribbed steel, "mesh", "bars", "boards";
              bend: its top half metre leaning so many metres in over the road, as a racetrack's
-     hedge   h metres high: c; of: "flowers", a low bed of them, c theirs over dark leaves; up: so high over the ground -- in
+     hedge   h metres high: c; of: "flowers", a low bed of them, c theirs over dark leaves; "blossom", a tall hedge in flower, c its flowers' among green leaves; up: so high over the ground -- in
              boxes hung on a rail; skip: a piece as long as its step ("every", 2 m), then so many steps without it
      pipe    a pipe d thick at h metres on posts w across: c, or two colours it is painted by turns; "arch": true: level over the
              road along its pts, a post at either end alone
@@ -174,10 +174,10 @@ function edgeFence(bins, T, e, runs) {
 }
 const LEAVES_LIT = 1.5; // the picture of a hedge's leaves is two thirds as light as white: its colour is the hedge's own over all of it
 function edgeWall(bins, T, e, runs) {
-  const hedge = e.k === 'hedge', mural = e.of === 'mural', thick = (e.thick || (hedge ? 1 : .3)) / 2, h = e.h || 1, colour = new THREE.Color(mural ? 0xffffff : e.c), c = new THREE.Color();
+  const hedge = e.k === 'hedge', mural = e.of === 'mural', own = mural || e.of === 'blossom', thick = (e.thick || (hedge ? 1 : .3)) / 2, h = e.h || 1, colour = new THREE.Color(own ? 0xffffff : e.c), c = new THREE.Color();
   if (hedge && !e.of) colour.multiplyScalar(LEAVES_LIT);
   // a hedge's top is uneven, a wall's level; either a little lighter and darker along it
-  const face = WALL_FACES[e.of || (hedge ? 'leaves' : '')], bin = edgeBin(bins, (hedge ? 'hedge' : 'wall') + (face && e.of ? ' ' + e.of : '') + (mural ? ' ' + e.c.join() : ''), () => {
+  const face = WALL_FACES[e.of || (hedge ? 'leaves' : '')], bin = edgeBin(bins, (hedge ? 'hedge' : 'wall') + (face && e.of ? ' ' + e.of : '') + (own ? ' ' + [].concat(e.c).join() : ''), () => {
     const mat = edgeMat(face ? face(e.c) : null, { flatShading: !hedge }); return e.of === 'plaster' ? bounced(mat, HOME_BOUNCE) : mat;
   }), tile = face ? FACE_M : 1; // a wall's top meets its face at an edge
   if (e.skip) runs = runs.flatMap(run => run.slice(1).flatMap((q, i) => (i % (e.skip + 1) ? [] : [[run[i], q]])));
@@ -245,6 +245,13 @@ const FACE_M = 3, WALL_FACES = {
     const r = rng(41); g.fillStyle = '#5c7a44'; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 1500; i++) { const v = 175 + r() * 80 | 0, q = 3 + r() * 4; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(r() * (w - q), r() * (h - q), q, q * .8); }
   }),
+  // a hedge in flower, in its own colours: the bed's picture by a rider's shoulder was of pink squares on brown
+  blossom: c => { const t = canvasTex(256, 256, (g, w, h) => {
+    const r = rng(61), f = new THREE.Color(c), rgb = (...of) => `rgb(${of.map(v => Math.min(255, v * 255) | 0)})`;
+    const strew = (n, size, paint) => { for (let i = 0; i < n; i++) { g.fillStyle = paint(.75 + r() * .5); g.beginPath(); g.ellipse(size + r() * (w - 2 * size), size + r() * (h - 2 * size), size * (.6 + r() * .4), size * (.35 + r() * .4), r() * 3, 0, 2 * Math.PI); g.fill(); } };
+    g.fillStyle = '#34481f'; g.fillRect(0, 0, w, h);
+    strew(3600, 4, k => rgb(.27 * k, .4 * k, .17 * k)); strew(800, 5, k => rgb(f.r * k, f.g * k, f.b * k));
+  }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; },
 };
 const PIPE_THIN_M = .12; // a thinner one has four faces round it, not six: no eye on the road tells them, a long route has kilometres of it
 function edgePipe(bins, T, e, runs) {
