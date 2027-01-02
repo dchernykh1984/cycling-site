@@ -544,7 +544,7 @@ describe('low on a card too weak for it', () => {
     // (issue #864) an old Mac's card, its frames as long as the points it draws
     assert.deepEqual(await drawn(), [4, 1, true]);
     await ride('samples ? 100 : 48 * size * size');
-    await page.waitForFunction(() => window.appPace.step() === 2, null, { timeout: 40000 });
+    await page.waitForFunction(() => window.appPace.step === 2, null, { timeout: 40000 });
     assert.deepEqual(await drawn(), [0, 0.8, true]);
     await page.waitForTimeout(4000); // one look more: it runs
     assert.deepEqual(await drawn(), [0, 0.8, true]);

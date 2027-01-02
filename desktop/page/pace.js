@@ -3,34 +3,44 @@
 // not the card that holds that computer up. Medium and high are the member's own choice, and have low below them
 // shortcut: a picture made cheaper stays so till the app is started anew; look again for a dearer one once somebody is left with it
 export const STEPS = [{ samples: 4, size: 1 }, { samples: 0, size: 1 }, { samples: 0, size: .8 }, { samples: 0, size: .64 }, { samples: 0, size: .5 }];
-const SLOW_MS = 1000 / 25, LOOK_MS = 3000, LOOK_FRAMES = 5, HELPED = .9;
+const SLOW_MS = 1000 / 25, LOOK_MS = 3000, LOOK_FRAMES = 5, EARLY = 3, HELPED = .9;
 
-// how long a frame takes here: the longest tenth left out -- the road ahead built, a sign's picture drawn
+// how long a frame takes here: the mean of the middle half, whatever the longest built of the road ahead or drew for the first time
 export function usual(gaps) {
-  const kept = [...gaps].sort((a, b) => a - b).slice(0, Math.floor(gaps.length * .9));
+  const cut = Math.floor(gaps.length / 4), kept = [...gaps].sort((a, b) => a - b).slice(cut, gaps.length - cut);
   return kept.reduce((sum, gap) => sum + gap, 0) / kept.length;
 }
-// the step to draw at after a look: at step, its frames take ms; before is what they took one step back, 0 when it was not just made
-export function nextStep(step, ms, before) {
-  if (before && ms > before * HELPED) return step - 1;
-  return ms > SLOW_MS && step < STEPS.length - 1 ? step + 1 : step;
+
+// the step a ride is drawn at, by the moments its frames come at
+export class Pace {
+  step = 0;
+  #before = 0; // what a frame took one step back, while the step just made is looked at
+  #gaps = []; #last = 0; #since = 0; #early = 0; #rest = 0;
+
+  frame(now, riding) {
+    const gap = now - this.#last; this.#last = now;
+    if (!riding) { this.#early = EARLY; this.#rest = 0; }
+    // a look begins past a ride's first frames: the world built before them, each thing in it drawn for the first time
+    if (!riding || this.#early-- > 0 || now < this.#rest) { this.#since = now; this.#gaps = []; return; }
+    this.#gaps.push(gap);
+    if (now - this.#since < LOOK_MS || this.#gaps.length < LOOK_FRAMES) return;
+    const ms = usual(this.#gaps), before = this.#before;
+    this.#since = now; this.#gaps = []; this.#before = 0;
+    if (before && ms > before * HELPED) { this.step--; this.#rest = Infinity; /* no other in this ride */ }
+    else if (ms > SLOW_MS && this.step < STEPS.length - 1) { this.step++; this.#before = ms; }
+  }
 }
 
 export function startPace() {
-  if (quality() !== 'low') return { step: () => 0 };
+  const pace = new Pace();
+  if (quality() !== 'low') return pace;
   const sharp = renderer.getPixelRatio();
-  let step = 0, before = 0, settled = null, gaps = [], last = 0, since = 0;
+  let drawn = 0;
   appHooks.frame.push(() => {
-    const now = performance.now(), gap = now - last; last = now;
     // from the countdown on: a ride begins with the picture its card can draw
-    if (!['countdown', 'race'].includes(phase) || paused || settled === world) { gaps = []; since = now; return; }
-    gaps.push(gap);
-    if (now - since < LOOK_MS || gaps.length < LOOK_FRAMES) return;
-    const ms = usual(gaps), to = nextStep(step, ms, before);
-    gaps = []; since = now; before = to > step ? ms : 0;
-    if (to === step) return;
-    if (to < step) settled = world; // no more of it in this ride
-    step = to; appHooks.samples = STEPS[step].samples; renderer.setPixelRatio(sharp * STEPS[step].size); onResize();
+    pace.frame(performance.now(), ['countdown', 'race'].includes(phase) && !paused);
+    if (pace.step === drawn) return;
+    drawn = pace.step; appHooks.samples = STEPS[drawn].samples; renderer.setPixelRatio(sharp * STEPS[drawn].size); onResize();
   });
-  return { step: () => step };
+  return pace;
 }

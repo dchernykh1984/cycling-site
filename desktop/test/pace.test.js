@@ -1,22 +1,43 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { STEPS, nextStep, usual } from '../page/pace.js';
+import { Pace, STEPS, usual } from '../page/pace.js';
 
-test('a frame\'s usual length leaves the longest tenth out: the road ahead built, a picture fetched', () => {
-  assert.equal(usual([...Array(18).fill(20), 900, 1500]), 20);
-  assert.equal(usual([30, 50, 30, 50, 30, 50, 30, 50, 30, 50]), 350 / 9); // a screen's turns: neither 30 nor 50
+// a ride whose frames take as long as `takes` says, by the step drawn at and the seconds since it began: the steps it goes through
+function ridden(pace, seconds, takes, from = 0) {
+  const steps = [pace.step];
+  for (let at = 0; at < seconds * 1000;) {
+    at += takes(pace.step, at / 1000); pace.frame(from + at, true);
+    if (pace.step !== steps.at(-1)) steps.push(pace.step);
+  }
+  return steps;
+}
+// the same with the menu before it and the world built on its first frame, as the app has it on a Mac's M1 on low (ms)
+function begun(pace, seconds, takes) {
+  const first = [1266, 3113, 11, 10, 17, 16, 17, 16, 313];
+  pace.frame(1000, false);
+  return ridden(pace, seconds, (step, at) => first.shift() ?? takes(step, at), 1000);
+}
+
+test('a frame\'s time is the usual one, whatever a few pieces of road took to build', () => {
+  assert.equal(usual([40, 40, 40, 40, 40, 40, 40, 40, 40, 900]), 40);
+  assert.equal(usual([...Array(30).fill(33), ...Array(8).fill(250)]), 33); // a ride's first seconds
+  assert.equal(usual([30, 50, 30, 50, 30, 50, 30, 50, 30, 50]), 40); // a screen's turns: neither 30 nor 50
   assert.equal(usual([1200, 1200, 9000, 1200, 1200]), 1200); // the processor's, one of them a new thing's first
 });
 
-test('a slow picture is made cheaper a step at a time, a step that did not help is taken back, and the last is the last', () => {
-  assert.equal(nextStep(0, 30, 0), 0); // 33 frames a second: as it is
-  assert.equal(nextStep(0, 90, 0), 1);
-  assert.equal(nextStep(1, 60, 90), 2); // helped, and still slow
-  assert.equal(nextStep(2, 35, 60), 2); // helped enough
-  assert.equal(nextStep(1, 88, 90), 0); // as slow as it was: the card is not what holds it up
-  assert.equal(nextStep(STEPS.length - 1, 200, 0), STEPS.length - 1);
-  // each step draws fewer points than the one before it
-  const points = STEPS.map(s => Math.max(1, s.samples) * s.size ** 2);
-  assert.deepEqual(points, [...points].sort((a, b) => b - a));
+test('a card that keeps up is left its whole picture, however long the world before the ride took', () => {
+  assert.deepEqual(begun(new Pace(), 60, () => 17), [0]);
+  assert.deepEqual(begun(new Pace(), 60, () => 33), [0]); // a screen of 30 pictures a second
+});
+
+test('a picture too dear for its card is made cheaper till the ride runs, and no further', () => {
+  const costs = [100, 60, 48, 31, 19];
+  assert.deepEqual(begun(new Pace(), 60, step => costs[step]), [0, 1, 2, 3]);
+  assert.deepEqual(ridden(new Pace(), 600, step => 2300 - step * 300), [0, 1, 2, 3, 4]); // drawn by the processor: as cheap as it goes, and there it stays
+  assert.equal(STEPS.length, 5);
+});
+
+test('a step that has not helped is taken back: it is not the card that holds the ride up', () => {
+  assert.deepEqual(begun(new Pace(), 50, () => 60), [0, 1, 0]);
 });
