@@ -17,7 +17,7 @@ import { Rides } from './lib/rides.js';
 import { numbered, shotsToSave } from './lib/shots.js';
 import { BROUGHT, atWork, bring, drop, gone, newest, placeOf, putInPlace, starting, unpackedIn, zipFor } from './lib/updates.js';
 import { refresh as refreshPacks } from './lib/packs.js';
-import { signIn } from './lib/signin.js';
+import { callbackOf, signIn } from './lib/signin.js';
 import { siteCaller } from './lib/site.js';
 import { CSP, DEVICES, allowPermission, asMember, externalFor, isOwn, isOwnPage, siteOrigin } from './lib/rules.js';
 import { reconcile } from './lib/language.js';
@@ -513,11 +513,12 @@ const ask = options => (answers.length ? answers.shift() : dialog.showMessageBox
 // instead of nothing until the round's hour is out (review, 2026-12-12)
 let signingIn = false, allowPage = null;
 let away = false; // whether its rider has left the app since the page was last opened
+const notSignedIn = why => { const words = TEXT[language()]; dialog.showMessageBox({ type: 'warning', message: words.failed.replace('{why}', words.whyNot[why] || why) }); };
 const openAllow = url => {
   away = false;
   // a test names a file to write the address to instead of opening a browser
   if (process.env.VIRTUAL_RIDE_OPEN_FILE) { writeFileSync(process.env.VIRTUAL_RIDE_OPEN_FILE, url); return; }
-  shell.openExternal(url).catch(() => dialog.showMessageBox({ type: 'warning', message: TEXT[language()].failed.replace('{why}', TEXT[language()].whyNot.browser) }));
+  shell.openExternal(url).catch(() => notSignedIn('browser'));
 };
 // A member back in the app with the browser's part not over is told what is left to do there (the maintainer, 2027-01-02):
 // signed in on the site alone, they found a Guest in the app, and nothing spoke of the button still to press
@@ -534,7 +535,11 @@ function sayWaiting(win) {
 }
 // Safari brings a sign-in back by the app's own address (lib/signin.js APP_SCHEME), which a Mac hands over as an event
 let cameBack = () => {};
-app.on('open-url', (event, address) => { event.preventDefault(); cameBack(address); });
+app.on('open-url', (event, address) => {
+  event.preventDefault(); cameBack(address);
+  // nobody waits for it -- the app opened anew, its hour out -- and it is a Guest's: it came up without a word (#861 review)
+  if (callbackOf(address, '').error === 'state') app.whenReady().then(() => { if (accounts && accounts.current === GUEST && !signingIn) notSignedIn('state'); });
+});
 async function startSignIn() {
   later = false;
   if (signingIn) { if (allowPage) openAllow(allowPage); return; }
@@ -575,7 +580,7 @@ async function startSignIn() {
     if (await rideMayStop()) switchTo(got.user_id); else { accounts.use(riding); setMenu(); }
     sendWaiting();
   } catch (error) {
-    if (error.message !== 'access_denied' && !(later && error.message === 'timeout')) dialog.showMessageBox({ type: 'warning', message: words.failed.replace('{why}', words.whyNot[error.message] || error.message) });
+    if (error.message !== 'access_denied' && !(later && error.message === 'timeout')) notSignedIn(error.message);
   } finally {
     signingIn = false; allowPage = null;
   }

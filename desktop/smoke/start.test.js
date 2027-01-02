@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 import ELECTRON from 'electron';
 import { _electron as electron } from 'playwright-core';
 
+import { APP_SCHEME } from '../lib/signin.js';
 import { BROUGHT, PROGRAM, placeOf, unpackedIn } from '../lib/updates.js';
 import { TEXT } from '../text.js';
 
@@ -919,6 +920,15 @@ describe('the app on a computer where nobody has signed in', () => {
       }));
       const words = Object.values(TEXT).find(said => said.whoRides === seen.title); // in the computer's language
       assert.deepEqual([seen.rows, seen.focused], [[words.guest, words.addAccount], words.guest]);
+      // (#861 review) an answer that comes by a Mac's app's own address with no sign-in waiting for it, the app opened anew
+      // meanwhile, brought up a Guest's app without a word
+      const openedBy = address => app.evaluate(({ app: main, dialog }, url) => new Promise(said => {
+        dialog.showMessageBox = async box => { said(box.message); return { response: 0 }; };
+        main.emit('open-url', { preventDefault() {} }, url);
+        setTimeout(said, 1000, 'nothing said');
+      }), `${APP_SCHEME}:${address}`);
+      assert.equal(await openedBy('/callback?code=late&state=gone'), words.failed.replace('{why}', words.whyNot.state));
+      assert.equal(await openedBy('/elsewhere?code=late&state=gone'), 'nothing said'); // any website may open it so
       // has the browser been sent to the site before the trainer's window shows? Shown after it, that window hid its page
       await app.evaluate(({ app: main }, file) => {
         main.once('browser-window-created', (event, win) => win.once('ready-to-show', () => { globalThis.askedBefore = process.getBuiltinModule('node:fs').existsSync(file); }));
@@ -931,6 +941,7 @@ describe('the app on a computer where nobody has signed in', () => {
       for (let i = 0; i < 100 && !existsSync(signIn); i++) await new Promise(done => setTimeout(done, 100));
       assert.match(readFileSync(signIn, 'utf8'), /\/virtual-ride\/app\/allow\/\?/);
       assert.equal(await app.evaluate(() => globalThis.askedBefore), false);
+      assert.equal(await openedBy('/callback?code=theirs&state=another'), 'nothing said'); // one is waited for now
       // (the maintainer, 2027-01-02) signed in on the site alone, with "Allow" not pressed, its member found a Guest in the
       // app and no word of why: back from the browser they are told, and may have the page again
       const back = (waitMs = 10000) => app.evaluate(({ BrowserWindow, dialog }, ms) => new Promise(said => {
