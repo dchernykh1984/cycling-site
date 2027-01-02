@@ -527,3 +527,33 @@ def test_a_dam_the_land_s_heights_know_lies_on_them_and_hangs_nowhere(page: Page
     if (over > 1) out.push('its edge hangs ' + over.toFixed(1) + ' m over the land');
     """
     _check(page, live_server, "dam", check)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_cable_car_s_station_stands_in_the_land_clear_of_the_road_and_takes_its_cabins_in(page: Page, live_server):
+    """Medeu's (#802): its terrace's walls go down into the land all round and keep off the road, and its cabins turn
+    over the terrace, not through it, inside their gallery."""
+    check = """
+    if (!lm.station || T.route.id !== 'medeu') return false;
+    const low = lowOver(T, G); if (low) out.push(low);
+    const { ground } = scenery.children.find(m => m.name === 'land').userData, at = new THREE.Vector3();
+    const wall = G.children.find(o => o.name === 'terrace'), q = wall.geometry.attributes.position;
+    const corners = Array.from({ length: q.count }, (_, i) => wall.localToWorld(at.fromBufferAttribute(q, i)).clone());
+    const top = Math.max(...corners.map(p => p.y));
+    corners.filter(p => p.y < top - .5 && p.y > ground(p.x, p.z) - .5).slice(0, 2)
+      .forEach(p => out.push('its wall ends ' + (p.y - ground(p.x, p.z)).toFixed(1) + ' m over the land'));
+    const off = Math.min(...corners.map(p => { const n = routeNearest(T, p.x, p.z); return n.d - halfAt(T, n.s); }));
+    if (off < 4) out.push('its wall ' + off.toFixed(1) + ' m off the road');
+    const cabins = G.children.find(o => o.name === 'cabins'), M = new THREE.Matrix4(); let seen = 0;
+    for (let t = 0; t < 400; t++) {
+      G.userData.tick(t);
+      for (let i = 0; i < cabins.count; i++) {
+        cabins.getMatrixAt(i, M); at.setFromMatrixPosition(M);
+        if (Math.hypot(at.x, at.z) > 12) continue;
+        seen++; const over = at.y - 4.2 + G.position.y - (top - 1);
+        if (over < .5 || over > 6) { out.push('a cabin ' + over.toFixed(1) + ' m over the terrace'); return true; }
+      }
+    }
+    if (!seen) out.push('no cabin comes to it');
+    """
+    _check(page, live_server, "cablecar", check)
