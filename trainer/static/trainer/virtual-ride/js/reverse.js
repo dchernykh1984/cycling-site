@@ -55,11 +55,12 @@ function reversedRoute(r) {
 }
 
 // A kids' map's sign stands where its land begins as it is ridden: on the way round the other way at the land's other end,
-// on the right again, as scripts/virtual_ride/fairyland.py puts the first way's (SIGN_M, SIGN_OFF_M). landOf: the land a
-// sight is the sign of on such a route, null for any other sight
-const LAND_SIGN = { in: 10, first: 30, off: 8 };
+// on the right again, as scripts/virtual_ride/fairyland.py puts the first way's (SIGN_M, SIGN_OFF_M) -- past a bridge,
+// clear of its turrets, which hid the Sunny Beach's (review, 2027-01-02). landOf: the land a sight is the sign of on such
+// a route, null for any other sight
+const LAND_SIGN = { in: 10, first: 30, off: 8, bridge: 40 };
 const landOf = (r, lm) => (r.of && lm.type === 'signpost' ? r.biomes.find(b => b.name.en === lm.names.en) : null);
-const landSignM = land => Math.max(land.m + LAND_SIGN.in, LAND_SIGN.first);
+const landSignM = (r, land) => Math.max(land.m + ((r.through || []).some(p => p.k === 'bridge' && Math.abs(p.to - land.m) < 1) ? LAND_SIGN.bridge : LAND_SIGN.in), LAND_SIGN.first);
 
 // What route r, the other way round, tells by metres, its track L metres long: worked out of the first route's anew each time
 function layReversed(r, L) {
@@ -89,6 +90,6 @@ function layReversed(r, L) {
   }).reverse();
   r.points = (R.points || []).map(p => {
     const land = landOf(r, LANDMARKS.find(l => l.city === r.city && l.id === p.id) || {});
-    return { ...p, m: Math.round(land ? landSignM(land) - COURSE_S0 : (L - p.m) % L) };
+    return { ...p, m: Math.round(land ? landSignM(r, land) - COURSE_S0 : (L - p.m) % L) };
   }).sort((p, q) => p.m - q.m);
 }

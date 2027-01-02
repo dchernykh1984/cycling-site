@@ -165,6 +165,7 @@ STACKS: list[tuple[float, float, float]] = [
     (330, -1330, 1.0), (385, -1395, 0.7), (-520, -1075, 1.5), (-610, -1040, 0.9), (-840, -1040, 1.3), (-60, -1010, 1.1),
 ]  # fmt: skip
 ARCHES: list[tuple[float, float, float, float]] = [(-400, -1030, 1.0, 20), (735, -2000, 1.1, 75)]  # and its bearing
+BRIDGE_SIGN_M = 35  # how far back the bridge's sign is moved: on its cape, level with the road
 # the wrecked town: metres past where the wasteland begins, its rows of houses so far off the road and so far apart, and
 # its square, kept free
 TOWN, ROWS, SQUARE = (1480, 2330), ((13.5, 23), (32, 34), (53, 50)), (1862, 1948, 40)
@@ -444,7 +445,13 @@ def things(ground: Ground) -> list[list]:
 
 # ---- the files ----
 def signs(route: dict, road: Road) -> list[dict]:
-    return [kids.sign(route, biome, road.line, ORIGIN)[1] for biome in route["biomes"]]
+    """Each land's sign past its beginning, the bridge's before it: on it, one stood 11 m under the road (review)."""
+    bridge = route["through"][0]["from"]
+    starts = [biome["m"] - (BRIDGE_SIGN_M if biome["m"] == bridge else 0) for biome in route["biomes"]]
+    return [
+        kids.sign(route, biome | {"m": m}, road.line, ORIGIN)[1]
+        for biome, m in zip(route["biomes"], starts, strict=True)
+    ]
 
 
 def short(h: float) -> float | int:

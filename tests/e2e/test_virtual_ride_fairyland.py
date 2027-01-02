@@ -475,6 +475,19 @@ def test_the_stones_painted_in_the_rock_s_tunnels_are_no_lights(page: Page, live
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_land_s_sign_stands_by_the_road_clear_of_the_bridge_either_way(page: Page, live_server):
+    """The bridge's stood 11 m under it, the beach's on the way back hidden by the bridge's turret (#814)."""
+    _page(page, live_server)
+    far = page.evaluate("""() => ROUTES.filter(r => r.sea).flatMap(r => {
+      const { T, fair, lms } = buildWorld(r, 5), b = r.through.find(p => p.k === 'bridge');
+      const signs = lms.filter(l => l.type === 'signpost').map(l => [l, routeNearest(T, l.x, l.z)]);
+      const wrong = ([l, n]) => Math.abs(fair.stand(l.x, l.z) - n.y) > 1.5 || (n.s > b.from - 15 && n.s < b.to + 30);
+      return [signs.length, ...signs.filter(wrong).map(([l, n]) => [r.id, l.id, Math.round(n.s)])];
+    })""")
+    assert far == [5, 5], far
+
+
+@pytest.mark.django_db(transaction=True)
 def test_one_on_its_feet_stands_on_the_land_and_off_the_road(page: Page, live_server):
     """By the Sea of Monsters goats stood on the next leg of the serpentine's road, and gulls and ravens up to two
     metres over the sand, the walking ones at their flight's 6.5 m/s (#814)."""
