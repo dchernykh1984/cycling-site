@@ -697,6 +697,17 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   - *A mountain road's uphill side is a bank leaning back, stones set in it*: a `cut` with its `lean` and plants of `stone`,
     which sit half in any slope (a `rock` lies on none so steep). Its barrier stands where the film shows it (`edges`, with
     `rails` told `"beam": false`), not wherever the land falls away, and no bank of snow over it.
+  - *A lay-by is one surface with its road.* A viewpoint's gravel laid on the land was a torn sheet with a strip of grass
+    before it and a rail in crooked pieces (the maintainer, issue #809). It is an edge of its own, `layby`: `of` what it is,
+    `w` its widths evenly along it, read off the picture from above. It lies level with the road; the shoulder, the bank, the
+    plants and the one rail told along that side go out round it by themselves, for their `off` counts from its outer edge.
+  - *A rail goes on where the next begins*: two told to one place come to one line there by themselves; tell them so, not
+    with a gap of a metre or a step sideways between them. A rail's `off` is the same all along its side.
+  - *What stands by a viewpoint is its own*: a slab, a handrail, a path, a gazebo each at its place read off the picture from
+    above (`objects/viewpoint.js`). A roof of four slopes is four tipped slabs: a cone of four sides is cut finer by the
+    app's higher looks and came out round.
+  - *The road itself first.* Where a thing will not stand right beside the road, lay the picture from above out straight along
+    the route and look whether the road is where it should be: the Cosmostation's was 3 to 7 m off at six places.
   - *Snow by the road begins higher than up the slopes* (`land.snow`'s fourth number), the road's own ground under it, not
     the range's bare slate.
   - *A film's own counter* may run 12 % long: tie it by its coordinates and check it at every hairpin.

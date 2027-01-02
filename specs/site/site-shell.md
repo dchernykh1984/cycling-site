@@ -1241,7 +1241,9 @@ flyover (the maintainer's photo, 2026-12-26), each edge line of its own colour o
 how wide its shoulders are, rails, rock cut for the road and leaning back as it does there, walls and hedges closed at their ends, fences, posts,
 a pipe beside the road or over it, a bend's chevrons -- along its outside, or a board that faces the riders of its one way,
 its arrows to the road and its back grey, over the barrier --, a path, over a town's pavement where it lies on one, a lawn level
-behind its kerb as far as it goes or to the first road, and pines, black pines, elms, cypresses, olives, citrus, palms, vines,
+behind its kerb as far as it goes or to the first road, a lay-by level with the road, round which its shoulder, its plants
+and the one rail on that side go out (issue #809; `test_a_lay_by_lies_level_with_its_road_and_nothing_comes_up_through_it`),
+two rails that meet on one line (`test_rails_that_meet_come_to_one_line_and_a_lay_by_has_one_round_it`), and pines, black pines, elms, cypresses, olives, citrus, palms, vines,
 bushes, boulders, and stones set half into the face of an earth bank or a scree, where no boulder lies
 (`js/roadside.js`, `tests/e2e/test_virtual_ride_roadside.py`). A road's steel rails are black and white on every route, as
 the traffic rules mark them (GOST R 51256-2018, 2.5: two metres of white to one of black, the white no grey on the side
@@ -1261,7 +1263,10 @@ it (`tests/test_virtual_ride_maps.py`); an old dusty asphalt has its own colour,
 (`desktop/test/sideroads.test.js`); a route's trees may have the leaves of its season (`leaves`). The
 way to the Cosmostation is drawn as the maintainer's films of a ride up to the Big Almaty Lake and down from it show it
 in early October (2026-12-26): its lines, shoulders, barriers, rock, pipes, houses and trees by stretches, the lower
-mudflow dam the road goes through by two openings, a lane to each, no rider in the wall between them, the new dam, the lake under its mountains; from the
+mudflow dam the road goes through by two openings, a lane to each, no rider in the wall between them, the new dam, the lake under its mountains, its two viewpoints
+with their lay-bys -- after Kommunalnik's climb one of asphalt, over the lake one of gravel with the slab, the handrail and the
+gazebos by the path down (issue #809; `test_the_viewpoint_over_the_lake_lies_level_with_its_road_and_clear_of_it`) --, its road where
+the picture from above has it (`test_the_cosmostation_s_road_lies_where_the_picture_from_above_has_it`); from the
 border guards' checkpoint to within half a kilometre of the station as their film of a ride down from it shows it
 (2026-12-28) -- its barriers, stony banks and screes, poles, bushes, grass up to 3000 m --, in the same autumn, the top
 white as the maintainer likes it; the last half kilometre, where no film goes, by the map and the relief. Its first six kilometres, Dulati
