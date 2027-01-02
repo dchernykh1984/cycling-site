@@ -340,9 +340,14 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   river's water area whose shore falls more than 3 m is drawn by its line, not as a flat sheet across the slope, in a
   gorge and wherever the map's river runs through it. A band's heights come by the point's
   index: its edge points carry no height, and one NaN culled all the water, lakes too.
-- **A pipe broken at the road.** The BAO pipe stopped at each side of the road: it runs on under a bridge (the
-  road's edges over it, from below the tube to the parapets), down under the deck only within 4 m of the road: a
-  pipe on the slope beside a hairpin stays on its supports.
+- **A pipe laid as the land waves.** The BAO pipe lay half a metre over the land: it went up 25 m in all, bent every
+  3 m, humped at each side of the road and hid behind our own bank of rock. A penstock runs straight from one anchor
+  block to the next, level or down (issue #806), so its line in the data is its blocks, each with the height of the
+  tube's middle: their places off the satellite, their heights from our own land and the road's crossings, never
+  rising. The land gives way, not the tube: a trench cut as a river's bed is (`T.trenches`, `carveRivers`), a box left
+  out of the land where it goes under the road (`channelsOf`), the road over it on a slab .6 m thick with a low kerb
+  under its rail (`overCuts`). Its thickness is one number, `d`; made thicker, see first whether it still goes under
+  the road. Nothing of the route's own may stand in its way: two poles stood in the tube.
 - **A fill ending in the air.** A serpentine's fill stopped half way to the stretch below, high over it: from that
   stretch its underside hung overhead like a roof. It comes down to the other stretch's bank now, ends on the land
   past 80 m, and is grass as the slopes are; it falls from the shoulder's edge, or the shoulder and its guardrail hang in

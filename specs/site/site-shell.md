@@ -1335,7 +1335,9 @@ beside the road no lower than the road's own bank goes, so that its water shows
 where the land kept for the road would hide it, in a channel between walls as a city's
 (`test_a_river_under_the_route_s_bridge_is_seen_beside_it`) on to where no bank stands over it, coming down to it
 evenly (`test_a_gorge_s_river_comes_down_to_the_route_s_bridge_evenly`), in a pipe under it right up to
-the road's shoulder on both sides; a river
+the road's shoulder on both sides; the penstock from the Big Almaty Lake straight from one anchor block to the next, level
+or falling, on rings with feet, in a trench where the land is higher than it and in a concrete box under the road where the
+two cross (issue #806; `test_the_pipe_from_the_lake_lies_in_no_land_and_no_road_and_hangs_nowhere`); a river
 the map cuts in pieces runs as one
 (`test_a_river_in_pieces_on_the_map_runs_as_one`), a river crosses the route's road under a bridge, nowhere on its
 level (the maintainer, 2026-12-27; `test_a_river_crosses_a_route_s_road_under_a_bridge`), a mountain stream is as

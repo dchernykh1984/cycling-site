@@ -1328,6 +1328,18 @@ class ObjectsTests(SimpleTestCase):
         self.assertTrue([sight for sight in named if sight["type"] == "lake"])
         self.assertEqual([sight["name"]["en"] for sight in named if sight["type"] == "place"], [])
 
+    def test_a_penstock_runs_level_or_down_and_has_a_block_wherever_it_turns(self):
+        # the pipe from the Big Almaty Lake lay half a metre over the land: it went up 25 m in all and bent every 3 m,
+        # where in life it never goes up and turns at its concrete blocks alone (issue #806)
+        pipes = [s for m in trainer_page.maps().values() for s in m.get("landmarks", []) if s["type"] == "pipe"]
+        self.assertTrue(pipes)
+        for pipe in pipes:
+            with self.subTest(pipe=pipe["id"]):
+                self.assertGreater(pipe["d"], 0)
+                self.assertTrue(all(len(p) > 3 and p[3] > 0 for p in pipe["line"]))  # its block's length
+                heights = [p[2] for p in pipe["line"]]
+                self.assertEqual(sorted(heights, reverse=True), heights)
+
     def test_a_mosque_s_domes_stand_within_its_walls(self):
         """A drum wider than its hall's notched plan hung over the yard, and one looked up under it from the road (the
         maintainer, 2026-12-27): under a dome's whole foot there is a roof, no lower than under its middle."""

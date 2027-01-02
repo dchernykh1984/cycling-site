@@ -1084,12 +1084,15 @@ function addRouteStructures(G, T, W, ground, onRoad) {
   // over a road going on down its cutting: a bridge's sides and deck, by its own edges (a narrower stretch's)
   // -- none on the way back over a bridge of the route's own, whose sides stand from the way out: drawn twice some
   // centimetres apart, they showed a dark line along their top
-  const stand = bridgeSides(T).flatMap(([a, b]) => steps(a, b).map(s => { sampleAt(T, s, o); return { s, x: o.x, z: o.z }; }));
-  const again = s => { sampleAt(T, s, o); return stand.some(p => Math.abs(p.s - s) > 50 && Math.hypot(p.x - o.x, p.z - o.z) < 2); };
+  const places = spans => spans.flatMap(([a, b]) => steps(a, b).map(s => { sampleAt(T, s, o); return { s, x: o.x, z: o.z }; }));
+  const stand = places(bridgeSides(T)), before = places(overCuts(T)); // nor over a box crossed on the way out already
+  const again = s => { sampleAt(T, s, o); const here = p => Math.hypot(p.x - o.x, p.z - o.z) < 2; return stand.some(p => Math.abs(p.s - s) > 50 && here(p)) || before.some(p => s - p.s > 50 && here(p)); };
+  const piped = roadsNear(T, T.trenches); // over a pipe's box a kerb for the road's rail, as on the route's own bridges
   overCuts(T).filter(([s0, s1]) => !again((s0 + s1) / 2)).forEach(([s0, s1]) => {
+    sampleAt(T, (s0 + s1) / 2, o); const up = piped(o.x, o.z, 2) ? T.route.parapet ?? 1.05 : 1.05;
     for (const k of [0, 1]) {
       const pts = [];
-      for (const s of steps(s0, s1)) { sampleAt(T, s, o); const off = (k ? 1 : -1) * (wholeEdge(T, k, sampleOf(T, s)) + .3); pts.push({ x: o.x + o.rx * off, z: o.z + o.rz * off, y0: o.y - .6, y1: o.y + 1.05 }); }
+      for (const s of steps(s0, s1)) { sampleAt(T, s, o); const off = (k ? 1 : -1) * (wholeEdge(T, k, sampleOf(T, s)) + .3); pts.push({ x: o.x + o.rx * off, z: o.z + o.rz * off, y0: o.y - .6, y1: o.y + up }); }
       wallOf(P, I, pts, .35);
     }
     const deck = [];

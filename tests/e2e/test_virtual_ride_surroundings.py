@@ -1515,9 +1515,8 @@ def test_a_serpentine_s_upper_bank_keeps_off_the_road_and_shoulder_below(page: P
 def test_the_rail_above_the_lake_stands_wherever_the_land_falls_away(page: Page, live_server):
     # once the land by the road was drawn finer, level beside it, a rule that looked 6 m off the road's edge left 150 m
     # of the 3.3 km of black and white rail above Big Almaty Lake (review, 2026-12-26); and the ground under a fence of
-    # boards 5 m off the road went up and down like a saw's teeth, and an old pipe under the road stood as concrete
-    # boxes on the asphalt's edge
-    rail, uneven, boxes = _cosmostation(
+    # boards 5 m off the road went up and down like a saw's teeth
+    rail, uneven = _cosmostation(
         page,
         live_server,
         """
@@ -1532,23 +1531,79 @@ def test_the_rail_above_the_lake_stands_wherever_the_land_falls_away(page: Page,
           }
           if (sum / n > .1) uneven.push([s0 | 0, +(sum / n).toFixed(2)]);
         }
-        const boxes = [], v = new THREE.Vector3(); scenery.updateMatrixWorld(true);
-        scenery.traverse(m => {
-          if (m.name !== 'pipe bridges') return;
-          const P = m.geometry.attributes.position;
-          for (let k = 0; k < P.count; k++) {
-            v.fromBufferAttribute(P, k).applyMatrix4(m.matrixWorld);
-            const n = routeNearest(T, v.x, v.z); sampleAt(T, n.s, o);
-            const own = (r.bridges || []).some(([a, b]) => n.s >= T.ptS[a] && n.s <= T.ptS[b]);
-            if (v.y > o.y + (own ? -.1 : .3)) boxes.push(n.s | 0);
-          }
-        });
-        return [kids.find(m => m.name === 'railPosts').count * RAIL_POST_M, uneven, [...new Set(boxes)]];
+        return [kids.find(m => m.name === 'railPosts').count * RAIL_POST_M, uneven];
         """,
     )
     assert rail > 2500, rail
     assert not uneven, uneven
-    assert not boxes, boxes
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_pipe_from_the_lake_lies_in_no_land_and_no_road_and_hangs_nowhere(page: Page, live_server):
+    # the pipe from the Big Almaty Lake lay on the land and waved as it does, went up, and came through the road's edge
+    # (issue #806). It runs straight from block to block: in a trench where the land is higher, in a box under the road
+    # at its five crossings, on rings with feet everywhere, whatever its thickness in the map's data
+    faults, crossings, rings = _cosmostation(
+        page,
+        live_server,
+        """
+        const lm = LANDMARKS.find(l => l.type === 'pipe'), R = lm.d / 2, q = lm.line.map(p => spotOf(T, p)), cum = [0];
+        for (let i = 1; i < q.length; i++) cum.push(cum[i - 1] + Math.hypot(q[i].x - q[i - 1].x, q[i].z - q[i - 1].z));
+        const ends = q.map((p, i) => [cum[i] - lm.line[i][3] / 2, cum[i] + lm.line[i][3] / 2]); // each block's
+        const faults = new Set(), say = (what, s) => faults.add(`${what} ${Math.round(s / 20) * 20} m along it`);
+        const ground = kids.find(m => m.name === 'land').userData.ground;
+        let crossings = 0, under = false;
+        q.slice(1).forEach((b, i) => {
+          const a = q[i], L = cum[i + 1] - cum[i], dx = (b.x - a.x) / L, dz = (b.z - a.z) / L;
+          for (let s = ends[i][1]; s < ends[i + 1][0]; s += 1) for (const k of [-1, -.7, 0, .7, 1]) {
+            const x = a.x + dx * (s - cum[i]) - dz * R * k, z = a.z + dz * (s - cum[i]) + dx * R * k;
+            const y = a.y + (b.y - a.y) * (s - cum[i]) / L, road = routeNearest(T, x, z), open = overHole(T, x, z);
+            if (!open && ground(x, z) > y - R * Math.sqrt(1 - k * k) - .1) say('in the land', s);
+            if (road.d < W / 2 + .5 && !(open && y + R < road.y - .8)) say('in the road', s); // its deck is .6 m thick
+            if (k === 0 && under !== road.d < W / 2) { under = !under; crossings += under; }
+          }
+        });
+        // where (x, z) is by it: how far along it, how far off its middle, and how high that is there
+        const by = ({ x, z }) => q.slice(1).map((b, i) => {
+          const a = q[i], dx = b.x - a.x, dz = b.z - a.z;
+          const f = clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz), 0, 1);
+          const d = Math.hypot(x - a.x - dx * f, z - a.z - dz * f);
+          return { s: cum[i] + f * (cum[i + 1] - cum[i]), d, y: a.y + (b.y - a.y) * f };
+        }).reduce((m, n) => n.d < m.d ? n : m);
+        const named = name => { const all = []; scenery.traverse(m => m.name === name && all.push(m)); return all; };
+        scenery.updateMatrixWorld(true);
+        // each of the many of a name as its point y up from its foot stands
+        const M = new THREE.Matrix4(), each = (name, y, fn) => named(name).forEach(m => {
+          for (let i = 0; i < m.count; i++) {
+            m.getMatrixAt(i, M); fn(new THREE.Vector3(0, y, 0).applyMatrix4(M.premultiply(m.matrixWorld)));
+          }
+        });
+        const rings = [];
+        each('penstock rings', 0, v => {
+          const n = by(v); rings.push([n.s, n.s]);
+          if (n.d > .05 || Math.abs(n.y - v.y) > .05) say('a ring off it', n.s);
+        });
+        ends.concat(rings).sort((a, b) => a[0] - b[0]).reduce((last, [from, to]) => {
+          if (from - last > 9.1) say('on no support', from); return to;
+        }, 0);
+        each('penstock feet', -1, v => {
+          if (!overHole(T, v.x, v.z) && v.y > ground(v.x, v.z)) say('a foot in the air', by(v).s);
+        });
+        for (const name of ['trunks', 'grown', 'edgePosts']) each(name, 0, v => {
+          const n = by(v); if (n.d < R + .3 && v.y < n.y + R) say(name + ' in it', n.s);
+        });
+        // and over it the road has a kerb .3 m high, not a wall before its rail
+        const walls = kids.find(m => m.name === 'structures').geometry.attributes.position;
+        for (let k = 0; k < walls.count; k++) {
+          const v = { x: walls.getX(k), z: walls.getZ(k) }, n = by(v);
+          if (n.d < R + 1.5 && walls.getY(k) > routeNearest(T, v.x, v.z).y + .6) say('a wall over the kerb', n.s);
+        }
+        return [[...faults], crossings, rings.length];
+        """,
+    )
+    assert not faults, faults
+    assert crossings == 5, crossings
+    assert rings > 300, rings
 
 
 @pytest.mark.django_db(transaction=True)
