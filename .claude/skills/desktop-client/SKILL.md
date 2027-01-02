@@ -398,6 +398,12 @@ worked out anew every 40 m.
   text is used; write `cond ? t('a') : t('b')`.
 - What rides on a bike or follows the camera (a lamp, a beam) is placed in `appHooks.placed`, after the riders are
   moved; in `appHooks.frame` it stands where they were a frame before, a step behind at speed.
+- The sign-in comes back two ways (the maintainer, 2027-01-02): by the loopback address, and in Safari on a Mac by the
+  app's own (`lib/signin.js` `APP_SCHEME`, `package.json` `mac.protocols`, the site's `trainer/app_tokens.py`), which a
+  built app alone has. Told to warn before a website over HTTP, Safari put "This Connection Is Not Secure" in the
+  loopback address's place, and the member stayed a Guest; it had been checked in Chrome alone. What goes through the
+  member's browser is tried in Safari, Firefox and Edge as well. Playwright's WebKit is not Safari and shows none of
+  this: the real one is driven by `safaridriver` on a macOS runner, from a temporary branch.
 - The app's files carry no space (`VirtualRide.app`, `VirtualRide.exe`: `build.productName`); its name stays
   "Virtual Ride" (`app.setName`), which names its user data folder and its keychain item. `CFBundleName` is left
   alone: Electron finds its helper apps by it.

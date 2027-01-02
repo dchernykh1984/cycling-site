@@ -6922,6 +6922,27 @@ msgstr "Компьютерге арналған қосымшаға сіздің 
 msgid "A phone cannot hand the sign-in over: the app is on the computer. Open this page there, or start the sign-in in the app again."
 msgstr "Телефоннан қосымшаға кіруді беру мүмкін емес: қосымша компьютерде. Бұл бетті сонда ашыңыз немесе қосымшада кіруді қайта бастаңыз."
 
+#: trainer/templates/trainer/_safari_warns.html
+msgid "If Safari says \"This Connection Is Not Secure\", press \"Continue\": it is the app itself that answers, on this computer. If that does not help, make Chrome the default browser and sign in from the app again."
+msgstr "Егер Safari «Это ненадежное подключение» («This Connection Is Not Secure») деп жазса, «Продолжить» («Continue») түймесін басыңыз: осы компьютердегі қосымшаның өзі жауап береді. Көмектеспесе, Chrome-ды әдепкі браузер етіп қойып, қосымшадан қайта кіріңіз."
+
+#: trainer/templates/trainer/app_back.html
+msgid "One step left: open the app"
+msgstr "Бір қадам қалды: қосымшаны ашыңыз"
+
+#: trainer/templates/trainer/app_back.html
+msgid "Safari asks whether to open the app: press \"Allow\"."
+msgstr "Safari қосымшаны ашу керек пе деп сұрайды: «Разрешить» («Allow») түймесін басыңыз."
+
+#: trainer/templates/trainer/app_back.html
+msgid "Open the app"
+msgstr "Қосымшаны ашу"
+
+#: trainer/templates/trainer/app_back.html
+#, python-format
+msgid "The app did not open? <a href=\"%(loopback)s\">Try the other way</a>."
+msgstr "Қосымша ашылмады ма? <a href=\"%(loopback)s\">Басқа тәсілді қолданып көріңіз</a>."
+
 #: trainer/templates/trainer/app_allow.html trainer/app_views.py api/endpoints/virtual_ride.py
 msgid "This link is not the app's: open the sign-in from the app again."
 msgstr "Бұл сілтеме қосымшадан емес: қосымшада кіруді қайта бастаңыз."

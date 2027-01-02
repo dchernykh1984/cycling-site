@@ -27,6 +27,9 @@ from trainer.models import AppCode, AppToken, GroupRide
 API = "/api/v1/virtual-ride"
 BACK = "http://127.0.0.1:52811/callback"
 INSTALLATION = "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d"
+MAC = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit"
+SAFARI = f"{MAC}/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15"
+CHROME = f"{MAC}/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
 IPHONE = (
     "Mozilla/5.0 (iPhone; CPU iPhone OS 27_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) "
     "Version/27.2 Mobile/15E148 Safari/604.1"
@@ -120,6 +123,39 @@ class AllowPageTests(TestCase):
             urlsplit(self.client.post(self.url, {**_asked(self.challenge), "deny": "1"})["Location"]).query
         )
         self.assertEqual((refused["error"], refused["lang"]), (["access_denied"], ["ru"]))
+
+    def test_in_safari_allow_opens_the_app_by_its_own_address_from_a_page_that_stays(self):
+        # told to warn before a website over HTTP, Safari stopped at the loopback address: the app's member stayed a
+        # Guest in it (the maintainer, 2027-01-02)
+        asked = _asked(self.challenge, link="1")
+        page = self.client.post(self.url, {**asked, "allow": "1"}, headers={"user-agent": SAFARI})
+        self.assertEqual(page.status_code, 200)
+        self.assertIn("no-store", page.headers["Cache-Control"])  # it holds the code
+        links = re.findall(r'href="([^"]*/callback[^"]*)"', page.content.decode())
+        own, loopback = (link.replace("&amp;", "&") for link in links)
+        self.assertTrue(own.startswith("team.universalbicycle.virtualride:/callback?"), own)
+        self.assertTrue(loopback.startswith(f"{BACK}?"), loopback)
+        self.assertEqual(urlsplit(own).query, urlsplit(loopback).query)
+        answer = parse_qs(urlsplit(own).query)
+        self.assertEqual(answer["state"], ["s-1"])
+        # the code is the loopback address's whichever way it comes back
+        self.assertIsNotNone(app_tokens.exchange(answer["code"][0], self.verifier, BACK, INSTALLATION))
+        # cancelled: nothing is left to do in the app
+        said_no = self.client.post(self.url, {**asked, "deny": "1"}, headers={"user-agent": SAFARI})
+        self.assertRedirects(said_no, f"{BACK}?error=access_denied&state=s-1&lang=ru", fetch_redirect_response=False)
+
+    def test_other_browsers_and_the_apps_without_an_address_of_their_own_come_back_by_the_loopback_one(self):
+        for agent, link in ((CHROME, "1"), (SAFARI, "")):
+            with self.subTest(agent=agent, link=link):
+                asked = _asked(self.challenge, link=link)
+                sent = self.client.post(self.url, {**asked, "allow": "1"}, headers={"user-agent": agent})
+                self.assertEqual(sent.status_code, 302)
+                self.assertTrue(sent.url.startswith(f"{BACK}?code="), sent.url)
+        # such an app's member is told beforehand of what Safari may show
+        for agent, link, told in ((SAFARI, "", 1), (SAFARI, "1", 0), (CHROME, "", 0)):
+            with self.subTest(agent=agent, link=link, told=told):
+                page = self.client.get(self.url, _asked(self.challenge, link=link), headers={"user-agent": agent})
+                self.assertContains(page, "Chrome", count=told)
 
     def test_a_phone_is_told_the_app_is_on_the_computer(self):
         # the confirmation letter, read on a phone, leads there too

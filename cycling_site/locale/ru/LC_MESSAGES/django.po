@@ -6937,6 +6937,27 @@ msgstr "Разрешить приложению для компьютера ез
 msgid "A phone cannot hand the sign-in over: the app is on the computer. Open this page there, or start the sign-in in the app again."
 msgstr "С телефона вход приложению не передать: оно на компьютере. Откройте эту страницу там или начните вход в приложении заново."
 
+#: trainer/templates/trainer/_safari_warns.html
+msgid "If Safari says \"This Connection Is Not Secure\", press \"Continue\": it is the app itself that answers, on this computer. If that does not help, make Chrome the default browser and sign in from the app again."
+msgstr "Если Safari напишет «Это ненадежное подключение», нажмите «Продолжить»: отвечает само приложение на этом компьютере. Если не поможет, сделайте Chrome браузером по умолчанию и войдите из приложения ещё раз."
+
+#: trainer/templates/trainer/app_back.html
+msgid "One step left: open the app"
+msgstr "Остался один шаг: откройте приложение"
+
+#: trainer/templates/trainer/app_back.html
+msgid "Safari asks whether to open the app: press \"Allow\"."
+msgstr "Safari спросит, открыть ли приложение: нажмите «Разрешить»."
+
+#: trainer/templates/trainer/app_back.html
+msgid "Open the app"
+msgstr "Открыть приложение"
+
+#: trainer/templates/trainer/app_back.html
+#, python-format
+msgid "The app did not open? <a href=\"%(loopback)s\">Try the other way</a>."
+msgstr "Приложение не открылось? <a href=\"%(loopback)s\">Попробуйте другой способ</a>."
+
 #: trainer/templates/trainer/app_allow.html trainer/app_views.py api/endpoints/virtual_ride.py
 msgid "This link is not the app's: open the sign-in from the app again."
 msgstr "Эта ссылка не из приложения: начните вход в приложении заново."

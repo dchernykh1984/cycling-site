@@ -81,6 +81,14 @@
         "CFBundleDisplayName": "Virtual Ride"
       },
       "category": "public.app-category.healthcare-fitness",
+      "protocols": [
+        {
+          "name": "Virtual Ride sign-in",
+          "schemes": [
+            "team.universalbicycle.virtualride"
+          ]
+        }
+      ],
       "hardenedRuntime": false
     },
     "win": {
