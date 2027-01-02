@@ -915,6 +915,29 @@ def test_as_the_history_comes_its_button_at_the_foot_of_progress_stays_and_nothi
 
 
 @pytest.mark.django_db(transaction=True)
+def test_progress_opens_at_its_top_though_the_history_ends_before_its_numbers_are_here(page: Page, live_server, member):
+    """(#834 review) The button, not under them yet, was held where it was not: the page was thrown to its foot."""
+    from tests.test_virtual_ride_intervals import _connected
+
+    connection = _connected(member)
+    connection.history_read_at = timezone.now()
+    connection.save()
+    nothing, week = {"came": 0, "already": 0, "failed": []}, list[Route]()
+    page.route("**/api/v1/training/sync/week", lambda r: r.fulfill(json=nothing))
+    page.route("**/api/v1/training/sync/year/*", lambda r: r.fulfill(json={**nothing, "older": False}))
+    _open(page, live_server, member, "progress/")
+    page.evaluate("left => sessionStorage.setItem(left, '1')", "training-history-own")
+    page.route("**/api/v1/training/sync/week", lambda route: week.append(route))
+    with page.expect_response("**/api/v1/training/sync/year/*"):
+        page.reload()
+    week[0].fulfill(json=nothing)
+    go = page.get_by_role("button", name="Fetch the whole history")
+    expect(go).to_be_enabled()
+    expect(go).not_to_be_in_viewport()
+    assert page.evaluate("scrollY") == 0
+
+
+@pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("late", ["what was made", "the plan with it"])
 def test_what_is_typed_in_the_editor_stays_as_an_earlier_press_is_answered(page: Page, live_server, member, late):
     """(review, 2026-12-29) "Take", then a new workout begun: the plan was drawn over the editor as the answer came."""
