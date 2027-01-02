@@ -145,15 +145,15 @@ function timeSaid(s) { const b = $('#vTime'); b.textContent = s != null ? fmtTim
 function watchedHUD(inp) {
   const b = Watch.who, h = b.hud || {}, T = world.T, span = world.FIN - world.S0;
   const shared = !!groupRide && b.gid === groupRide.gid, lapAt = ((b.s % T.L) + T.L) % T.L;
-  const from = shared ? Math.max(0, b.s - world.S0) : b.riddenM != null ? b.riddenM : lapAt;
-  const once = shared && raceOnce(), home = once && from >= span; // past the race's line they ride on, as one's own does
+  // in a race together by where they are on its way; else the metres ridden, which are not the same for one who turned round
+  const place = shared ? Math.max(0, b.s - world.S0) : lapAt, once = shared && raceOnce(), from = once ? place : b.riddenM ?? place, home = once && from >= span; // past the race's line they ride on, as one's own does
   $('#vSpeed').textContent = Math.round(b.v * 3.6); $('#uSpeed').textContent = t('u.kmh');
   $('#vDist').textContent = fmt1(from / 1000);
-  $('#uDist').textContent = !shared || home ? t('u.km') : once ? t('hud.ofKm', { total: fmt1(span / 1000) }) : t('hud.lapKm', { lap: Math.floor(from / span) + 1 });
+  $('#uDist').textContent = !shared || home ? t('u.km') : once ? t('hud.ofKm', { total: fmt1(span / 1000) }) : t('hud.lapKm', { lap: Math.floor(place / span) + 1 });
   $('#vGain').textContent = h.gain_m != null ? Math.round(h.gain_m) : '—';
   timeSaid(h.ride_s);
   const going = !!h.plan && !h.plan.over; // a workout under way: its share ridden, its step's figures
-  const prog = going ? h.plan.progress : home ? (from % T.L) / T.L : once ? from / span : shared ? (from % span) / span : lapAt / T.L;
+  const prog = going ? h.plan.progress : home ? (from % T.L) / T.L : once ? from / span : shared ? (place % span) / span : lapAt / T.L;
   $('#vProg').style.width = clamp(prog * 100, 0, 100).toFixed(1) + '%';
   // a finished rider rides on at no power the table names; their figures as their page sends them, a dash for a
   // cadence it reads none of
@@ -273,7 +273,7 @@ function updateHUD(inp, grade) {
   else { $('#vDist').textContent = fmt1(st.dist / 1000); $('#uDist').textContent = raceOnce() ? t('u.km') : t('hud.lapKm', { lap: me.lap + 1 }); } // a race's laps end at its line
   $('#vGain').textContent = Math.round(st.gain || 0);
   timeSaid(raceT);
-  const prog = rideMode === 'plan' && Work.active ? Work.progress() : once ? done / span : (st.dist % span) / span;
+  const prog = rideMode === 'plan' && Work.active ? Work.progress() : once ? done / span : ((me.s - world.S0) % span) / span;
   $('#vProg').style.width = clamp(prog * 100, 0, 100).toFixed(1) + '%';
   // each reading on a plate of its own: the power large, the cadence and the heart rate beside it -- now, or their mean
   // over the seconds the member chose to see (Shown, js/bluetooth.js)

@@ -5,7 +5,7 @@
 // own scripts (virtual-ride.html), for the app and the web alike: imported by a hashed script, it would have been
 // whatever version the server had (cycling_site/storage.py; review).
 export const KEYS = [
-  ['#btnView', 'V'], ['#btnLight', 'L'], ['#btnPhoto', 'P'], ['#btnPause', 'Space'],
+  ['#btnView', 'V'], ['#btnTurn', 'U'], ['#btnLight', 'L'], ['#btnPhoto', 'P'], ['#btnPause', 'Space'],
   ['#gDown', '['], ['#gUp', ']'], ['#lockDown', '-'], ['#lockUp', '+'],
   // a workout's steps (the maintainer, 2026-12-22): the arrows left and right, written as arrows
   ['#stepBack', 'ArrowLeft', '\u2190'], ['#stepNext', 'ArrowRight', '\u2192'],

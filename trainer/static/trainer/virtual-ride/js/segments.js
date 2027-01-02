@@ -134,9 +134,9 @@ function lapSegment(w) {
   };
 }
 // the lap a ride is on, as the route's record counts them: the first whole lap from the route's line 1, none before it
-// -- kept by the ride's distance, so a page come back mid-ride counts on (review). The ride's own word of a lap counts
+// -- by the metre, which a page come back mid-ride goes on from (review). The ride's own word of a lap counts
 // from where it began: begun past the line, the two are a lap apart
-const lapNumber = () => Math.floor((me.stats.dist - world.onceFromM) / world.T.L) + 1;
+const lapNumber = () => Math.floor((me.s - world.S0 - world.onceFromM) / world.T.L) + 1;
 // the window's name: a segment's own, a lap's number -- the one ridden, just ridden or coming
 const segName = p => !p.m.lap ? p.m.seg.name : t('seg.lapN', { n: p.kind === 'result' ? p.res.n : p.kind === 'soon' ? lapNumber() + 1 : p.m.n });
 const Segs = {
@@ -185,6 +185,8 @@ const Segs = {
     });
   },
   stop() { this.gen++; this.on = []; this.result = null; this.results = []; },
+  // the rider turned round on the road (js/turn-round.js): the tries under way are off
+  turned() { this.on.forEach(m => { m.run = null; }); },
   // a page come back mid-ride: its ride's own best lap, kept with its sums (mpResume), raced as the best if better
   // than the record's -- forgotten, a slower lap was said faster than the best (review)
   resumed() {

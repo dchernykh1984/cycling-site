@@ -851,6 +851,17 @@ angle (the maintainer, 2026-12-31), the bars before the eyes by the other half, 
 with the rider's head; held steady, the camera does not lean at all, neither its world nor its place upright over the
 wheels, and the bars alone do, as far as the bike (the maintainer, 2027-01-01). Another member's speed, told anew with each
 answer of the site, is evened out for it (`tests/e2e/test_virtual_ride_lean.py`, `desktop/test/bikes.test.js`).
+Where the route passes a place twice on one road, out and back, its rider may turn round there (issue #816): by the HUD's
+button, or U. A press lights the button; the rider brakes to 10 km/h, goes round over the width of the road, leaning into
+it, the camera coming round with them, and rides on along the road's other way. Where the two ways are apart -- a road's
+two carriageways, the loop at the route's end, a wall between the lanes -- the button stays lit and the turn waits for the
+first place that allows it; another press before the turn takes it back. The maps name no such places: two ways within 2 m
+of each other, at one height and facing each other, are one road (`js/turn-round.js`). So a route round a loop has no
+button, and no race has one, whose course is ridden as it is laid; a ride together has it. The metres ridden run on; the
+map, the bar of the lap, its number and the sights go by where the rider is. A lap turned on gives no time on the route
+and no try at a Strava segment under way, the next whole one does, and `route_times_from_tracks` counts no lap whose
+track does not come round to its start. On the other members' pages the rider is put on the road's other side at once
+(`tests/e2e/test_virtual_ride_turn_round.py`, `tests/test_route_times_from_tracks.py`).
 Snapshots (the maintainer, 2026-12-16): the HUD's camera button and P take one at once, the ride going on, in every kind
 of ride -- the screen as it is, the scene and everything over it in the ride: the profile, the map, the plates, the
 Strava plate, the plan; no date stamp and no settings. A flash says one was taken, after it, and the button counts them,
@@ -863,8 +874,8 @@ app photographs its own window; a browser lets no page do that, so the web page 
 html2canvas-pro (`vendor/`), loaded with a visit's first snapshot. They took the place of the photo mode, its camera
 round the rider, its looks and its sliders (`tests/e2e/test_virtual_ride_shots.py`).
 Where a mouse is (`(hover: hover) and (pointer: fine)`), and so a keyboard, each of the ride's controls has its key
-written small in its corner, as the desktop app writes it (the maintainer, 2026-12-19; `js/keys.js`): V the view, P a
-snapshot, Space -- its word in the page's language -- the pause, E on the power plate's padlock, - and + its steps, [
+written small in its corner, as the desktop app writes it (the maintainer, 2026-12-19; `js/keys.js`): V the view, U the turn
+round, P a snapshot, Space -- its word in the page's language -- the pause, E on the power plate's padlock, - and + its steps, [
 and ] the gears, W/S by the demo's power, the arrows left and right -- written as arrows -- a workout's steps back and
 on (the maintainer, 2026-12-22: the arrows, not the angle brackets); `aria-keyshortcuts` tells a screen reader. A phone's or a tablet's finger has
 no keys to press: there none is written (`tests/e2e/test_virtual_ride.py`).

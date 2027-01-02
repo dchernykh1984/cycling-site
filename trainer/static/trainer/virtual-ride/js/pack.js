@@ -140,20 +140,20 @@ function bendAt(i) {
   return T.bends[i];
 }
 // the lean of a rider where they are drawn: radians, to the right above nought
-function leanOf({ s, v, pull = 0 }) {
+function leanOf({ s, v, pull = 0, round = null }) {
   const T = world.T, m = T.L / Math.round(T.L / LEAN_CELL_M), reach = Math.max(m, v * LEAN_S);
   let sum = 0, all = 0;
   for (let i = Math.ceil((s - 6 * reach) / m); i * m < s + 6 * reach; i++) {
     const w = Math.exp(-Math.abs(i * m - s) / reach);
     sum += w * Math.tanh((v * v * bendAt(i) + T.hand * pull) / PHYS.g / LEAN_MAX); all += w;
   }
-  return LEAN_MAX * sum / all;
+  return LEAN_MAX * sum / all + turnLean(round, s, v);
 }
 // a rider's figure where they are drawn: on the road, facing the way they go, pitched by its slope, leaning
 function placeFigure(g, vis) {
   const o = riderPos(vis, _way), over = Math.atan((vis.side || 0) / Math.max(vis.v, 4));
   g.position.set(o.px, o.py, o.pz);
-  g.rotation.set(-Math.atan(slopeAt(world.T, vis.s)), riderHeading(vis) - world.T.hand * over, leanOf(vis));
+  g.rotation.set(-Math.atan(slopeAt(world.T, vis.s) * slopeShare(vis)), riderHeading(vis) - world.T.hand * over, leanOf(vis));
 }
 // Each frame: the riders' drawn places eased towards where the packing puts them -- at once before the start, while
 // they stand -- and the nearest of them shown
@@ -172,7 +172,7 @@ function drawRidersApart(dt, standing) {
     const going = Math.abs(r.vis.lane - lane) > PACK.lat / 2, to = going ? Math.min(back, r.vis.back) : back;
     r.vis.back += clamp(to - r.vis.back, -PACK.along * dt, PACK.along * dt);
     steerTo(r.vis, lane, dt); r.vis.v = easedV(r, dt);
-    r.vis.s = r.s + r.vis.back;
+    r.vis.s = r.s + r.vis.back; r.vis.round = r.round;
   });
   // the nearest within reach are drawn; the rider always. Near where they stand, not along the route: on a road ridden
   // there and back the riders still on their way up meet a rider on the way down (the maintainer, 2026-11-30), and on a

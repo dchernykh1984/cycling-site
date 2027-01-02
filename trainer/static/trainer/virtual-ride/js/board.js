@@ -165,7 +165,7 @@ function boardRows(all, shown, own, eye, pressed) {
       if (k === 'gapM') return here ? '' : boardSigned(Math.round(roadGap(r, eye)));
       if (k === 'height') return here ? '' : boardSigned(Math.round(sampleAt(T, r.s, {}).y - eyeY));
       // another member's from their own start, as their page sent it (an older page sends none); a bot started here
-      if (k === 'ridden') { const m = r.remote ? r.riddenM ?? null : Math.max(0, r.s - world.S0); return boardNum(m == null ? null : m / 1000, 1); }
+      if (k === 'ridden') { const m = r.remote ? r.riddenM ?? null : mine ? me.stats.dist : Math.max(0, r.s - world.S0); return boardNum(m == null ? null : m / 1000, 1); }
       // to the finish where the ride has one -- a race to its finish -- and the place in a race, by the table's order
       // the finish is where this rider's laps end: another category's riders may ride other laps (review)
       if (k === 'toFinish') return rideMode === 'race' && !world.endless && isFinite(world.FIN) && !(r.remote && (r.group || '') !== (me.group || ''))

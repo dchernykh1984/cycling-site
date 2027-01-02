@@ -396,6 +396,7 @@
       <!-- the page's one volume in a ride, on a computer (the maintainer, 2026-12-24); a phone's row has no room for it -->
       <div class="vol-slot" id="rideVol"></div>
       <button class="ib" id="btnView" type="button" data-t-label="view.toNear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="6.5" r="2.6"/><path d="M6 20c.6-4.2 2.8-7 6-7s5.4 2.8 6 7"/><path d="M3 12l2.5-2.5M21 12l-2.5-2.5"/></svg></button>
+      <button class="ib hidden" id="btnTurn" type="button" aria-pressed="false" data-t-label="turn.round"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 20V9.5a5 5 0 0 0-10 0V16"/><path d="M3.5 12.8L7 16.3l3.5-3.5"/></svg></button>
       <button class="ib light hidden" id="btnLight" type="button" data-mode="auto" data-t-label="headlight.now"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 6a6 6 0 0 0 0 12h1V6z"/><path d="M15.5 8.5l4-1.5M16 12h4.5M15.5 15.5l4 1.5"/></svg><span class="light-auto" aria-hidden="true">A</span></button>
       <button class="ib cam" id="btnPhoto" type="button" data-t-label="shots.take"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="shots-n" id="shotsN" aria-hidden="true"></span></button>
       <button class="ib" id="btnPause" type="button" data-t-label="pause.title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 5v14M15 5v14"/></svg></button>
@@ -660,6 +661,7 @@
 <script defer src="virtual-ride/js/hud.js"></script>
 <script defer src="virtual-ride/js/tags.js"></script>
 <script defer src="virtual-ride/js/pack.js"></script>
+<script defer src="virtual-ride/js/turn-round.js"></script>
 <script defer src="virtual-ride/js/loop.js"></script>
 <script defer src="virtual-ride/js/records.js"></script>
 <script defer src="virtual-ride/js/gears.js"></script>

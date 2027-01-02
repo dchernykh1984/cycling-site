@@ -875,6 +875,9 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
     heights were written 8 s after the places. Slide them back along the time until the passes agree (0.6 m), then build.
   - *A street ridden both ways is one line.* Lay the way back on the way out's own points, turned round, heights and all, and
     tell `narrow` for both passes at the same points: up to 15 m out of step, its lines bent where its width changed.
+    The rider's turning round (issue #816, `js/turn-round.js`) goes by it, the map naming no place: within 2 m of each other,
+    at one height to half a metre and facing each other, the two ways are one road to turn on. Ride a new route through
+    `twinAt(world.T, s)`: none for a few metres in the middle of a plain road is a line out of step there.
   - *A junction is level.* The page evens a route's heights out over some tens of metres: falling 2 to 3.5 % through a crossing,
     the lap put its rider 6 cm under the asphalt of the street going on. Level its heights for 24 to 50 m either side.
   - *A street ridden twice has one height.* Evened out the same way, the pass that turns off downhill lay 1.2 m under the other's
