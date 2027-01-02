@@ -1089,7 +1089,9 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
         // where the land beside the road lies under it: under the shoulder's height, as before the shelf sank under
         // it -- measured from the shelf, the land 15 to 23 cm under the shoulder lost its bank (review)
         if (ground(first.x, first.z) < (meets ? top : o.y + lift - BANK_UNDER_M) - BANK_MIN_M) {
-          let end = !meets && street(a) < top ? { ...a, y: street(a) } : null, last = null, step = null;
+          // that wall only under a pavement: by a street's mouth, where none is drawn, the street lies centimetres under the
+          // road's edge, and the bank ended there, the land a metre lower left open beside it (review)
+          let end = !meets && paved(k, i) && street(a) < top ? { ...a, y: street(a) } : null, last = null, step = null;
           // back from d to that other stretch's edge: half a metre out the bank lay on its asphalt (Granfondo by its
           // start, one of Al-Farabi's halves on the land, the other down a tunnel's ramp beside it)
           // nor into another stretch's cutting: through its wall the bank stood green along its foot (Al-Farabi's underpass at
