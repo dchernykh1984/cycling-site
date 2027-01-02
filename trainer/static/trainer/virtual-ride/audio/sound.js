@@ -26,7 +26,7 @@ const SOUND_GONE_S = 2; // a thing's loop out of its range, faded, is let go aft
 const SOUND_QUIET_S = 2; // no ride heard and no moment sounding this long: the world's sounds let go, the sound asleep
 const SOUND_EVERY = [6, 20]; // seconds between a thing's calls where its table names none
 const SOUND_VARY = .06; // a call this much higher or lower than its recording: one recording, and no two calls the same
-const SOUND_LATE_S = .1; // a call begun longer ago than this is come in on softly
+const SOUND_LATE_S = .1; // a call begun longer ago than this is come in on, softly, where it has got to; a later frame's from its start
 const SOUND_ASK_AGAIN_S = 2; // a bed or a thing's loop whose file failed asks for it again this often (soundLoad: 30 s)
 // the world heard from a ride's countdown to its finish, quiet over its results (the slider is in neither the results
 // nor a pause there)
@@ -386,13 +386,13 @@ function soundShot(name, p, gain, ref, s, rate = 1, beat = false, call = null) {
   if (!Sound.riding || full() || !soundUrl(name)) return;
   const def = SOUND_TABLE.sounds[name];
   soundLoad(name).then(buf => {
-    const c = Sound.ctx, late = call ? Math.max(0, fairySiteNow() / 1000 - call.at) : 0;
-    if (!buf || !Sound.riding || full() || late * rate >= buf.duration) return;
+    const c = Sound.ctx, ago = call ? fairySiteNow() / 1000 - call.at : 0, late = ago > SOUND_LATE_S ? ago * rate : 0;
+    if (!buf || !Sound.riding || full() || late >= buf.duration) return;
     const src = c.createBufferSource(), g = c.createGain(), panner = soundPanner(p, ref);
     const loud = def.gain * (gain ?? 1) * (call ? call.loud : .75 + Math.random() * .25);
     src.buffer = buf; src.playbackRate.value = rate;
-    g.gain.value = !call ? loud : late > SOUND_LATE_S ? 0 : loud * soundEdge(soundAway(p), s.range);
-    src.connect(g); g.connect(panner); panner.connect(Sound.bus); src.start(0, late * rate);
+    g.gain.value = !call ? loud : late ? 0 : loud * soundEdge(soundAway(p), s.range);
+    src.connect(g); g.connect(panner); panner.connect(Sound.bus); src.start(0, late);
     const shot = { src, g, panner, s, beat, call, loud }; Sound.shots.add(shot);
     src.onended = () => { Sound.shots.delete(shot); g.disconnect(); panner.disconnect(); };
   });
