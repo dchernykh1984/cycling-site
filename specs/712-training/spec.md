@@ -433,9 +433,9 @@ gone from the ride; the bike's gears stay in its settings.
   there, for rides put into intervals.icu later. Its line says the years read so far, how many of their rides came and
   how many were already there, anew with every run (the maintainer, 2026-12-29), and moves nothing under it. A year read
   within the hour (FR-712-065) is told at once, so a run broken off goes on where it was: pressed again after a failure,
-  by itself when another part of Training was opened, in the next one with the button. At its end the numbers on screen
-  wait greyed for those with what came, the button in sight under them staying where it is, unless something is being
-  filled in among them. The coach's reads go through the member's connection, whose key the
+  by itself when another part of Training was opened, in the next one with the button -- for the same reader of the same
+  rides alone. At its end the numbers on screen wait greyed for those with what came, the button in sight under them and
+  the keyboard staying where they are, unless something is being filled in among them. The coach's reads go through the member's connection, whose key the
   coach never sees (decision 4); sending a workout to intervals.icu is the member's alone -- their calendar is theirs to
   fill, a coach plans on the site (the maintainer, 2026-12-22) -- and a coach's send is refused.
 - **FR-712-061**: Of a ride only its sums are kept: start, time, distance, climb, work (kJ), calories, mean and maximum
