@@ -291,6 +291,8 @@ opens on a list of the three and Guest, and each picks their own.
 **Accounts and the site**
 - **FR-DSK-010**: The site MUST let a signed-in member with a confirmed e-mail allow the app from a page of the site,
   and hand the app a token for the virtual ride's API only, without copying.
+  - "Allow" MUST be seen without scrolling on a laptop, over the list of what the app may do: under it, a member signed
+    in on the site never learnt that the app still waited (the maintainer, 2027-01-02).
   - The page MUST accept only a loopback redirect (`http://127.0.0.1:<port>/callback` or `http://[::1]:<port>/callback`).
   - "Allow" MUST be a POST with CSRF protection.
   - The redirect MUST be parsed strictly: an exact host and path, no user part (`http://127.0.0.1:1@evil.example/`),
