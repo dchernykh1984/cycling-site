@@ -1208,16 +1208,18 @@ def test_the_training_parts_fit_a_narrow_phone(page: Page, live_server, member, 
 
 @pytest.mark.parametrize("lang", ["ru", "kk", "en"])
 @pytest.mark.django_db(transaction=True)
-def test_the_weight_typed_is_in_sight_on_the_narrowest_phone(page: Page, live_server, member, lang):
-    # (review) beside its day and the Russian button the field had 13 px for the 36 of "102.5"
-    page.set_viewport_size({"width": 320, "height": 740})
+def test_the_weight_typed_is_in_sight_on_a_narrow_phone(page: Page, live_server, member, lang):
+    # (review) beside its day and the Russian button the field had 13 px for the 36 of "102.5" at 320 px wide, and on a
+    # phone 34 at 360, 18 in the designers' skins
     inject_session(page, live_server, member)
     page.goto(f"{live_server.url}/{lang}/training/progress/")
     kg = page.locator("#training-main form input[type=number]")
-    expect(kg).to_be_visible()
-    box = kg.bounding_box()
-    assert box and box["width"] >= 72, box
-    _nothing_off_the_edge(page)
+    kg.fill("102.5")
+    for width in (320, 360, 375):
+        page.set_viewport_size({"width": width, "height": 740})
+        cut = kg.evaluate("i => i.scrollWidth - i.clientWidth")
+        assert cut <= 0, (width, cut, kg.bounding_box())
+        _nothing_off_the_edge(page)
 
 
 @pytest.mark.parametrize("lang", ["en", "kk"])

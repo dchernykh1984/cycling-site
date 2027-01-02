@@ -75,5 +75,9 @@
 }
 @media (max-width: 359.98px) {
   .training-tabs .btn { padding-inline: .25rem; }
-  #training-main form { flex-wrap: wrap; } /* the weight typed was not in sight beside its day and a Russian button (review) */
+}
+/* the weight typed stays in sight: its button goes under it where the row is too short for both (review) */
+@media (max-width: 389.98px) {
+  .training-data form { flex-wrap: wrap; }
+  .training-data form > :first-child { flex: 1 1 5.25rem; }
 }
