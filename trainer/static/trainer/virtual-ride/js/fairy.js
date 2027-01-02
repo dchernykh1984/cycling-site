@@ -589,12 +589,13 @@ function fairyLives(def, stand, x, z, sc) {
 // the "deep" at its entry's height over the road there (h: [least, most]), over the tunnel the road runs in or clear of it,
 // clear of the floor and under the waves
 function fairyAfloat(a, e, o, fair, W) {
-  const { T } = fair, def = a.def, r = Math.max(1, a.r) * (def.fly || def.lives === 'deep' ? 1.3 : 1), ring = [[a.x, a.z]];
+  const { T } = fair, def = a.def, flies = a.move === 'fly', r = Math.max(1, a.r) * (flies || def.lives === 'deep' ? 1.3 : 1), ring = [[a.x, a.z]];
   if (def.lives === 'bed') return fairyLives(def, fair.stand, a.x, a.z, a.sc);
-  if (!def.fly && !def.lives) return fair.stand(a.x, a.z) > FAIRY_DRY_M;
+  // on its feet, a bird too; none on another leg of its road: goats stood on the serpentine's asphalt
+  if (!flies && !def.lives) { if (def.fly) fairyKeepOff(a, T, W); return fair.stand(a.x, a.z) > FAIRY_DRY_M && routeGap(T, a.x, a.z) > W / 2 + 2; }
   if (def.loop) for (let i = 0; i < 16; i++) ring.push([a.x + Math.sin(i * Math.PI / 8) * r, a.z + Math.cos(i * Math.PI / 8) * r]);
   const low = Math.max(...ring.map(([x, z]) => fair.stand(x, z))), gap = Math.min(...ring.map(([x, z]) => routeGap(T, x, z)));
-  if (def.fly) { a.y = e.over === 'road' ? o.y : Math.max(0, low); return true; }
+  if (flies) { a.y = e.over === 'road' ? o.y : Math.max(0, low); return true; }
   if (def.lives === 'sea') { a.y = 0; return low < -3 && gap > W / 2 + (def.clear || 8) && !fairyKept(fair.route, a.s, gap, r, def.clear); }
   a.y = o.y; a.swing = .5;
   const over = W / 2 + 2 + a.sc * (def.wide || 1);
