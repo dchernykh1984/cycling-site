@@ -53,6 +53,15 @@ def _editor(page: Page):
     return page.locator(".training-editor:visible")
 
 
+def _until(page: Page, so):
+    """Waits for it ten seconds at most: a page that never asks is a failure, not a run without an end."""
+    for _ in range(200):
+        if so():
+            return
+        page.wait_for_timeout(50)
+    pytest.fail("It never came")
+
+
 def _all_time(member):
     # the days Progress and Records open with are the last three months: a ride of a day named in a test leaves them
     User.objects.filter(pk=member.pk).update(training_display={"period": "all"})
@@ -864,15 +873,13 @@ def test_the_history_is_fetched_over_the_parts_goes_on_in_another_and_its_number
     assert go.evaluate(top) < page.locator(".training-parts").evaluate(top)
     go.click()
     expect(line).to_have_text(f"{this_year}: 2 new, 1 already here")
-    while not held:
-        page.wait_for_timeout(50)
+    _until(page, lambda: held)
     page.get_by_role("link", name="Records").click()
     page.wait_for_url("**/training/records/")
     expect(go).to_be_disabled()  # goes on by itself
     expect(page.locator("#training-main")).to_contain_text("Period")
     expect(page.locator("#training-main")).not_to_contain_text("Loading")
-    while len(held) < 2:
-        page.wait_for_timeout(50)
+    _until(page, lambda: len(held) == 2)
     assert not reading
     expect(page.locator(".alert-danger")).to_have_count(0)
     assert len(drawn) == 1
@@ -913,8 +920,7 @@ def test_as_the_history_comes_its_button_at_the_foot_of_progress_stays_and_nothi
     go, data = page.get_by_role("button", name="Fetch the whole history"), page.locator(".training-data")
     page.route("**/api/v1/training/progress*", lambda route: numbers.append(route))
     go.click()
-    while not years:
-        page.wait_for_timeout(20)
+    _until(page, lambda: years)
     page.get_by_role("link", name="Plan").click()  # no button there: it goes on once back at it
     page.wait_for_url("**/training/")
     page.unroute("**/api/v1/training/progress*")
@@ -922,8 +928,7 @@ def test_as_the_history_comes_its_button_at_the_foot_of_progress_stays_and_nothi
     expect(go).to_be_disabled()
     expect(data.locator("form input[type=number]")).to_be_visible()
     page.route("**/api/v1/training/progress*", lambda route: numbers.append(route))
-    while len(years) < 2:
-        page.wait_for_timeout(20)
+    _until(page, lambda: len(years) == 2)
     go.scroll_into_view_if_needed()
     volume = data.locator("[data-fold=volume] > summary")
     volume.evaluate("el => el.focus({ preventScroll: true })")
@@ -942,8 +947,7 @@ def test_as_the_history_comes_its_button_at_the_foot_of_progress_stays_and_nothi
     assert go.evaluate(top) == was
     expect(volume).to_be_focused()  # the keyboard was sent to the button
     go.click()
-    while len(years) < 3:
-        page.wait_for_timeout(20)
+    _until(page, lambda: len(years) == 3)
     data.locator("form input[type=number]").fill("71.5")
     years[2].fulfill(json={"came": 0, "already": 3, "failed": [], "older": False})
     expect(go).to_be_enabled()
@@ -988,8 +992,7 @@ def test_a_history_left_half_read_goes_on_for_nobody_else_signed_in_in_the_tab(p
     _open(page, live_server, member)
     go = page.get_by_role("button", name="Fetch the whole history")
     go.click()
-    while not years:
-        page.wait_for_timeout(20)
+    _until(page, lambda: years)
     _open(page, live_server, other)
     expect(go).to_be_enabled()
     _open(page, live_server, member)
