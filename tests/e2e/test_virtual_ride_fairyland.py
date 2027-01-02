@@ -739,23 +739,25 @@ def test_no_water_stands_in_the_glass_tunnel_where_it_comes_out_of_the_sea(page:
 
 @pytest.mark.django_db(transaction=True)
 def test_the_shore_ahead_shows_through_the_glass_before_the_rider_is_out_of_the_sea(page: Page, live_server):
-    """With the rider's eyes still under the sea and the tunnel's top out of it, the beach ahead has its palms;
-    deep down they are not drawn (review, 2027-01-02)."""
+    """With the rider's eyes still under the sea and the tunnel's top out of it, the beach ahead has its palms, and no
+    wall of the far water stands over the horizon; deep down neither the palms are drawn (review, 2027-01-02)."""
     _trainer_in_its_menu(page, live_server)
     _riding(page, "sea-of-monsters")
     seen = page.evaluate(
         """() => {
-          const palms = world.fair.chunks.filter(c => c.kind === 'palm');
+          const wall = scenery.getObjectByName('seaFar'), palms = world.fair.chunks.filter(c => c.kind === 'palm');
           setView('fpv', true);
           const at = m => {
             advanceRide = () => { me.s = m; me.v = 6; };
             for (let i = 0; i < 40; i++) drawFrame(100);
-            return [camera.position.y < 0, palms.some(c => c.meshes.some(m => m.visible))];
+            const top = new THREE.Box3().setFromObject(wall).max.y;
+            const drawn = palms.some(c => c.meshes.some(m => m.visible));
+            return [camera.position.y < 0, wall.visible, Math.abs(top) < .01, drawn];
           };
           return [at(13195), at(11300)];
         }"""
     )
-    assert seen == [[True, True], [True, False]], seen
+    assert seen == [[True, True, True, True], [True, True, True, False]], seen
 
 
 @pytest.mark.django_db(transaction=True)

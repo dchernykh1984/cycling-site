@@ -316,7 +316,7 @@ function seaUnder(fair, grp, p) {
       + 'void main(){\n#include <logdepthbuf_fragment>\nfloat d = length(cameraPosition - vP); float light = net(vP.xz * .32) + .5 * net(vP.zx * .13 + 4.); vec3 col = (vec3(.16, .55, .66) + vec3(.62, .85, .8) * light) * day; float f = 1.0 - exp(-thick * thick * d * d); gl_FragColor = vec4(mix(col, fogCol, f), 1.0); }'
   }));
   roof.name = 'seaRoof'; roof.renderOrder = 2; roof.visible = false; roof.frustumCulled = false; grp.add(roof);
-  const wall = new THREE.Mesh(new THREE.CylinderGeometry(1300, 1300, 400, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0x0e5a7d, side: THREE.DoubleSide })); wall.name = 'seaFar'; wall.visible = false; wall.frustumCulled = false; grp.add(wall); // what lies so far off is all fog
+  const wall = new THREE.Mesh(new THREE.CylinderGeometry(1300, 1300, 400, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0x0e5a7d, side: THREE.DoubleSide })); wall.name = 'seaFar'; wall.visible = false; wall.frustumCulled = false; grp.add(wall); // what lies so far off is all fog, up to the water's level: higher, it stood as a belt over the horizon
   // the dark of the rift under the tube: veils one under another
   if (p.tube) {
     const at = seaAt(T), mid = (p.tube[0] + p.tube[1]) / 2, [x, y, z] = at(mid, 0, 0), veils = seaShape(true), R = (p.tube[1] - p.tube[0]) * .75;
@@ -330,7 +330,7 @@ function seaUnder(fair, grp, p) {
   const hide = c => { if (c.g) c.g.visible = false; else c.meshes.forEach(m => { m.visible = false; }); };
   roof.userData.tick = t => {
     const vm = inView().vis || inView(), s = ((vm.s % T.L) + T.L) % T.L, glass = s > p.from - 30 && s < p.to + 30, y = camera.position.y, under = glass && y < 0;
-    roof.visible = wall.visible = under; wall.position.set(camera.position.x, -60, camera.position.z); tops.forEach(m => { m.visible = !under; }); if (roof.userData.abyss) roof.userData.abyss.visible = under;
+    roof.visible = wall.visible = under; wall.position.set(camera.position.x, -wall.geometry.parameters.height / 2, camera.position.z); tops.forEach(m => { m.visible = !under; }); if (roof.userData.abyss) roof.userData.abyss.visible = under;
     if (under && y < SEA_SHUT_M) dry.forEach(hide); else if (!glass) wet.forEach(hide);
     const sunk = glass ? clamp((.35 - y) / 1.3, 0, 1) : 0, inRock = rocks.reduce((k, q) => Math.max(k, clamp(Math.min(s - q.from, q.to - s) / 9, 0, 1)), 0);
     if (!sunk && !inRock) { seaDry(); return; }
