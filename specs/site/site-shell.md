@@ -432,7 +432,8 @@ ride rides on, and the ride screen says after 10 s without an answer that there 
 first; a page the site refused (401, 403) asks it again in 30 s; a ride the site did not take as it ended is kept
 in the browser under its member (`virtual-ride:unsent:<id>:<client id>`, the page naming its member on its calls) and sent by itself, never twice (its client id) --
 with the site's answers to the page, as the page opens, or by the results' "Send again" -- its results saying
-why and the history "not sent to the site yet"; one the browser could not keep says not to close the page, and
+why, and, the page once closed, to open it again within a few days: nothing goes while it is closed, and Safari clears
+what a site keeps after seven days without a visit (2027-01-02) -- and the history "not sent to the site yet"; one the browser could not keep says not to close the page, and
 closing it asks first (`tests/e2e/test_virtual_ride_unsent.py`, `test_virtual_ride_hidden.py`). A guest's ride on the web is
 the open page's alone (below). A member's page records the ride's track, a point a second, each at the real time
 it was ridden -- its pauses in, so a pause is a stop in it, the ride's own time leaving them out; on a pause nothing is
