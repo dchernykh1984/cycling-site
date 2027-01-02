@@ -158,7 +158,7 @@ function seaRock(fair, grp, p) {
   const inner = ss.map((s, i) => ROCK_ARCH.map(([u, v], j) => { const r = j && j < J - 1 ? rough(i, j, 1) * .5 : 0; return at(s, u * (1 + r * .09), v + (j > 1 && j < J - 2 ? r * .8 : 0)); }));
   const outer = ss.map((s, i) => ROCK_ARCH.map(([u, v], j) => {
     const q = rough(i, j, 2), side = Math.sign(u), gallery = thin(i, side), thick = (i === 0 || i === ss.length - 1 ? 2.2 : 3.2) + q * 3.4;
-    if (j === 0 || j === J - 1) { const [x, y, z] = at(s, side * (gallery ? 6.6 : 8.2 + q * 2.8), 0); return [x, Math.min(y - 11, fair.stand(x, z) - 1), z]; } // down into the land, also where a cliff falls off right beside it
+    if (j === 0 || j === J - 1) { const [x, y, z] = at(s, side * (gallery ? 6.6 : 7.4), 0); return [x, Math.min(y - 11, fair.stand(x, z) - 1), z]; } // down into the land, also where a cliff falls off right beside it
     if (gallery && (v < 3.2)) return at(s, u + side * (v < 2 ? 1.1 : 1.5), v + (v < 2 ? -.25 : .5)); // its sill and its lintel
     const l = Math.hypot(u, Math.max(.6, v - 1.4)); return at(s, clamp(u + u / l * thick * 1.15, -12, 12), v + Math.max(.3, v - 1.4) / l * thick + (j === 1 || j === J - 2 ? .6 : 0));
   }));
