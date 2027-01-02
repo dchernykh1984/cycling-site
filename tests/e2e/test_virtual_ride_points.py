@@ -592,6 +592,12 @@ def test_a_road_ridden_there_and_back_tells_its_sights_both_ways_each_on_its_sid
         "Ahead: the border guards' checkpoint",
         "Ahead on the right: Alpen Rose hotel",
     ], told
+    # and its booth on the right of the way up: given the road's very middle, the place put it across the road
+    side = page.evaluate(
+        """() => nearLandmarks(buildTrack(ROUTES.find(r => r.id === 'kosmostantsiya')))
+            .find(l => l.id === 'border-guards-checkpoint').side"""
+    )
+    assert side == "right", side
 
 
 # A ride of the page's own begun: [route, kind -- a free ride, or a group's ride or race --, laps, a finish of its own]
