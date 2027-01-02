@@ -288,7 +288,8 @@ def test_the_roads_round_the_route_keep_to_the_land_across_a_slope(page: Page, l
     # held up to the land half a road past its upper edge, a road across a slope hung its lower edge 1-2 m over the land
     # drawn, at 351 of Medeu's points (review, 2026-12-04): it keeps the slope across, raised only where a fold of the
     # land rises over it. Every point of the roads 25 m and more from the route -- on a route with no bridge over it,
-    # whose roads climb onto its decks --, a metre over the land at most, at one point in a hundred
+    # whose roads climb onto its decks --, a metre over the land at most, at one point in a hundred. A dirt road alone:
+    # one of asphalt is levelled into the land, a bank under its lower edge (the next test)
     faults = _faults(
         page,
         live_server,
@@ -301,13 +302,104 @@ def test_the_roads_round_the_route_keep_to_the_land_across_a_slope(page: Page, l
         let all = 0, high = 0;
         for (const strip of roads.userData.strips) for (let i = strip.at; i < strip.at + 2 * strip.n; i++) {
           const x = p.getX(i), z = p.getZ(i);
-          if (routeGap(T, x, z) < W / 2 + 25) continue;
+          if (!strip.c || routeGap(T, x, z) < W / 2 + 25) continue;
           all++;
           // on a hillside of 40 % and more a forest track's lower edge hangs by what the land falls over its width
           const falls = Math.hypot(drawn(x + 5, z) - drawn(x - 5, z), drawn(x, z + 5) - drawn(x, z - 5)) / 10;
           if (p.getY(i) - drawn(x, z) > Math.max(1, strip.w * falls)) high++;
         }
         if (high > all / 100) out.push(r.id + ': ' + high + ' of ' + all + ' points over 1 m over the land');
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_side_road_of_asphalt_is_levelled_into_the_land_and_one_of_dirt_is_no_wall(page: Page, live_server):
+    # every side road lay draped over the relief, up to 127 % across and 73 % along (the maintainer, 2026-12-31, #802:
+    # "a road is usually laid by levelling it" -- one of asphalt; a dirt road lies on the land, "but cannot be nearly
+    # vertical: better without them than such crooked odd walls"). Asphalt: level across but where it lies on another
+    # road; along 20 m no steeper than 12 % or than the land is over 100 m there; never under the land, and a bank
+    # wherever its edge stands over it. Dirt: no steeper than 30 % over 20 m along, nor tilted over half, and no piece
+    # of a cut one under 30 m
+    faults = _faults(
+        page,
+        live_server,
+        """
+        const roads = kids.find(m => m.isMesh && m.name === 'roads');
+        if (!roads) return;
+        out.push('seen:' + r.id);
+        const land = drawnLand(kids), p = roads.geometry.attributes.position;
+        const at = i => [p.getX(i), p.getY(i), p.getZ(i)];
+        const sides = kids.find(m => m.name === 'side banks'), index = sides && sides.geometry.index.array;
+        const bank = sides ? surfaceOf(sides.geometry.attributes.position.array, index) : () => null;
+        const count = { rows: 0, tilted: 0, steep: 0, under: 0, bare: 0 }, worst = {}, told = [];
+        const note = (key, by, x, z) => {
+          count[key]++;
+          if (!(worst[key] && worst[key][0] >= by)) {
+            const u = unproj(x, z, T.origin);
+            worst[key] = [by, by.toFixed(2) + ' at ' + u.lat.toFixed(5) + ', ' + u.lon.toFixed(5)];
+          }
+        };
+        const length = pts => pts.slice(1).reduce((sum, p, i) => sum + Math.hypot(p.x - pts[i].x, p.z - pts[i].z), 0);
+        const short = r.roads.filter(x => x.c).map(x => x.pts.map(p => xzOf(T, p))).filter(q => length(q) < 45).flat();
+        for (const strip of roads.userData.strips) {
+          if (strip.ramp) continue;
+          const rows = [];
+          for (let i = 0; i < strip.n; i++) {
+            const a = at(strip.at + 2 * i), b = at(strip.at + 2 * i + 1), x = (a[0] + b[0]) / 2, z = (a[2] + b[2]) / 2;
+            const was = rows[i - 1], n = routeNearest(T, x, z);
+            rows.push({ a, b, x, z, y: (a[1] + b[1]) / 2,
+              cum: was ? was.cum + Math.hypot(x - was.x, z - was.z) : 0,
+              off: pastRoad(T, x, z, n), tilt: (b[1] - a[1]) / (Math.hypot(a[0] - b[0], a[2] - b[2]) || 1) });
+          }
+          const L = rows[rows.length - 1].cum, pick = d => {
+            let i = 0; while (i + 2 < rows.length && rows[i + 1].cum < d) i++;
+            const u = rows[i], v = rows[i + 1], f = (d - u.cum) / (v.cum - u.cum || 1);
+            return { x: u.x + (v.x - u.x) * f, y: u.y + (v.y - u.y) * f, z: u.z + (v.z - u.z) * f }; // past an end too
+          };
+          if (strip.c && L < 29 && !short.some(q => Math.hypot(q.x - rows[0].x, q.z - rows[0].z) < 45))
+            out.push(r.id + ': a piece of a dirt road ' + L.toFixed(0) + ' m long');
+          const high = d => { const q = pick(d); return reliefAt(T, q.x, q.z) ?? terrainH(T, q.x, q.z); };
+          rows.forEach((q, i) => {
+            if (q.off < strip.w) return; // by the route's own road it has that one's height
+            const climb = L < 20 || q.cum + 20 > L ? 0 : Math.abs(pick(q.cum + 20).y - q.y) / 20;
+            if (strip.c) {
+              if (climb > .34) told.push([climb, 'a dirt road climbs ' + climb.toFixed(2), q]);
+              let sum = 0, k = 0;
+              for (let j = i; j < rows.length && rows[j].cum < q.cum + 20; j++) { sum += rows[j].tilt; k++; }
+              const tilt = Math.abs(sum / k);
+              if (q.cum + 20 < L && tilt > .62) told.push([tilt, 'a dirt road tilts ' + tilt.toFixed(2), q]);
+              return;
+            }
+            count.rows++;
+            if (Math.abs(q.tilt) > .06) note('tilted', Math.abs(q.tilt), q.x, q.z);
+            const real = Math.abs(high(q.cum + 50) - high(q.cum - 50)) / 100;
+            if (climb > Math.max(.12, real) + .06) note('steep', climb - Math.max(.12, real), q.x, q.z);
+            for (const [e, o] of [[q.a, q.b], [q.b, q.a]]) {
+              const over = e[1] - land(e[0], e[2]), wide = Math.hypot(e[0] - o[0], e[2] - o[2]) || 1;
+              if (over < -.15) note('under', -over, e[0], e[2]);
+              if (over < .6 || T.roadsDrawn.length > 1 && onLaid(e, strip)) continue;
+              const top = bank(e[0] + (e[0] - o[0]) / wide * .2, e[2] + (e[2] - o[2]) / wide * .2);
+              if (top == null || top < e[1] - .5) note('bare', over, e[0], e[2]);
+            }
+          });
+        }
+        function onLaid(e, strip) { return roads.userData.strips.some(s => {
+          if (s === strip) return false;
+          for (let i = 0; i < s.n; i++) {
+            const a = at(s.at + 2 * i), b = at(s.at + 2 * i + 1);
+            if (Math.hypot((a[0] + b[0]) / 2 - e[0], (a[2] + b[2]) / 2 - e[2]) < s.w / 2 + 4) return true;
+          }
+          return false;
+        }); }
+        const most = { tilted: .03, steep: .02, under: .01, bare: .01 };
+        for (const key in most) if (count[key] > most[key] * count.rows)
+          out.push(`${r.id}: ${count[key]} of ${count.rows} rows of asphalt ${key}, the worst by ${worst[key][1]}`);
+        if (told.length) {
+          const [, what, q] = told.sort((a, b) => b[0] - a[0])[0], u = unproj(q.x, q.z, T.origin);
+          out.push(r.id + ': ' + told.length + ' rows: ' + what + ' at ' + u.lat.toFixed(5) + ', ' + u.lon.toFixed(5));
+        }
         """,
     )
     assert not faults, faults

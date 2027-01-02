@@ -5,7 +5,7 @@ const DETAIL = { low: 1, medium: 2, high: 3 };
 
 // The land itself takes no sheen: glossed with the creatures, the fire fields' bare ground shone like a wet floor
 // (the maintainer, 2026-12-13). Its surface is desktop/page/ground.js's.
-export const MATTE = new Set(['land', 'relief', 'fills', 'shoulders', 'onward shoulders', 'roadBanks']);
+export const MATTE = new Set(['land', 'relief', 'fills', 'shoulders', 'onward shoulders', 'roadBanks', 'side banks']);
 export function startCreatures() {
   const THREE = window.THREE;
   appHooks.detail = DETAIL[quality()] || 1;
