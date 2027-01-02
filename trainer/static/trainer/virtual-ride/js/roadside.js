@@ -108,7 +108,7 @@ const RAIL_MEET_M = .6, RAIL_EASE_M = 8, RAIL_STEP_M = 1.5;
 const railsMeet = (T, a, b) => a !== b && b.k === 'rail' && a.side === b.side && !a.past === !b.past && Math.abs(a.off - b.off) < RAIL_STEP_M && Math.abs(routeAt(T, a.to) - routeAt(T, b.from)) < RAIL_MEET_M;
 function railAway(T, e, s0, s1) {
   const step = meets => { const o = T.route.edges.find(meets); return o ? Math.min(0, o.off - e.off) : 0; };
-  const a = step(o => o.k === 'rail' && railsMeet(T, o, e)), b = step(o => railsMeet(T, e, o)), ease = Math.min(RAIL_EASE_M, (s1 - s0) / 2);
+  const a = step(o => o.k === 'rail' && railsMeet(T, o, e)), b = step(o => railsMeet(T, e, o)), ease = Math.min(RAIL_EASE_M, (s1 - s0) / 2) || 1; // a rail between two points that come to one place has no length: 0 / 0 is no number
   return s => e.off + a * smooth(1 - (s - s0) / ease) + b * smooth(1 - (s1 - s) / ease);
 }
 // toEnd: and at its last point, however near: a crossing's stripes 4 m long came out now 2 m, now 4 (2026-12-28)
